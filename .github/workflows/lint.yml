@@ -53,10 +53,25 @@ jobs:
           php-version: '8.2'
 
       # Every tests/*.php runs except fixtures, case tables and the files tests/ci-skip.txt names with a reason.
+      # New tests need no entry here: tests/entity-graph-native-meta-runtime.php (2.8.30) runs through the loop.
       - name: Portable Oscars contract tests
         run: |
           set -e
           skip=" $(awk '!/^#/ && NF {print $1}' tests/ci-skip.txt | tr '\n' ' ') "
+          # tests/ci-skip.txt stays true: each entry is a real file, and tests/ holds no test file CI cannot see.
+          for entry in $skip; do
+            [ -f "$entry" ] || { echo "tests/ci-skip.txt names a file that is gone: $entry"; exit 1; }
+          done
+          for file in tests/*; do
+            [ -f "$file" ] || continue
+            case "$skip" in
+              *" $file "*) continue ;;
+            esac
+            case "$file" in
+              *.php|*.js|*.inc|tests/ci-skip.txt) ;;
+              *) echo "CI runs no step for $file. Make it a tests/*.php or tests/*.js test, delete it, or name it in tests/ci-skip.txt."; exit 1 ;;
+            esac
+          done
           for test in tests/*.php; do
             case "$test" in
               *-fixture.php|*-cases.php)

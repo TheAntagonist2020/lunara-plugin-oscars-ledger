@@ -462,6 +462,13 @@ if (is_array($csv_lines) && isset($csv_lines[11336])) {
 $assert(is_string($note_11336) && $note_11336 !== '' && redact_evidence($note_11336) !== $note_11336, "source_row 11336's Note should exist and match the year-span patterns (the scope case would be vacuous otherwise)");
 
 $wikidata_url = 'https://www.wikidata.org/wiki/Q98765';
+$open_question = array(
+    'rows' => array(5671),
+    'imdb_id' => 'nm0000001',
+    'label' => 'EXAMPLE HONOREE',
+    'question' => 'Is the IMDb record the same person as the honoree?',
+    'tried' => 'Academy Awards Database and IMDb. Nothing settles it yet.',
+);
 $mutations = array(
     array('entities.tsv row whose reference_name is a bare Q-number', 'fail', array('data/ledger/entities.tsv'), function ($dir) {
         $lines = explode("\n", (string) file_get_contents($dir . '/data/ledger/entities.tsv'));
@@ -475,9 +482,18 @@ $mutations = array(
             $data[0]['evidence'] .= ' ' . $wikidata_url;
         });
     }),
-    array("'(1801-1899)' appended to a needs-review.json question", 'fail', array('docs/database/needs-review.json'), function ($dir) use ($edit_json) {
-        $edit_json($dir, 'docs/database/needs-review.json', function (&$data) {
-            $data[0]['question'] .= ' (1801-1899)';
+    // The review queue is empty once every question is settled, so both cases add one open question in the
+    // file's own shape. The plain question passes; the same question with a life span fails.
+    array('an open question added to needs-review.json', 'pass', array('docs/database/needs-review.json'), function ($dir) use ($edit_json, $open_question) {
+        $edit_json($dir, 'docs/database/needs-review.json', function (&$data) use ($open_question) {
+            $data[] = $open_question;
+        });
+    }),
+    array("'(1801-1899)' appended to a needs-review.json question", 'fail', array('docs/database/needs-review.json'), function ($dir) use ($edit_json, $open_question) {
+        $edit_json($dir, 'docs/database/needs-review.json', function (&$data) use ($open_question) {
+            $data[] = $open_question;
+            $last = count($data) - 1;
+            $data[$last]['question'] .= ' (1801-1899)';
         });
     }),
     array('audit label reverted to its Q form in tools/editor_decisions.json', 'fail', array('docs/database/tools/editor_decisions.json'), function ($dir) use ($edit_json) {
