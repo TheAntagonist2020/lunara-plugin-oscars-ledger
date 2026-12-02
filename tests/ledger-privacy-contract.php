@@ -589,6 +589,17 @@ if ($failures) {
     $shown = array_slice($failures, 0, 150);
     $more = count($failures) - count($shown);
     fwrite(STDERR, "Ledger privacy contract FAILED:\n- " . implode("\n- ", $shown) . "\n" . ($more > 0 ? "… and {$more} more\n" : ''));
+    // A redaction case can fail because of the regex engine, not the patterns. Name the engine,
+    // and say how many cases are still wrong when its JIT compiler is off.
+    $jit = (string) ini_get('pcre.jit');
+    ini_set('pcre.jit', '0');
+    $wrong_without_jit = 0;
+    foreach ($cases as $case) {
+        if (redact_evidence($case[0]) !== $case[1]) {
+            $wrong_without_jit++;
+        }
+    }
+    fwrite(STDERR, 'Regex engine: PCRE ' . PCRE_VERSION . ", pcre.jit={$jit}. Redaction cases wrong with the JIT compiler off: {$wrong_without_jit}.\n");
     exit(1);
 }
 echo 'Ledger privacy contract OK: ' . count($files) . " files ({$listing}), " . count($cases) . ' redaction cases, ' . count($mutations) . " mutations.\n";
