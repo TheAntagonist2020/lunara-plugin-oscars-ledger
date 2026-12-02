@@ -10,12 +10,18 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const output = process.env.LEDGER_VISUAL_OUTPUT || path.join(os.tmpdir(), 'lunara-ledger-editorial');
-const assets = ['academy-awards-table', 'ledger-explorer', 'ledger-motion', 'ceremony-dossier', 'hub-polish', 'ballot'];
-const css = assets.map(name => fs.readFileSync(path.join(root, 'assets/css', `${name}.css`), 'utf8')).join('\n');
+// 2.8.30: the one old stylesheet is gone. Each fixture takes the sheets production enqueues for its route kind, in
+// enqueue order (route_stylesheets(), read through the routes fixture), then the route-scoped sheets. The Explorer
+// fixture keeps every Ledger sheet, as it does in tests/ledger-routes-browser.js.
+const kinds = { panels: ['hub'], title: ['entity'], person: ['entity'], company: ['entity'], tracker: ['table'], explorer: ['hub', 'entity', 'table'], motion: ['entity'] };
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const routeSheets = kind => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-routes.php'), 'stylesheets', kind], { encoding: 'utf8' }));
+const extras = ['ledger-explorer', 'ledger-motion', 'ceremony-dossier', 'hub-polish', 'ballot'].map(name => read(`assets/css/${name}.css`)).join('\n');
+const cssFor = name => [...new Set(kinds[name].flatMap(routeSheets))].map(read).join('\n') + '\n' + extras;
 const php = mode => execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/editorial-surfaces.php'), mode], { encoding: 'utf8' });
 const command = cls => `<div class="${cls}"><span>First ceremony and complete historical span</span><strong>1931–2026</strong></div>`;
 const nominee = `<ul class="aat-major-race-nominee-list">${Array.from({ length: 5 }, (_, i) => `<li><a class="aat-major-race-nominee-primary" href="#record-${i}">A very long film title with several names, ${i + 1}</a><span class="aat-major-race-nominee-secondary">Writer, composer and producing company</span></li>`).join('')}</ul>`;
-const record = `<article class="aat-ledger-card aat-category-ceremony-row"><div class="aat-category-ceremony-meta"><a href="#ceremony" class="aat-timeline-link">98th Academy Awards</a></div><div><h3 class="aat-category-history-title">The complete winning title remains readable</h3><p class="aat-category-history-meta">Nominee names and company credits remain in the record.</p><a class="aat-winner-circle-action" href="#history">Company history</a></div></article>`;
+const record = `<article class="aat-ledger-card aat-category-ceremony-row"><div class="aat-category-ceremony-meta"><a href="#ceremony" class="aat-timeline-link">98th Academy Awards</a></div><div><h3 class="aat-category-history-title">The complete winning title remains readable</h3><p class="aat-category-history-meta">Nominee names and company credits remain in the record.</p><div class="aat-category-history-actions"><a class="aat-hub-card-action aat-winner-circle-action is-kind-company-history" href="#history">Company history</a></div></div></article>`;
 const panels = `<main class="aat-container aat-hub-page">
 <h1>The Oscar Ledger</h1><div class="aat-hub-page-index-grid"><article class="aat-hub-card"><h2 class="aat-hub-card-title">The complete ceremony index</h2><p class="aat-hub-card-type">Ceremony · 2026</p><a href="#first" class="aat-hub-card-action">Open ceremony</a></article></div>
 <section class="aat-category-dossier aat-premium-category-dossier"><div class="aat-dossier-hero"><div class="aat-dossier-hero-copy"><h2 class="aat-hub-title">A long category name with real historical context</h2><p class="aat-hub-subtitle">The record retains the full category history and all nominees.</p></div><div class="aat-dossier-command-band">${command('aat-dossier-command-card is-latest')}${command('aat-dossier-command-card')}</div></div>${record}</section>
@@ -39,7 +45,7 @@ const labels = '.aat-hub-card-type,.aat-hub-card-action,.aat-dossier-command-car
      ? route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#142a3d"/><path d="M0 200L200 70V300H0Z" fill="#29465a"/></svg>'})
      : route.abort());
    for (const [name, html] of Object.entries(fixtures)) {
-    await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}${css}</style></head><body>${html}</body></html>`);
+    await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}${cssFor(name)}</style></head><body>${html}</body></html>`);
     await assertSquareSurfaces(page, `${name} at ${width}px`); checks++;
     const measured = await page.evaluate(({surfaces,labels}) => {
       const bad = [], detail = el => `${el.className || el.tagName}: ${el.textContent.slice(0,60)}`;

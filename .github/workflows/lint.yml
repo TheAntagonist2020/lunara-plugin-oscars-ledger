@@ -41,6 +41,13 @@ jobs:
       - name: CI reuse policy
         run: node --test .github/scripts/ci-reuse.test.cjs
 
+      # tests/ci-skip.txt stays true, and tests/ with its subfolders holds no file CI cannot see.
+      - name: CI test inventory
+        run: |
+          set -e
+          node --test .github/scripts/ci-test-inventory.test.cjs
+          node .github/scripts/ci-test-inventory.cjs
+
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -53,6 +60,7 @@ jobs:
           php-version: '8.2'
 
       # Every tests/*.php runs except fixtures, case tables and the files tests/ci-skip.txt names with a reason.
+      # New tests need no entry here: tests/entity-graph-native-meta-runtime.php (2.8.30) runs through the loop.
       - name: Portable Oscars contract tests
         run: |
           set -e
