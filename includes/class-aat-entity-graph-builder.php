@@ -226,14 +226,28 @@ final class AAT_Entity_Graph_Builder {
         return $map;
     }
 
-    /** ACF-aware field write with a raw-meta fallback. */
+    /**
+     * Write one graph field as post meta.
+     *
+     * The value goes under the field name. The field's key goes under
+     * "_name", which is the row older data already carries, so old and new
+     * posts look the same to every reader. No field plugin is called, even
+     * when one is active.
+     */
     private static function set_field($field_key, $field_name, $value, $post_id) {
-        if (function_exists('update_field')) {
-            update_field($field_key, $value, $post_id);
-            return;
-        }
         update_post_meta($post_id, $field_name, $value);
         update_post_meta($post_id, '_' . $field_name, $field_key);
+    }
+
+    /**
+     * Read a relationship field as a list of post IDs.
+     *
+     * Older rows hold the IDs as strings and newer rows hold integers.
+     * Both read the same. Anything that is not a list reads as empty.
+     */
+    private static function relationship_ids($post_id, $field_name) {
+        $stored = get_post_meta($post_id, $field_name, true);
+        return is_array($stored) ? array_values(array_map('intval', $stored)) : array();
     }
 
     /* ---------------------------------------------------------------------
@@ -571,8 +585,7 @@ final class AAT_Entity_Graph_Builder {
     }
 
     private static function append_relationship($post_id, $field_key, $field_name, $related_id) {
-        $current = function_exists('get_field') ? get_field($field_name, $post_id, false) : get_post_meta($post_id, $field_name, true);
-        $current = is_array($current) ? array_map('intval', $current) : array();
+        $current = self::relationship_ids($post_id, $field_name);
         if (!in_array((int) $related_id, $current, true)) {
             $current[] = (int) $related_id;
             self::set_field($field_key, $field_name, $current, $post_id);
