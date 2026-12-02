@@ -368,6 +368,8 @@ $cases = array(
     array('see https://www.wikidata.org/wiki/Q98765 for the label', 'see Wikidata for the label'),
     array('https://wikidata.org/wiki/Q98765: a company', 'Wikidata a company'),
     array('fetched Special:EntityData/Q98765.json today', 'fetched Special:EntityData/.json today'),
+    array('Q98765.json was fetched', '.json was fetched'),
+    array('entity/Q98765', 'entity/'),
     array('the Wikidata Q98765 item', 'the Wikidata item'),
     array('part of the series Q98765, first aired', 'part of the series, first aired'),
     array('A Company (Wikidata Q98765, 1801-1899, P345 = co0000001)', "A Company (Wikidata, {$years}, P345 = co0000001)"),
@@ -600,26 +602,6 @@ if ($failures) {
         }
     }
     fwrite(STDERR, 'Regex engine: PCRE ' . PCRE_VERSION . ", pcre.jit={$jit}. Redaction cases wrong with the JIT compiler off: {$wrong_without_jit}.\n");
-    // TEMPORARY PROBE (removed before merge): which spelling of the Q-number rule does this engine accept?
-    $probe_patterns = array(
-        'A current' => '~ ?\bQ\d{2,}\b~u',
-        'B no optional space' => '~\bQ\d{2,}\b~u',
-        'C lookarounds' => '~ ?(?<![\p{L}\p{N}_])Q\d{2,}(?![\p{L}\p{N}_])~u',
-        'D grouped space' => '~(?: (?=Q))?\bQ\d{2,}\b~u',
-        'E ascii digits' => '~ ?\bQ[0-9]{2,}\b~u',
-        'F no u flag' => '~ ?\bQ\d{2,}\b~',
-        'G alternation' => '~(?: \bQ\d{2,}\b|\bQ\d{2,}\b)~u',
-        'H trailing lookahead only' => '~ ?\bQ\d{2,}(?![\p{L}\p{N}_])~u',
-        'I leading lookbehind only' => '~ ?(?<![\p{L}\p{N}_])Q\d{2,}\b~u',
-    );
-    $probe_inputs = array('fetched Special:EntityData/Q98765.json today', 'a/Q98765 b', 'a Q98765.json b', 'a Q98765 b', 'Q98765.json');
-    foreach ($probe_patterns as $name => $pattern) {
-        $row = array();
-        foreach ($probe_inputs as $input) {
-            $row[] = "'" . preg_replace($pattern, '', $input) . "'";
-        }
-        fwrite(STDERR, "PROBE {$name}: " . implode(' | ', $row) . "\n");
-    }
     exit(1);
 }
 echo 'Ledger privacy contract OK: ' . count($files) . " files ({$listing}), " . count($cases) . ' redaction cases, ' . count($mutations) . " mutations.\n";
