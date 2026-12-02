@@ -14,7 +14,9 @@ This plugin owns the server-side Oscars database, public Oscars routes, title/pe
 
 ## Version
 
-Current baseline: `2.8.29`.
+Current baseline: `2.8.30`.
+
+2.8.30 is housekeeping. The entity graph builder stores its fields as plain post meta and calls no field plugin. The superseded stylesheet is gone. The plugin header states its WordPress and PHP requirements.
 
 ## Oscar Ledger Explorer (2.8.1)
 
