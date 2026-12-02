@@ -2447,7 +2447,6 @@ class Academy_Awards_Table {
     public function exclude_wp_optimize_minify_assets($exclusions) {
         $exclusions = is_array($exclusions) ? $exclusions : array();
         $exclusions[] = '/wp-content/plugins/academy-awards-table-optimized/assets/js/academy-awards-table.js';
-        $exclusions[] = '/wp-content/plugins/academy-awards-table-optimized/assets/css/academy-awards-table.css';
         $exclusions[] = '/wp-content/themes/blocksy/static/bundle/';
 
         return array_values(array_unique($exclusions));
