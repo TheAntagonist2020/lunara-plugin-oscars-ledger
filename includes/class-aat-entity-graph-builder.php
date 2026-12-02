@@ -230,9 +230,11 @@ final class AAT_Entity_Graph_Builder {
      * Write one graph field as post meta.
      *
      * The value goes under the field name. The field's key goes under
-     * "_name", which is the row older data already carries, so old and new
-     * posts look the same to every reader. No field plugin is called, even
-     * when one is active.
+     * "_name", which is the row older data already carries. No field plugin
+     * is called, even when one is active.
+     *
+     * A scalar is stored as text, so its type does not matter. A list keeps
+     * the type of its members, so append_relationship() hands over strings.
      */
     private static function set_field($field_key, $field_name, $value, $post_id) {
         update_post_meta($post_id, $field_name, $value);
@@ -240,13 +242,13 @@ final class AAT_Entity_Graph_Builder {
     }
 
     /**
-     * Read a relationship field as a list of post IDs.
+     * Read a stored relationship value as a list of post IDs.
      *
-     * Older rows hold the IDs as strings and newer rows hold integers.
-     * Both read the same. Anything that is not a list reads as empty.
+     * A field plugin stored the IDs as strings. Builds 2.8.29 and older
+     * stored integers when no field plugin was active. Both read the same.
+     * Anything that is not a list reads as empty.
      */
-    private static function relationship_ids($post_id, $field_name) {
-        $stored = get_post_meta($post_id, $field_name, true);
+    private static function relationship_ids($stored) {
         return is_array($stored) ? array_values(array_map('intval', $stored)) : array();
     }
 
@@ -584,11 +586,23 @@ final class AAT_Entity_Graph_Builder {
         return $state;
     }
 
+    /**
+     * Add one person to a movie's relationship list.
+     *
+     * The list is stored as string IDs. The theme finds a person's films
+     * with a LIKE for the quoted ID, and only a string is stored with
+     * quotes. A list that already holds the person as an integer is
+     * stored again as strings, so it becomes findable too.
+     */
     private static function append_relationship($post_id, $field_key, $field_name, $related_id) {
-        $current = self::relationship_ids($post_id, $field_name);
-        if (!in_array((int) $related_id, $current, true)) {
-            $current[] = (int) $related_id;
-            self::set_field($field_key, $field_name, $current, $post_id);
+        $stored = get_post_meta($post_id, $field_name, true);
+        $ids    = self::relationship_ids($stored);
+        if (!in_array((int) $related_id, $ids, true)) {
+            $ids[] = (int) $related_id;
+        }
+        $list = array_map('strval', $ids);
+        if ($stored !== $list) {
+            self::set_field($field_key, $field_name, $list, $post_id);
         }
     }
 

@@ -41,6 +41,13 @@ jobs:
       - name: CI reuse policy
         run: node --test .github/scripts/ci-reuse.test.cjs
 
+      # tests/ci-skip.txt stays true, and tests/ with its subfolders holds no file CI cannot see.
+      - name: CI test inventory
+        run: |
+          set -e
+          node --test .github/scripts/ci-test-inventory.test.cjs
+          node .github/scripts/ci-test-inventory.cjs
+
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -58,20 +65,6 @@ jobs:
         run: |
           set -e
           skip=" $(awk '!/^#/ && NF {print $1}' tests/ci-skip.txt | tr '\n' ' ') "
-          # tests/ci-skip.txt stays true: each entry is a real file, and tests/ holds no test file CI cannot see.
-          for entry in $skip; do
-            [ -f "$entry" ] || { echo "tests/ci-skip.txt names a file that is gone: $entry"; exit 1; }
-          done
-          for file in tests/*; do
-            [ -f "$file" ] || continue
-            case "$skip" in
-              *" $file "*) continue ;;
-            esac
-            case "$file" in
-              *.php|*.js|*.inc|tests/ci-skip.txt) ;;
-              *) echo "CI runs no step for $file. Make it a tests/*.php or tests/*.js test, delete it, or name it in tests/ci-skip.txt."; exit 1 ;;
-            esac
-          done
           for test in tests/*.php; do
             case "$test" in
               *-fixture.php|*-cases.php)

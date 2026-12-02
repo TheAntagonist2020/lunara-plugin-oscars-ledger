@@ -2,7 +2,7 @@
 Contributors: lunarafilm
 Tags: oscars, academy awards, datatable, film, movies
 Requires at least: 6.0
-Tested up to: 6.8
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 2.8.30
 License: GPLv2 or later
@@ -66,13 +66,14 @@ Examples:
 
 = 2.8.30 =
 * Housekeeping release. No public page changes: the page store, its cache keys and the public markup are as they were in 2.8.29.
-* The entity graph builder stores its fields as plain post meta and calls no field plugin, whether one is active or not. Each value sits under its field name, with the field's key under `_name`, which is the shape every earlier build already wrote. A relationship list stored as strings reads the same as one stored as integers. New `tests/entity-graph-native-meta-runtime.php` runs whole builds against an in-memory WordPress with tripwires on the field-plugin functions.
+* The entity graph builder stores its fields as plain post meta and calls no field plugin, whether one is active or not. Each value sits under its field name, with the field's key under `_name`, which is the shape every earlier build already wrote. New `tests/entity-graph-native-meta-runtime.php` runs whole builds against an in-memory WordPress with tripwires on the field-plugin functions.
+* The builder stores a movie's director and cast lists as string IDs. The theme's person page finds a film by the quoted ID, and only a string is stored with quotes. 2.8.29 stored integers when no field plugin was active, and that query cannot find an integer. A list stored either way is read as data, and the next build stores it as strings. No migration is needed: every build rewrites the lists.
 * The superseded `assets/css/academy-awards-table.css` (203 KB) is deleted, as 2.8.29 scheduled. No route enqueued it. The minify exclusion list no longer names it, and `tests/stylesheet-split-runtime.php` now checks that the list names only files that ship.
 * `tests/editorial-surfaces-browser.js` still dressed its fixtures with the old sheet. Each fixture now takes the sheets production enqueues for its route kind, and its category row prints the template's real action markup. Measured in Chromium: the old sheet and the route sheets paint the same on all 16 real route pages at 390px and 1440px (32 of 32 screenshots byte-identical) and on the 7 editorial fixtures (14 of 14).
 * `tests/dossier-mobile-browser.cjs` is retired. It read page captures that only one machine held, so CI never ran it. Its measurements that still hold now run in `tests/ledger-routes-browser.js` on the fixture pages: figures two to a row on phones and tablets, whole values, a full-width latest-winner card, a reading-scale title, 44px dossier actions and a 140px to 180px phone profile picture.
 * The review-queue case in `tests/ledger-privacy-contract.php` edits a real entry. The queue is empty, so the case used to edit a missing element and pass by accident.
-* CI fails when `tests/ci-skip.txt` names a missing file, or when `tests/` holds a file no CI step runs.
-* The plugin header states `Requires at least`, `Requires PHP` and `Tested up to`. This file's `Stable tag`, `Tested up to` and changelog are current again.
+* CI fails when `tests/ci-skip.txt` names a missing file, or when `tests/` or one of its subfolders holds a file that no CI step runs and no test names. The check is `.github/scripts/ci-test-inventory.cjs`, with its own test.
+* The plugin header states `Requires at least`, `Requires PHP` and `Tested up to`. `Tested up to` is 7.1, the WordPress line the site runs. This file's `Stable tag` and changelog are current again.
 
 = 2.8.29 =
 * One stylesheet per route kind. Four sheets replace the 203 KB stylesheet without changing a rule: `ledger-base.css` on every route, `ledger-hub.css` on hub routes, `ledger-profile.css` on title, name and company routes, and `ledger-table.css` wherever the sortable ledger, the trackers or an embedded table render. The old sheet shipped for one more release.

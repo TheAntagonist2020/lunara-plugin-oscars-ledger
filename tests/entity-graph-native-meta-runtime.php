@@ -12,7 +12,8 @@
  *
  * Measured:
  *   - every field is one meta row under its name, plus its key under "_name";
- *   - a relationship list stored as strings is read as data and kept in order;
+ *   - a relationship list is stored as string IDs, the shape the theme's person page query can find;
+ *   - a list an older build stored as strings or as integers is read as data, kept in order and left as strings;
  *   - a person is never listed twice, and a craft credit joins no list;
  *   - a second build creates no post and rebuilds the lists from the record;
  *   - no field-plugin function is called and no field-plugin hook is added.
@@ -271,6 +272,19 @@ function eg_build($between = null) {
     }
     return $state;
 }
+/** The stored IDs of a list, as integers, for checks that ask who is in it. */
+function eg_list_ids($post_id, $name) {
+    $stored = get_post_meta($post_id, $name, true);
+    return is_array($stored) ? array_map('intval', $stored) : array();
+}
+/**
+ * The theme's question on a person page: does this movie's list name this person?
+ * It asks the database for meta_value LIKE '%"<id>"%' on the serialized list.
+ */
+function eg_theme_finds($movie_id, $name, $person_id) {
+    $stored = get_post_meta($movie_id, $name, true);
+    return is_array($stored) && strpos(serialize($stored), '"' . (int) $person_id . '"') !== false;
+}
 /** One field, as stored: the value under its name and the field's key under "_name". */
 function eg_field($post_id, $name, $expected, $key, $label) {
     eg_assert(get_post_meta($post_id, $name, true) === $expected, "$label: \"$name\" should hold " . json_encode($expected) . ', holds ' . json_encode(get_post_meta($post_id, $name, true)));
@@ -292,9 +306,12 @@ update_post_meta(50, 'directors', array('7002'));
 update_post_meta(50, 'principal_cast', array('7003'));
 
 // ---- First build -------------------------------------------------------------------------------------------
-// Between the people step and the ledger step, a cast list appears the way a field plugin stored it: strings.
+// Between the people step and the ledger step two lists appear, the two ways older builds stored them.
+// The cast list holds strings, as a field plugin wrote it. The director list holds an integer, as 2.8.29
+// wrote it with no field plugin active, and it already names the film's director.
 $state = eg_build(static function () {
     update_post_meta(50, 'principal_cast', array('7001'));
+    update_post_meta(50, 'directors', array(eg_post_for('_lunara_entity_id', 'nm0000001')));
 });
 eg_assert($state['last_error'] === '', 'the build ends without an error, got: ' . $state['last_error']);
 eg_assert($state['stage'] === 'done' && $state['running'] === false, 'the build reaches its end, stopped at ' . $state['stage']);
@@ -337,10 +354,15 @@ eg_field($picture, 'movie', (string) $second, 'field_lunara_ledger_movie', 'best
 eg_assert(get_post_meta($picture, 'person', true) === '' && get_post_meta($picture, '_person', true) === '', 'a film-only nomination stores no person');
 
 // Relationship lists.
-eg_field($hamnet, 'directors', array($director), 'field_lunara_movie_directors', 'directors');
-eg_field($hamnet, 'principal_cast', array(7001, $actor, $actress), 'field_lunara_movie_principal_cast', 'cast list that began as strings');
-eg_assert(!in_array($designer, get_post_meta($hamnet, 'directors', true), true), 'an art direction credit is not a director');
-eg_assert(!in_array(999999, get_post_meta($hamnet, 'principal_cast', true), true) && !in_array(999999, get_post_meta($hamnet, 'directors', true), true), 'no list holds a value a field plugin handed back');
+eg_field($hamnet, 'directors', array((string) $director), 'field_lunara_movie_directors', 'director list that began as an integer');
+eg_field($hamnet, 'principal_cast', array('7001', (string) $actor, (string) $actress), 'field_lunara_movie_principal_cast', 'cast list that began as strings');
+eg_assert(eg_theme_finds($hamnet, 'directors', $director), 'the theme\'s person page query finds the film for its director, stored: ' . serialize(get_post_meta($hamnet, 'directors', true)));
+foreach (array(7001, $actor, $actress) as $cast_member) {
+    eg_assert(eg_theme_finds($hamnet, 'principal_cast', $cast_member), "the theme's person page query finds the film for cast member $cast_member, stored: " . serialize(get_post_meta($hamnet, 'principal_cast', true)));
+}
+eg_assert(!eg_theme_finds($hamnet, 'directors', $designer) && !eg_theme_finds($hamnet, 'principal_cast', $designer), 'the person page query does not find the film for its art director');
+eg_assert(!in_array($designer, eg_list_ids($hamnet, 'directors'), true), 'an art direction credit is not a director');
+eg_assert(!in_array(999999, eg_list_ids($hamnet, 'principal_cast'), true) && !in_array(999999, eg_list_ids($hamnet, 'directors'), true), 'no list holds a value a field plugin handed back');
 eg_assert(get_post_meta($second, 'directors', true) === '' && get_post_meta($second, 'principal_cast', true) === '', 'a film with no directing or acting credit gets no list');
 
 // ---- Second build: nothing new, lists rebuilt from the record ----------------------------------------------
@@ -357,8 +379,9 @@ $state = eg_build();
 eg_assert($state['last_error'] === '' && $state['stage'] === 'done', 'the second build ends without an error');
 eg_assert($state['created'] === 0 && $state['updated'] === 12, 'the second build creates no post and visits all 12, got created ' . $state['created'] . ', updated ' . $state['updated']);
 eg_assert(eg_count_posts('movie') === 2 && eg_count_posts('person') === 4 && eg_count_posts('ledger_entry') === 6, 'the second build leaves the same posts');
-eg_field($hamnet, 'directors', array($director), 'field_lunara_movie_directors', 'directors after a second build');
-eg_field($hamnet, 'principal_cast', array($actor, $actress), 'field_lunara_movie_principal_cast', 'cast after a second build');
+eg_field($hamnet, 'directors', array((string) $director), 'field_lunara_movie_directors', 'directors after a second build');
+eg_field($hamnet, 'principal_cast', array((string) $actor, (string) $actress), 'field_lunara_movie_principal_cast', 'cast after a second build');
+eg_assert(eg_theme_finds($hamnet, 'directors', $director) && eg_theme_finds($hamnet, 'principal_cast', $actor) && eg_theme_finds($hamnet, 'principal_cast', $actress), 'the person page query still finds the film after a second build');
 $meta_after = eg_meta_snapshot();
 unset($meta_before[$hamnet]['principal_cast'], $meta_after[$hamnet]['principal_cast']);
 eg_assert($meta_before === $meta_after, 'apart from the rebuilt cast list, the second build changes no stored value');
