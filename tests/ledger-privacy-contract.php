@@ -368,6 +368,8 @@ $cases = array(
     array('see https://www.wikidata.org/wiki/Q98765 for the label', 'see Wikidata for the label'),
     array('https://wikidata.org/wiki/Q98765: a company', 'Wikidata a company'),
     array('fetched Special:EntityData/Q98765.json today', 'fetched Special:EntityData/.json today'),
+    array('Q98765.json was fetched', '.json was fetched'),
+    array('entity/Q98765', 'entity/'),
     array('the Wikidata Q98765 item', 'the Wikidata item'),
     array('part of the series Q98765, first aired', 'part of the series, first aired'),
     array('A Company (Wikidata Q98765, 1801-1899, P345 = co0000001)', "A Company (Wikidata, {$years}, P345 = co0000001)"),

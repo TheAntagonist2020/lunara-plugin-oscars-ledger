@@ -33,7 +33,8 @@ final class Ledger_Redaction
      */
     const PRIVACY_PATTERNS = array(
         array('~https?://(www\.)?wikidata\.org/[^\s)\],;\'"|]+~u', 'Wikidata'),
-        array('~ ?\bQ\d{2,}\b~u', ''),
+        // The digits are spelled [0-9]: PCRE 10.47 does not apply this rule with \d when no space comes before the Q.
+        array('~ ?\bQ[0-9]{2,}\b~u', ''),
         array('~\(\s*(b\.\s*|born\s+|c\.\s*)?(1[6-9]\d\d|20\d\d)\s*[-–]\s*((1[6-9]\d\d|20\d\d)\s*)?\)~u', '[years omitted]'),
         array('~(?<![:\d])\b(1[6-9]\d\d|20\d\d)\s*[-–]\s*(1[6-9]\d\d|20\d\d)\b~u', '[years omitted]'),
         array('~\b(born|b\.|died|d\.)\s+(in\s+)?(1[6-9]\d\d|20\d\d)\b~u', '[years omitted]'),
