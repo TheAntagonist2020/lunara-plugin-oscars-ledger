@@ -88,6 +88,44 @@ test('a helper that only an unseen file names is unseen as well', (t) => {
   assert.match(result.problems[1], /tests\/tools\/orphan-browser\.cjs/);
 });
 
+test('a file that a visible file names only in a comment is flagged', (t) => {
+  const comments = {
+    'tests/history-browser.js': "/* These checks came from tests/retired-block.cjs. */\n// tests/retired-line.cjs held the rest.\nrequire('./tools/assert-square.cjs');",
+    'tests/history-runtime.php': "<?php\n/** Replaces tests/tools/retired-doc.php. */\n// Was tests/tools/retired-slash.php.\n# Was tests/tools/retired-hash.php.\nrequire __DIR__ . '/stubs.inc';",
+    // A helper's comment hides nothing either.
+    'tests/fixtures/shared.php': '<?php // Used by tests/tools/retired-user.php.',
+  };
+  const retired = [
+    'tests/retired-block.cjs',
+    'tests/retired-line.cjs',
+    'tests/tools/retired-doc.php',
+    'tests/tools/retired-hash.php',
+    'tests/tools/retired-slash.php',
+    'tests/tools/retired-user.php',
+  ];
+  const result = inventory(repository(t, { ...sound, ...comments, ...Object.fromEntries(retired.map((file) => [file, ''])) }));
+
+  assert.deepEqual(result.problems.map((problem) => problem.split(' and no test names it')[0]), retired.map((file) => `CI runs no step for ${file}`));
+});
+
+test('a name in code counts when comment marks stand inside strings or in a file that is not code', (t) => {
+  const result = inventory(repository(t, {
+    ...sound,
+    'tests/marks-browser.js': "const page = 'https://example.test/a'; /* fixtures */ const file = `${__dirname}/fixtures/marks.html`; // done\nrequire(\"./tools/marks.cjs\");",
+    'tests/marks-runtime.php': "<?php\n#[Group('marks')]\n$ink = '#111'; $note = \"it's // not a comment, nor is /* this\"; require __DIR__ . '/fixtures/marks.php';",
+    'tests/tools/marks.cjs': '',
+    'tests/fixtures/marks.php': '<?php',
+    // Not code: a protocol-relative address is no comment here.
+    'tests/fixtures/marks.html': '<script src="//cdn.example.test/a.js"></script><img src="marks-shot.png">',
+    'tests/fixtures/marks-shot.png': '',
+  }));
+
+  assert.deepEqual(result.problems, []);
+  for (const helper of ['tests/tools/marks.cjs', 'tests/fixtures/marks.php', 'tests/fixtures/marks.html', 'tests/fixtures/marks-shot.png']) {
+    assert.ok(result.helpers.includes(helper), `${helper} is named in code`);
+  }
+});
+
 test('a fixture or case table that no test names is flagged', (t) => {
   const result = inventory(repository(t, { ...sound, 'tests/forgotten-fixture.php': '<?php', 'tests/forgotten-cases.php': '<?php' }));
 

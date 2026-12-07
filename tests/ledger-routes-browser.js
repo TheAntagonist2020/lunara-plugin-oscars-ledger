@@ -190,7 +190,7 @@ function measure({ controls, reading, metadata, surfaces, records, frames, route
     const box = action.getBoundingClientRect();
     if (Math.abs(box.x + box.width / 2 - innerWidth / 2) > 1) bad.push(['centered no-script action', `${label(action)} spans ${box.x}..${box.right} in ${innerWidth}px`]);
   }
-  /* 2.8.31 phone and tablet dossier. These measurements came from tests/dossier-mobile-browser.cjs, which read
+  /* 2.8.31 phone and tablet dossier. These measurements came from the retired dossier capture test, which read
    * page captures only one machine held and so never ran in CI. Here they run on the fixture pages: figures sit
    * two to a row and show their whole value, the latest-winner card keeps the full row, the title stays at a
    * reading scale, dossier actions are full touch targets, and the profile picture keeps its phone size. */

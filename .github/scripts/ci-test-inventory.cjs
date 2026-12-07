@@ -9,6 +9,8 @@
  * *-cases.php, and every *.js. A file anywhere else under tests/ is a helper.
  * A helper is visible when a test names it, or when a visible helper names it.
  * The name is the file's base name, for example "ledger-routes.php".
+ * A name counts only in code. A comment that names a file does not make CI
+ * read it, so a test that only mentions a retired file cannot hide it.
  *
  * A file fails the check when CI does not run it, no visible file names it and
  * tests/ci-skip.txt does not list it. A skip entry fails when its file is gone.
@@ -63,6 +65,47 @@ function isRunByCi(file) {
 }
 
 /**
+ * The text of a file without its comments. Strings stay, because a test names its helper in a string.
+ *
+ * It reads // and block comments in PHP and JavaScript, and # comments in PHP (not a #[ attribute).
+ * It knows quoted strings and nothing else of either language. Where it reads a file wrongly, for
+ * example after a quote mark inside a regular expression, it keeps text it could have dropped or
+ * drops code to the end of a line. The first is the plain search this check did before; the second
+ * reports a helper as unseen, which a person then reads. Other file types come back whole.
+ */
+function withoutComments(file, text) {
+  if (!/\.(php|inc|js|cjs|mjs)$/.test(file)) {
+    return text;
+  }
+  const hashComments = /\.(php|inc)$/.test(file);
+  let code = '';
+  let at = 0;
+  while (at < text.length) {
+    const char = text[at];
+    const next = text[at + 1];
+    if (char === "'" || char === '"' || char === '`') {
+      let end = at + 1;
+      while (end < text.length && text[end] !== char) {
+        end += text[end] === '\\' ? 2 : 1;
+      }
+      code += text.slice(at, end + 1);
+      at = end + 1;
+    } else if (char === '/' && next === '*') {
+      const end = text.indexOf('*/', at + 2);
+      code += ' ';
+      at = end === -1 ? text.length : end + 2;
+    } else if ((char === '/' && next === '/') || (hashComments && char === '#' && next !== '[')) {
+      const end = text.indexOf('\n', at);
+      at = end === -1 ? text.length : end;
+    } else {
+      code += char;
+      at += 1;
+    }
+  }
+  return code;
+}
+
+/**
  * Check one repository.
  *
  * @param {string} root Repository root.
@@ -88,7 +131,8 @@ function inventory(root) {
   // Follow the names: a visible file makes every file it names visible too.
   const queue = [...visible].filter((file) => file !== SKIP_LIST);
   while (queue.length > 0) {
-    const text = fs.readFileSync(path.join(root, queue.shift()), 'utf8');
+    const reader = queue.shift();
+    const text = withoutComments(reader, fs.readFileSync(path.join(root, reader), 'utf8'));
     for (const file of files) {
       if (!visible.has(file) && text.includes(path.posix.basename(file))) {
         visible.add(file);
