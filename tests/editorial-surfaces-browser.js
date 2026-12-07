@@ -10,7 +10,7 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const output = process.env.LEDGER_VISUAL_OUTPUT || path.join(os.tmpdir(), 'lunara-ledger-editorial');
-// 2.8.30: the one old stylesheet is gone. Each fixture takes the sheets production enqueues for its route kind, in
+// 2.8.31: the one old stylesheet is gone. Each fixture takes the sheets production enqueues for its route kind, in
 // enqueue order (route_stylesheets(), read through the routes fixture), then the route-scoped sheets. The Explorer
 // fixture keeps every Ledger sheet, as it does in tests/ledger-routes-browser.js.
 const kinds = { panels: ['hub'], title: ['entity'], person: ['entity'], company: ['entity'], tracker: ['table'], explorer: ['hub', 'entity', 'table'], motion: ['entity'] };

@@ -4,7 +4,7 @@
  *
  * Four sheets replaced the one 203 KB stylesheet: ledger-base.css (every route), ledger-hub.css (the hub
  * routes), ledger-profile.css (title, name and company) and ledger-table.css (the sortable ledger and the
- * trackers). 2.8.30 deleted the old sheet. This test proves the properties the split depends on:
+ * trackers). 2.8.31 deleted the old sheet. This test proves the properties the split depends on:
  *   - every rule lives in exactly one sheet, and the base sheet carries the variables and keyframes;
  *   - every selector in a kind sheet is anchored: it carries a class that only that kind's templates
  *     print and no script adds, so the rule cannot be needed on a route that does not load the sheet;
