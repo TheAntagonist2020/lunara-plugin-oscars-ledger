@@ -3,7 +3,10 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.8.30
+ * Version: 2.8.31
+ * Requires at least: 6.0
+ * Requires PHP: 7.4
+ * Tested up to: 7.1
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.8.30');
+define('AAT_VERSION', '2.8.31');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -2447,7 +2450,6 @@ class Academy_Awards_Table {
     public function exclude_wp_optimize_minify_assets($exclusions) {
         $exclusions = is_array($exclusions) ? $exclusions : array();
         $exclusions[] = '/wp-content/plugins/academy-awards-table-optimized/assets/js/academy-awards-table.js';
-        $exclusions[] = '/wp-content/plugins/academy-awards-table-optimized/assets/css/academy-awards-table.css';
         $exclusions[] = '/wp-content/themes/blocksy/static/bundle/';
 
         return array_values(array_unique($exclusions));

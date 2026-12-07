@@ -65,7 +65,7 @@ const placeholder = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height=
 const wrap = page => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base}${variables}${sheetsFor(page.route)}${themeContract}</style></head><body class="aat-shell-page${page.route === 'explorer' ? ' aat-shell-explorer' : ''}">${page.html}</body></html>`;
 
 /* Runs inside the page. Returns [check, detail] pairs for everything that misses the contract. */
-function measure({ controls, reading, metadata, surfaces, records, frames }) {
+function measure({ controls, reading, metadata, surfaces, records, frames, route }) {
   const bad = [];
   // The width a sizes value resolves to in this viewport, or null when it cannot be resolved.
   const resolveSizes = sizes => {
@@ -190,6 +190,38 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
     const box = action.getBoundingClientRect();
     if (Math.abs(box.x + box.width / 2 - innerWidth / 2) > 1) bad.push(['centered no-script action', `${label(action)} spans ${box.x}..${box.right} in ${innerWidth}px`]);
   }
+  /* 2.8.31 phone and tablet dossier. These measurements came from the retired dossier capture test, which read
+   * page captures only one machine held and so never ran in CI. Here they run on the fixture pages: figures sit
+   * two to a row and show their whole value, the latest-winner card keeps the full row, the title stays at a
+   * reading scale, dossier actions are full touch targets, and the profile picture keeps its phone size. */
+  if (innerWidth <= 768 && route !== 'explorer') {
+    const columns = el => getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length;
+    for (const band of document.querySelectorAll('.aat-dossier-command-band, .aat-ceremony-command-band, .aat-profile-command-band')) {
+      if (!visible(band)) continue;
+      if (columns(band) !== 2) bad.push(['mobile dossier', `${label(band)} lays its figures out in ${columns(band)} columns, not two`]);
+      for (const card of band.children) {
+        if (visible(card) && card.scrollWidth > card.clientWidth + 1) bad.push(['mobile dossier', `${label(card)} cuts its value off: ${card.scrollWidth}px of content in ${card.clientWidth}px`]);
+      }
+      const latest = band.querySelector('.aat-dossier-command-card.is-latest');
+      if (latest && latest.getBoundingClientRect().width < band.clientWidth - 1) bad.push(['mobile dossier', `${label(latest)} is ${latest.getBoundingClientRect().width.toFixed(0)}px in a ${band.clientWidth}px row`]);
+    }
+    for (const h1 of document.querySelectorAll('h1')) {
+      const size = parseFloat(getComputedStyle(h1).fontSize);
+      if (size > 48) bad.push(['mobile dossier', `${label(h1)} is set at ${size}px`]);
+    }
+    for (const action of document.querySelectorAll('.aat-category-history-actions a, .aat-entity-actions a, .aat-ceremony-dossier-actions a')) {
+      if (!visible(action)) continue;
+      const height = action.getBoundingClientRect().height;
+      const size = parseFloat(getComputedStyle(action).fontSize);
+      if (height < 43.9 || size < 13.9) bad.push(['mobile dossier', `${label(action)} is ${height.toFixed(1)}px tall at ${size}px`]);
+    }
+    if (innerWidth <= 540) {
+      for (const poster of document.querySelectorAll('.aat-entity-poster-wrap')) {
+        const width = poster.getBoundingClientRect().width;
+        if (width < 140 || width > 180.1) bad.push(['mobile dossier', `${label(poster)} is ${width.toFixed(1)}px wide; a phone profile picture is 140px to 180px`]);
+      }
+    }
+  }
   return bad;
 }
 
@@ -214,8 +246,8 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', javaScriptEnabled: false });
       for (const page of pages) {
         const tab = await open(context, page);
-        const bad = await tab.evaluate(measure, { controls, reading, metadata, surfaces, records: expectedRecords(page.html), frames });
-        const groups = ['overflow', 'h1 fit', 'touch target', 'reading copy', 'metadata', 'ornament', 'hidden surface', 'animation', 'staged entrance', 'record completeness', 'centered identity', 'balanced gallery row', 'centered no-script action', 'eager picture resolves to the viewport', 'picture sizes', 'picture candidates', 'inline background'];
+        const bad = await tab.evaluate(measure, { controls, reading, metadata, surfaces, records: expectedRecords(page.html), frames, route: page.route });
+        const groups = ['overflow', 'h1 fit', 'touch target', 'reading copy', 'metadata', 'ornament', 'hidden surface', 'animation', 'staged entrance', 'record completeness', 'centered identity', 'balanced gallery row', 'centered no-script action', 'eager picture resolves to the viewport', 'picture sizes', 'picture candidates', 'inline background', 'mobile dossier'];
         for (const group of groups) {
           const misses = bad.filter(([name]) => name === group);
           check(page.name, width, group, misses.length === 0, misses.map(([, detail]) => detail));

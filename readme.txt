@@ -2,12 +2,13 @@
 Contributors: lunarafilm
 Tags: oscars, academy awards, datatable, film, movies
 Requires at least: 6.0
-Tested up to: 6.4
-Stable tag: 2.8.21
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 2.8.31
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A premium, searchable, filterable table for browsing every Academy Award nominee and winner (1st ceremony through 2024).
+A premium, searchable, filterable table for browsing every Academy Award nominee and winner (1st ceremony through 2025).
 
 == Description ==
 
@@ -62,6 +63,46 @@ Examples:
 * DataTables assets are loaded from the official DataTables CDN.
 
 == Changelog ==
+
+= 2.8.31 =
+* Follow-up to 2.8.30. No public page changes: the public markup and the four route stylesheets are as they were in 2.8.30. The entity graph builder and the stored data are untouched. As on every release, the new version number moves the page store generation, so stored pages are rebuilt once.
+* The superseded `assets/css/academy-awards-table.css` (203 KB) is deleted. 2.8.29 replaced it with the four route sheets and kept the file for pages the edge cached before that deploy, and 2.8.30 still shipped it. No route enqueues it and no file in the plugin names it as an asset. The minify exclusion list no longer names it, and `tests/stylesheet-split-runtime.php` now checks that the list names only files that ship.
+* `tests/editorial-surfaces-browser.js` still dressed its fixtures with the old sheet. Each fixture now takes the sheets production enqueues for its route kind, and its category row prints the template's real action markup. Measured in Chromium: the old sheet and the route sheets paint the same on all 16 real route pages at 390px and 1440px (32 of 32 screenshots byte-identical) and on the 7 editorial fixtures (14 of 14).
+* `tests/dossier-mobile-browser.cjs` is retired. It read page captures that only one machine held, so CI never ran it. Its measurements that still hold now run in `tests/ledger-routes-browser.js` on the fixture pages: figures two to a row on phones and tablets, whole values, a full-width latest-winner card, a reading-scale title, 44px dossier actions and a 140px to 180px phone profile picture.
+* The review-queue case in `tests/ledger-privacy-contract.php` edits a real entry. The queue is empty, so the case used to edit a missing element and pass by accident. When a redaction case fails, the contract names the regex engine and says how many cases are still wrong with its JIT compiler off.
+* CI fails when `tests/ci-skip.txt` names a missing file, or when `tests/` or one of its subfolders holds a file that no CI step runs and no test names. A name counts in code only: a comment that mentions a file does not keep it. The check is `.github/scripts/ci-test-inventory.cjs`, with its own test. It found two one-time tools of the 2.8 privacy rewrite that only a comment named; `tests/ci-skip.txt` now lists them with the reason.
+* The plugin header states `Requires at least`, `Requires PHP` and `Tested up to`. `Tested up to` is 7.1, the WordPress line the site runs. This file's `Stable tag` and changelog are current again: they had stopped at 2.8.21.
+
+= 2.8.30 =
+* No public page changes: the page store, its cache keys and the public markup are as they were in 2.8.29.
+* The entity graph builder stores its fields as plain post meta and calls no field plugin, whether one is active or not. Each value sits under its field name, with the field's key under `_name`, which is the shape every earlier build already wrote. New `tests/entity-graph-native-meta-runtime.php` runs whole builds against an in-memory WordPress with tripwires on the field-plugin functions.
+* The builder stores a movie's director and cast lists as string IDs. The theme's person page finds a film by the quoted ID, and only a string is stored with quotes. 2.8.29 stored integers when no field plugin was active, and that query cannot find an integer. A list stored either way is read as data, and the next build stores it as strings. No migration is needed: every build rewrites the lists.
+* The evidence redaction rule for Wikidata Q-numbers spells its digits `[0-9]`. PCRE 10.47 does not apply the rule with `\d` when no space comes before the Q. `tests/ledger-privacy-contract.php` gains two cases with no space before the Q.
+
+= 2.8.29 =
+* One stylesheet per route kind. Four sheets replace the 203 KB stylesheet without changing a rule: `ledger-base.css` on every route, `ledger-hub.css` on hub routes, `ledger-profile.css` on title, name and company routes, and `ledger-table.css` wherever the sortable ledger, the trackers or an embedded table render. The old sheet shipped for one more release.
+
+= 2.8.28 =
+* Every picture is sized to its frame. Index posters, Winner Circle photos, portraits and curated pictures go through one builder, with image-CDN crops capped by the measured source and one measured `sizes` value per slot.
+* A portrait import retires the stored pages at once. Every public route sends `max-age=300`. Dead ornamental motion rules are deleted.
+
+= 2.8.27 =
+* Visible copy always says "Lunara Film", never "Lunara" alone. `tests/brand-name-contract.php` fails CI on a bare name in a visible string.
+
+= 2.8.26 =
+* Square public frames and controls across the Oscar Ledger, with a browser policy test that guards the geometry for future components.
+
+= 2.8.25 =
+* Oscars identities are centered and incomplete gallery rows are balanced. The Explorer's no-script apply action is centered.
+
+= 2.8.24 =
+* The Oscars editorial presentation is integrated with the theme, and the scoped fallbacks are kept.
+
+= 2.8.23 =
+* The Explorer caches its canonical regions, and each public component owns its own script lifecycle.
+
+= 2.8.22 =
+* Ornamental panels are replaced with readable editorial surfaces on the public Ledger routes, with a browser test that measures the rendered pages.
 
 = 2.8.21 =
 * Posters tell the browser how wide they render. Every poster `<img>` the plugin prints carried WordPress's default `sizes="(max-width: 768px) 100vw, 768px"` while rendering 72-180px wide on phones and 86-340px on desktop, so a phone fetched the 780w file (128 KB) for a 96px card; Safari and Firefox ignore the `auto` WordPress prepends for lazy images, so lazy posters did the same. `get_poster_img_html_for_title()` now defaults `sizes` to `(max-width: 820px) 180px, 340px`; callers that know their layout pass their own (the ceremony dossier poster, which is the LCP image on ceremony pages, says 150px/180px; the tracker says 72px).

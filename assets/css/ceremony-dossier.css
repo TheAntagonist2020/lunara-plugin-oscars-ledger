@@ -1,8 +1,8 @@
 /**
  * Ceremony dossier presentation: the route-only layer.
  *
- * Loaded only on /oscars/ceremony/N/ after the base stylesheet. The base file
- * owns the composition (academy-awards-table.css, "Ceremony dossier"); this
+ * Loaded only on /oscars/ceremony/N/ after the route stylesheets. Those own
+ * the composition (ledger-base.css and ledger-hub.css); this
  * file carries the few rules that must win over the Theme's shell and the
  * plugin's own later blocks, written with the dossier prefix and !important so
  * stylesheet order cannot undo them. The reveal classes that ceremony-dossier.js
