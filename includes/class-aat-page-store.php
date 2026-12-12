@@ -14,9 +14,16 @@
  * - Serve: at plugin include time, an eligible request whose row matches the
  *   current generation and is under MAX_AGE old is answered from the row.
  * - Generation: AAT_VERSION, the active theme's style.css mtime, the dataset
- *   stamp, the label rules and a counter bumped on data changes and Customizer
- *   saves. When any of them changes, old rows stop matching. Nothing is ever
- *   "cleared"; a daily job deletes rows from retired generations.
+ *   stamp, the label rules, a counter bumped on data changes and Customizer
+ *   saves, and the saved edition when it is not "classic". When any of them
+ *   changes, old rows stop matching. Nothing is ever "cleared"; a daily job
+ *   deletes rows from retired generations.
+ * - Edition: a row holds the page that the saved edition switch (AAT_Edition)
+ *   gives every anonymous visitor, and nothing else. A request the theme
+ *   resolved to another edition (an administrator's preview, an edition forced
+ *   by code) and a page whose edition shell failed are served but never stored.
+ *   A route that stays classic on an edition site is stored: it is that page.
+ *   With a theme that takes no part in editions, every page is stored as before.
  * - Warm: a WP-Cron job renders the ceremony, category and index pages, about
  *   25 seconds' worth per run, after each generation change, so they are stored before a visitor
  *   asks. Warm requests carry a wp_-prefixed cookie so Batcache lets them
@@ -41,6 +48,9 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+
+// The generation needs the saved edition at plugin include time.
+require_once __DIR__ . '/class-aat-edition.php';
 
 class AAT_Page_Store {
     const TABLE = 'aat_page_store';
@@ -192,6 +202,10 @@ class AAT_Page_Store {
      * Everything a stored page depends on that can change without its URL
      * changing. Cheap enough for include time: options are autoloaded and the
      * theme part is one stat() call.
+     *
+     * The saved edition is one more part, only when it is not "classic": the
+     * classic generation is the string it was before editions existed, so
+     * shipping this code retires no stored page.
      */
     public static function generation() {
         if (self::$generation_cache !== null) {
@@ -200,14 +214,19 @@ class AAT_Page_Store {
         $stylesheet = (string) get_option('stylesheet', '');
         $style = $stylesheet !== '' ? WP_CONTENT_DIR . '/themes/' . $stylesheet . '/style.css' : '';
         $theme_mtime = ($style !== '' && @is_file($style)) ? (string) @filemtime($style) : '0';
-        self::$generation_cache = substr(md5(implode('|', array(
+        $parts = array(
             AAT_VERSION,
             $stylesheet,
             $theme_mtime,
             (string) get_option('aat_dataset_stamp', ''),
             (string) get_option('aat_label_rules_version', ''),
             (string) get_option(self::GEN_OPTION, '0'),
-        ))), 0, 16);
+        );
+        $edition = AAT_Edition::saved();
+        if ($edition !== 'classic') {
+            $parts[] = 'edition=' . $edition;
+        }
+        self::$generation_cache = substr(md5(implode('|', $parts)), 0, 16);
         return self::$generation_cache;
     }
 
@@ -294,14 +313,44 @@ class AAT_Page_Store {
         if ($request['kind'] === 'editorial' && !self::editorial_page_is_storable()) {
             return;
         }
+        // A row is the page the saved edition switch gives every visitor. Here, before
+        // the theme router, the theme's answer is the edition this request resolved
+        // to. A request that resolved to another edition (an administrator's preview,
+        // an edition forced by code) is not that page. A theme that takes no part in
+        // editions prints the classic page whatever the switch says: capture as before.
+        $edition = AAT_Edition::answer();
+        if (AAT_Edition::theme_answers() && $edition !== AAT_Edition::saved()) {
+            return;
+        }
         // Pin the generation before rendering: an edit that lands mid-render must not
         // leave a page built from the old content under the new generation.
         $request['generation'] = self::generation_for($request['kind']);
         self::$capturing = true;
-        ob_start(function ($buffer) use ($request) {
-            self::store_if_clean($request, (string) $buffer);
+        ob_start(function ($buffer) use ($request, $edition) {
+            if (self::edition_page_is_storable($edition)) {
+                self::store_if_clean($request, (string) $buffer);
+            }
             return $buffer;
         });
+    }
+
+    /**
+     * True when the finished page is still the page of the saved switch. It is
+     * not when the theme reported a failed edition shell, or when the page ended
+     * in another edition than the one its request resolved to. A route that
+     * stays classic on an edition site (the theme has no edition template for it,
+     * or the Ledger has no styles for the edition) is the page of the saved
+     * switch, so it is stored.
+     *
+     * @param string $resolved The edition the request resolved to at template_redirect.
+     * @return bool
+     */
+    private static function edition_page_is_storable($resolved) {
+        if (AAT_Edition::shell_failed()) {
+            return false;
+        }
+        $printed = AAT_Edition::answer();
+        return $printed === 'classic' || $printed === $resolved;
     }
 
     /**

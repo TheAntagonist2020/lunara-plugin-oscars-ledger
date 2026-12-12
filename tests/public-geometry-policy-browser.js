@@ -5,7 +5,9 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const privateStyles = new Set(['admin.css','lunara-carousel-admin.css','lunara-control-desk.css','lunara-customizer-controls.css','lunara-editor-controls.css','lunara-homepage-editor.css','lunara-site-studio.css','lunara-site-studio-carousels.css']);
-const files = fs.readdirSync(path.join(root, 'assets/css')).filter(file => file.endsWith('.css') && !privateStyles.has(file)).map(file => 'assets/css/' + file);
+// Subfolders too: the edition stylesheets live in assets/css/edition-<name>/.
+const publicStyles = dir => fs.readdirSync(path.join(root, dir), {withFileTypes:true}).flatMap(entry => entry.isDirectory() ? publicStyles(dir + '/' + entry.name) : (entry.name.endsWith('.css') && !privateStyles.has(entry.name) ? [dir + '/' + entry.name] : []));
+const files = publicStyles('assets/css');
 if (fs.existsSync(path.join(root,'style.css'))) files.push('style.css');
 const allowed = ['.lunara-debrief-seal','.lunara-debrief-seal::before','.lunara-debrief-seal::after','.lunara-debrief-seal-inner','.lunara-debrief-orbit-plate-mark','.lunara-pair-thread-origin, .lunara-pair-thread-node'];
 (async () => {

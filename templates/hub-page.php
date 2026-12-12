@@ -1883,7 +1883,7 @@ get_header();
                             <?php endif; ?>
                             <div class="aat-major-race-actions">
                                 <?php if ($major_url !== '') : ?>
-                                    <a class="aat-hub-card-action aat-winner-circle-action is-kind-category" href="<?php echo esc_url($major_url); ?>"><?php echo esc_html__('Category File', 'academy-awards-table'); ?></a>
+                                    <a class="aat-hub-card-action aat-winner-circle-action is-kind-category" href="<?php echo esc_url($major_url); ?>"><?php echo esc_html(AAT_Edition::label(__('Category File', 'academy-awards-table'), __('Category history', 'academy-awards-table'))); ?></a>
                                 <?php endif; ?>
                                 <a class="aat-hub-card-action aat-winner-circle-action is-kind-ceremony" href="<?php echo esc_url($ceremony_ballot_full_url . '#ceremony-category-' . sanitize_title($major_category)); ?>"><?php echo esc_html__('Full Race Ballot', 'academy-awards-table'); ?></a>
                                 <?php if ($feature_film_history_url !== '') : ?>
@@ -2103,7 +2103,7 @@ get_header();
                         ?>
                         <article class="<?php echo esc_attr(implode(' ', $aat_related_review_classes)); ?>">
                             <?php if ($aat_related_review_has_media) : ?>
-                            <a class="aat-related-review-media" href="<?php echo esc_url($card['review_url']); ?>">
+                            <a class="aat-related-review-media" href="<?php echo esc_url($card['review_url']); ?>"<?php echo AAT_Edition::repeat_link_attrs($card['review_title'] ?? ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the method; '' on a classic response ?>>
                                 <?php if (!empty($card['review_thumb'])) : ?>
                                     <?php echo $card['review_thumb']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                 <?php elseif (!empty($card['fallback_html'])) : ?>
@@ -2945,7 +2945,7 @@ get_header();
                         ?>
                         <article class="<?php echo esc_attr(implode(' ', $aat_related_review_classes)); ?>">
                             <?php if ($aat_related_review_has_media) : ?>
-                            <a class="aat-related-review-media" href="<?php echo esc_url($card['review_url']); ?>">
+                            <a class="aat-related-review-media" href="<?php echo esc_url($card['review_url']); ?>"<?php echo AAT_Edition::repeat_link_attrs($card['review_title'] ?? ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the method; '' on a classic response ?>>
                                 <?php if (!empty($card['review_thumb'])) : ?>
                                     <?php echo $card['review_thumb']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                 <?php elseif (!empty($card['fallback_html'])) : ?>

@@ -131,6 +131,9 @@ public function get_poster_attachment_id_for_title($tt) { return $tt === "tt0000
 public function lookup_title_label($tt) { return "Example Film"; }
 }');
 $plugin = new PosterRuntime();
+// poster_sizes_for() names the edition being printed to its filter.
+if (!defined('ABSPATH')) define('ABSPATH', __DIR__ . '/');
+require $root . '/includes/class-aat-edition.php';
 
 function attr($html, $name) { return preg_match('/\s' . $name . '="([^"]*)"/', $html, $m) ? html_entity_decode($m[1], ENT_QUOTES) : null; }
 function srcset_widths($html) { preg_match_all('/\s(\d+)w(?:,|$)/', attr($html, 'srcset') ?? '', $m); $w = array_map('intval', $m[1]); sort($w); return $w; }
@@ -177,6 +180,29 @@ check($plugin->poster_sizes_for('no-such-slot') === PosterRuntime::POSTER_SIZES_
 foreach (array('index' => 84, 'card' => 168, 'era' => 56, 'winner' => 168, 'hero' => 340, 'related' => 280) as $slot => $widest) {
     check(preg_match('/(\d+)px\)?$/', $plugin->poster_sizes_for($slot), $m) === 1 && (int) $m[1] === $widest, 'Slot ' . $slot . ' ends at its measured desktop width ' . $widest . 'px.');
 }
+// The filter aat_poster_sizes: an edition that paints a slot at another width gives its own value.
+// The checks above ran with no listener: every slot returned the classic value.
+$heard = array();
+$listener = function ($sizes, $edition, $slot) use (&$heard) {
+    $heard[] = array($sizes, $edition, $slot);
+    return ($edition === '2027' && $slot === 'card') ? '200px' : $sizes;
+};
+add_filter('aat_poster_sizes', $listener, 10, 3);
+check($plugin->poster_sizes_for('card') === PosterRuntime::POSTER_SIZES['card'] && $heard === array(array(PosterRuntime::POSTER_SIZES['card'], 'classic', 'card')), 'The sizes filter gets the classic value, the edition being printed (classic) and the slot.');
+$edition_answer = function () { return '2027'; };
+add_filter('aat_public_edition', $edition_answer);
+$heard = array();
+check($plugin->poster_sizes_for('card') === '200px' && $heard[0][1] === '2027', 'On an edition page the filter is told the edition, and its value is the one the slot prints.');
+check($plugin->poster_sizes_for('hero') === PosterRuntime::POSTER_SIZES['hero'] && $plugin->poster_sizes_for('no-such-slot') === PosterRuntime::POSTER_SIZES_DEFAULT && $heard[2] === array(PosterRuntime::POSTER_SIZES_DEFAULT, '2027', 'no-such-slot'), 'A slot the listener leaves alone keeps its classic value; an unknown slot offers the default.');
+remove_filter('aat_poster_sizes', $listener);
+foreach (array('', '   ', null, false, array('200px'), 200) as $bad) {
+    $broken = function () use ($bad) { return $bad; };
+    add_filter('aat_poster_sizes', $broken);
+    check($plugin->poster_sizes_for('card') === PosterRuntime::POSTER_SIZES['card'], 'A listener that returns no usable sizes value (' . var_export($bad, true) . ') leaves the classic value in place.');
+    remove_filter('aat_poster_sizes', $broken);
+}
+remove_filter('aat_public_edition', $edition_answer);
+check($plugin->poster_sizes_for('card') === PosterRuntime::POSTER_SIZES['card'] && empty(array_filter($GLOBALS['filters']['aat_poster_sizes'] ?? array())), 'With the listeners gone the slot prints its classic value again.');
 
 // ---- 3 & 4. srcset candidates with and without the CDN --------------------------------------------
 check(srcset_widths($html) === array(200, 683, 768, 780), 'Without the CDN the srcset is WordPress\'s own (got ' . implode('/', srcset_widths($html)) . ').');

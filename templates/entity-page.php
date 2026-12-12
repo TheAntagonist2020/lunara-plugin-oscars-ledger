@@ -1127,7 +1127,7 @@ get_header();
                     ?>
                     <article class="<?php echo esc_attr(implode(' ', $aat_related_review_classes)); ?>">
                         <?php if ($aat_related_review_has_media) : ?>
-                        <a class="aat-related-review-media" href="<?php echo esc_url($related_review['review_url']); ?>">
+                        <a class="aat-related-review-media" href="<?php echo esc_url($related_review['review_url']); ?>"<?php echo AAT_Edition::repeat_link_attrs($related_review['review_title'] ?? ''); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the method; '' on a classic response ?>>
                             <?php if (!empty($related_review['review_thumb'])) : ?>
                                 <?php echo $related_review['review_thumb']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                             <?php elseif (!empty($related_review['fallback_html'])) : ?>
