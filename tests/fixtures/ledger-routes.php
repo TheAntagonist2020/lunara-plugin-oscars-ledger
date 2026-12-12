@@ -818,6 +818,7 @@ switch ($route) {
         exit(2);
 }
 require $root . '/includes/class-aat-ledger-motion.php';
+require $root . '/includes/class-aat-edition.php'; // poster_sizes_for() names the edition being printed; no theme here, so it is classic.
 $before = $GLOBALS['cache'];
 function ledger_render($template) { $atts = $GLOBALS['table_atts'] ?? array(); include $template; }
 ledger_render($root . '/templates/' . $template);

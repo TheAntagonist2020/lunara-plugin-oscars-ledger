@@ -1,0 +1,35 @@
+/*
+ * Lunara Film Oscar Ledger, edition 2027: the Explorer sheet.
+ *
+ * Handle: aat-edition-explorer. Family: explorer.
+ * It prints on the Explorer route only (/oscars/explore/). Print order there:
+ * aat-ledger-explorer (the kept classic sheet), lunara-edition-base,
+ * aat-edition-ledger, this file.
+ * This file has no rules yet. The classic Explorer layout stays; this file
+ * changes its skin. The shared sheet (section 15) sets the 16 --lle-* tokens
+ * of the classic sheet to the edition values and dresses the search form.
+ * Change a token here only where the Explorer needs a different value. The
+ * Explorer script replaces its regions with the same classes after each
+ * filter change.
+ *
+ * Rules (the full guide is docs/EDITION-SKIN.md)
+ *
+ * 1. Tokens. Read var(--ed-*) of the theme sheet lunara-edition-base, and the
+ *    aliases var(--aat-ed-*) of the shared sheet. Do not define a colour, a
+ *    face, a size step or a space here.
+ * 2. Selectors. Start each selector with the root class of the markup:
+ *    .lle. Then the rule has a specificity of (0,2,0) or more. It
+ *    wins over the shared rule with the same selector, because this file
+ *    prints later. Use the classes that the templates print. No id.
+ * 3. No !important, with one exception: to replace a declaration that the
+ *    classic Explorer sheet marks !important (it has 36, counted on
+ *    2026-12-12). Write the reason beside it. This file prints after the
+ *    classic sheet, so the same selector wins here over a normal declaration.
+ * 4. Corners are square. No text under 13px. A control is 44px high.
+ * 5. Mobile first. min-width queries at 640, 900 and 1200 only.
+ * 6. Motion: transform and opacity only, under
+ *    @media (prefers-reduced-motion: no-preference).
+ * 7. Markup that only the edition prints goes behind AAT_Edition::is_edition()
+ *    in the template, with the class prefix aat-ed-. Prove classic with
+ *    /home/user/_rig/tools/classic-proof.sh before you report.
+ */

@@ -155,6 +155,72 @@ final class AAT_Read_API {
         return self::respond($data);
     }
 
+    /**
+     * The ceremony strip: one row for each ceremony, oldest first. For a theme
+     * block that draws the Ledger as a row of bars (the Edition 2027 home).
+     *
+     * Each row holds:
+     * - 'ceremony'     int, the ceremony number;
+     * - 'name'         string, "98th Academy Awards";
+     * - 'year_label'   string, the film year as the Academy writes it ("1927/28", "2025");
+     * - 'nominations'  int, the nominations of that ceremony;
+     * - 'best_picture' string, the Best Picture winner as reader text, or '';
+     * - 'url'          string, the ceremony page.
+     *
+     * Cache rule: the rows are stored in a transient. Its key holds the dataset
+     * stamp, the label rules and the snapshot revision (cached()). A warm call
+     * makes no database query. A new dataset stops the old answer. When the
+     * Ledger tables are not there, the answer is an empty array and nothing is
+     * stored. The values are plain text: the caller escapes them.
+     *
+     * @return array[]
+     */
+    public static function ceremony_strip() {
+        $data = self::cached(array('ceremony-strip'), true, function () {
+            global $wpdb;
+            $rows = $wpdb->get_results(
+                'SELECT ce.ceremony, ce.year_label, COALESCE(s.nominations, 0) AS nominations'
+                . ' FROM ' . self::table('aat_ceremonies') . ' ce LEFT JOIN ' . self::table('aat_ceremony_stats') . ' s ON s.ceremony = ce.ceremony'
+                . ' ORDER BY ce.ceremony ASC',
+                ARRAY_A
+            ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            if (!is_array($rows) || empty($rows)) {
+                return self::unavailable();
+            }
+            // One query maps each ceremony to its Best Picture winner, as the ceremonies index does.
+            $winners = $wpdb->get_results(
+                'SELECT ceremony, film FROM ' . self::table('academy_awards') . " WHERE winner = 1 AND canonical_category = 'BEST PICTURE'",
+                ARRAY_A
+            ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $plugin = self::plugin();
+            $best = array();
+            foreach (is_array($winners) ? $winners : array() as $winner) {
+                $n = (int) ($winner['ceremony'] ?? 0);
+                if ($n > 0 && !isset($best[$n])) {
+                    $film = (string) ($winner['film'] ?? '');
+                    $best[$n] = method_exists($plugin, 'format_pipe_list') ? (string) $plugin->format_pipe_list($film) : trim($film);
+                }
+            }
+            $items = array();
+            foreach ($rows as $row) {
+                $n = (int) $row['ceremony'];
+                if ($n <= 0) {
+                    continue;
+                }
+                $items[] = array(
+                    'ceremony' => $n,
+                    'name' => $plugin->ordinal($n) . ' Academy Awards',
+                    'year_label' => (string) $row['year_label'],
+                    'nominations' => (int) $row['nominations'],
+                    'best_picture' => $best[$n] ?? '',
+                    'url' => (string) $plugin->get_ceremony_url($n),
+                );
+            }
+            return array('items' => $items);
+        });
+        return (is_array($data) && isset($data['items']) && is_array($data['items'])) ? $data['items'] : array();
+    }
+
     public static function route_categories(WP_REST_Request $request) {
         $data = self::cached(array('categories'), true, function () {
             $plugin = self::plugin();

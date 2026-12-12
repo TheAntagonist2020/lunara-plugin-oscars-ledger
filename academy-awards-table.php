@@ -79,6 +79,13 @@ require_once AAT_PLUGIN_DIR . 'includes/class-aat-explorer.php';
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ledger-motion.php'; // 2.8.8: Nomination Ring and Career Arc.
 AAT_Explorer::init();
 
+// Editions: the theme can print the site in a second design ("2027"). This class
+// answers the theme router for the Ledger templates and prints the edition
+// stylesheets in place of the classic ones. It does nothing while the theme
+// answers "classic". See docs/EDITION-2027.md.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-edition.php';
+AAT_Edition::init();
+
 /**
  * Main Plugin Class
  */
@@ -15323,12 +15330,19 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
      * 2.8.28: the sizes value a template slot paints (POSTER_SIZES), or the
      * default for a slot the map does not know.
      *
+     * POSTER_SIZES holds the frames of the classic design. An edition that
+     * paints a slot at another width answers the filter aat_poster_sizes with
+     * its own measured value; the filter gets the edition being printed and the
+     * slot name. With no listener the value is the classic one.
+     *
      * @param string $slot Slot name.
      * @return string
      */
     public function poster_sizes_for($slot) {
         $slot = (string) $slot;
-        return isset(self::POSTER_SIZES[$slot]) ? self::POSTER_SIZES[$slot] : self::POSTER_SIZES_DEFAULT;
+        $sizes = isset(self::POSTER_SIZES[$slot]) ? self::POSTER_SIZES[$slot] : self::POSTER_SIZES_DEFAULT;
+        $filtered = apply_filters('aat_poster_sizes', $sizes, AAT_Edition::current(), $slot);
+        return (is_string($filtered) && trim($filtered) !== '') ? $filtered : $sizes;
     }
 
     /**

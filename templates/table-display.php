@@ -296,7 +296,7 @@ if (!empty($aat_winner_rows)) {
             <nav class="aat-ledger-header-actions" aria-label="<?php echo esc_attr__('Oscar Ledger shortcuts', 'academy-awards-table'); ?>">
                 <a class="aat-ledger-header-action is-primary" href="<?php echo esc_url($aat_table_view_url); ?>">
                     <strong><?php esc_html_e('Data Explorer', 'academy-awards-table'); ?></strong>
-                    <span><?php esc_html_e('Search every row', 'academy-awards-table'); ?></span>
+                    <span><?php echo esc_html(AAT_Edition::label(__('Search every row', 'academy-awards-table'), __('Search every nomination', 'academy-awards-table'))); ?></span>
                 </a>
                 <a class="aat-ledger-header-action" href="<?php echo esc_url($aat_instance->get_ceremonies_index_url()); ?>">
                     <strong><?php esc_html_e('Ceremonies', 'academy-awards-table'); ?></strong>

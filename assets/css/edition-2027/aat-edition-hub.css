@@ -1,0 +1,31 @@
+/*
+ * Lunara Film Oscar Ledger, edition 2027: the hub sheet.
+ *
+ * Handle: aat-edition-hub. Family: hub.
+ * It prints after aat-edition-ledger on: the ceremonies index
+ * (/oscars/ceremonies/), the categories index (/oscars/categories/), the about
+ * route (/oscars/about/), their three alias pages, and each page that prints
+ * the landing view of [academy_awards] (the Ledger hub). It does not print on
+ * a ceremony or a category page: those take aat-edition-ceremony.
+ * This file has no rules yet. The shared sheet makes each of these pages
+ * complete. Add the signature layout here: the Ledger hub with the gold-leaf
+ * band of door totals, the catalogues, the decade table of the ceremonies.
+ *
+ * Rules (the full guide is docs/EDITION-SKIN.md)
+ *
+ * 1. Tokens. Read var(--ed-*) of the theme sheet lunara-edition-base, and the
+ *    aliases var(--aat-ed-*) of the shared sheet. Do not define a colour, a
+ *    face, a size step or a space here.
+ * 2. Selectors. Start each selector with the root class of the markup:
+ *    .aat-container. Then the rule has a specificity of (0,2,0) or more. It
+ *    wins over the shared rule with the same selector, because this file
+ *    prints later. Use the classes that the templates print. No id.
+ * 3. No !important.
+ * 4. Corners are square. No text under 13px. A control is 44px high.
+ * 5. Mobile first. min-width queries at 640, 900 and 1200 only.
+ * 6. Motion: transform and opacity only, under
+ *    @media (prefers-reduced-motion: no-preference).
+ * 7. Markup that only the edition prints goes behind AAT_Edition::is_edition()
+ *    in the template, with the class prefix aat-ed-. Prove classic with
+ *    /home/user/_rig/tools/classic-proof.sh before you report.
+ */
