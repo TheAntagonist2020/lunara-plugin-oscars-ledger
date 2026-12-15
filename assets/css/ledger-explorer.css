@@ -1653,14 +1653,13 @@ body.aat-shell-page.aat-shell-explorer .site-main {
         transform: translateX(100%);
         visibility: hidden;
         pointer-events: none;
-        transition: transform 0.2s var(--lle-ease), visibility 0s linear 0.2s;
     }
 
     .lle.has-mobile-drawer.is-drawer-open .lle-filters {
         transform: translateX(0);
         visibility: visible;
         pointer-events: auto;
-        transition: transform 0.2s var(--lle-ease), visibility 0s;
+        transition: transform 0.2s var(--lle-ease);
     }
 
     .lle.has-mobile-drawer.is-drawer-open .lle-drawer-backdrop {
