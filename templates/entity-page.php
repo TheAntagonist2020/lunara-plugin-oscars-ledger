@@ -503,8 +503,12 @@ if ($total_nominations > 0 && $latest_ceremony > 0) {
 }
 
 $aat_review_ids = array();
+$aat_debrief_appearances = array();
 if ($entity === 'title') {
     $aat_review_ids = $aat->get_review_ids_for_title_id($id, 3);
+    if (method_exists($aat, 'get_debrief_appearances_for_title_id')) {
+        $aat_debrief_appearances = $aat->get_debrief_appearances_for_title_id($id, 6);
+    }
 }
 
 $aat_editorial_refs = method_exists($aat, 'get_entity_editorial_references')
@@ -860,6 +864,7 @@ get_header();
         $aat_review_url = get_permalink($aat_primary_review_id);
         $aat_review_title = get_the_title($aat_primary_review_id);
         $aat_review_thumb = get_the_post_thumbnail_url($aat_primary_review_id, 'medium');
+        $aat_review_score = method_exists($aat, 'get_review_score_display') ? (string) $aat->get_review_score_display($aat_primary_review_id) : '';
         // Only a written excerpt is shown; the template never builds one from the content.
         $aat_review_excerpt = trim((string) get_post_field('post_excerpt', $aat_primary_review_id));
         $aat_review_excerpt = $aat_review_excerpt !== '' ? wp_trim_words(strip_tags($aat_review_excerpt), 32) : '';
@@ -878,7 +883,12 @@ get_header();
                     </a>
                 <?php endif; ?>
                 <div class="aat-lunara-review-content">
-                    <div class="aat-lunara-review-kicker"><?php echo esc_html__('Lunara Film review', 'academy-awards-table'); ?></div>
+                    <div class="aat-lunara-review-eyebrow">
+                        <div class="aat-lunara-review-kicker"><?php echo esc_html__('Lunara Film review', 'academy-awards-table'); ?></div>
+                        <?php if ($aat_review_score !== '') : ?>
+                            <span class="aat-lunara-review-score" aria-label="<?php echo esc_attr(sprintf(__('Rated %s', 'academy-awards-table'), $aat_review_score)); ?>"><?php echo esc_html($aat_review_score); ?></span>
+                        <?php endif; ?>
+                    </div>
                     <h2 class="aat-lunara-review-title"><a href="<?php echo esc_url($aat_review_url); ?>"><?php echo esc_html($aat_review_title); ?></a></h2>
                     <?php if ($aat_review_excerpt !== '') : ?>
                         <p class="aat-lunara-review-excerpt"><?php echo esc_html($aat_review_excerpt); ?></p>
@@ -901,6 +911,30 @@ get_header();
                         </div>
                     <?php endif; ?>
                 </div>
+            </div>
+        </section>
+    <?php endif; ?>
+    <?php if ($entity === 'title' && !empty($aat_debrief_appearances)) : ?>
+        <section class="aat-debrief-appearances" aria-label="<?php echo esc_attr__('Featured in Lunara Film Debriefs', 'academy-awards-table'); ?>">
+            <div class="aat-debrief-appearances-head">
+                <h2 class="aat-debrief-appearances-title"><?php echo esc_html__('Featured in Lunara Film Debriefs', 'academy-awards-table'); ?></h2>
+                <p class="aat-debrief-appearances-copy"><?php echo esc_html__('Curated pairings connecting this film to Lunara Film reviews.', 'academy-awards-table'); ?></p>
+            </div>
+            <div class="aat-debrief-appearances-grid">
+                <?php foreach ($aat_debrief_appearances as $aat_appearance) : ?>
+                    <article class="aat-debrief-appearance-card">
+                        <?php if (!empty($aat_appearance['role_label'])) : ?>
+                            <span class="aat-debrief-appearance-role"><?php echo esc_html((string) $aat_appearance['role_label']); ?></span>
+                        <?php endif; ?>
+                        <h3 class="aat-debrief-appearance-title">
+                            <a href="<?php echo esc_url((string) ($aat_appearance['url'] ?? '')); ?>"><?php echo esc_html((string) ($aat_appearance['title'] ?? '')); ?></a>
+                        </h3>
+                        <?php if (!empty($aat_appearance['reason'])) : ?>
+                            <p class="aat-debrief-appearance-reason"><?php echo esc_html((string) $aat_appearance['reason']); ?></p>
+                        <?php endif; ?>
+                        <a class="aat-debrief-appearance-link" href="<?php echo esc_url((string) ($aat_appearance['url'] ?? '')); ?>"><?php echo esc_html__('Read Lunara Film review', 'academy-awards-table'); ?></a>
+                    </article>
+                <?php endforeach; ?>
             </div>
         </section>
     <?php endif; ?>

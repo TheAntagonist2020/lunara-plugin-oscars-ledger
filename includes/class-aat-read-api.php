@@ -33,14 +33,24 @@ final class AAT_Read_API {
     const NS = 'lunara-ledger/v1';
     const CACHE_GROUP = 'aat_read_api';
     const CACHE_TTL = 21600; // 6 hours; the stamp retires old answers sooner.
-    // 2.8.13: bump when an answer's shape or content rules change. Cache keys used
+    // 2.9.0: bump when an answer's shape or content rules change. Cache keys used
     // AAT_VERSION, so every deploy (even CSS-only) threw away every cached answer
     // and the first Explorer visit after it took about 8s.
-    const RESPONSE_SCHEMA = 1;
+    const RESPONSE_SCHEMA = 2;
     const PER_PAGE_DEFAULT = 25;
     const PER_PAGE_MAX = 50;
     const MAX_ENTITIES = 4;
-    const ID_PATTERN = '/^(tt|nm|co)\d{7,10}$/';
+    const ID_PATTERN = '/^(tt|nm|co)\d{6,10}$/';
+
+    /** Allowlisted Records & Milestones preset keys (all SQL-computed, zero hardcoded entity IDs). */
+    const PRESETS = array(
+        'most-wins-film',
+        'most-nominated-people',
+        'big-five',
+        'acting-sweeps',
+        'international-milestones',
+        'unwon',
+    );
 
     /** Display names for the dataset's award classes. URL values stay the dataset codes. */
     const CLASS_LABELS = array(
@@ -55,7 +65,143 @@ final class AAT_Read_API {
     );
 
     public static function init() {
-        add_action('rest_api_init', array(__CLASS__, 'register_routes'));
+        if (function_exists('add_action')) {
+            add_action('rest_api_init', array(__CLASS__, 'register_routes'));
+        }
+        if (function_exists('add_filter')) {
+            add_filter('lunara_debrief_oscars_summary', array(__CLASS__, 'filter_debrief_oscars_summary'), 10, 2);
+        }
+    }
+
+    /**
+     * Filter callback supplying canonical Oscars summary counts to Core Debrief
+     * pairing payloads when no earlier filter provided an explicit summary.
+     *
+     * @param mixed  $summary Existing filtered value.
+     * @param string $imdb_id IMDb title ID.
+     * @return array
+     */
+    public static function filter_debrief_oscars_summary($summary, $imdb_id) {
+        if (is_array($summary) && array_key_exists('available', $summary)) {
+            return $summary;
+        }
+        return self::entity_summary((string) $imdb_id);
+    }
+
+    /**
+     * Read-only canonical Oscars summary for a film IMDb ID (tt\d{6,10}).
+     * Safe to call even when tables or cache helpers are not yet initialized.
+     *
+     * @param string $imdb_id IMDb title ID.
+     * @return array{available:bool,nominations:int,wins:int,ceremonies:int,url:string}
+     */
+    public static function entity_summary(string $imdb_id): array {
+        $empty = array(
+            'available' => false,
+            'nominations' => 0,
+            'wins' => 0,
+            'ceremonies' => 0,
+            'url' => '',
+        );
+        $id = strtolower(trim($imdb_id));
+        if (!preg_match('/^tt\d{6,10}$/', $id)) {
+            return $empty;
+        }
+        global $wpdb;
+        if (!is_object($wpdb) || empty($wpdb->prefix) || !method_exists($wpdb, 'get_row') || !method_exists($wpdb, 'prepare')) {
+            return $empty;
+        }
+
+        $build = function () use ($id, $empty) {
+            global $wpdb;
+            $suppress = method_exists($wpdb, 'suppress_errors') ? $wpdb->suppress_errors(true) : null;
+            try {
+                $row = self::get_row(
+                    'SELECT e.entity_id, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins, COALESCE(s.ceremonies, 0) AS ceremonies'
+                    . ' FROM ' . self::table('aat_entities') . ' e LEFT JOIN ' . self::table('aat_entity_stats') . ' s ON s.entity_id = e.entity_id'
+                    . ' WHERE e.entity_id = %s LIMIT 1',
+                    array($id)
+                );
+            } finally {
+                if ($suppress !== null) {
+                    $wpdb->suppress_errors($suppress);
+                }
+            }
+            if (!is_array($row) || (int) ($row['nominations'] ?? 0) <= 0) {
+                return $empty;
+            }
+            $url = '';
+            if (class_exists('Academy_Awards_Table') && method_exists('Academy_Awards_Table', 'get_instance')) {
+                $plugin = self::plugin();
+                if (is_object($plugin) && method_exists($plugin, 'build_entity_url_from_id')) {
+                    $url = (string) $plugin->build_entity_url_from_id($id);
+                }
+            }
+            if ($url === '') {
+                $url = function_exists('home_url') ? (string) home_url('/oscars/title/' . $id . '/') : '/oscars/title/' . $id . '/';
+            }
+            return array(
+                'available' => true,
+                'nominations' => (int) $row['nominations'],
+                'wins' => (int) $row['wins'],
+                'ceremonies' => (int) $row['ceremonies'],
+                'url' => $url,
+            );
+        };
+
+        $data = self::can_cache()
+            ? self::cached(array('entity_summary', $id), false, $build)
+            : $build();
+
+        return is_array($data) && array_key_exists('available', $data) ? $data : $empty;
+    }
+
+    /**
+     * Read-only PHP search helper for Theme federated search and internal callers.
+     * Never returns WP_Error; falls back to an empty structured payload when unavailable.
+     *
+     * @param string $q       Raw search query (2..80 chars).
+     * @param int    $limit   Max flat results (1..20).
+     * @param bool   $grouped Include grouped buckets (films, people, ceremonies, categories, studios).
+     * @return array
+     */
+    public static function search_data(string $q, int $limit = 10, bool $grouped = true): array {
+        $clean = function_exists('wp_strip_all_tags') ? wp_strip_all_tags($q) : strip_tags($q);
+        $q = trim((string) preg_replace('/\s+/u', ' ', (string) $clean));
+        $empty = array('query' => $q, 'results' => array());
+        if ($grouped) {
+            $empty['groups'] = self::empty_search_groups();
+        }
+        $length = function_exists('mb_strlen') ? mb_strlen($q) : strlen($q);
+        if ($length < 2 || $length > 80) {
+            return $empty;
+        }
+        $limit = max(1, min(20, $limit));
+        global $wpdb;
+        if (!class_exists('Academy_Awards_Table') || !is_object($wpdb) || empty($wpdb->prefix) || !method_exists($wpdb, 'get_results') || !method_exists($wpdb, 'prepare')) {
+            return $empty;
+        }
+
+        $build = function () use ($q, $limit, $grouped) {
+            global $wpdb;
+            $suppress = method_exists($wpdb, 'suppress_errors') ? $wpdb->suppress_errors(true) : null;
+            try {
+                return self::build_search_payload($q, '', $limit, $grouped);
+            } finally {
+                if ($suppress !== null) {
+                    $wpdb->suppress_errors($suppress);
+                }
+            }
+        };
+
+        $data = self::can_cache()
+            ? self::cached(array('search', strtolower($q), '', $limit, $grouped ? 1 : 0), false, $build)
+            : $build();
+
+        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
+            return $empty;
+        }
+        return $data;
     }
 
     public static function register_routes() {
@@ -67,7 +213,7 @@ final class AAT_Read_API {
             '/facets' => 'route_facets',
             '/groups' => 'route_groups',
             '/search' => 'route_search',
-            '/entities/(?P<id>(?:tt|nm|co)\d{7,10})' => 'route_entity',
+            '/entities/(?P<id>(?:tt|nm|co)\d{6,10})' => 'route_entity',
         );
         foreach ($routes as $route => $callback) {
             register_rest_route(self::NS, $route, array(
@@ -305,31 +451,59 @@ final class AAT_Read_API {
         if (!in_array($by, array('ceremony', 'category', 'film', 'person', 'company'), true)) {
             return self::invalid('by', 'Use by=ceremony, category, film, person or company.');
         }
+        $sort_param = self::param($request, 'sort');
+        if ($sort_param !== '' && !in_array($sort_param, array('wins', 'nominations'), true)) {
+            return self::invalid('sort', 'Use sort=wins or sort=nominations.');
+        }
+        $effective_sort = $sort_param !== ''
+            ? $sort_param
+            : (in_array($filters['preset'], array('most-nominated-people', 'unwon'), true) ? 'nominations' : 'wins');
         $paging = self::parse_paging($request);
 
-        $data = self::cached(array('groups', $by, $filters, $paging), false, function () use ($filters, $by, $paging) {
+        $data = self::cached(array('groups', $by, $filters, $paging, $effective_sort), false, function () use ($filters, $by, $paging, $effective_sort) {
             $from = self::from_sql();
             $plugin = self::plugin();
-            list($where, $params) = self::where($filters);
+            list($where, $params) = self::where($filters, array(), true);
             $limit = array($paging['per_page'], ($paging['page'] - 1) * $paging['per_page']);
             $count_distinct = 'COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w';
+            $having = '';
+            if ($filters['preset'] === 'unwon') {
+                $having = ' HAVING COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) = 0';
+            } elseif ($filters['preset'] === 'most-wins-film' && $by === 'film') {
+                $having = ' HAVING COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) > 0';
+            }
+            $entity_order = $effective_sort === 'nominations'
+                ? 'n DESC, w DESC, e.label ASC'
+                : 'w DESC, n DESC, e.label ASC';
 
             if ($by === 'ceremony') {
-                $total = self::get_var("SELECT COUNT(DISTINCT f.ceremony) $from WHERE $where", $params);
-                $rows = self::get_results("SELECT f.ceremony AS k, ce.year_label AS year_label, $count_distinct $from WHERE $where GROUP BY f.ceremony, ce.year_label ORDER BY f.ceremony DESC LIMIT %d OFFSET %d", array_merge($params, $limit));
+                $total_sql = $having !== ''
+                    ? "SELECT COUNT(*) FROM (SELECT f.ceremony $from WHERE $where GROUP BY f.ceremony$having) AS aat_group_totals"
+                    : "SELECT COUNT(DISTINCT f.ceremony) $from WHERE $where";
+                $total = self::get_var($total_sql, $params);
+                $rows = self::get_results("SELECT f.ceremony AS k, ce.year_label AS year_label, $count_distinct $from WHERE $where GROUP BY f.ceremony, ce.year_label$having ORDER BY f.ceremony DESC LIMIT %d OFFSET %d", array_merge($params, $limit));
             } elseif ($by === 'category') {
-                $total = self::get_var("SELECT COUNT(DISTINCT f.category_slug) $from WHERE $where", $params);
-                $rows = self::get_results("SELECT f.category_slug AS k, c.canonical_category AS canonical, $count_distinct $from WHERE $where GROUP BY f.category_slug, c.canonical_category ORDER BY n DESC, f.category_slug ASC LIMIT %d OFFSET %d", array_merge($params, $limit));
+                $total_sql = $having !== ''
+                    ? "SELECT COUNT(*) FROM (SELECT f.category_slug $from WHERE $where GROUP BY f.category_slug$having) AS aat_group_totals"
+                    : "SELECT COUNT(DISTINCT f.category_slug) $from WHERE $where";
+                $total = self::get_var($total_sql, $params);
+                $rows = self::get_results("SELECT f.category_slug AS k, c.canonical_category AS canonical, $count_distinct $from WHERE $where GROUP BY f.category_slug, c.canonical_category$having ORDER BY n DESC, f.category_slug ASC LIMIT %d OFFSET %d", array_merge($params, $limit));
             } elseif ($by === 'film') {
                 $where .= " AND f.film_entity_id <> ''";
-                $total = self::get_var("SELECT COUNT(DISTINCT f.film_entity_id) $from WHERE $where", $params);
-                $rows = self::get_results("SELECT f.film_entity_id AS k, e.label AS label, $count_distinct $from LEFT JOIN " . self::table('aat_entities') . " e ON e.entity_id = f.film_entity_id WHERE $where GROUP BY f.film_entity_id, e.label ORDER BY w DESC, n DESC, e.label ASC LIMIT %d OFFSET %d", array_merge($params, $limit));
+                $total_sql = $having !== ''
+                    ? "SELECT COUNT(*) FROM (SELECT f.film_entity_id $from WHERE $where GROUP BY f.film_entity_id$having) AS aat_group_totals"
+                    : "SELECT COUNT(DISTINCT f.film_entity_id) $from WHERE $where";
+                $total = self::get_var($total_sql, $params);
+                $rows = self::get_results("SELECT f.film_entity_id AS k, e.label AS label, $count_distinct $from LEFT JOIN " . self::table('aat_entities') . " e ON e.entity_id = f.film_entity_id WHERE $where GROUP BY f.film_entity_id, e.label$having ORDER BY $entity_order LIMIT %d OFFSET %d", array_merge($params, $limit));
             } else {
                 $type = $by === 'person' ? 'name' : 'company';
                 $join = ' INNER JOIN ' . self::table('aat_award_nominees') . ' g ON g.source_award_id = f.source_award_id AND g.entity_type = %s';
                 $join_params = array_merge(array($type), $params);
-                $total = self::get_var("SELECT COUNT(DISTINCT g.entity_id) $from $join WHERE $where", $join_params);
-                $rows = self::get_results("SELECT g.entity_id AS k, e.label AS label, $count_distinct $from $join LEFT JOIN " . self::table('aat_entities') . " e ON e.entity_id = g.entity_id WHERE $where GROUP BY g.entity_id, e.label ORDER BY w DESC, n DESC, e.label ASC LIMIT %d OFFSET %d", array_merge($join_params, $limit));
+                $total_sql = $having !== ''
+                    ? "SELECT COUNT(*) FROM (SELECT g.entity_id $from $join WHERE $where GROUP BY g.entity_id$having) AS aat_group_totals"
+                    : "SELECT COUNT(DISTINCT g.entity_id) $from $join WHERE $where";
+                $total = self::get_var($total_sql, $join_params);
+                $rows = self::get_results("SELECT g.entity_id AS k, e.label AS label, $count_distinct $from $join LEFT JOIN " . self::table('aat_entities') . " e ON e.entity_id = g.entity_id WHERE $where GROUP BY g.entity_id, e.label$having ORDER BY $entity_order LIMIT %d OFFSET %d", array_merge($join_params, $limit));
             }
 
             if ($total === null || !is_array($rows)) {
@@ -358,6 +532,7 @@ final class AAT_Read_API {
             $total = (int) $total;
             return array(
                 'by' => $by,
+                'sort' => $effective_sort,
                 'total' => $total,
                 'page' => $paging['page'],
                 'per_page' => $paging['per_page'],
@@ -414,7 +589,7 @@ final class AAT_Read_API {
                 }
             }
             foreach ($best as $key => $lead) {
-                if (preg_match('/^tt\d{7,10}$/', $lead['film'])) {
+                if (preg_match('/^tt\d{6,10}$/', $lead['film'])) {
                     $leads[$key] = $lead['film'];
                 }
             }
@@ -441,100 +616,259 @@ final class AAT_Read_API {
         if ($kind !== '' && !in_array($kind, array('film', 'person', 'company'), true)) {
             return self::invalid('kind', 'Use kind=film, person or company.');
         }
+        $grouped_raw = self::param($request, 'grouped');
+        if ($grouped_raw !== '' && !in_array($grouped_raw, array('0', '1', 'true', 'false'), true)) {
+            return self::invalid('grouped', 'Use grouped=1 or grouped=0.');
+        }
+        $grouped = $grouped_raw === '' ? true : in_array($grouped_raw, array('1', 'true'), true);
         $limit = max(1, min(20, (int) (self::param($request, 'limit') ?: 10)));
 
-        $data = self::cached(array('search', strtolower($q), $kind, $limit), false, function () use ($q, $kind, $limit) {
-            global $wpdb;
-            $plugin = self::plugin();
-            $results = array();
-            $entities = self::table('aat_entities');
-            $stats = self::table('aat_entity_stats');
+        $data = self::cached(array('search', strtolower($q), $kind, $limit, $grouped ? 1 : 0), false, function () use ($q, $kind, $limit, $grouped) {
+            return self::build_search_payload($q, $kind, $limit, $grouped);
+        });
+        return self::respond($data);
+    }
 
-            $id = strtolower($q);
-            if (preg_match(self::ID_PATTERN, $id)) {
-                $rows = self::get_results("SELECT e.entity_id, e.entity_type, e.label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id WHERE e.entity_id = %s AND COALESCE(s.nominations, 0) > 0", array($id));
-            } else {
-                $key = self::name_key($q);
-                if ($key === '') {
-                    return array('query' => $q, 'results' => array());
-                }
-                $type_sql = '';
-                $params = array('%' . $wpdb->esc_like($key) . '%');
-                if ($kind !== '') {
-                    $type_sql = ' AND e.entity_type = %s';
-                    $params[] = self::type_from_kind($kind);
-                }
-                $params[] = $wpdb->esc_like($key) . '%';
-                $params[] = '% ' . $wpdb->esc_like($key) . '%';
-                $params[] = $limit;
-                $rows = self::get_results(
-                    "SELECT e.entity_id, e.entity_type, e.label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
-                    . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
-                    . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0$type_sql"
-                    . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
-                    $params
-                );
-            }
+    private static function empty_search_groups() {
+        return array(
+            'films' => array(),
+            'people' => array(),
+            'ceremonies' => array(),
+            'categories' => array(),
+            'studios' => array(),
+        );
+    }
+
+    private static function build_search_payload($q, $kind, $limit, $grouped) {
+        global $wpdb;
+        $plugin = self::plugin();
+        $groups = self::empty_search_groups();
+        $entities = self::table('aat_entities');
+        $stats = self::table('aat_entity_stats');
+        $per_group = max(3, min($limit, 6));
+
+        $entity_rows = array();
+        $id = strtolower($q);
+        $key = '';
+        if (preg_match(self::ID_PATTERN, $id)) {
+            $rows = self::get_results(
+                "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
+                . " WHERE e.entity_id = %s AND COALESCE(s.nominations, 0) > 0",
+                array($id)
+            );
             if (!is_array($rows)) {
                 return self::unavailable();
             }
-            foreach ($rows as $row) {
-                $entity_kind = self::kind_from_type($row['entity_type']);
-                if ($entity_kind === '') {
-                    continue;
+            $entity_rows = $rows;
+        } else {
+            $key = self::name_key($q);
+            if ($key !== '') {
+                $like_any = '%' . $wpdb->esc_like($key) . '%';
+                $like_prefix = $wpdb->esc_like($key) . '%';
+                $like_word = '% ' . $wpdb->esc_like($key) . '%';
+
+                if ($kind !== '') {
+                    $rows = self::get_results(
+                        "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                        . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
+                        . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0 AND e.entity_type = %s"
+                        . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
+                        array($like_any, self::type_from_kind($kind), $like_prefix, $like_word, $limit)
+                    );
+                    if (!is_array($rows)) {
+                        return self::unavailable();
+                    }
+                    $entity_rows = $rows;
+                } elseif ($grouped) {
+                    foreach (array('title', 'name', 'company') as $entity_type) {
+                        $type_rows = self::get_results(
+                            "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                            . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
+                            . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0 AND e.entity_type = %s"
+                            . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
+                            array($like_any, $entity_type, $like_prefix, $like_word, $per_group)
+                        );
+                        if (!is_array($type_rows)) {
+                            return self::unavailable();
+                        }
+                        foreach ($type_rows as $row) {
+                            $entity_rows[] = $row;
+                        }
+                    }
+                } else {
+                    $rows = self::get_results(
+                        "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                        . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
+                        . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0"
+                        . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
+                        array($like_any, $like_prefix, $like_word, $limit)
+                    );
+                    if (!is_array($rows)) {
+                        return self::unavailable();
+                    }
+                    $entity_rows = $rows;
                 }
-                $results[] = array(
-                    'type' => $entity_kind,
-                    'id' => (string) $row['entity_id'],
-                    'name' => (string) $row['label'],
-                    'nominations' => (int) $row['nominations'],
-                    'wins' => (int) $row['wins'],
-                    'url' => $plugin->build_entity_url_from_id((string) $row['entity_id']),
-                    'image' => AAT_Ledger_Media::url(AAT_Ledger_Media::for_id((string) $row['entity_id'])),
-                    'explore' => array('entity' => (string) $row['entity_id']),
+            }
+        }
+
+        $entity_items = array();
+        $has_media = class_exists('AAT_Ledger_Media');
+        foreach ($entity_rows as $row) {
+            $entity_kind = self::kind_from_type($row['entity_type'] ?? '');
+            if ($entity_kind === '' || ($kind !== '' && $entity_kind !== $kind)) {
+                continue;
+            }
+            $entity_id = (string) $row['entity_id'];
+            $item = array(
+                'type' => $entity_kind,
+                'id' => $entity_id,
+                'name' => (string) $row['label'],
+                'nominations' => (int) ($row['nominations'] ?? 0),
+                'wins' => (int) ($row['wins'] ?? 0),
+                'url' => $plugin->build_entity_url_from_id($entity_id),
+                'image' => $has_media ? (string) AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($entity_id)) : '',
+                'explore' => array('entity' => $entity_id),
+            );
+            $bucket = $entity_kind === 'film' ? 'films' : ($entity_kind === 'person' ? 'people' : 'studios');
+            $groups[$bucket][] = $item;
+            $entity_items[] = array(
+                'item' => $item,
+                'sort_label' => strtolower((string) ($row['sort_label'] ?? self::name_key((string) $row['label']))),
+            );
+        }
+
+        // Preserve global relevance order in the flat results array when per-type queries ran.
+        if ($kind === '' && $grouped && $key !== '' && count($entity_items) > 1) {
+            usort($entity_items, function ($a, $b) use ($key) {
+                $score = function ($entry) use ($key) {
+                    $sl = $entry['sort_label'];
+                    return array(
+                        strpos($sl, $key) === 0 ? 1 : 0,
+                        strpos($sl, ' ' . $key) !== false ? 1 : 0,
+                        (int) $entry['item']['nominations'],
+                    );
+                };
+                $sa = $score($a);
+                $sb = $score($b);
+                if ($sa !== $sb) {
+                    return $sb <=> $sa;
+                }
+                return strcasecmp($a['item']['name'], $b['item']['name']);
+            });
+        }
+
+        $flat_entities = array_slice(array_column($entity_items, 'item'), 0, $limit);
+        $ceremony_items = array();
+        $category_items = array();
+
+        if ($kind === '') {
+            $ceremony_items = self::match_search_ceremonies($q, $plugin);
+            $groups['ceremonies'] = array_slice($ceremony_items, 0, $per_group);
+
+            $category_items = self::match_search_categories($q, $plugin, $per_group);
+            $groups['categories'] = $category_items;
+        }
+
+        $results = array_merge($ceremony_items, $flat_entities, array_slice($category_items, 0, 3));
+        $payload = array(
+            'query' => $q,
+            'results' => array_slice($results, 0, $limit + 4),
+        );
+        if ($grouped) {
+            $payload['groups'] = $groups;
+        }
+        return $payload;
+    }
+
+    private static function match_search_ceremonies($q, $plugin) {
+        $ceremonies_table = self::table('aat_ceremonies');
+        $stats_table = self::table('aat_ceremony_stats');
+        $rows = array();
+
+        if (preg_match('/^(19[2-9]\d|20\d\d)$/', $q)) {
+            $rows = self::get_results(
+                "SELECT ce.ceremony, ce.year_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                . " FROM $ceremonies_table ce LEFT JOIN $stats_table s ON s.ceremony = ce.ceremony"
+                . ' WHERE ce.sort_year = %d ORDER BY ce.ceremony ASC',
+                array((int) $q)
+            );
+        } elseif (preg_match('/^(19[2-9]\d|20\d\d)\/\d{2}$/', $q)) {
+            $rows = self::get_results(
+                "SELECT ce.ceremony, ce.year_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                . " FROM $ceremonies_table ce LEFT JOIN $stats_table s ON s.ceremony = ce.ceremony"
+                . ' WHERE ce.year_label = %s ORDER BY ce.ceremony ASC',
+                array($q)
+            );
+        } elseif (preg_match('/^(?:(?:the\s+)?(\d{1,3})(?:st|nd|rd|th)?(?:\s+(?:annual\s+)?(?:academy\s+awards?|oscars?|ceremony))?|(?:ceremony|oscars?|academy\s+awards?)\s+#?(\d{1,3})(?:st|nd|rd|th)?)$/i', $q, $cm)) {
+            $num = (int) (($cm[1] ?? '') !== '' ? $cm[1] : ($cm[2] ?? 0));
+            if ($num >= 1 && $num <= 200) {
+                $rows = self::get_results(
+                    "SELECT ce.ceremony, ce.year_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
+                    . " FROM $ceremonies_table ce LEFT JOIN $stats_table s ON s.ceremony = ce.ceremony"
+                    . ' WHERE ce.ceremony = %d ORDER BY ce.ceremony ASC',
+                    array($num)
                 );
             }
+        }
 
-            if ($kind === '') {
-                // A ceremony year ("1996") and matching categories ("cinematography").
-                if (preg_match('/^(19[2-9]\d|20\d\d)$/', $q)) {
-                    $ceremony_rows = self::get_results('SELECT ceremony, year_label FROM ' . self::table('aat_ceremonies') . ' WHERE sort_year = %d ORDER BY ceremony ASC', array((int) $q));
-                    foreach ((array) $ceremony_rows as $row) {
-                        $n = (int) $row['ceremony'];
-                        array_unshift($results, array(
-                            'type' => 'ceremony',
-                            'id' => (string) $n,
-                            'name' => sprintf('%s Academy Awards (films of %s)', $plugin->ordinal($n), (string) $row['year_label']),
-                            'url' => $plugin->get_ceremony_url($n),
-                            'explore' => array('ceremony' => $n),
-                        ));
-                    }
-                }
-                $needle = strtolower($q);
-                $matched = 0;
-                foreach (self::category_map() as $slug => $category) {
-                    $name = self::category_name($category['canonical']);
-                    if (strpos(strtolower($name . ' ' . $category['canonical']), $needle) === false) {
-                        continue;
-                    }
-                    $results[] = array(
-                        'type' => 'category',
-                        'id' => $slug,
-                        'name' => $name,
-                        'nominations' => $category['nominations'],
-                        'wins' => $category['wins'],
-                        'url' => $plugin->get_category_url($category['canonical']),
-                        'explore' => array('category' => $slug),
-                    );
-                    if (++$matched >= 3) {
-                        break;
-                    }
-                }
+        $items = array();
+        $seen = array();
+        foreach ((array) $rows as $row) {
+            $n = (int) ($row['ceremony'] ?? 0);
+            if ($n <= 0 || isset($seen[$n])) {
+                continue;
             }
+            $seen[$n] = true;
+            $items[] = array(
+                'type' => 'ceremony',
+                'id' => (string) $n,
+                'name' => sprintf('%s Academy Awards (films of %s)', $plugin->ordinal($n), (string) ($row['year_label'] ?? '')),
+                'nominations' => (int) ($row['nominations'] ?? 0),
+                'wins' => (int) ($row['wins'] ?? 0),
+                'url' => $plugin->get_ceremony_url($n),
+                'image' => '',
+                'explore' => array('ceremony' => $n),
+            );
+        }
+        return $items;
+    }
 
-            return array('query' => $q, 'results' => array_slice($results, 0, $limit + 4));
+    private static function match_search_categories($q, $plugin, $limit) {
+        $needle = strtolower($q);
+        $matched = array();
+        foreach (self::category_map() as $slug => $category) {
+            $name = self::category_name($category['canonical']);
+            $haystack = strtolower($name . ' ' . $category['canonical']);
+            if (strpos($haystack, $needle) === false) {
+                continue;
+            }
+            $prefix = (strpos(strtolower($name), $needle) === 0 || strpos(strtolower($category['canonical']), $needle) === 0) ? 1 : 0;
+            $matched[] = array(
+                'prefix' => $prefix,
+                'nominations' => (int) $category['nominations'],
+                'item' => array(
+                    'type' => 'category',
+                    'id' => $slug,
+                    'name' => $name,
+                    'nominations' => (int) $category['nominations'],
+                    'wins' => (int) $category['wins'],
+                    'url' => $plugin->get_category_url($category['canonical']),
+                    'image' => '',
+                    'explore' => array('category' => $slug),
+                ),
+            );
+        }
+        usort($matched, function ($a, $b) {
+            if ($a['prefix'] !== $b['prefix']) {
+                return $b['prefix'] <=> $a['prefix'];
+            }
+            if ($a['nominations'] !== $b['nominations']) {
+                return $b['nominations'] <=> $a['nominations'];
+            }
+            return strcasecmp($a['item']['name'], $b['item']['name']);
         });
-        return self::respond($data);
+        return array_slice(array_column($matched, 'item'), 0, max(1, (int) $limit));
     }
 
     public static function route_entity(WP_REST_Request $request) {
@@ -604,7 +938,16 @@ final class AAT_Read_API {
      * ------------------------------------------------------------------ */
 
     private static function empty_filters() {
-        return array('ceremony' => 0, 'decade' => 0, 'class' => '', 'category' => '', 'winner' => false, 'entities' => array());
+        return array(
+            'ceremony' => 0,
+            'decade' => 0,
+            'class' => '',
+            'category' => '',
+            'winner' => false,
+            'entities' => array(),
+            'preset' => '',
+            'compare' => false,
+        );
     }
 
     /**
@@ -671,6 +1014,22 @@ final class AAT_Read_API {
             $filters['entities'] = $ids;
         }
 
+        $preset = sanitize_title(self::param($request, 'preset'));
+        if ($preset !== '') {
+            if (!in_array($preset, self::PRESETS, true)) {
+                return self::invalid('preset', 'Use one of: ' . implode(', ', self::PRESETS) . '.');
+            }
+            $filters['preset'] = $preset;
+        }
+
+        $compare = self::param($request, 'compare');
+        if ($compare !== '') {
+            if (!in_array($compare, array('0', '1', 'true', 'false'), true)) {
+                return self::invalid('compare', 'Use compare=1 to combine multiple entities.');
+            }
+            $filters['compare'] = in_array($compare, array('1', 'true'), true) && count($filters['entities']) >= 2;
+        }
+
         return $filters;
     }
 
@@ -685,7 +1044,7 @@ final class AAT_Read_API {
 
     private static function public_filters($filters) {
         $out = array();
-        foreach (array('ceremony', 'decade', 'class', 'category') as $key) {
+        foreach (array('ceremony', 'decade', 'class', 'category', 'preset') as $key) {
             if (!empty($filters[$key])) {
                 $out[$key] = $filters[$key];
             }
@@ -695,6 +1054,9 @@ final class AAT_Read_API {
         }
         if (!empty($filters['entities'])) {
             $out['entity'] = implode(',', $filters['entities']);
+            if (!empty($filters['compare']) && count($filters['entities']) >= 2) {
+                $out['compare'] = 1;
+            }
         }
         return (object) $out;
     }
@@ -711,7 +1073,7 @@ final class AAT_Read_API {
      * WHERE clause and its prepare() values for the filters, leaving out the
      * filter names in $omit (used for disjunctive facet counts).
      */
-    private static function where($filters, $omit = array()) {
+    private static function where($filters, $omit = array(), $for_groups = false) {
         global $wpdb;
         $where = array('1=1');
         $params = array();
@@ -739,17 +1101,64 @@ final class AAT_Read_API {
         if ($use('winner') && !empty($filters['winner'])) {
             $where[] = 'f.winner = 1';
         }
+
+        $entity_clauses = array();
         foreach ((array) ($filters['entities'] ?? array()) as $id) {
             if (strpos($id, 'tt') === 0) {
                 // A film: its first title (facts) or any title slot of the record.
-                $where[] = "(f.film_entity_id = %s OR CONCAT('|', a.film_id, '|') LIKE %s)";
+                $entity_clauses[] = "(f.film_entity_id = %s OR CONCAT('|', a.film_id, '|') LIKE %s)";
                 $params[] = $id;
                 $params[] = '%|' . $wpdb->esc_like($id) . '|%';
             } else {
-                $where[] = 'EXISTS (SELECT 1 FROM ' . self::table('aat_award_nominees') . ' n WHERE n.source_award_id = f.source_award_id AND n.entity_id = %s)';
+                $entity_clauses[] = 'EXISTS (SELECT 1 FROM ' . self::table('aat_award_nominees') . ' n WHERE n.source_award_id = f.source_award_id AND n.entity_id = %s)';
                 $params[] = $id;
             }
         }
+        if (!empty($entity_clauses)) {
+            if (!empty($filters['compare']) && count($entity_clauses) >= 2) {
+                $where[] = '(' . implode(' OR ', $entity_clauses) . ')';
+            } else {
+                foreach ($entity_clauses as $clause) {
+                    $where[] = $clause;
+                }
+            }
+        }
+
+        if ($use('preset') && !empty($filters['preset'])) {
+            $preset = (string) $filters['preset'];
+            $facts = self::table('aat_award_facts');
+            $cats = self::table('aat_categories');
+            if ($preset === 'big-five') {
+                // Films that won all five canonical Big Five slots (excluding assistant-director).
+                $where[] = "f.film_entity_id <> '' AND f.film_entity_id IN ("
+                    . "SELECT bf.film_entity_id FROM $facts bf"
+                    . " LEFT JOIN $cats bfc ON bfc.category_slug = bf.category_slug"
+                    . " WHERE bf.winner = 1 AND bf.film_entity_id <> ''"
+                    . " GROUP BY bf.film_entity_id"
+                    . " HAVING COUNT(DISTINCT CASE"
+                    . " WHEN bf.category_slug = 'best-picture' THEN 'picture'"
+                    . " WHEN bf.category_slug IN ('directing', 'directing-comedy-picture', 'directing-dramatic-picture') THEN 'directing'"
+                    . " WHEN bf.category_slug = 'actor-in-a-leading-role' THEN 'actor'"
+                    . " WHEN bf.category_slug = 'actress-in-a-leading-role' THEN 'actress'"
+                    . " WHEN bfc.award_class = 'Writing' THEN 'writing'"
+                    . " END) = 5)";
+            } elseif ($preset === 'acting-sweeps') {
+                // Acting nominations for films nominated in all four acting categories or winning >= 3 acting Oscars.
+                $where[] = "c.award_class = 'Acting' AND f.film_entity_id <> '' AND f.film_entity_id IN ("
+                    . "SELECT af.film_entity_id FROM $facts af"
+                    . " INNER JOIN $cats ac ON ac.category_slug = af.category_slug"
+                    . " WHERE ac.award_class = 'Acting' AND af.film_entity_id <> ''"
+                    . " GROUP BY af.film_entity_id"
+                    . " HAVING COUNT(DISTINCT af.category_slug) = 4 OR SUM(CASE WHEN af.winner = 1 THEN 1 ELSE 0 END) >= 3)";
+            } elseif ($preset === 'international-milestones') {
+                $where[] = "f.category_slug IN ('international-feature-film', 'special-foreign-language-film-award')";
+            } elseif ($preset === 'unwon' && !$for_groups) {
+                // For nomination/facet views, restrict to films with zero Oscar wins overall;
+                // grouped views instead enforce zero wins per grouped entity via HAVING.
+                $where[] = "f.film_entity_id <> '' AND NOT EXISTS (SELECT 1 FROM $facts uf WHERE uf.film_entity_id = f.film_entity_id AND uf.winner = 1)";
+            }
+        }
+
         return array(implode(' AND ', $where), $params);
     }
 
@@ -904,6 +1313,15 @@ final class AAT_Read_API {
             $map = array();
         }
         return $map;
+    }
+
+    private static function can_cache() {
+        return function_exists('wp_cache_get')
+            && function_exists('wp_cache_set')
+            && function_exists('get_option')
+            && function_exists('wp_json_encode')
+            && function_exists('is_wp_error')
+            && class_exists('Academy_Awards_Table');
     }
 
     /**

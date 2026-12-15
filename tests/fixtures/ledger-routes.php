@@ -192,6 +192,14 @@ function get_the_post_thumbnail($id, $size = 'post-thumbnail', $attrs = array())
     $thumb = get_post_thumbnail_id($id);
     return $thumb > 0 ? wp_get_attachment_image($thumb, $size, false, array_merge(array('alt' => get_the_title($id)), (array) $attrs)) : '';
 }
+function get_post_meta($id, $key = '', $single = false) {
+    $review = $GLOBALS['ledger']['reviews'][(int) $id] ?? array();
+    if ($key === '_lunara_score') {
+        $val = (string) ($review['score'] ?? '');
+        return $single ? $val : ($val === '' ? array() : array($val));
+    }
+    return $single ? '' : array();
+}
 
 class Ledger_Routes_WPDB {
     public $prefix = 'wp_';
@@ -332,14 +340,23 @@ for ($i = 100; $i < 160; $i++) { $ledger['people'][ledger_nm($i)] = ledger_perso
 $ledger['portraits'] = array('nm0098010' => 'local', 'nm0098020' => 'tmdb', 'nm0098030' => 'local', 'nm0098040' => 'none', 'nm0098011' => 'tmdb', 'nm0098060' => 'local');
 $ledger['companies'] = array('co0000500' => 'Pinewood Studio Sound Department', 'co0000501' => 'Lantern & Lindqvist Sound Services Incorporated');
 $ledger['reviews'] = array(
-    501 => array('title' => "The Long Night of the Ledger Is the Year's Most Complete Argument", 'url' => 'https://example.test/reviews/the-long-night-of-the-ledger/', 'date' => '2026-03-02 10:00:00', 'thumb' => true, 'excerpt' => 'A three-hour film that earns every minute, and a Best Picture win that reads as a verdict on the whole season.'),
+    501 => array('title' => "The Long Night of the Ledger Is the Year's Most Complete Argument", 'url' => 'https://example.test/reviews/the-long-night-of-the-ledger/', 'date' => '2026-03-02 10:00:00', 'thumb' => true, 'score' => '4.5', 'excerpt' => 'A three-hour film that earns every minute, and a Best Picture win that reads as a verdict on the whole season.'),
     502 => array('title' => 'A Second Look at The Long Night of the Ledger', 'url' => 'https://example.test/reviews/the-long-night-second-look/', 'date' => '2026-01-14 09:00:00', 'thumb' => false),
-    503 => array('title' => 'Nocturne for the Harbour Lights Keeps Its Promises', 'url' => 'https://example.test/reviews/nocturne-for-the-harbour-lights/', 'date' => '2025-11-20 12:00:00', 'thumb' => true),
-    504 => array('title' => 'Eleven Winters, One Performance', 'url' => 'https://example.test/reviews/eleven-winters/', 'date' => '2025-12-05 08:00:00', 'thumb' => false),
-    505 => array('title' => 'The Orchard Gate, Revisited', 'url' => 'https://example.test/reviews/the-orchard-gate/', 'date' => '2023-03-01 08:00:00', 'thumb' => true, 'excerpt' => 'Five years on, the adapted screenplay nomination looks like the quiet achievement of that ceremony.'),
-    506 => array('title' => 'Salt Cathedral and the Weight of Light', 'url' => 'https://example.test/reviews/salt-cathedral/', 'date' => '2026-02-09 08:00:00', 'thumb' => true),
+    503 => array('title' => 'Nocturne for the Harbour Lights Keeps Its Promises', 'url' => 'https://example.test/reviews/nocturne-for-the-harbour-lights/', 'date' => '2025-11-20 12:00:00', 'thumb' => true, 'score' => '4'),
+    504 => array('title' => 'Eleven Winters, One Performance', 'url' => 'https://example.test/reviews/eleven-winters/', 'date' => '2025-12-05 08:00:00', 'thumb' => false, 'score' => '3.5'),
+    505 => array('title' => 'The Orchard Gate, Revisited', 'url' => 'https://example.test/reviews/the-orchard-gate/', 'date' => '2023-03-01 08:00:00', 'thumb' => true, 'score' => '4', 'excerpt' => 'Five years on, the adapted screenplay nomination looks like the quiet achievement of that ceremony.'),
+    506 => array('title' => 'Salt Cathedral and the Weight of Light', 'url' => 'https://example.test/reviews/salt-cathedral/', 'date' => '2026-02-09 08:00:00', 'thumb' => true, 'score' => '0'),
 );
 $ledger['review_ids'] = array('tt0098000' => array(501, 502), 'tt0098002' => array(503), 'tt0098006' => array(504), 'tt0095001' => array(505), 'tt0098001' => array(506));
+$ledger['debrief_appearances'] = array(
+    'tt0098000' => array(
+        array('review_id' => 503, 'title' => 'Nocturne for the Harbour Lights Keeps Its Promises', 'url' => 'https://example.test/reviews/nocturne-for-the-harbour-lights/', 'role' => 'theme_echo', 'role_label' => 'Theme Echo', 'reason' => 'Both films study civic endurance through patient nocturnal staging.', 'date' => '2025-11-20 12:00:00'),
+        array('review_id' => 506, 'title' => 'Salt Cathedral and the Weight of Light', 'url' => 'https://example.test/reviews/salt-cathedral/', 'role' => 'career_context', 'role_label' => 'Career Context', 'reason' => 'Clarifies the director\'s shift from chamber drama to ensemble epic.', 'date' => '2026-02-09 08:00:00'),
+    ),
+    'tt0001001' => array(
+        array('review_id' => 505, 'title' => 'The Orchard Gate, Revisited', 'url' => 'https://example.test/reviews/the-orchard-gate/', 'role' => 'counter_program', 'role_label' => 'Counter Program', 'reason' => 'An early-cinema counterpoint built on pure kinetic scale.', 'date' => '2023-03-01 08:00:00'),
+    ),
+);
 $GLOBALS['ledger'] = $ledger;
 
 // ---- The 98th: eight full races, five nominees each --------------------------------
@@ -609,6 +626,7 @@ foreach (array(
     'get_route_context', 'is_entity_request', 'is_hub_request', 'route_stylesheets',
     // 2.8.28: the picture builders are production code, so a route renders the srcset, sizes and loading the live site prints.
     'get_poster_img_html_for_title', 'add_poster_srcset_widths', 'image_cdn_callback', 'poster_sizes_for', 'get_attachment_crop_srcset', 'get_attachment_img_html',
+    'get_review_score_display',
 ) as $name) {
     $methods .= ledger_method_source($source, $name);
 }
@@ -646,6 +664,7 @@ eval('class Academy_Awards_Table {' . $methods . '
         return array("label" => $label, "id" => "", "url" => "");
     }
     public function get_review_ids_for_title_id($tt, $limit = 5) { return array_slice($this->ledger()["review_ids"][strtolower(trim((string) $tt))] ?? array(), 0, max(1, (int) $limit)); }
+    public function get_debrief_appearances_for_title_id($tt, $limit = 6) { return array_slice($this->ledger()["debrief_appearances"][strtolower(trim((string) $tt))] ?? array(), 0, max(1, (int) $limit)); }
     public function get_entity_editorial_references($entity, $id, $label = "", $limit = 6) { return array_slice($this->ledger()["editorial_refs"][strtolower(trim((string) $id))] ?? array(), 0, $limit); }
     public function get_approved_ceremony_writeup($ceremony) { return $this->ledger()["writeups"][(int) $ceremony] ?? array(); }
     public function get_poster_attachment_id_for_title($tt) { $title = ledger_title($tt); return ($title["art"] ?? "") === "local" ? (int) substr($tt, 2) : 0; }

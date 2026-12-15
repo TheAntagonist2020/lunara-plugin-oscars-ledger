@@ -1260,10 +1260,12 @@ get_header();
     <?php
         // ABOUT
         elseif ($hub === 'about') :
+            $explore_url = class_exists('AAT_Explorer') ? AAT_Explorer::base_url() : $aat->get_entity_base_url() . 'explore/';
+            $latest_ceremony_label = $max_ceremony > 0 ? $aat->ordinal($max_ceremony) : '';
     ?>
         <div class="aat-hub-header">
             <h1 class="aat-hub-title"><?php echo esc_html__('About the Oscar Ledger', 'academy-awards-table'); ?></h1>
-            <p class="aat-hub-subtitle"><?php echo esc_html__('A bespoke, normalized Academy Awards dataset compiled for Lunara Film by Dalton Johnson.', 'academy-awards-table'); ?></p>
+            <p class="aat-hub-subtitle"><?php echo esc_html__('Every Academy Awards ceremony from the 1st through the latest on record, personally hand-collated, normalized, and fact-checked for Lunara Film by Dalton Johnson.', 'academy-awards-table'); ?></p>
 
             <?php if ($wp_hub_page instanceof WP_Post && $wp_hub_content !== '') : ?>
                 <div class="aat-hub-wp-content">
@@ -1272,7 +1274,8 @@ get_header();
             <?php endif; ?>
 
             <div class="aat-hub-actions">
-                <a class="aat-btn aat-btn-primary" href="<?php echo esc_url($db_url); ?>"><?php echo esc_html__('Open Full Ledger', 'academy-awards-table'); ?></a>
+                <a class="aat-btn aat-btn-primary" href="<?php echo esc_url($explore_url); ?>"><?php echo esc_html__('Open Ledger Explorer', 'academy-awards-table'); ?></a>
+                <a class="aat-btn aat-btn-secondary" href="<?php echo esc_url($db_url); ?>"><?php echo esc_html__('Open Full Ledger', 'academy-awards-table'); ?></a>
             </div>
         </div>
 
@@ -1284,9 +1287,19 @@ get_header();
         </div>
 
         <div class="aat-hub-section">
-            <h2><?php echo esc_html__('Scope', 'academy-awards-table'); ?></h2>
+            <h2><?php echo esc_html__('Scope & Provenance', 'academy-awards-table'); ?></h2>
             <p class="aat-hub-copy">
-                <?php echo esc_html__('This ledger spans the full history of the Academy Awards as represented in our dataset.', 'academy-awards-table'); ?>
+                <?php
+                if ($latest_ceremony_label !== '') {
+                    echo esc_html(sprintf(
+                        /* translators: %s: ordinal label of latest ceremony on record */
+                        __('Dalton Johnson personally went through every single Academy Awards ceremony — from the 1st Academy Awards through the %s — to hand-collate and verify this archive for Lunara Film.', 'academy-awards-table'),
+                        $latest_ceremony_label
+                    ));
+                } else {
+                    echo esc_html__('Dalton Johnson personally went through every single Academy Awards ceremony to hand-collate and verify this archive for Lunara Film.', 'academy-awards-table');
+                }
+                ?>
                 <?php if ($span) : ?>
                     <?php echo esc_html(sprintf(__('Coverage: %s.', 'academy-awards-table'), $span)); ?>
                 <?php endif; ?>
@@ -1296,16 +1309,17 @@ get_header();
         <div class="aat-hub-section">
             <h2><?php echo esc_html__('Method', 'academy-awards-table'); ?></h2>
             <p class="aat-hub-copy">
-                <?php echo esc_html__('We treat Oscar history as structured data: categories are normalized, nominee and title credits are linked, and each record is curated to support search, filtering, and internal discovery.', 'academy-awards-table'); ?>
+                <?php echo esc_html__('Every ceremony is audited ceremony-by-ceremony as structured data: historical category lineages are normalized while preserving category names as given, film titles and nominee credits are linked to canonical IMDb identifiers, and each record powers instant search, milestone presets, side-by-side comparisons, and editorial cross-links across Lunara Film.', 'academy-awards-table'); ?>
             </p>
             <p class="aat-hub-copy">
-                <?php echo esc_html__('Primary factual sourcing: Academy of Motion Picture Arts and Sciences. This dataset is independently structured, compiled, and maintained by Lunara Film.', 'academy-awards-table'); ?>
+                <?php echo esc_html__('Primary factual sourcing: official Academy of Motion Picture Arts and Sciences records. This dataset is independently hand-collated, structured, and maintained by Dalton Johnson for Lunara Film.', 'academy-awards-table'); ?>
             </p>
         </div>
 
         <div class="aat-hub-section">
             <h2><?php echo esc_html__('Explore', 'academy-awards-table'); ?></h2>
             <div class="aat-hub-chips">
+                <a class="aat-hub-chip" href="<?php echo esc_url($explore_url); ?>"><?php echo esc_html__('Ledger Explorer', 'academy-awards-table'); ?></a>
                 <a class="aat-hub-chip" href="<?php echo esc_url($aat->get_ceremonies_index_url()); ?>"><?php echo esc_html__('Ceremonies', 'academy-awards-table'); ?></a>
                 <a class="aat-hub-chip" href="<?php echo esc_url($aat->get_categories_index_url()); ?>"><?php echo esc_html__('Categories', 'academy-awards-table'); ?></a>
             </div>

@@ -72,6 +72,7 @@ class AAT_Page_Store {
     private static $generation_cache = null;
     private static $editorial_generation_cache = null;
     private static $editorial_bump_pending = false;
+    private static $bump_pending = false;
 
     /** Test seams: the command-line SAPI keeps no response headers or status. */
     public static $test_headers = null;
@@ -276,6 +277,24 @@ class AAT_Page_Store {
         self::queue_warm();
         if (class_exists('AAT_Page_Store_Warmer')) {
             AAT_Page_Store_Warmer::on_retire();
+        }
+    }
+
+    /** Multi-field review/movie meta saves fire several hooks in one request; retire Oscars pages once, at shutdown. */
+    public static function bump_soon($reason = '') {
+        if (self::$bump_pending) {
+            return;
+        }
+        self::$bump_pending = true;
+        if (function_exists('add_action')) {
+            add_action('shutdown', array(__CLASS__, 'flush_bump'), 99);
+        }
+    }
+
+    public static function flush_bump() {
+        if (self::$bump_pending) {
+            self::$bump_pending = false;
+            self::bump('deferred');
         }
     }
 
