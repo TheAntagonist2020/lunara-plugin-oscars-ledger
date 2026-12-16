@@ -183,6 +183,16 @@ $failed_cmp = AAT_Explorer::page();
 $assert($failed_cmp['cacheable'] === false && $failed_cmp['regions']['debrief'] === '', 'A failed entity lookup in comparison mode must mark $cacheable === false and omit partial comparison cards.');
 $GLOBALS['ssr_fail_ids'] = array();
 
+// 6. Explicit sort=wins override on preset=unwon persists across URLs, /groups forwarding, and select dropdown.
+$GLOBALS['ssr_last_requests'] = array();
+reset_explorer(array('preset' => 'unwon', 'by' => 'person', 'sort' => 'wins'));
+$unwon_wins_page = AAT_Explorer::page();
+$assert(strpos($unwon_wins_page['regions']['filters'], '<option value="wins" selected') !== false, 'preset=unwon&sort=wins must render Most wins as explicitly selected option.');
+$group_wins_req = array_values(array_filter($GLOBALS['ssr_last_requests'], function ($r) { return substr($r['route'], -7) === '/groups'; }));
+$assert(($group_wins_req[0]['params']['sort'] ?? '') === 'wins', 'Explorer must forward sort=wins to /groups API.');
+$assert(strpos(AAT_Explorer::url(AAT_Explorer::state()), 'sort=wins') !== false, 'Explorer url() must preserve sort=wins on preset views.');
+$assert(strpos($unwon_wins_page['regions']['results'], 'data-lle-compare-start') !== false, 'Single-entity group + Compare link must carry data-lle-compare-start.');
+
 if (!empty($failures)) {
     fwrite(STDERR, "Explorer Phase 3 SSR runtime failed:\n- " . implode("\n- ", $failures) . "\n");
     exit(1);

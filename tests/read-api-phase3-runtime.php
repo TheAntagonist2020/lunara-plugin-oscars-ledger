@@ -106,6 +106,8 @@ class SQLite_WPDB_Bridge {
     public $pdo;
     public $queries = 0;
     public $suppressed = false;
+    public $last_error = '';
+    public $fail_next_row = false;
 
     public function __construct(PDO $pdo) {
         $this->pdo = $pdo;
@@ -138,6 +140,11 @@ class SQLite_WPDB_Bridge {
     }
     public function get_row($sql, $output = ARRAY_A) {
         $this->queries++;
+        if ($this->fail_next_row) {
+            $this->fail_next_row = false;
+            $this->last_error = 'Simulated transient DB failure';
+            return null;
+        }
         $stmt = $this->pdo->query($sql);
         if (!$stmt) { return null; }
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -528,6 +535,22 @@ $assert($combined['total'] === 85 && ($combined['filters']->compare ?? 0) === 1,
 $single_cmp = AAT_Read_API::route_nominations(new WP_REST_Request(array('entity' => 'nm0000658', 'compare' => '1')))->get_data();
 $assert(!isset($single_cmp['filters']->compare), 'compare=1 with <2 entities must canonicalize to false and omit compare from public_filters.');
 $assert(is_wp_error(AAT_Read_API::route_nominations(new WP_REST_Request(array('entity' => 'nm0000658,nm0000370', 'compare' => 'invalid')))), 'Invalid compare value must return 400 WP_Error.');
+
+// 7. Regression: preset=unwon enforces career-wide 0 wins under secondary filters & /nominations?entity=...
+$unwon_2020_people = AAT_Read_API::route_groups(new WP_REST_Request(array('preset' => 'unwon', 'by' => 'person', 'decade' => '2020', 'per_page' => '50')))->get_data();
+foreach ($unwon_2020_people['items'] as $u20) {
+    $assert(!in_array($u20['value'], array('nm0000658', 'nm0002354', 'nm0000370'), true), 'Career winners must NEVER leak into preset=unwon&decade=2020: ' . ($u20['value'] ?? ''));
+}
+$unwon_streep_noms = AAT_Read_API::route_nominations(new WP_REST_Request(array('preset' => 'unwon', 'entity' => 'nm0000658')))->get_data();
+$assert($unwon_streep_noms['total'] === 0, 'preset=unwon&entity=nm0000658 must return 0 nominations for career winner Meryl Streep.');
+$unwon_russell_noms = AAT_Read_API::route_nominations(new WP_REST_Request(array('preset' => 'unwon', 'entity' => 'nm0751169')))->get_data();
+$assert($unwon_russell_noms['total'] === 16, 'preset=unwon&entity=nm0751169 must preserve Greg P. Russell nominations even across winning films.');
+
+// 8. Regression: entity_summary DB error must not poison cache for subsequent healthy reads.
+$wpdb->fail_next_row = true;
+$bad_summary = AAT_Read_API::entity_summary('tt0073486');
+$good_summary = AAT_Read_API::entity_summary('tt0073486');
+$assert($bad_summary['available'] === false && $good_summary['available'] === true && $good_summary['nominations'] === 9 && $good_summary['wins'] === 5, 'entity_summary transient DB failure must not cache poisoned empty result.');
 
 if (!empty($failures)) {
     fwrite(STDERR, "Read API Phase 3 runtime failed:\n- " . implode("\n- ", $failures) . "\n");

@@ -367,6 +367,19 @@ $assert($code3 === 0 && $err3 === '', 'Fixture about route must render cleanly: 
 $assert(stripos($about_html, 'Dalton Johnson') !== false && stripos($about_html, 'hand-collated') !== false && strpos($about_html, 'Lunara Film') !== false, '/oscars/about/ must present Dalton Johnson hand-collated provenance for Lunara Film.');
 $assert(strpos($about_html, 'https://example.test/oscars/explore/') !== false, '/oscars/about/ must link to /oscars/explore/.');
 
+// 6. Security & PHP 8 safety: non-scalar score meta and encoded <script> payloads in Debrief notes.
+add_test_post($pdo, 199, 'review', 'publish', '2026-03-16 10:00:00', 'Script Trap Review', 'https://example.test/reviews/script-trap/', array(
+    '_lunara_imdb_title_id' => 'tt0110912',
+    '_lunara_theme_echo' => 'Titanic (1997) [tt0120338] - <script>alert(1)</script> &lt;script&gt;alert(2)&lt;/script&gt; Real insight survives.',
+));
+$GLOBALS['meta_store'][199]['_lunara_score'] = array('bad' => 'array');
+$assert($aat->get_review_score_display(199) === '', 'Non-scalar _lunara_score must return empty string cleanly under PHP 8.');
+unset($GLOBALS['transients']['aat_debrief_refs_v1_tt0120338']);
+$sanitized_apps = $aat->get_debrief_appearances_for_title_id('tt0120338', 10);
+$trap_row = null;
+foreach ($sanitized_apps as $sa) { if ($sa['review_id'] === 199) { $trap_row = $sa; } }
+$assert($trap_row !== null && strpos($trap_row['reason'], 'alert(') === false && strpos($trap_row['reason'], 'Real insight survives.') !== false, 'Debrief cross-link note must strip literal and entity-encoded script payloads while keeping prose.');
+
 if (!empty($failures)) {
     fwrite(STDERR, "Film dossier crosslinks runtime failed:\n- " . implode("\n- ", $failures) . "\n");
     exit(1);

@@ -308,8 +308,9 @@ final class AAT_Explorer {
         $state = is_array($state) ? $state : self::state();
         $by = (string) ($state['by'] ?? '');
         $sort = (string) ($state['sort'] ?? 'newest');
+        $default_entity_sort = in_array((string) ($state['preset'] ?? ''), array('most-nominated-people', 'unwon'), true) ? 'nominations' : 'wins';
         $non_default_sort = ($by === '' && $sort === 'oldest')
-            || (in_array($by, array('film', 'person', 'company'), true) && $sort === 'nominations');
+            || (in_array($by, array('film', 'person', 'company'), true) && $sort !== $default_entity_sort);
         return ($state['q'] ?? '') !== '' || !empty($state['ceremony']) || !empty($state['decade'])
             || ($state['class'] ?? '') !== '' || ($state['category'] ?? '') !== ''
             || !empty($state['winner']) || !empty($state['entity'])
@@ -380,10 +381,15 @@ final class AAT_Explorer {
             $args['by'] = $by;
         }
         $sort = (string) ($next['sort'] ?? 'newest');
+        $preset = (string) ($next['preset'] ?? '');
         if ($by === '' && $sort === 'oldest') {
             $args['sort'] = 'oldest';
-        } elseif (in_array($by, array('film', 'person', 'company'), true) && $sort === 'nominations') {
-            $args['sort'] = 'nominations';
+        } elseif (in_array($by, array('film', 'person', 'company'), true)) {
+            if ($sort === 'nominations') {
+                $args['sort'] = 'nominations';
+            } elseif ($sort === 'wins' && in_array($preset, array('most-nominated-people', 'unwon'), true)) {
+                $args['sort'] = 'wins';
+            }
         }
         if ((int) ($next['pg'] ?? 1) > 1) {
             $args['pg'] = (int) $next['pg'];
@@ -440,8 +446,8 @@ final class AAT_Explorer {
 
         if ($state['by'] !== '') {
             $group_params = $filters + array('by' => $state['by'], 'page' => $state['pg'], 'per_page' => self::PER_PAGE);
-            if (in_array($state['by'], array('film', 'person', 'company'), true) && ($state['sort'] ?? '') === 'nominations') {
-                $group_params['sort'] = 'nominations';
+            if (in_array($state['by'], array('film', 'person', 'company'), true) && in_array($state['sort'] ?? '', array('wins', 'nominations'), true)) {
+                $group_params['sort'] = $state['sort'];
             }
             $list = self::api('/groups', $group_params);
         } else {
@@ -649,7 +655,11 @@ final class AAT_Explorer {
         if ($state['by'] === '') {
             $html .= $select('sort', 'Order', array('oldest' => 'Oldest first'), $state['sort'] === 'oldest' ? 'oldest' : '', 'Newest first');
         } elseif (in_array($state['by'], array('film', 'person', 'company'), true)) {
-            $html .= $select('sort', 'Order', array('nominations' => 'Most nominations'), $state['sort'] === 'nominations' ? 'nominations' : '', 'Most wins');
+            if (in_array($state['preset'], array('most-nominated-people', 'unwon'), true)) {
+                $html .= $select('sort', 'Order', array('wins' => 'Most wins'), $state['sort'] === 'wins' ? 'wins' : '', 'Most nominations');
+            } else {
+                $html .= $select('sort', 'Order', array('nominations' => 'Most nominations'), $state['sort'] === 'nominations' ? 'nominations' : '', 'Most wins');
+            }
         }
         $wins = isset($facets['wins']) ? ' (' . number_format_i18n((int) $facets['wins']) . ')' : '';
         $html .= '<label class="lle-toggle"><input type="checkbox" name="winner" value="1"' . checked($state['winner'], true, false) . '><span>Winners only' . esc_html($wins) . '</span></label>';
@@ -1010,7 +1020,9 @@ final class AAT_Explorer {
                         'compare' => count($next_entities) >= 2,
                     ));
                     $actions = '<span class="lle-group__actions">' . $actions
-                        . '<a class="lle-group__compare" rel="nofollow" data-lle-nav href="' . esc_url($compare_url) . '" aria-label="' . esc_attr('Compare ' . $label) . '">+ Compare</a></span>';
+                        . '<a class="lle-group__compare" rel="nofollow" data-lle-nav'
+                        . (empty($selected_entities) ? ' data-lle-compare-start' : '')
+                        . ' href="' . esc_url($compare_url) . '" aria-label="' . esc_attr('Compare ' . $label) . '">+ Compare</a></span>';
                 } else {
                     $actions = '<span class="lle-group__actions">' . $actions . '</span>';
                 }

@@ -32,13 +32,17 @@
         return 'AbortController' in window ? new AbortController() : null;
     }
 
-    function isSafeHttpUrl(url) {
+    function isSafeHttpUrl(url, baseUrl) {
         if (typeof url !== 'string' || !url) {
             return false;
         }
         try {
-            var target = new URL(url, window.location.href);
-            return /^https?:$/.test(target.protocol) && !target.username && !target.password;
+            var originRef = baseUrl ? new URL(baseUrl, window.location.href) : new URL(window.location.href);
+            var target = new URL(url, originRef.href);
+            return /^https?:$/.test(target.protocol)
+                && target.origin === originRef.origin
+                && !target.username
+                && !target.password;
         } catch (error) {
             return false;
         }
@@ -195,6 +199,9 @@
             if (grouped) {
                 GROUPS.forEach(function (spec) {
                     var bucket = Array.isArray(grouped[spec[0]]) ? grouped[spec[0]] : [];
+                    bucket = bucket.filter(function (item) {
+                        return item && typeof item === 'object';
+                    });
                     if (options.filterResult) {
                         bucket = bucket.filter(options.filterResult);
                     }
@@ -251,14 +258,34 @@
             url.searchParams.set('grouped', '1');
             fetch(url.toString(), { headers: { Accept: 'application/json' }, signal: searching ? searching.signal : undefined })
                 .then(function (response) {
-                    return response.ok ? response.json() : { results: [] };
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    return response.json();
                 })
                 .then(function (data) {
                     if (!disposed && input.value.trim() === query) {
-                        render(data || { results: [] }, query);
+                        if (!data || typeof data !== 'object') {
+                            results = [];
+                            shownFor = '';
+                            list.textContent = '';
+                            closeList();
+                            return;
+                        }
+                        render(data, query);
                     }
                 })
-                .catch(function () {});
+                .catch(function (error) {
+                    if (disposed || (error && error.name === 'AbortError')) {
+                        return;
+                    }
+                    if (input.value.trim() === query) {
+                        results = [];
+                        shownFor = '';
+                        list.textContent = '';
+                        closeList();
+                    }
+                });
         }
 
         function choose(index) {
@@ -446,6 +473,32 @@
         function openDrawer() {
             if (disposed || !root.classList.contains('has-mobile-drawer')) {
                 return;
+            }
+            if (combobox && typeof combobox.close === 'function') {
+                combobox.close();
+            }
+            if (window.matchMedia) {
+                var desktopMql = window.matchMedia('(min-width: 1024px)');
+                if (desktopMql.matches) {
+                    return;
+                }
+                var onDesktopSwitch = function () {
+                    if (disposed || !root.classList.contains('is-drawer-open') || desktopMql.matches) {
+                        if (desktopMql.removeEventListener) {
+                            desktopMql.removeEventListener('change', onDesktopSwitch);
+                        } else if (desktopMql.removeListener) {
+                            desktopMql.removeListener(onDesktopSwitch);
+                        }
+                        if (!disposed && desktopMql.matches && root.classList.contains('is-drawer-open')) {
+                            closeDrawer(false);
+                        }
+                    }
+                };
+                if (desktopMql.addEventListener) {
+                    desktopMql.addEventListener('change', onDesktopSwitch);
+                } else if (desktopMql.addListener) {
+                    desktopMql.addListener(onDesktopSwitch);
+                }
             }
             root.classList.add('is-drawer-open');
             setDrawerExpanded(true);
@@ -700,14 +753,29 @@
         function buildCompareAddUrl(entityId) {
             var currentUrl = new URL(window.location.href);
             var params = new URLSearchParams(currentUrl.search);
-            var existing = (params.get('entity') || '').split(',').map(function (item) {
-                return item.trim().toLowerCase();
-            }).filter(Boolean);
+            var rawEntity = params.get('entity') || '';
+            if (!rawEntity && regions.filters) {
+                var entityInput = regions.filters.querySelector('input[name="entity"]');
+                if (entityInput) {
+                    rawEntity = entityInput.value || '';
+                }
+            }
+            var seen = Object.create(null);
+            var existing = [];
+            rawEntity.split(',').forEach(function (item) {
+                var clean = item.trim().toLowerCase();
+                if (/^(tt|nm|co)\d{6,10}$/.test(clean) && !seen[clean]) {
+                    seen[clean] = true;
+                    existing.push(clean);
+                }
+            });
             var nextId = String(entityId || '').trim().toLowerCase();
-            if (nextId && existing.indexOf(nextId) === -1 && existing.length < 4) {
+            if (/^(tt|nm|co)\d{6,10}$/.test(nextId) && !seen[nextId] && existing.length < 4) {
+                seen[nextId] = true;
                 existing.push(nextId);
             }
             existing.sort();
+            params.delete('q');
             params.delete('pg');
             params.delete('by');
             params.delete('preset');
@@ -797,9 +865,15 @@
                 return;
             }
             event.preventDefault();
+            var startCompare = link.hasAttribute('data-lle-compare-start');
             exitCompareMode(false);
             closeDrawer(false);
-            load(link.href, true).then(scrollToResults);
+            load(link.href, true).then(function () {
+                if (startCompare && !disposed) {
+                    enterCompareMode();
+                }
+                scrollToResults();
+            });
         });
 
         listen(document, 'keydown', function (event) {

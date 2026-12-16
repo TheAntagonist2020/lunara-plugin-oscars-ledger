@@ -122,9 +122,36 @@ const server = http.createServer((req, res) => {
     if (u.pathname === '/explorer.css') { res.setHeader('Content-Type', 'text/css'); res.end(cssSource); return; }
     if (u.pathname === '/wp-json/lunara-ledger/v1/search') {
         searchRequests.push(u.search);
+        const q = u.searchParams.get('q') || '';
+        if (q === 'broken') {
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'text/plain');
+            res.end('not-json');
+            return;
+        }
         res.setHeader('Content-Type', 'application/json');
+        if (q === 'eviltest') {
+            res.end(JSON.stringify({
+                query: q,
+                results: [],
+                groups: {
+                    films: [{ type: 'film', id: 'tt0120338', name: 'Off Origin Film', nominations: 14, wins: 11, url: 'https://evil.example/phish', image: '', explore: { entity: 'tt0120338' } }],
+                },
+            }));
+            return;
+        }
+        if (q === 'nullitem') {
+            res.end(JSON.stringify({
+                query: q,
+                results: [],
+                groups: {
+                    films: [null, { type: 'film', id: 'tt0120338', name: 'Safe Valid Film', nominations: 14, wins: 11, url: `${origin}/oscars/title/tt0120338/`, image: '', explore: { entity: 'tt0120338' } }],
+                },
+            }));
+            return;
+        }
         res.end(JSON.stringify({
-            query: u.searchParams.get('q') || '',
+            query: q,
             results: [],
             groups: {
                 films: [{ type: 'film', id: 'tt0120338', name: 'Titanic <img src=x onerror=alert(1)>', nominations: 14, wins: 11, url: `${origin}/oscars/title/tt0120338/`, image: '', explore: { entity: 'tt0120338' } }],
@@ -285,6 +312,42 @@ const server = http.createServer((req, res) => {
             check(state, { mobileBarDisplay: 'none', selectVisible: true, noOverflow: true }, `Zero-JS Explorer at ${width}px keeps filters open in-flow with zero overflow`);
             await nojsCtx.close();
         }
+
+        // 4. Regressions: off-origin URL rejection, malformed/500 search resilience, q-strip on compare, and resize drawer unlock.
+        const rp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        const rErrors = []; rp.on('pageerror', e => rErrors.push(e.message));
+        await rp.goto(`${origin}/oscars/explore/?entity=nm0000658&q=titanic`);
+        await rp.locator('#lle-q').fill('nullitem');
+        await rp.waitForSelector('#lle-suggest [role="option"]');
+        check(await rp.locator('#lle-suggest [role="option"]').count(), 1, 'Null suggestion entry is filtered cleanly without throwing');
+        await rp.locator('#lle-q').fill('broken');
+        await rp.waitForTimeout(320);
+        check(await rp.locator('#lle-suggest').isVisible(), false, 'HTTP 500 non-JSON search closes stale typeahead listbox cleanly');
+        await rp.locator('#lle-q').fill('eviltest');
+        await rp.waitForSelector('#lle-suggest [role="option"]');
+        await rp.locator('#lle-suggest [role="option"]').first().dispatchEvent('mousedown');
+        await rp.waitForURL(u => u.origin === origin && u.searchParams.get('entity') === 'tt0120338');
+        check(new URL(rp.url()).origin, origin, 'Off-origin /search result URL falls back safely to same-origin Explorer URL');
+
+        // Verify q is stripped when adding to compare.
+        await rp.goto(`${origin}/oscars/explore/?entity=nm0000658&q=streep`);
+        await rp.locator('[data-lle-compare-add]').click();
+        await rp.locator('#lle-q').fill('disney');
+        await rp.waitForSelector('#lle-suggest [role="option"]');
+        await rp.locator('#lle-suggest [role="option"]').nth(1).dispatchEvent('mousedown');
+        await rp.waitForURL(u => u.searchParams.get('entity') === 'nm0000370,nm0000658' && u.searchParams.get('compare') === '1' && !u.searchParams.has('q'));
+
+        // Verify desktop resize closes mobile filter drawer and restores body overflow.
+        await rp.goto(`${origin}/oscars/explore/`);
+        await rp.locator('#lle-q').fill('disney');
+        await rp.waitForSelector('#lle-suggest [role="option"]');
+        await rp.locator('[data-lle-drawer-open]').dispatchEvent('click');
+        check(await rp.locator('#lle-suggest').isVisible(), false, 'Opening mobile drawer closes active typeahead listbox');
+        await rp.setViewportSize({ width: 1280, height: 844 });
+        await rp.waitForFunction(() => !document.querySelector('#lle').classList.contains('is-drawer-open'));
+        check(await rp.evaluate(() => document.body.style.overflow), '', 'Resizing from mobile to desktop auto-closes drawer and restores body overflow');
+        check(rErrors, [], 'M3 browser regression flows raise zero pageerrors');
+        await rp.close();
 
         console.log(`Explorer Phase 3 browser runtime passed: ${checks} checks.`);
     } finally {

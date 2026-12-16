@@ -1482,8 +1482,10 @@ body.aat-shell-page.aat-shell-explorer .site-main {
 .lle-compare__cats a {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     gap: 4px 8px;
+    min-height: 44px;
     padding: 6px 8px;
     border: 1px solid var(--lle-line-soft);
     border-radius: 0;
@@ -1602,6 +1604,10 @@ body.aat-shell-page.aat-shell-explorer .site-main {
         z-index: 30;
     }
 
+    .lle.has-mobile-drawer.is-drawer-open .lle-bar {
+        z-index: 10050;
+    }
+
     .lle.has-mobile-drawer .lle-mobile-bar {
         display: flex;
         align-items: center;
@@ -1640,7 +1646,7 @@ body.aat-shell-page.aat-shell-explorer .site-main {
 
     .lle.has-mobile-drawer .lle-filters {
         position: fixed;
-        inset: 0 0 0 auto;
+        inset: var(--wp-admin--admin-bar--height, 0px) 0 0 auto;
         width: min(360px, 100vw);
         max-width: 100vw;
         z-index: 100;

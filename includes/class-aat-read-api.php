@@ -115,6 +115,13 @@ final class AAT_Read_API {
         $build = function () use ($id, $empty) {
             global $wpdb;
             $suppress = method_exists($wpdb, 'suppress_errors') ? $wpdb->suppress_errors(true) : null;
+            $had_last_error = property_exists($wpdb, 'last_error');
+            $prev_error = $had_last_error ? $wpdb->last_error : '';
+            if ($had_last_error) {
+                $wpdb->last_error = '';
+            }
+            $row = null;
+            $caught = false;
             try {
                 $row = self::get_row(
                     'SELECT e.entity_id, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins, COALESCE(s.ceremonies, 0) AS ceremonies'
@@ -122,10 +129,20 @@ final class AAT_Read_API {
                     . ' WHERE e.entity_id = %s LIMIT 1',
                     array($id)
                 );
+                $db_error = $had_last_error && !empty($wpdb->last_error);
+            } catch (\Throwable $e) {
+                $caught = true;
+                $db_error = true;
             } finally {
                 if ($suppress !== null) {
                     $wpdb->suppress_errors($suppress);
                 }
+                if ($had_last_error && !$db_error) {
+                    $wpdb->last_error = $prev_error;
+                }
+            }
+            if ($caught || $db_error) {
+                return self::unavailable();
             }
             if (!is_array($row) || (int) ($row['nominations'] ?? 0) <= 0) {
                 return $empty;
@@ -467,8 +484,9 @@ final class AAT_Read_API {
             $limit = array($paging['per_page'], ($paging['page'] - 1) * $paging['per_page']);
             $count_distinct = 'COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w';
             $having = '';
-            if ($filters['preset'] === 'unwon') {
-                $having = ' HAVING COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) = 0';
+            if ($filters['preset'] === 'unwon' && !in_array($by, array('person', 'company'), true)) {
+                $stats_table = self::table('aat_entity_stats');
+                $where .= " AND f.film_entity_id <> '' AND EXISTS (SELECT 1 FROM $stats_table fes WHERE fes.entity_id = f.film_entity_id AND fes.wins = 0)";
             } elseif ($filters['preset'] === 'most-wins-film' && $by === 'film') {
                 $having = ' HAVING COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) > 0';
             }
@@ -498,6 +516,10 @@ final class AAT_Read_API {
             } else {
                 $type = $by === 'person' ? 'name' : 'company';
                 $join = ' INNER JOIN ' . self::table('aat_award_nominees') . ' g ON g.source_award_id = f.source_award_id AND g.entity_type = %s';
+                if ($filters['preset'] === 'unwon') {
+                    $stats_table = self::table('aat_entity_stats');
+                    $where .= " AND EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = g.entity_id AND es.wins = 0)";
+                }
                 $join_params = array_merge(array($type), $params);
                 $total_sql = $having !== ''
                     ? "SELECT COUNT(*) FROM (SELECT g.entity_id $from $join WHERE $where GROUP BY g.entity_id$having) AS aat_group_totals"
@@ -607,7 +629,7 @@ final class AAT_Read_API {
     }
 
     public static function route_search(WP_REST_Request $request) {
-        $q = trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) self::param($request, 'q'))));
+        $q = trim((string) preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) self::param($request, 'q'))));
         $length = function_exists('mb_strlen') ? mb_strlen($q) : strlen($q);
         if ($length < 2 || $length > 80) {
             return self::invalid('q', 'Search needs 2 to 80 characters.');
@@ -1153,9 +1175,20 @@ final class AAT_Read_API {
             } elseif ($preset === 'international-milestones') {
                 $where[] = "f.category_slug IN ('international-feature-film', 'special-foreign-language-film-award')";
             } elseif ($preset === 'unwon' && !$for_groups) {
-                // For nomination/facet views, restrict to films with zero Oscar wins overall;
-                // grouped views instead enforce zero wins per grouped entity via HAVING.
-                $where[] = "f.film_entity_id <> '' AND NOT EXISTS (SELECT 1 FROM $facts uf WHERE uf.film_entity_id = f.film_entity_id AND uf.winner = 1)";
+                $entity_filters = array_filter((array) ($filters['entities'] ?? array()), function ($eid) {
+                    return preg_match('/^(nm|co)\d{6,10}$/', (string) $eid) === 1;
+                });
+                $stats_table = self::table('aat_entity_stats');
+                if (!empty($entity_filters)) {
+                    foreach ($entity_filters as $eid) {
+                        $where[] = "EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = %s AND es.wins = 0)";
+                        $params[] = $eid;
+                    }
+                } else {
+                    // For nomination/facet views, restrict to films with zero Oscar wins overall;
+                    // grouped views enforce zero wins per grouped film or entity.
+                    $where[] = "f.film_entity_id <> '' AND EXISTS (SELECT 1 FROM $stats_table fes WHERE fes.entity_id = f.film_entity_id AND fes.wins = 0)";
+                }
             }
         }
 
@@ -1287,7 +1320,7 @@ final class AAT_Read_API {
         if (is_array($map)) {
             return $map;
         }
-        $map = self::cached(array('category_map'), true, function () {
+        $build = function () {
             global $wpdb;
             $rows = $wpdb->get_results(
                 'SELECT c.category_slug, c.canonical_category, c.award_class, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins,'
@@ -1308,7 +1341,10 @@ final class AAT_Read_API {
                 );
             }
             return $out;
-        });
+        };
+        $map = (self::can_cache() && function_exists('get_transient') && function_exists('set_transient'))
+            ? self::cached(array('category_map'), true, $build)
+            : $build();
         if (!is_array($map)) {
             $map = array();
         }

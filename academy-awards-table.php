@@ -16519,10 +16519,19 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $raw = '';
         if (class_exists('Lunara_Review_Metadata') && method_exists('Lunara_Review_Metadata', 'read')) {
             $raw = Lunara_Review_Metadata::read($review_id, '_lunara_score');
+            if (!is_scalar($raw)) {
+                return '';
+            }
         } elseif (function_exists('get_post_meta')) {
             $raw = get_post_meta($review_id, '_lunara_score', true);
+            if (!is_scalar($raw)) {
+                return '';
+            }
             if (trim((string) $raw) === 'field_lunara_score') {
                 $raw = get_post_meta($review_id, 'lunara_score', true);
+                if (!is_scalar($raw)) {
+                    return '';
+                }
             }
         }
 
@@ -16700,7 +16709,10 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             }
             $reason = trim((string) $entry['reason']);
             if ($reason !== '') {
-                $reason = function_exists('wp_trim_words') ? trim((string) wp_trim_words(strip_tags($reason), 28, '…')) : strip_tags($reason);
+                $clean = function_exists('wp_strip_all_tags')
+                    ? wp_strip_all_tags($reason)
+                    : strip_tags((string) preg_replace('@<(script|style)\b[^>]*>.*?</\1>@is', '', $reason));
+                $reason = function_exists('wp_trim_words') ? trim((string) wp_trim_words($clean, 28, '…')) : trim($clean);
             }
             $pool[] = array(
                 'review_id'  => $review_id,
@@ -16747,7 +16759,13 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
                 return trim((string) $parsed['reason']);
             }
         }
-        $text = html_entity_decode(strip_tags($raw), ENT_QUOTES, 'UTF-8');
+        $stripped = function_exists('wp_strip_all_tags')
+            ? wp_strip_all_tags($raw)
+            : strip_tags((string) preg_replace('@<(script|style)\b[^>]*>.*?</\1>@is', '', $raw));
+        $decoded = html_entity_decode($stripped, ENT_QUOTES, 'UTF-8');
+        $text = function_exists('wp_strip_all_tags')
+            ? wp_strip_all_tags($decoded)
+            : strip_tags((string) preg_replace('@<(script|style)\b[^>]*>.*?</\1>@is', '', $decoded));
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
         // Strip IMDb URLs, bracketed/bare tt IDs, and leading "Title (YYYY)" prefix.
         $text = (string) preg_replace('#https?://(?:www\.)?imdb\.com/title/tt\d{6,10}/?#i', '', $text);
