@@ -280,6 +280,15 @@ if (!empty($aat_winner_rows)) {
     <?php if ($layout === 'full' && !$autoload_table) : ?>
         <?php // Landing section composer (2.7.83): every top-level landing block is captured into $aat_landing_sections and re-emitted through aat_landing_route_sections. Default output is byte-identical; the filter is inert until a consumer hooks it. ?>
         <?php $aat_landing_sections = array(); $aat_landing_context = array('layout' => $layout, 'ceremony' => $aat_max_ceremony, 'view' => 'landing'); ob_start(); ?>
+        <?php
+        $aat_explorer_url = class_exists('AAT_Explorer') ? AAT_Explorer::base_url() : $aat_instance->get_entity_base_url() . 'explore/';
+        $aat_search_api_url = (function_exists('rest_url') && class_exists('AAT_Read_API'))
+            ? rest_url(AAT_Read_API::NS . '/search')
+            : (function_exists('home_url') ? home_url('/wp-json/lunara-ledger/v1/search') : '/wp-json/lunara-ledger/v1/search');
+        $aat_landing_presets = (class_exists('AAT_Explorer') && method_exists('AAT_Explorer', 'presets'))
+            ? AAT_Explorer::presets()
+            : array();
+        ?>
         <div class="aat-header aat-database-landing-header aat-ledger-command">
             <div class="aat-ledger-command-symbol">
                 <img
@@ -294,7 +303,11 @@ if (!empty($aat_winner_rows)) {
                 <p class="aat-subtitle"><?php echo esc_html(sprintf(/* translators: 1: record count, 2: ceremony count */ __('%1$s nominations and winners across %2$s ceremonies, with a profile for every film, person and company.', 'academy-awards-table'), number_format_i18n($aat_record_count), number_format_i18n($aat_ceremony_count))); ?></p>
             </div>
             <nav class="aat-ledger-header-actions" aria-label="<?php echo esc_attr__('Oscar Ledger shortcuts', 'academy-awards-table'); ?>">
-                <a class="aat-ledger-header-action is-primary" href="<?php echo esc_url($aat_table_view_url); ?>">
+                <a class="aat-ledger-header-action is-primary" href="<?php echo esc_url($aat_explorer_url); ?>">
+                    <strong><?php esc_html_e('Ledger Explorer', 'academy-awards-table'); ?></strong>
+                    <span><?php esc_html_e('Filter &amp; compare', 'academy-awards-table'); ?></span>
+                </a>
+                <a class="aat-ledger-header-action" href="<?php echo esc_url($aat_table_view_url); ?>">
                     <strong><?php esc_html_e('Data Explorer', 'academy-awards-table'); ?></strong>
                     <span><?php esc_html_e('Search every row', 'academy-awards-table'); ?></span>
                 </a>
@@ -307,6 +320,27 @@ if (!empty($aat_winner_rows)) {
                     <span><?php esc_html_e('Move by race', 'academy-awards-table'); ?></span>
                 </a>
             </nav>
+        </div>
+
+        <div class="lle lle--landing" data-lle-quick-search data-lle-base="<?php echo esc_url($aat_explorer_url); ?>" data-lle-search="<?php echo esc_url($aat_search_api_url); ?>">
+            <form class="lle-search lle-search--landing" role="search" action="<?php echo esc_url($aat_explorer_url); ?>" method="get" data-lle-search-form>
+                <label class="lle-sr" for="lle-landing-q"><?php esc_html_e('Search films, people, ceremonies, categories or studios', 'academy-awards-table'); ?></label>
+                <div class="lle-combobox">
+                    <svg class="lle-search__icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+                    <input id="lle-landing-q" class="lle-search__input" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
+                        placeholder="<?php echo esc_attr__('Search films, people, ceremonies, categories or studios', 'academy-awards-table'); ?>" role="combobox" aria-expanded="false" aria-controls="lle-landing-suggest" aria-autocomplete="list">
+                    <button class="lle-search__go" type="submit"><?php esc_html_e('Search', 'academy-awards-table'); ?></button>
+                </div>
+                <ul id="lle-landing-suggest" class="lle-suggest" role="listbox" aria-label="<?php echo esc_attr__('Suggestions', 'academy-awards-table'); ?>" hidden></ul>
+            </form>
+            <?php if (!empty($aat_landing_presets)) : ?>
+                <nav class="lle-try lle-presets lle-presets--landing" aria-label="<?php echo esc_attr__('Records and milestones', 'academy-awards-table'); ?>">
+                    <span class="lle-presets__label"><?php esc_html_e('Records &amp; Milestones', 'academy-awards-table'); ?></span>
+                    <?php foreach ($aat_landing_presets as $slug => $preset) : ?>
+                        <a class="lle-preset" href="<?php echo esc_url(AAT_Explorer::preset_url($slug)); ?>"><?php echo esc_html($preset['label']); ?></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
         </div>
 
         <?php $aat_landing_sections['landing-header'] = ob_get_clean(); ob_start(); ?>

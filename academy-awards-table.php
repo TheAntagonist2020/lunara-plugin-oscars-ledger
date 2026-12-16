@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.8.30
+ * Version: 2.9.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.8.30');
+define('AAT_VERSION', '2.9.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -131,6 +131,8 @@ class Academy_Awards_Table {
     const CARD_BACKDROP_WIDTH = 400;
 
     private static $instance = null;
+    /** Old IMDb title IDs captured before review/movie meta overwrites or deletes. */
+    private $pending_editorial_tt_cache = array();
 
     public static function get_instance() {
         if (null === self::$instance) {
@@ -699,6 +701,15 @@ class Academy_Awards_Table {
 
         // Keep poster library in sync when reviews are saved
         add_action('save_post', array($this, 'maybe_sync_poster_from_review'), 20, 2);
+
+        // Invalidate film-dossier review & Debrief caches when published review/movie editorial meta changes.
+        add_action('update_postmeta', array($this, 'capture_review_meta_before_change'), 10, 4);
+        add_action('delete_post_meta', array($this, 'capture_review_meta_before_delete'), 10, 4);
+        add_action('added_post_meta', array($this, 'on_review_or_movie_meta_changed'), 20, 4);
+        add_action('updated_post_meta', array($this, 'on_review_or_movie_meta_changed'), 20, 4);
+        add_action('deleted_post_meta', array($this, 'on_review_or_movie_meta_changed'), 20, 4);
+        add_action('transition_post_status', array($this, 'on_review_status_changed_invalidate_caches'), 20, 3);
+        add_action('before_delete_post', array($this, 'on_review_deleted_invalidate_caches'), 20, 1);
 
 
         // AJAX handlers
@@ -6570,6 +6581,18 @@ class Academy_Awards_Table {
         } else {
             // Entity pages + hub pages (non-table): just the plugin styling (keeps pages light and fast).
             $this->enqueue_route_stylesheets($sheets, array());
+
+            // 2.9.0: /oscars/ landing route ships the grouped instant search & curated preset bar.
+            // Reuse the Swup-audited 'aat-ledger-explorer' handle and compute filemtime directly
+            // so isolated asset-routing tests never require class-aat-explorer.php.
+            if ($is_table_page && !$is_tracker_page) {
+                $explorer_css_rel = 'assets/css/ledger-explorer.css';
+                $explorer_js_rel = 'assets/js/ledger-explorer.js';
+                $explorer_css_ver = file_exists(AAT_PLUGIN_DIR . $explorer_css_rel) ? AAT_VERSION . '.' . filemtime(AAT_PLUGIN_DIR . $explorer_css_rel) : AAT_VERSION;
+                $explorer_js_ver = file_exists(AAT_PLUGIN_DIR . $explorer_js_rel) ? AAT_VERSION . '.' . filemtime(AAT_PLUGIN_DIR . $explorer_js_rel) : AAT_VERSION;
+                wp_enqueue_style('aat-ledger-explorer', AAT_PLUGIN_URL . $explorer_css_rel, array('aat-styles'), $explorer_css_ver);
+                wp_enqueue_script('aat-ledger-explorer', AAT_PLUGIN_URL . $explorer_js_rel, array(), $explorer_js_ver, true);
+            }
         }
 
         // Tracker V2 page (no DataTables required)
@@ -15216,7 +15239,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
     public function get_poster_attachment_id_for_title($tt) {
         static $resolved = array();
         $tt = strtolower(trim((string) $tt));
-        if (!preg_match('/^tt\d{7,8}$/', $tt)) return 0;
+        if (!preg_match('/^tt\d{6,10}$/', $tt)) return 0;
         if (isset($resolved[$tt])) return $resolved[$tt];
         return $resolved[$tt] = $this->find_poster_attachment_id_for_title($tt);
     }
@@ -15615,7 +15638,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $attachment_id = intval($attachment_id);
         $source = sanitize_text_field($source);
 
-        if (!preg_match('/^tt\d{7,8}$/', $tt)) return false;
+        if (!preg_match('/^tt\d{6,10}$/', $tt)) return false;
 
         global $wpdb;
         $poster_table = $wpdb->prefix . 'aat_posters';
@@ -15665,7 +15688,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
         $meta_key = $this->get_review_imdb_meta_key();
         $tt = strtolower(trim((string) get_post_meta($post_id, $meta_key, true)));
-        if (!preg_match('/^tt\d{7,8}$/', $tt)) return;
+        if (!preg_match('/^tt\d{6,10}$/', $tt)) return;
 
         $thumb_id = get_post_thumbnail_id($post_id);
         if (!$thumb_id) return;
@@ -15704,7 +15727,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             foreach ($q->posts as $pid) {
                 $pid = (int) $pid;
                 $tt = strtolower(trim((string) get_post_meta($pid, $meta_key, true)));
-                if (!preg_match('/^tt\d{7,8}$/', $tt)) { $skipped++; continue; }
+                if (!preg_match('/^tt\d{6,10}$/', $tt)) { $skipped++; continue; }
                 $thumb_id = get_post_thumbnail_id($pid);
                 if (!$thumb_id) { $skipped++; continue; }
 
@@ -16446,7 +16469,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
      */
     public function get_review_ids_for_title_id($tt, $limit = 5) {
         $tt = strtolower(trim((string) $tt));
-        if (!preg_match('/^tt\d{7,8}$/', $tt)) {
+        if (!preg_match('/^tt\d{6,10}$/', $tt)) {
             return array();
         }
 
@@ -16481,6 +16504,489 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
         set_transient($cache_key, $ids, 6 * HOUR_IN_SECONDS);
         return $ids;
+    }
+
+    /**
+     * Format a review's 0-5 half-star score as "X / 5" (e.g. "0 / 5", "3.5 / 5", "4 / 5").
+     * Strictly 0-safe: never uses empty() because "0" is a valid score on the 0-5 scale.
+     */
+    public function get_review_score_display($review_id) {
+        $review_id = (int) $review_id;
+        if ($review_id <= 0) {
+            return '';
+        }
+
+        $raw = '';
+        if (class_exists('Lunara_Review_Metadata') && method_exists('Lunara_Review_Metadata', 'read')) {
+            $raw = Lunara_Review_Metadata::read($review_id, '_lunara_score');
+            if (!is_scalar($raw)) {
+                return '';
+            }
+        } elseif (function_exists('get_post_meta')) {
+            $raw = get_post_meta($review_id, '_lunara_score', true);
+            if (!is_scalar($raw)) {
+                return '';
+            }
+            if (trim((string) $raw) === 'field_lunara_score') {
+                $raw = get_post_meta($review_id, 'lunara_score', true);
+                if (!is_scalar($raw)) {
+                    return '';
+                }
+            }
+        }
+
+        $raw = trim((string) $raw);
+        if ($raw === '' || !is_numeric($raw)) {
+            return '';
+        }
+
+        $val = round(max(0.0, min(5.0, (float) $raw)) * 2.0) / 2.0;
+        $formatted = rtrim(rtrim(number_format($val, 1, '.', ''), '0'), '.');
+        if ($formatted === '' || $formatted === '-0') {
+            $formatted = '0';
+        }
+
+        return sprintf(__('%s / 5', 'academy-awards-table'), $formatted);
+    }
+
+    /**
+     * Published Lunara Film reviews that feature this IMDb title inside their
+     * "Lunara Film Debrief" module (Theme Echo, Counter Program, Career Context).
+     *
+     * Resolves both canonical relational movie-post references and legacy text
+     * pairing meta keys with zero hard dependency on lunara-plugin-core.
+     *
+     * @param string $tt    IMDb title ID (tt\d{6,10}).
+     * @param int    $limit Maximum appearances to return (1..12).
+     * @return array<int,array{review_id:int,title:string,url:string,role:string,role_label:string,reason:string,date:string}>
+     */
+    public function get_debrief_appearances_for_title_id($tt, $limit = 6) {
+        $tt = strtolower(trim((string) $tt));
+        if (!preg_match('/^tt\d{6,10}$/', $tt)) {
+            return array();
+        }
+
+        $limit = max(1, min(12, (int) $limit));
+        $cache_key = 'aat_debrief_refs_v1_' . $tt;
+        if (function_exists('get_transient')) {
+            $cached = get_transient($cache_key);
+            if ($cached !== false && is_array($cached)) {
+                return array_slice($cached, 0, $limit);
+            }
+        }
+
+        global $wpdb;
+        if (!is_object($wpdb) || empty($wpdb->posts) || empty($wpdb->postmeta)) {
+            return array();
+        }
+
+        $review_post_type = (string) $this->get_review_post_type();
+        $review_imdb_key = (string) $this->get_review_imdb_meta_key();
+        $relational_map = array(
+            'theme_echo_movie'      => array('role' => 'theme_echo', 'label' => 'Theme Echo', 'note' => 'theme_echo_note'),
+            'counter_program_movie' => array('role' => 'counter_program', 'label' => 'Counter Program', 'note' => 'counter_program_note'),
+            'career_context_movie'  => array('role' => 'career_context', 'label' => 'Career Context', 'note' => 'career_context_note'),
+        );
+        $legacy_map = array(
+            '_lunara_theme_echo'      => array('role' => 'theme_echo', 'label' => 'Theme Echo'),
+            '_lunara_counter_program' => array('role' => 'counter_program', 'label' => 'Counter Program'),
+            '_lunara_career_context'  => array('role' => 'career_context', 'label' => 'Career Context'),
+            '_lunara_craft_mirror'    => array('role' => 'career_context', 'label' => 'Career Context'),
+        );
+
+        $by_review = array();
+
+        // 1. Canonical relational Debrief pairings via published movie posts.
+        $movie_ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT p.ID
+             FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+             WHERE p.post_type = 'movie'
+               AND p.post_status = 'publish'
+               AND pm.meta_key IN ('imdb_title_id', '_lunara_entity_id')
+               AND pm.meta_value = %s",
+            $tt
+        ));
+        $movie_ids = is_array($movie_ids) ? array_values(array_unique(array_filter(array_map('intval', $movie_ids)))) : array();
+
+        if (!empty($movie_ids)) {
+            $movie_placeholders = implode(',', array_fill(0, count($movie_ids), '%s'));
+            $rel_params = array_merge(array($review_post_type), array_map('strval', $movie_ids));
+            $rel_rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT p.ID AS review_id, p.post_date AS post_date, pm.meta_key
+                     FROM {$wpdb->posts} p
+                     INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+                     WHERE p.post_type = %s
+                       AND p.post_status = 'publish'
+                       AND pm.meta_key IN ('theme_echo_movie', 'counter_program_movie', 'career_context_movie')
+                       AND pm.meta_value IN ($movie_placeholders)
+                     ORDER BY p.post_date DESC, p.ID DESC
+                     LIMIT 24",
+                    $rel_params
+                ),
+                ARRAY_A
+            );
+            foreach ((array) $rel_rows as $row) {
+                $review_id = (int) ($row['review_id'] ?? 0);
+                $meta_key = (string) ($row['meta_key'] ?? '');
+                if ($review_id <= 0 || !isset($relational_map[$meta_key]) || isset($by_review[$review_id])) {
+                    continue;
+                }
+                if ($this->is_self_review_for_title($review_id, $review_imdb_key, $tt)) {
+                    continue;
+                }
+                $role_info = $relational_map[$meta_key];
+                $reason = function_exists('get_post_meta') ? trim((string) get_post_meta($review_id, $role_info['note'], true)) : '';
+                $by_review[$review_id] = array(
+                    'review_id'  => $review_id,
+                    'role'       => $role_info['role'],
+                    'role_label' => $role_info['label'],
+                    'reason'     => $reason,
+                    'date'       => (string) ($row['post_date'] ?? ''),
+                    'source'     => 'relational',
+                );
+            }
+        }
+
+        // 2. Legacy text Debrief pairings with strict word-boundary tt-ID verification.
+        $like = '%' . $wpdb->esc_like($tt) . '%';
+        $legacy_rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT p.ID AS review_id, p.post_date AS post_date, pm.meta_key, pm.meta_value
+                 FROM {$wpdb->posts} p
+                 INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+                 WHERE p.post_type = %s
+                   AND p.post_status = 'publish'
+                   AND pm.meta_key IN ('_lunara_theme_echo', '_lunara_counter_program', '_lunara_career_context', '_lunara_craft_mirror')
+                   AND pm.meta_value LIKE %s
+                 ORDER BY p.post_date DESC, p.ID DESC
+                 LIMIT 24",
+                $review_post_type,
+                $like
+            ),
+            ARRAY_A
+        );
+        $boundary_pattern = '/\b' . preg_quote($tt, '/') . '\b/i';
+        foreach ((array) $legacy_rows as $row) {
+            $review_id = (int) ($row['review_id'] ?? 0);
+            $meta_key = (string) ($row['meta_key'] ?? '');
+            $raw_val = (string) ($row['meta_value'] ?? '');
+            if ($review_id <= 0 || !isset($legacy_map[$meta_key])) {
+                continue;
+            }
+            if (preg_match($boundary_pattern, $raw_val) !== 1) {
+                continue;
+            }
+            if ($this->is_self_review_for_title($review_id, $review_imdb_key, $tt)) {
+                continue;
+            }
+            $role_info = $legacy_map[$meta_key];
+            $reason = $this->parse_legacy_debrief_reason($raw_val);
+            if (isset($by_review[$review_id])) {
+                if ($by_review[$review_id]['reason'] === '' && $by_review[$review_id]['role'] === $role_info['role'] && $reason !== '') {
+                    $by_review[$review_id]['reason'] = $reason;
+                }
+                continue;
+            }
+            $by_review[$review_id] = array(
+                'review_id'  => $review_id,
+                'role'       => $role_info['role'],
+                'role_label' => $role_info['label'],
+                'reason'     => $reason,
+                'date'       => (string) ($row['post_date'] ?? ''),
+                'source'     => 'legacy',
+            );
+        }
+
+        $pool = array();
+        foreach ($by_review as $entry) {
+            $review_id = (int) $entry['review_id'];
+            $url = function_exists('get_permalink') ? trim((string) get_permalink($review_id)) : '';
+            $title = function_exists('get_the_title') ? trim((string) get_the_title($review_id)) : '';
+            if ($url === '' || $title === '') {
+                continue;
+            }
+            $reason = trim((string) $entry['reason']);
+            if ($reason !== '') {
+                $clean = function_exists('wp_strip_all_tags')
+                    ? wp_strip_all_tags($reason)
+                    : strip_tags((string) preg_replace('@<(script|style)\b[^>]*>.*?</\1>@is', '', $reason));
+                $reason = function_exists('wp_trim_words') ? trim((string) wp_trim_words($clean, 28, '…')) : trim($clean);
+            }
+            $pool[] = array(
+                'review_id'  => $review_id,
+                'title'      => $title,
+                'url'        => $url,
+                'role'       => (string) $entry['role'],
+                'role_label' => (string) $entry['role_label'],
+                'reason'     => $reason,
+                'date'       => (string) $entry['date'],
+            );
+        }
+
+        usort($pool, function ($a, $b) {
+            $cmp = strcmp((string) $b['date'], (string) $a['date']);
+            return $cmp !== 0 ? $cmp : ((int) $b['review_id'] <=> (int) $a['review_id']);
+        });
+        $pool = array_slice($pool, 0, 12);
+
+        if (function_exists('set_transient')) {
+            set_transient($cache_key, $pool, 6 * HOUR_IN_SECONDS);
+        }
+        return array_slice($pool, 0, $limit);
+    }
+
+    private function is_self_review_for_title($review_id, $review_imdb_key, $tt) {
+        if (!function_exists('get_post_meta')) {
+            return false;
+        }
+        $own = strtolower(trim((string) get_post_meta($review_id, $review_imdb_key, true)));
+        if ($own === 'field_lunara_imdb_title_id') {
+            $own = strtolower(trim((string) get_post_meta($review_id, 'lunara_imdb_title_id', true)));
+        }
+        return $own !== '' && $own === $tt;
+    }
+
+    private function parse_legacy_debrief_reason($raw) {
+        $raw = trim((string) $raw);
+        if ($raw === '') {
+            return '';
+        }
+        if (class_exists('Lunara_Debrief_Contract') && method_exists('Lunara_Debrief_Contract', 'parse_pairing_text')) {
+            $parsed = Lunara_Debrief_Contract::parse_pairing_text($raw);
+            if (is_array($parsed) && isset($parsed['reason'])) {
+                return trim((string) $parsed['reason']);
+            }
+        }
+        $stripped = function_exists('wp_strip_all_tags')
+            ? wp_strip_all_tags($raw)
+            : strip_tags((string) preg_replace('@<(script|style)\b[^>]*>.*?</\1>@is', '', $raw));
+        $decoded = html_entity_decode($stripped, ENT_QUOTES, 'UTF-8');
+        $text = function_exists('wp_strip_all_tags')
+            ? wp_strip_all_tags($decoded)
+            : strip_tags((string) preg_replace('@<(script|style)\b[^>]*>.*?</\1>@is', '', $decoded));
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        // Strip IMDb URLs, bracketed/bare tt IDs, and leading "Title (YYYY)" prefix.
+        $text = (string) preg_replace('#https?://(?:www\.)?imdb\.com/title/tt\d{6,10}/?#i', '', $text);
+        $text = (string) preg_replace('/\[?\b(?:imdb\s*:\s*)?tt\d{6,10}\b\]?/i', '', $text);
+        $text = (string) preg_replace('/^[^()]{1,140}\(\s*(?:19|20)\d{2}\s*\)\s*/u', '', $text);
+        $text = trim((string) preg_replace('/^[\s\-–—:|]+/u', '', $text));
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        return $text;
+    }
+
+    private function watched_review_meta_keys() {
+        return array(
+            (string) $this->get_review_imdb_meta_key(),
+            '_lunara_score',
+            'theme_echo_movie',
+            'theme_echo_note',
+            'counter_program_movie',
+            'counter_program_note',
+            'career_context_movie',
+            'career_context_note',
+            'debrief_status',
+            '_lunara_theme_echo',
+            '_lunara_counter_program',
+            '_lunara_career_context',
+            '_lunara_craft_mirror',
+        );
+    }
+
+    private function watched_movie_meta_keys() {
+        return array('imdb_title_id', '_lunara_entity_id');
+    }
+
+    private function extract_tt_ids_from_meta_value($meta_key, $meta_value) {
+        $tt_ids = array();
+        if (in_array($meta_key, array('theme_echo_movie', 'counter_program_movie', 'career_context_movie'), true)) {
+            $movie_id = (int) $meta_value;
+            if ($movie_id > 0 && function_exists('get_post_meta')) {
+                foreach (array('imdb_title_id', '_lunara_entity_id') as $mkey) {
+                    $val = strtolower(trim((string) get_post_meta($movie_id, $mkey, true)));
+                    if (preg_match('/^tt\d{6,10}$/', $val)) {
+                        $tt_ids[] = $val;
+                    }
+                }
+            }
+            return array_values(array_unique($tt_ids));
+        }
+
+        if (is_scalar($meta_value)) {
+            $raw = (string) $meta_value;
+            if (preg_match_all('/\btt\d{6,10}\b/i', $raw, $matches)) {
+                foreach ($matches[0] as $match) {
+                    $tt_ids[] = strtolower($match);
+                }
+            }
+        }
+        return array_values(array_unique($tt_ids));
+    }
+
+    private function collect_review_related_tt_ids($review_id) {
+        $tt_ids = array();
+        if (!function_exists('get_post_meta')) {
+            return $tt_ids;
+        }
+        $imdb_key = (string) $this->get_review_imdb_meta_key();
+        $own = strtolower(trim((string) get_post_meta($review_id, $imdb_key, true)));
+        if (preg_match('/^tt\d{6,10}$/', $own)) {
+            $tt_ids[] = $own;
+        }
+        foreach (array('theme_echo_movie', 'counter_program_movie', 'career_context_movie', '_lunara_theme_echo', '_lunara_counter_program', '_lunara_career_context', '_lunara_craft_mirror') as $key) {
+            $val = get_post_meta($review_id, $key, true);
+            $tt_ids = array_merge($tt_ids, $this->extract_tt_ids_from_meta_value($key, $val));
+        }
+        return array_values(array_unique($tt_ids));
+    }
+
+    private function is_published_editable_post($post_id, $expected_type) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0) {
+            return false;
+        }
+        if ((function_exists('wp_is_post_revision') && wp_is_post_revision($post_id))
+            || (function_exists('wp_is_post_autosave') && wp_is_post_autosave($post_id))) {
+            return false;
+        }
+        if (!function_exists('get_post_type') || !function_exists('get_post_status')) {
+            return false;
+        }
+        return get_post_type($post_id) === $expected_type && get_post_status($post_id) === 'publish';
+    }
+
+    /** Capture old IMDb title IDs before WordPress overwrites watched review/movie post meta. */
+    public function capture_review_meta_before_change($meta_id, $post_id, $meta_key, $meta_value) {
+        $post_id = (int) $post_id;
+        $meta_key = (string) $meta_key;
+        $review_type = (string) $this->get_review_post_type();
+        $is_review = in_array($meta_key, $this->watched_review_meta_keys(), true) && $this->is_published_editable_post($post_id, $review_type);
+        $is_movie = in_array($meta_key, $this->watched_movie_meta_keys(), true) && $this->is_published_editable_post($post_id, 'movie');
+        if (!$is_review && !$is_movie) {
+            return;
+        }
+        if (!function_exists('get_post_meta')) {
+            return;
+        }
+        $old_val = get_post_meta($post_id, $meta_key, true);
+        $old_tts = $this->extract_tt_ids_from_meta_value($meta_key, $old_val);
+        if (!empty($old_tts)) {
+            $existing = $this->pending_editorial_tt_cache[$post_id][$meta_key] ?? array();
+            $this->pending_editorial_tt_cache[$post_id][$meta_key] = array_values(array_unique(array_merge($existing, $old_tts)));
+        }
+    }
+
+    /** Capture old IMDb title IDs before WordPress deletes watched review/movie post meta. */
+    public function capture_review_meta_before_delete($meta_ids, $post_id, $meta_key, $meta_value) {
+        $this->capture_review_meta_before_change(0, $post_id, $meta_key, $meta_value);
+    }
+
+    /** Invalidate film-dossier review & Debrief caches after watched review/movie meta changes. */
+    public function on_review_or_movie_meta_changed($meta_id, $post_id, $meta_key, $meta_value) {
+        $post_id = (int) $post_id;
+        $meta_key = (string) $meta_key;
+        $review_type = (string) $this->get_review_post_type();
+        $is_review = in_array($meta_key, $this->watched_review_meta_keys(), true) && $this->is_published_editable_post($post_id, $review_type);
+        $is_movie = in_array($meta_key, $this->watched_movie_meta_keys(), true) && $this->is_published_editable_post($post_id, 'movie');
+        if (!$is_review && !$is_movie) {
+            return;
+        }
+
+        $tt_ids = $this->pending_editorial_tt_cache[$post_id][$meta_key] ?? array();
+        unset($this->pending_editorial_tt_cache[$post_id][$meta_key]);
+
+        $tt_ids = array_merge($tt_ids, $this->extract_tt_ids_from_meta_value($meta_key, $meta_value));
+        $clear_reviewed_pool = false;
+
+        if ($is_review) {
+            $imdb_key = (string) $this->get_review_imdb_meta_key();
+            if ($meta_key === $imdb_key) {
+                $clear_reviewed_pool = true;
+            } elseif ($meta_key === '_lunara_score') {
+                $own = function_exists('get_post_meta') ? strtolower(trim((string) get_post_meta($post_id, $imdb_key, true))) : '';
+                if (preg_match('/^tt\d{6,10}$/', $own)) {
+                    $tt_ids[] = $own;
+                }
+            } elseif (in_array($meta_key, array('theme_echo_note', 'counter_program_note', 'career_context_note'), true)) {
+                $movie_key = str_replace('_note', '_movie', $meta_key);
+                $movie_id = function_exists('get_post_meta') ? get_post_meta($post_id, $movie_key, true) : '';
+                $tt_ids = array_merge($tt_ids, $this->extract_tt_ids_from_meta_value($movie_key, $movie_id));
+            } elseif ($meta_key === 'debrief_status') {
+                $tt_ids = array_merge($tt_ids, $this->collect_review_related_tt_ids($post_id));
+            }
+        }
+
+        $this->invalidate_title_editorial_caches($tt_ids, $clear_reviewed_pool, true);
+    }
+
+    /** Invalidate film-dossier review & Debrief caches when a review enters or leaves publish status. */
+    public function on_review_status_changed_invalidate_caches($new_status, $old_status, $post) {
+        if (!is_object($post) || empty($post->ID)) {
+            return;
+        }
+        if ((string) ($post->post_type ?? '') !== (string) $this->get_review_post_type()) {
+            return;
+        }
+        if ($new_status === $old_status || ($new_status !== 'publish' && $old_status !== 'publish')) {
+            return;
+        }
+        $tt_ids = $this->collect_review_related_tt_ids((int) $post->ID);
+        $this->invalidate_title_editorial_caches($tt_ids, true, false);
+    }
+
+    /** Invalidate film-dossier review & Debrief caches before deleting a published review. */
+    public function on_review_deleted_invalidate_caches($post_id) {
+        $post_id = (int) $post_id;
+        if (!$this->is_published_editable_post($post_id, (string) $this->get_review_post_type())) {
+            return;
+        }
+        $tt_ids = $this->collect_review_related_tt_ids($post_id);
+        $this->invalidate_title_editorial_caches($tt_ids, true, true);
+    }
+
+    /**
+     * Evict per-title review & Debrief transients (object-cache and DB safe) and
+     * schedule a single deferred Oscars page-store generation rollover at shutdown.
+     */
+    public function invalidate_title_editorial_caches($tt_ids, $clear_reviewed_pool = false, $bump_page_store = true) {
+        $normalized = array();
+        foreach ((array) $tt_ids as $tt) {
+            $tt = strtolower(trim((string) $tt));
+            if (preg_match('/^tt\d{6,10}$/', $tt)) {
+                $normalized[] = $tt;
+            }
+        }
+        $normalized = array_values(array_unique($normalized));
+
+        if (function_exists('delete_transient')) {
+            foreach ($normalized as $tt) {
+                delete_transient('aat_debrief_refs_v1_' . $tt);
+                foreach (array(1, 3, 5) as $known_limit) {
+                    delete_transient('aat_review_ids_' . $tt . '_' . $known_limit);
+                }
+            }
+            if ($clear_reviewed_pool) {
+                delete_transient('aat_reviewed_award_post_ids_v1');
+            }
+        }
+
+        global $wpdb;
+        if (!empty($normalized) && is_object($wpdb) && !empty($wpdb->options) && method_exists($wpdb, 'query') && method_exists($wpdb, 'prepare') && method_exists($wpdb, 'esc_like')) {
+            foreach ($normalized as $tt) {
+                $t_like = '_transient_aat_review_ids_' . $wpdb->esc_like($tt) . '_%';
+                $to_like = '_transient_timeout_aat_review_ids_' . $wpdb->esc_like($tt) . '_%';
+                $wpdb->query($wpdb->prepare(
+                    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+                    $t_like,
+                    $to_like
+                ));
+            }
+        }
+
+        if ($bump_page_store && (!empty($normalized) || $clear_reviewed_pool) && class_exists('AAT_Page_Store') && method_exists('AAT_Page_Store', 'bump_soon')) {
+            AAT_Page_Store::bump_soon('review_meta');
+        }
     }
 
     /**
@@ -16794,7 +17300,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $ids = array_filter(array_map('trim', explode('|', $film_ids_raw)), 'strlen');
         foreach ($ids as $fid) {
             $fid = strtolower($fid);
-            if (preg_match('/^tt\d{7,8}$/', $fid)) {
+            if (preg_match('/^tt\d{6,10}$/', $fid)) {
                 $tt_ids[] = $fid;
             }
         }
@@ -16868,7 +17374,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $tt_ids = array_values(array_unique(array_filter(array_map('strtolower', (array) $tt_ids))));
 
         foreach ($tt_ids as $tt) {
-            if (!preg_match('/^tt\d{7,8}$/', $tt)) {
+            if (!preg_match('/^tt\d{6,10}$/', $tt)) {
                 continue;
             }
 
