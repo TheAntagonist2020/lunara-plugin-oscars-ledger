@@ -256,7 +256,9 @@ class AAT_Page_Store {
             return;
         }
         self::$editorial_bump_pending = true;
-        add_action('shutdown', array(__CLASS__, 'flush_editorial_bump'), 99);
+        if (function_exists('add_action')) {
+            add_action('shutdown', array(__CLASS__, 'flush_editorial_bump'), 99);
+        }
     }
 
     public static function flush_editorial_bump() {
@@ -448,6 +450,10 @@ class AAT_Page_Store {
 
         // Editorial scope only (each handler checks): anything that changes what a film, talent, review or journal page shows.
         add_action('before_delete_post', array(__CLASS__, 'on_post_deleted'), 99, 1);
+        add_action('lunara_image_framing_updated', array(__CLASS__, 'on_framing_updated'), 99, 3);
+        foreach (array('added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $hook) {
+            add_action($hook, array(__CLASS__, 'on_post_meta_changed'), 99, 4);
+        }
         foreach (array('comment_post', 'wp_set_comment_status', 'edit_comment', 'deleted_comment', 'created_term', 'edited_term', 'delete_term', 'wp_update_nav_menu', 'wp_delete_nav_menu') as $hook) {
             add_action($hook, array(__CLASS__, 'on_editorial_change'), 99);
         }
@@ -486,6 +492,85 @@ class AAT_Page_Store {
     /** Public post types whose changes can alter an editorial page (the four routes, plus posts and pages that feed their modules). */
     private static function editorial_related_types() {
         return array_merge(self::EDITORIAL_TYPES, array('post', 'page', 'attachment', 'ledger_entry', 'lunara_oscar_pick', 'oscar_fact'));
+    }
+
+    /** Post meta keys representing editorial image framing, crops, or attachment metadata. */
+    private static function editorial_framing_meta_keys() {
+        return array(
+            '_lunara_focal_x',
+            '_lunara_focal_y',
+            '_lunara_image_zoom',
+            '_lunara_image_fit',
+            '_lunara_image_framing_slots',
+            '_lunara_image_crops',
+            '_wp_attachment_metadata',
+        );
+    }
+
+    /** Whether a post or attachment ID can appear on stored editorial routes (fails closed when post metadata is absent). */
+    private static function is_editorial_framing_target($post_id) {
+        $post_id = (int) $post_id;
+        if ($post_id <= 0) {
+            return false;
+        }
+        if ((function_exists('wp_is_post_revision') && wp_is_post_revision($post_id))
+            || (function_exists('wp_is_post_autosave') && wp_is_post_autosave($post_id))) {
+            return false;
+        }
+        $post_type = function_exists('get_post_type') ? get_post_type($post_id) : '';
+        $post_status = function_exists('get_post_status') ? get_post_status($post_id) : '';
+        if (($post_type === '' || $post_type === false || $post_status === '' || $post_status === false) && function_exists('get_post')) {
+            $post = get_post($post_id);
+            if (is_object($post)) {
+                if ($post_type === '' || $post_type === false) {
+                    $post_type = $post->post_type ?? '';
+                }
+                if ($post_status === '' || $post_status === false) {
+                    $post_status = $post->post_status ?? '';
+                }
+            }
+        }
+        $post_type = is_string($post_type) ? $post_type : '';
+        $post_status = is_string($post_status) ? $post_status : '';
+        if ($post_type === '' || !in_array($post_type, self::editorial_related_types(), true)) {
+            return false;
+        }
+        if ($post_type === 'attachment') {
+            return in_array($post_status, array('inherit', 'publish'), true);
+        }
+        return $post_status === 'publish';
+    }
+
+    /** Invalidate stored editorial pages when Lunara_Image_Framing finishes a framing or crop save. */
+    public static function on_framing_updated($post_id = 0, $attachment_id = 0, $slot = '') {
+        if (self::scope() !== 'site') {
+            return;
+        }
+        $post_id = (int) $post_id;
+        $attachment_id = (int) $attachment_id;
+        if ($post_id === 0 && $attachment_id === 0) {
+            self::bump_editorial_soon('framing_updated');
+            return;
+        }
+        if (($post_id > 0 && self::is_editorial_framing_target($post_id))
+            || ($attachment_id > 0 && self::is_editorial_framing_target($attachment_id))) {
+            self::bump_editorial_soon('framing_updated');
+        }
+    }
+
+    /** Invalidate stored editorial pages on direct framing, crop, or attachment metadata writes. */
+    public static function on_post_meta_changed($meta_id = 0, $object_id = 0, $meta_key = '', $_meta_value = null) {
+        if (self::scope() !== 'site') {
+            return;
+        }
+        $meta_key = is_scalar($meta_key) ? (string) $meta_key : '';
+        if (!in_array($meta_key, self::editorial_framing_meta_keys(), true)) {
+            return;
+        }
+        if (!self::is_editorial_framing_target((int) $object_id)) {
+            return;
+        }
+        self::bump_editorial_soon('meta_' . $meta_key);
     }
 
     public static function on_post_status($new_status, $old_status, $post) {

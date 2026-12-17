@@ -17,6 +17,8 @@
  *   /groups                        results grouped by ceremony, category, film, person or company
  *   /search                        typeahead over people, films, companies, categories and years
  *   /entities/{tt|nm|co id}        one film, person or company with its record
+ *   /showcase                      homepage interactive Oscars band showcase payload
+ *   /compare                       head-to-head comparison across 2 to 4 entities
  *
  * Filters, shared by /nominations, /facets and /groups:
  *   ceremony (1..N; takes precedence over decade), decade (1920, 1930, ...),
@@ -33,14 +35,15 @@ final class AAT_Read_API {
     const NS = 'lunara-ledger/v1';
     const CACHE_GROUP = 'aat_read_api';
     const CACHE_TTL = 21600; // 6 hours; the stamp retires old answers sooner.
-    // 2.9.0: bump when an answer's shape or content rules change. Cache keys used
+    // Bump when an answer's shape or content rules change. Cache keys used
     // AAT_VERSION, so every deploy (even CSS-only) threw away every cached answer
     // and the first Explorer visit after it took about 8s.
-    const RESPONSE_SCHEMA = 2;
+    const RESPONSE_SCHEMA = 3;
     const PER_PAGE_DEFAULT = 25;
     const PER_PAGE_MAX = 50;
     const MAX_ENTITIES = 4;
     const ID_PATTERN = '/^(tt|nm|co)\d{6,10}$/';
+    const HOME_STRIP_SIZES = '(max-width: 759px) min(31vw, 180px), (max-width: 999px) min(19vw, 180px), 168px';
 
     /** Allowlisted Records & Milestones preset keys (all SQL-computed, zero hardcoded entity IDs). */
     const PRESETS = array(
@@ -221,6 +224,76 @@ final class AAT_Read_API {
         return $data;
     }
 
+    /**
+     * Read-only PHP showcase payload for the Homepage interactive Oscars band.
+     * Never returns WP_Error; falls back to an empty structured payload when unavailable.
+     *
+     * @param int $filmstrip_limit Number of filmstrip items (1..16).
+     * @return array
+     */
+    public static function homepage_showcase_data(int $filmstrip_limit = 8): array {
+        $filmstrip_limit = max(1, min(16, $filmstrip_limit));
+        $fallback = self::empty_showcase_payload();
+        if (!self::wpdb_ready()) {
+            return $fallback;
+        }
+        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
+        $build = function () use ($filmstrip_limit) {
+            return self::build_homepage_showcase_payload($filmstrip_limit);
+        };
+        $data = self::can_cache()
+            ? self::cached(array('homepage_showcase', $filmstrip_limit), $persistent, $build)
+            : $build();
+        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
+            return $fallback;
+        }
+        return $data;
+    }
+
+    /**
+     * Read-only PHP head-to-head comparison helper for 2 to 4 canonical entities.
+     * When $entity_ids is empty, defaults to the primary showcase matchup.
+     * Never returns WP_Error; falls back to unavailable payload when DB/entities fail.
+     *
+     * @param array<int,string> $entity_ids IMDb entity IDs (tt|nm|co).
+     * @return array
+     */
+    public static function head_to_head_data(array $entity_ids = array()): array {
+        $fallback = self::empty_head_to_head_payload();
+        if ($entity_ids === array()) {
+            $showcase = self::homepage_showcase_data();
+            if (!empty($showcase['matchups'][0]) && is_array($showcase['matchups'][0])) {
+                $first = $showcase['matchups'][0];
+                return array(
+                    'available' => true,
+                    'entities' => (array) ($first['entities'] ?? array()),
+                    'left' => $first['left'] ?? null,
+                    'right' => $first['right'] ?? null,
+                    'comparison' => (array) ($first['comparison'] ?? self::empty_comparison()),
+                );
+            }
+            return $fallback;
+        }
+        if (!self::wpdb_ready()) {
+            return $fallback;
+        }
+        $parsed = self::normalize_compare_ids($entity_ids);
+        if (!$parsed['valid']) {
+            return $fallback;
+        }
+        $ids = $parsed['ids'];
+        $build = function () use ($ids) {
+            return self::build_head_to_head_payload($ids);
+        };
+        $data = self::can_cache()
+            ? self::cached(array('head_to_head', $ids), false, $build)
+            : $build();
+        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
+            return $fallback;
+        }
+        return $data;
+    }
+
     public static function register_routes() {
         $routes = array(
             '/status' => 'route_status',
@@ -231,6 +304,8 @@ final class AAT_Read_API {
             '/groups' => 'route_groups',
             '/search' => 'route_search',
             '/entities/(?P<id>(?:tt|nm|co)\d{6,10})' => 'route_entity',
+            '/showcase' => 'route_showcase',
+            '/compare' => 'route_compare',
         );
         foreach ($routes as $route => $callback) {
             register_rest_route(self::NS, $route, array(
@@ -1509,5 +1584,1189 @@ final class AAT_Read_API {
     private static function get_var($sql, $params = array()) {
         global $wpdb;
         return $wpdb->get_var(self::prepared($sql, $params)); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+    }
+
+    /* ------------------------------------------------------------------
+     * F26: Homepage Showcase & Head-to-Head Compare
+     * ------------------------------------------------------------------ */
+
+    public static function route_showcase(WP_REST_Request $request) {
+        $limit_raw = self::param($request, 'limit');
+        $limit = 8;
+        if ($limit_raw !== '') {
+            if (!ctype_digit($limit_raw) || (int) $limit_raw < 1 || (int) $limit_raw > 16) {
+                return self::invalid('limit', 'Use limit between 1 and 16.');
+            }
+            $limit = (int) $limit_raw;
+        }
+        if (!self::wpdb_ready()) {
+            return self::unavailable();
+        }
+        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
+        $build = function () use ($limit) {
+            return self::build_homepage_showcase_payload($limit);
+        };
+        $data = self::can_cache()
+            ? self::cached(array('homepage_showcase', $limit), $persistent, $build)
+            : $build();
+        return self::respond($data);
+    }
+
+    public static function route_compare(WP_REST_Request $request) {
+        $raw = self::param($request, 'entities');
+        if ($raw === '') {
+            $raw = self::param($request, 'entity');
+        }
+        if ($raw === '') {
+            return self::invalid('entities', 'Provide 2 to ' . self::MAX_ENTITIES . ' IMDb IDs.');
+        }
+        $tokens = array_values(array_filter(array_map('trim', explode(',', $raw)), 'strlen'));
+        $parsed = self::normalize_compare_ids($tokens);
+        if (!$parsed['valid']) {
+            return self::invalid('entities', $parsed['error']);
+        }
+        if (!self::wpdb_ready()) {
+            return self::unavailable();
+        }
+        $ids = $parsed['ids'];
+        $build = function () use ($ids) {
+            return self::build_head_to_head_payload($ids);
+        };
+        $data = self::can_cache()
+            ? self::cached(array('head_to_head', $ids), false, $build)
+            : $build();
+        return self::respond($data);
+    }
+
+    private static function wpdb_ready(): bool {
+        global $wpdb;
+        return is_object($wpdb)
+            && !empty($wpdb->prefix)
+            && method_exists($wpdb, 'get_row')
+            && method_exists($wpdb, 'get_results')
+            && method_exists($wpdb, 'get_var')
+            && method_exists($wpdb, 'prepare');
+    }
+
+    private static function run_guarded_db(callable $fn) {
+        if (!self::wpdb_ready()) {
+            return self::unavailable();
+        }
+        global $wpdb;
+        $suppress = method_exists($wpdb, 'suppress_errors') ? $wpdb->suppress_errors(true) : null;
+        $had_last_error = property_exists($wpdb, 'last_error');
+        $prev_error = $had_last_error ? $wpdb->last_error : '';
+        if ($had_last_error) {
+            $wpdb->last_error = '';
+        }
+        $db_error = false;
+        $caught = false;
+        $result = null;
+        try {
+            $result = $fn();
+            $db_error = $had_last_error && !empty($wpdb->last_error);
+        } catch (\Throwable $e) {
+            $caught = true;
+            $db_error = true;
+        } finally {
+            if ($suppress !== null) {
+                $wpdb->suppress_errors($suppress);
+            }
+            if ($had_last_error && !$db_error) {
+                $wpdb->last_error = $prev_error;
+            }
+        }
+        if ($caught || $db_error) {
+            return self::unavailable();
+        }
+        return $result;
+    }
+
+    private static function build_homepage_showcase_payload(int $filmstrip_limit) {
+        return self::run_guarded_db(function () use ($filmstrip_limit) {
+            $facts = self::table('aat_award_facts');
+            $ceremonies_table = self::table('aat_ceremonies');
+            $categories_table = self::table('aat_categories');
+
+            $totals = self::get_row("SELECT COUNT(*) AS nominations, COALESCE(SUM(winner), 0) AS wins FROM $facts");
+            $cer_row = self::get_row("SELECT COUNT(*) AS ceremonies, COALESCE(MIN(ceremony), 0) AS min_ceremony, COALESCE(MAX(ceremony), 0) AS max_ceremony FROM $ceremonies_table");
+            $cat_count = self::get_var("SELECT COUNT(*) FROM $categories_table");
+            if (!is_array($totals) || !is_array($cer_row) || $cat_count === null) {
+                return self::unavailable();
+            }
+
+            $min_ceremony = (int) $cer_row['min_ceremony'];
+            $max_ceremony = (int) $cer_row['max_ceremony'];
+            $year_span = '';
+            if ($min_ceremony > 0 && $max_ceremony > 0) {
+                $min_year = (string) self::get_var("SELECT year_label FROM $ceremonies_table WHERE ceremony = %d", array($min_ceremony));
+                $max_year = $max_ceremony === $min_ceremony
+                    ? $min_year
+                    : (string) self::get_var("SELECT year_label FROM $ceremonies_table WHERE ceremony = %d", array($max_ceremony));
+                if ($min_year !== '' && $max_year !== '') {
+                    $year_span = $min_year === $max_year ? $min_year : ($min_year . "\xe2\x80\x93" . $max_year);
+                }
+            }
+
+            $sizes = self::strip_sizes_for_slot('home-strip');
+            $presets = self::showcase_presets();
+            $matchups = self::showcase_matchups($sizes);
+            $filmstrip = self::showcase_filmstrip($filmstrip_limit, $sizes);
+            if (is_wp_error($presets)) {
+                return $presets;
+            }
+            if (is_wp_error($matchups)) {
+                return $matchups;
+            }
+            if (is_wp_error($filmstrip)) {
+                return $filmstrip;
+            }
+
+            return array(
+                'dataset' => array(
+                    'stamp' => self::stamp(),
+                    'nominations' => (int) $totals['nominations'],
+                    'wins' => (int) $totals['wins'],
+                    'ceremonies' => (int) $cer_row['ceremonies'],
+                    'categories' => (int) $cat_count,
+                    'min_ceremony' => $min_ceremony,
+                    'max_ceremony' => $max_ceremony,
+                    'year_span' => $year_span,
+                ),
+                'presets' => $presets,
+                'matchups' => $matchups,
+                'filmstrip' => $filmstrip,
+                'urls' => self::showcase_urls(),
+            );
+        });
+    }
+
+    private static function showcase_urls(): array {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        $portal = self::portal_base_url();
+        $explore = class_exists('AAT_Explorer') ? AAT_Explorer::base_url() : ($portal . 'explore/');
+        $ceremonies = (is_object($plugin) && method_exists($plugin, 'get_ceremonies_index_url'))
+            ? (string) $plugin->get_ceremonies_index_url()
+            : ($portal . 'ceremonies/');
+        $categories = (is_object($plugin) && method_exists($plugin, 'get_categories_index_url'))
+            ? (string) $plugin->get_categories_index_url()
+            : ($portal . 'categories/');
+        $search_api = function_exists('rest_url')
+            ? (string) rest_url(self::NS . '/search')
+            : self::make_home_url('/wp-json/' . self::NS . '/search');
+        $compare_api = function_exists('rest_url')
+            ? (string) rest_url(self::NS . '/compare')
+            : self::make_home_url('/wp-json/' . self::NS . '/compare');
+        return array(
+            'portal' => $portal,
+            'explore' => $explore,
+            'search_api' => $search_api,
+            'compare_api' => $compare_api,
+            'ceremonies' => $ceremonies,
+            'categories' => $categories,
+        );
+    }
+
+    private static function showcase_preset_definitions(): array {
+        $explore = class_exists('AAT_Explorer') ? AAT_Explorer::base_url() : (self::portal_base_url() . 'explore/');
+        $defaults = array(
+            'most-wins-film' => array(
+                'slug' => 'most-wins-film',
+                'label' => 'Most Wins by Film',
+                'description' => 'Films with the most Oscar wins',
+                'url' => $explore . '?preset=most-wins-film&by=film',
+            ),
+            'most-nominated-people' => array(
+                'slug' => 'most-nominated-people',
+                'label' => 'Most Nominated People',
+                'description' => 'Individuals with the most career nominations',
+                'url' => $explore . '?preset=most-nominated-people&by=person&sort=nominations',
+            ),
+            'big-five' => array(
+                'slug' => 'big-five',
+                'label' => 'Big Five Winners',
+                'description' => 'Picture, Directing, Actor, Actress and Screenplay sweeps',
+                'url' => $explore . '?preset=big-five&by=film',
+            ),
+            'acting-sweeps' => array(
+                'slug' => 'acting-sweeps',
+                'label' => 'Acting Sweeps',
+                'description' => 'Films nominated in all four acting categories or winning three or more',
+                'url' => $explore . '?preset=acting-sweeps&by=film',
+            ),
+            'international-milestones' => array(
+                'slug' => 'international-milestones',
+                'label' => 'International Milestones',
+                'description' => 'Winners across International Feature and Foreign Language awards',
+                'url' => $explore . '?preset=international-milestones&winner=1',
+            ),
+            'unwon' => array(
+                'slug' => 'unwon',
+                'label' => 'Most Nominated Without a Win',
+                'description' => 'Most career nominations without an Oscar win',
+                'url' => $explore . '?preset=unwon&by=person&sort=nominations',
+            ),
+        );
+        if (class_exists('AAT_Explorer') && method_exists('AAT_Explorer', 'presets')) {
+            $explorer_presets = AAT_Explorer::presets();
+            foreach ($defaults as $slug => $meta) {
+                if (isset($explorer_presets[$slug])) {
+                    $defaults[$slug]['label'] = (string) ($explorer_presets[$slug]['label'] ?? $meta['label']);
+                    $defaults[$slug]['description'] = (string) ($explorer_presets[$slug]['short'] ?? $meta['description']);
+                    if (method_exists('AAT_Explorer', 'preset_url')) {
+                        $defaults[$slug]['url'] = (string) AAT_Explorer::preset_url($slug);
+                    }
+                }
+            }
+        }
+        return $defaults;
+    }
+
+    private static function showcase_presets() {
+        $defs = self::showcase_preset_definitions();
+        $facts = self::table('aat_award_facts');
+        $noms = self::table('aat_award_nominees');
+        $cats = self::table('aat_categories');
+        $stats = self::table('aat_entity_stats');
+
+        $queries = array(
+            'most-wins-film' => "SELECT COUNT(DISTINCT f.film_entity_id) FROM $facts f WHERE f.winner = 1 AND f.film_entity_id <> ''",
+            'most-nominated-people' => "SELECT COUNT(DISTINCT g.entity_id) FROM $noms g INNER JOIN $facts f ON f.source_award_id = g.source_award_id WHERE g.entity_type = 'name'",
+            'big-five' => "SELECT COUNT(*) FROM (SELECT bf.film_entity_id FROM $facts bf LEFT JOIN $cats bfc ON bfc.category_slug = bf.category_slug WHERE bf.winner = 1 AND bf.film_entity_id <> '' GROUP BY bf.film_entity_id HAVING COUNT(DISTINCT CASE WHEN bf.category_slug = 'best-picture' THEN 'picture' WHEN bf.category_slug IN ('directing', 'directing-comedy-picture', 'directing-dramatic-picture') THEN 'directing' WHEN bf.category_slug = 'actor-in-a-leading-role' THEN 'actor' WHEN bf.category_slug = 'actress-in-a-leading-role' THEN 'actress' WHEN bfc.award_class = 'Writing' THEN 'writing' END) = 5) AS aat_big_five",
+            'acting-sweeps' => "SELECT COUNT(*) FROM (SELECT af.film_entity_id FROM $facts af INNER JOIN $cats ac ON ac.category_slug = af.category_slug WHERE ac.award_class = 'Acting' AND af.film_entity_id <> '' GROUP BY af.film_entity_id HAVING COUNT(DISTINCT af.category_slug) = 4 OR SUM(CASE WHEN af.winner = 1 THEN 1 ELSE 0 END) >= 3) AS aat_acting_sweeps",
+            'international-milestones' => "SELECT COUNT(*) FROM $facts f WHERE f.category_slug IN ('international-feature-film', 'special-foreign-language-film-award') AND f.winner = 1",
+            'unwon' => "SELECT COUNT(DISTINCT g.entity_id) FROM $noms g INNER JOIN $facts f ON f.source_award_id = g.source_award_id WHERE g.entity_type = 'name' AND EXISTS (SELECT 1 FROM $stats es WHERE es.entity_id = g.entity_id AND es.wins = 0)",
+        );
+
+        $out = array();
+        foreach (self::PRESETS as $slug) {
+            if (!isset($defs[$slug])) {
+                continue;
+            }
+            $count = self::get_var($queries[$slug]);
+            if ($count === null) {
+                return self::unavailable();
+            }
+            $item = $defs[$slug];
+            $item['count'] = (int) $count;
+            $out[] = $item;
+        }
+        return $out;
+    }
+
+    private static function showcase_matchups(string $sizes) {
+        $curated = array(
+            array('slug' => 'record-sweeps', 'label' => '11-Win Record Holders', 'ids' => array('tt0120338', 'tt0052618')),
+            array('slug' => 'acting-icons', 'label' => 'Acting Legends', 'ids' => array('nm0000658', 'nm0000031')),
+            array('slug' => 'modern-sweeps', 'label' => 'Modern Sweeps', 'ids' => array('tt15398776', 'tt6710474')),
+            array('slug' => 'career-records', 'label' => 'Career Nomination Leaders', 'ids' => array('nm0000370', 'nm0002354')),
+        );
+        $entities_table = self::table('aat_entities');
+        $stats_table = self::table('aat_entity_stats');
+
+        $curated_ids = array();
+        foreach ($curated as $pair) {
+            foreach ($pair['ids'] as $cid) {
+                $curated_ids[$cid] = true;
+            }
+        }
+        $placeholders = implode(',', array_fill(0, count($curated_ids), '%s'));
+        $found_rows = self::get_results(
+            "SELECT e.entity_id FROM $entities_table e INNER JOIN $stats_table s ON s.entity_id = e.entity_id WHERE e.entity_id IN ($placeholders) AND s.nominations > 0",
+            array_keys($curated_ids)
+        );
+        if (!is_array($found_rows)) {
+            return self::unavailable();
+        }
+        $present = array();
+        foreach ($found_rows as $row) {
+            $present[(string) $row['entity_id']] = true;
+        }
+
+        $selected = array();
+        $seen_pairs = array();
+        $add_candidate = function ($slug, $label, $ids) use (&$selected, &$seen_pairs) {
+            if (count($ids) !== 2 || $ids[0] === $ids[1]) {
+                return;
+            }
+            $pair_key = $ids;
+            sort($pair_key, SORT_STRING);
+            $key = implode('|', $pair_key);
+            if (isset($seen_pairs[$key])) {
+                return;
+            }
+            $seen_pairs[$key] = true;
+            $selected[] = array('slug' => $slug, 'label' => $label, 'ids' => array_values($ids));
+        };
+
+        foreach ($curated as $pair) {
+            if (isset($present[$pair['ids'][0]], $present[$pair['ids'][1]])) {
+                $add_candidate($pair['slug'], $pair['label'], $pair['ids']);
+            }
+        }
+
+        if (count($selected) < 3) {
+            $top_films = self::get_results(
+                "SELECT e.entity_id FROM $entities_table e INNER JOIN $stats_table s ON s.entity_id = e.entity_id WHERE e.entity_type = 'title' AND s.nominations > 0 ORDER BY s.wins DESC, s.nominations DESC, s.last_ceremony DESC, e.entity_id ASC LIMIT 6"
+            );
+            $top_people = self::get_results(
+                "SELECT e.entity_id FROM $entities_table e INNER JOIN $stats_table s ON s.entity_id = e.entity_id WHERE e.entity_type = 'name' AND s.nominations > 0 ORDER BY s.nominations DESC, s.wins DESC, s.last_ceremony DESC, e.entity_id ASC LIMIT 4"
+            );
+            if (!is_array($top_films) || !is_array($top_people)) {
+                return self::unavailable();
+            }
+            if (count($top_films) >= 2) {
+                $add_candidate('top-films', 'Top Award Films', array((string) $top_films[0]['entity_id'], (string) $top_films[1]['entity_id']));
+            }
+            if (count($selected) < 3 && count($top_people) >= 2) {
+                $add_candidate('top-people', 'Most Nominated Icons', array((string) $top_people[0]['entity_id'], (string) $top_people[1]['entity_id']));
+            }
+            if (count($selected) < 3 && count($top_films) >= 3) {
+                $add_candidate('film-leaders', 'Film Standouts', array((string) $top_films[0]['entity_id'], (string) $top_films[2]['entity_id']));
+            }
+            if (empty($selected)) {
+                $any_two = self::get_results(
+                    "SELECT e.entity_id FROM $entities_table e INNER JOIN $stats_table s ON s.entity_id = e.entity_id WHERE s.nominations > 0 ORDER BY s.wins DESC, s.nominations DESC, e.entity_id ASC LIMIT 2"
+                );
+                if (!is_array($any_two)) {
+                    return self::unavailable();
+                }
+                if (count($any_two) >= 2) {
+                    $add_candidate('featured-matchup', 'Featured Comparison', array((string) $any_two[0]['entity_id'], (string) $any_two[1]['entity_id']));
+                }
+            }
+        }
+
+        $matchups = array();
+        foreach (array_slice($selected, 0, 4) as $pair) {
+            $payload = self::build_head_to_head_payload_unlocked($pair['ids'], $sizes);
+            if (is_wp_error($payload)) {
+                if ($payload->get_error_code() === 'aat_unavailable') {
+                    return $payload;
+                }
+                continue;
+            }
+            $matchups[] = array(
+                'slug' => $pair['slug'],
+                'label' => $pair['label'],
+                'left' => $payload['left'],
+                'right' => $payload['right'],
+                'entities' => $payload['entities'],
+                'comparison' => $payload['comparison'],
+            );
+        }
+        return $matchups;
+    }
+
+    private static function showcase_filmstrip(int $limit, string $sizes) {
+        $facts = self::table('aat_award_facts');
+        $entities = self::table('aat_entities');
+        $stats = self::table('aat_entity_stats');
+        $ceremonies = self::table('aat_ceremonies');
+
+        $bp_rows = self::get_results(
+            "SELECT f.film_entity_id AS entity_id, e.label AS title, ce.year_label, f.ceremony, COALESCE(s.wins, 0) AS wins, COALESCE(s.nominations, 0) AS nominations"
+            . " FROM $facts f"
+            . " INNER JOIN $entities e ON e.entity_id = f.film_entity_id"
+            . " LEFT JOIN $stats s ON s.entity_id = f.film_entity_id"
+            . " LEFT JOIN $ceremonies ce ON ce.ceremony = f.ceremony"
+            . " WHERE f.category_slug = 'best-picture' AND f.winner = 1 AND f.film_entity_id <> ''"
+            . ' ORDER BY f.ceremony DESC, f.source_award_id ASC LIMIT 24'
+        );
+        $top_rows = self::get_results(
+            "SELECT e.entity_id, e.label AS title, ce.year_label, COALESCE(s.last_ceremony, 0) AS ceremony, COALESCE(s.wins, 0) AS wins, COALESCE(s.nominations, 0) AS nominations"
+            . " FROM $entities e"
+            . " INNER JOIN $stats s ON s.entity_id = e.entity_id"
+            . " LEFT JOIN $ceremonies ce ON ce.ceremony = s.last_ceremony"
+            . " WHERE e.entity_type = 'title' AND s.nominations > 0"
+            . ' ORDER BY s.wins DESC, s.nominations DESC, s.last_ceremony DESC, e.entity_id ASC LIMIT 24'
+        );
+        if (!is_array($bp_rows) || !is_array($top_rows)) {
+            return self::unavailable();
+        }
+
+        $candidates = array();
+        $seen = array();
+        foreach (array_merge($bp_rows, $top_rows) as $row) {
+            $fid = strtolower(trim((string) ($row['entity_id'] ?? '')));
+            if ($fid === '' || isset($seen[$fid]) || !preg_match('/^tt\d{6,10}$/', $fid)) {
+                continue;
+            }
+            $seen[$fid] = true;
+            $candidates[] = $row;
+        }
+
+        $with_poster = array();
+        $without_poster = array();
+        foreach ($candidates as $row) {
+            $fid = strtolower(trim((string) $row['entity_id']));
+            $title = (string) ($row['title'] ?? '');
+            $ceremony_n = (int) ($row['ceremony'] ?? 0);
+            $poster = self::resolve_poster_object($fid, $title, 'film', $sizes);
+            $has_poster = $poster['url'] !== '';
+            $item = array(
+                'id' => $fid,
+                'title' => $title,
+                'year' => (string) ($row['year_label'] ?? ''),
+                'wins' => (int) ($row['wins'] ?? 0),
+                'nominations' => (int) ($row['nominations'] ?? 0),
+                'ceremony' => $ceremony_n,
+                'ceremony_label' => $ceremony_n > 0 ? self::ordinal_label($ceremony_n) . ' Academy Awards' : '',
+                'has_poster' => $has_poster,
+                'initials' => class_exists('AAT_Ledger_Media') ? AAT_Ledger_Media::initials($title) : '',
+                'poster' => $poster,
+                'url' => self::entity_url($fid),
+            );
+            if ($has_poster) {
+                $with_poster[] = $item;
+                if (count($with_poster) >= $limit) {
+                    break;
+                }
+            } else {
+                $without_poster[] = $item;
+            }
+        }
+
+        $filmstrip = array_slice($with_poster, 0, $limit);
+        if (count($filmstrip) < $limit) {
+            $filmstrip = array_merge($filmstrip, array_slice($without_poster, 0, $limit - count($filmstrip)));
+        }
+        return $filmstrip;
+    }
+
+    private static function build_head_to_head_payload(array $ids, string $sizes = '') {
+        return self::run_guarded_db(function () use ($ids, $sizes) {
+            return self::build_head_to_head_payload_unlocked($ids, $sizes);
+        });
+    }
+
+    private static function build_head_to_head_payload_unlocked(array $ids, string $sizes = '') {
+        if ($sizes === '') {
+            $sizes = self::strip_sizes_for_slot('home-strip');
+        }
+        $entities = array();
+        $missing = array();
+        $ceremony_sets = array();
+        $category_sets = array();
+        $category_totals = array();
+        $category_meta = array();
+
+        foreach ($ids as $id) {
+            $built = self::build_entity_comparison_item($id, $sizes);
+            if (is_wp_error($built)) {
+                return $built;
+            }
+            if (!is_array($built)) {
+                $missing[] = $id;
+                continue;
+            }
+            $entities[] = $built['item'];
+            $ceremony_sets[] = $built['ceremony_numbers'];
+            $slugs = array();
+            foreach ($built['categories_meta'] as $cmeta) {
+                $slug = $cmeta['slug'];
+                $slugs[] = $slug;
+                $category_totals[$slug] = ($category_totals[$slug] ?? 0) + (int) $cmeta['nominations'];
+                if (!isset($category_meta[$slug])) {
+                    $category_meta[$slug] = $cmeta;
+                }
+            }
+            $category_sets[] = $slugs;
+        }
+
+        if (!empty($missing)) {
+            return new WP_Error('aat_not_found', 'No Oscar record for one or more requested IDs.', array('status' => 404, 'missing' => $missing));
+        }
+        if (count($entities) < 2) {
+            return self::invalid('entities', 'Provide 2 to ' . self::MAX_ENTITIES . ' valid IMDb IDs.');
+        }
+
+        $from = self::from_sql();
+        list($shared_where, $shared_params) = self::where(array('entities' => $ids, 'compare' => false) + self::empty_filters());
+        $shared_row = self::get_row(
+            "SELECT COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w $from WHERE $shared_where",
+            $shared_params
+        );
+        list($comb_where, $comb_params) = self::where(array('entities' => $ids, 'compare' => true) + self::empty_filters());
+        $comb_row = self::get_row(
+            "SELECT COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w $from WHERE $comb_where",
+            $comb_params
+        );
+        if (!is_array($shared_row) || !is_array($comb_row)) {
+            return self::unavailable();
+        }
+
+        $shared_c_nums = count($ceremony_sets) > 0 ? array_values(array_intersect(...$ceremony_sets)) : array();
+        $shared_ceremonies = array();
+        if (!empty($shared_c_nums)) {
+            rsort($shared_c_nums, SORT_NUMERIC);
+            $c_placeholders = implode(',', array_fill(0, count($shared_c_nums), '%d'));
+            $c_rows = self::get_results(
+                'SELECT ceremony, year_label FROM ' . self::table('aat_ceremonies') . " WHERE ceremony IN ($c_placeholders) ORDER BY ceremony DESC",
+                $shared_c_nums
+            );
+            if (!is_array($c_rows)) {
+                return self::unavailable();
+            }
+            foreach ($c_rows as $cr) {
+                $cn = (int) $cr['ceremony'];
+                $shared_ceremonies[] = array(
+                    'ceremony' => $cn,
+                    'label' => self::ordinal_label($cn),
+                    'year_label' => (string) $cr['year_label'],
+                    'url' => self::ceremony_url($cn),
+                );
+            }
+        }
+
+        $shared_cat_slugs = count($category_sets) > 0 ? array_values(array_intersect(...$category_sets)) : array();
+        usort($shared_cat_slugs, function ($a, $b) use ($category_totals) {
+            $ta = (int) ($category_totals[$a] ?? 0);
+            $tb = (int) ($category_totals[$b] ?? 0);
+            if ($ta !== $tb) {
+                return $tb <=> $ta;
+            }
+            return strcmp($a, $b);
+        });
+        $shared_categories = array();
+        foreach ($shared_cat_slugs as $slug) {
+            $meta = $category_meta[$slug];
+            $shared_categories[] = array(
+                'slug' => $slug,
+                'name' => $meta['name'],
+                'url' => self::category_url($meta['canonical']),
+            );
+        }
+
+        $wins_leader = self::unique_metric_leader($entities, 'wins');
+        $noms_leader = self::unique_metric_leader($entities, 'nominations');
+
+        $sorted_ids = $ids;
+        sort($sorted_ids, SORT_STRING);
+
+        return array(
+            'available' => true,
+            'entities' => $entities,
+            'left' => $entities[0],
+            'right' => $entities[1],
+            'comparison' => array(
+                'count' => count($entities),
+                'shared_nominations' => (int) $shared_row['n'],
+                'shared_wins' => (int) $shared_row['w'],
+                'combined_nominations' => (int) $comb_row['n'],
+                'combined_wins' => (int) $comb_row['w'],
+                'shared_ceremonies_count' => count($shared_ceremonies),
+                'shared_ceremonies' => $shared_ceremonies,
+                'shared_categories' => $shared_categories,
+                'category_overlap_count' => count($shared_categories),
+                'wins_leader_id' => $wins_leader,
+                'nominations_leader_id' => $noms_leader,
+                'explore_url' => self::explore_url_for($sorted_ids, true),
+                'shared_explore_url' => self::explore_url_for($sorted_ids, false),
+            ),
+        );
+    }
+
+    private static function build_entity_comparison_item(string $id, string $sizes) {
+        $row = self::get_row(
+            'SELECT e.entity_id, e.entity_type, e.label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins, COALESCE(s.ceremonies, 0) AS ceremonies,'
+            . ' COALESCE(s.first_ceremony, 0) AS first_ceremony, COALESCE(s.last_ceremony, 0) AS last_ceremony'
+            . ' FROM ' . self::table('aat_entities') . ' e LEFT JOIN ' . self::table('aat_entity_stats') . ' s ON s.entity_id = e.entity_id WHERE e.entity_id = %s LIMIT 1',
+            array($id)
+        );
+        if ($row === null) {
+            global $wpdb;
+            if (is_object($wpdb) && property_exists($wpdb, 'last_error') && !empty($wpdb->last_error)) {
+                return self::unavailable();
+            }
+            return null;
+        }
+        if ((int) ($row['nominations'] ?? 0) <= 0) {
+            return null;
+        }
+
+        $kind = self::kind_from_type($row['entity_type']);
+        $name = (string) $row['label'];
+        $noms = (int) $row['nominations'];
+        $wins = (int) $row['wins'];
+
+        list($where, $params) = self::where(array('entities' => array($id)) + self::empty_filters());
+        $from = self::from_sql();
+        $category_rows = self::get_results(
+            "SELECT f.category_slug AS k, c.canonical_category AS canonical, COUNT(*) AS n, COALESCE(SUM(f.winner), 0) AS w $from"
+            . " WHERE $where GROUP BY f.category_slug, c.canonical_category ORDER BY n DESC, f.category_slug ASC",
+            $params
+        );
+        $ceremony_rows = self::get_results(
+            "SELECT DISTINCT f.ceremony AS c $from WHERE $where ORDER BY f.ceremony DESC",
+            $params
+        );
+        if (!is_array($category_rows) || !is_array($ceremony_rows)) {
+            return self::unavailable();
+        }
+
+        $categories = array();
+        $categories_meta = array();
+        foreach ($category_rows as $cat) {
+            $slug = (string) $cat['k'];
+            $canonical = (string) $cat['canonical'];
+            $cname = self::category_name($canonical);
+            $categories[] = array(
+                'slug' => $slug,
+                'name' => $cname,
+                'nominations' => (int) $cat['n'],
+                'wins' => (int) $cat['w'],
+            );
+            $categories_meta[] = array(
+                'slug' => $slug,
+                'name' => $cname,
+                'canonical' => $canonical,
+                'nominations' => (int) $cat['n'],
+            );
+        }
+
+        $ceremony_numbers = array();
+        foreach ($ceremony_rows as $cr) {
+            $cn = (int) ($cr['c'] ?? 0);
+            if ($cn > 0) {
+                $ceremony_numbers[] = $cn;
+            }
+        }
+
+        $ceremony_obj = function ($n) {
+            $n = (int) $n;
+            if ($n <= 0) {
+                return null;
+            }
+            $year = (string) self::get_var('SELECT year_label FROM ' . self::table('aat_ceremonies') . ' WHERE ceremony = %d', array($n));
+            return array(
+                'ceremony' => $n,
+                'label' => self::ordinal_label($n),
+                'year_label' => $year,
+                'url' => self::ceremony_url($n),
+            );
+        };
+
+        $first = $ceremony_obj($row['first_ceremony']);
+        $last = $ceremony_obj($row['last_ceremony']);
+        $year = '';
+        if ($kind === 'film') {
+            $year = (string) ($first['year_label'] ?? ($last['year_label'] ?? ''));
+        } elseif ($first !== null && $last !== null) {
+            $y1 = (string) ($first['year_label'] ?? '');
+            $y2 = (string) ($last['year_label'] ?? '');
+            $year = ($first['ceremony'] === $last['ceremony'] || $y2 === '' || $y1 === $y2)
+                ? $y1
+                : ($y1 !== '' ? $y1 . "\xe2\x80\x93" . $y2 : $y2);
+        } elseif ($first !== null) {
+            $year = (string) ($first['year_label'] ?? '');
+        }
+
+        return array(
+            'item' => array(
+                'id' => $id,
+                'kind' => $kind,
+                'name' => $name,
+                'year' => $year,
+                'nominations' => $noms,
+                'wins' => $wins,
+                'win_rate' => $noms > 0 ? (int) round(($wins / $noms) * 100) : 0,
+                'ceremonies' => (int) $row['ceremonies'],
+                'first_ceremony' => $first,
+                'last_ceremony' => $last,
+                'categories' => $categories,
+                'initials' => class_exists('AAT_Ledger_Media') ? AAT_Ledger_Media::initials($name) : '',
+                'poster' => self::resolve_poster_object($id, $name, $kind, $sizes),
+                'url' => self::entity_url($id),
+                'imdb_url' => self::imdb_url($id),
+                'explore_url' => self::explore_url_for(array($id), false),
+            ),
+            'ceremony_numbers' => $ceremony_numbers,
+            'categories_meta' => $categories_meta,
+        );
+    }
+
+    private static function unique_metric_leader(array $entities, string $field) {
+        $best = 0;
+        $leader = null;
+        $tied = false;
+        foreach ($entities as $entity) {
+            $val = (int) ($entity[$field] ?? 0);
+            if ($val > $best) {
+                $best = $val;
+                $leader = (string) $entity['id'];
+                $tied = false;
+            } elseif ($val > 0 && $val === $best) {
+                $tied = true;
+            }
+        }
+        return ($best > 0 && !$tied) ? $leader : null;
+    }
+
+    private static function resolve_poster_object(string $id, string $label, string $kind, string $sizes): array {
+        $empty = array(
+            'attachment_id' => 0,
+            'url' => '',
+            'width' => 0,
+            'height' => 0,
+            'srcset' => '',
+            'sizes' => '',
+            'alt' => '',
+        );
+        if ($kind === 'company' || !class_exists('AAT_Ledger_Media') || !preg_match('/^(tt|nm)\d{6,10}$/', $id)) {
+            return $empty;
+        }
+        $media = AAT_Ledger_Media::for_id($id);
+        if (empty($media) || !is_array($media)) {
+            return $empty;
+        }
+        $media_kind = (string) ($media['kind'] ?? ($kind === 'person' ? 'portrait' : 'poster'));
+        $alt = $label !== '' ? $label . ($media_kind === 'portrait' ? ' portrait' : ' poster') : '';
+        $sizes = trim((string) preg_replace('/^\s*auto\s*,\s*/i', '', $sizes));
+        if ($sizes === '') {
+            $sizes = self::HOME_STRIP_SIZES;
+        }
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+
+        if (!empty($media['attachment'])) {
+            $aid = (int) $media['attachment'];
+            $meta = function_exists('wp_get_attachment_metadata') ? wp_get_attachment_metadata($aid) : false;
+            $source_w = is_array($meta) ? (int) ($meta['width'] ?? 0) : 0;
+            $source_h = is_array($meta) ? (int) ($meta['height'] ?? 0) : 0;
+
+            if ($source_w > 0 && $source_h > 0 && !empty($meta['file']) && is_object($plugin) && method_exists($plugin, 'get_attachment_crop_srcset')) {
+                $crop = $plugin->get_attachment_crop_srcset($aid, 2, 3, array(160, 240, 320, 480), 320);
+                if (is_array($crop) && !empty($crop['src']) && !empty($crop['srcset'])) {
+                    $valid_srcset = self::sanitize_srcset_candidates((string) $crop['srcset'], $source_w, $source_h);
+                    if ($valid_srcset !== '') {
+                        $crop_url = (string) $crop['src'];
+                        list($cw, $ch) = self::extract_crop_dimensions($crop_url, $valid_srcset, $source_w, $source_h);
+                        return array(
+                            'attachment_id' => $aid,
+                            'url' => $crop_url,
+                            'width' => $cw,
+                            'height' => $ch,
+                            'srcset' => $valid_srcset,
+                            'sizes' => $sizes,
+                            'alt' => $alt,
+                        );
+                    }
+                }
+            }
+
+            $url = '';
+            $w = 0;
+            $h = 0;
+            if (function_exists('wp_get_attachment_image_src')) {
+                foreach (array('medium_large', 'medium', 'full') as $sz) {
+                    $info = wp_get_attachment_image_src($aid, $sz);
+                    if (is_array($info) && !empty($info[0])) {
+                        $url = (string) $info[0];
+                        $w = (int) ($info[1] ?? 0);
+                        $h = (int) ($info[2] ?? 0);
+                        break;
+                    }
+                }
+            }
+            if ($url === '' && function_exists('wp_get_attachment_image_url')) {
+                $u = wp_get_attachment_image_url($aid, 'medium');
+                if (is_string($u) && $u !== '') {
+                    $url = $u;
+                }
+            }
+            if ($url === '') {
+                $url = (string) AAT_Ledger_Media::url($media);
+            }
+            if ($url === '') {
+                return $empty;
+            }
+            if ($w <= 0 && $source_w > 0) {
+                $w = $source_w;
+            }
+            if ($h <= 0 && $source_h > 0) {
+                $h = $source_h;
+            }
+            if ($source_w > 0 && $w > $source_w) {
+                $h = ($w > 0 && $h > 0) ? (int) round($h * $source_w / $w) : $source_h;
+                $w = $source_w;
+            }
+            $srcset = '';
+            if ($source_w > 0 && $source_h > 0) {
+                if (function_exists('wp_get_attachment_image_srcset')) {
+                    $size_arg = ($w > 0 && $h > 0) ? array($w, $h) : 'medium_large';
+                    $hooked_srcset = false;
+                    if (is_object($plugin) && method_exists($plugin, 'add_poster_srcset_widths') && function_exists('add_filter') && function_exists('remove_filter')) {
+                        add_filter('wp_calculate_image_srcset', array($plugin, 'add_poster_srcset_widths'), 20, 5);
+                        $hooked_srcset = true;
+                    }
+                    try {
+                        $raw_srcset = wp_get_attachment_image_srcset($aid, $size_arg, $meta);
+                    } finally {
+                        if ($hooked_srcset) {
+                            remove_filter('wp_calculate_image_srcset', array($plugin, 'add_poster_srcset_widths'), 20);
+                        }
+                    }
+                    if (is_string($raw_srcset) && $raw_srcset !== '') {
+                        $srcset = self::sanitize_srcset_candidates($raw_srcset, $source_w, $source_h);
+                    }
+                } elseif (!empty($meta['file']) && function_exists('wp_get_upload_dir')) {
+                    $upload = wp_get_upload_dir();
+                    $baseurl = trailingslashit((string) ($upload['baseurl'] ?? ''));
+                    if ($baseurl !== '/') {
+                        $sources = array();
+                        $full_url = $baseurl . ltrim((string) $meta['file'], '/');
+                        $sources[$source_w] = array('url' => $full_url, 'descriptor' => 'w', 'value' => $source_w);
+                        if (!empty($meta['sizes']) && is_array($meta['sizes'])) {
+                            $dir = trim(dirname((string) $meta['file']), '.');
+                            $dir_prefix = ($dir !== '' && $dir !== '/') ? ($baseurl . ltrim($dir, '/') . '/') : $baseurl;
+                            foreach ($meta['sizes'] as $sdata) {
+                                $sw = (int) ($sdata['width'] ?? 0);
+                                $sh = (int) ($sdata['height'] ?? 0);
+                                $sfile = (string) ($sdata['file'] ?? '');
+                                if ($sw > 0 && $sw <= $source_w && $sh > 0 && $sh <= $source_h && $sfile !== '') {
+                                    $sources[$sw] = array('url' => $dir_prefix . $sfile, 'descriptor' => 'w', 'value' => $sw);
+                                }
+                            }
+                        }
+                        if (is_object($plugin) && method_exists($plugin, 'add_poster_srcset_widths')) {
+                            $sources = $plugin->add_poster_srcset_widths($sources, array($w > 0 ? $w : $source_w, $h > 0 ? $h : $source_h), $url, $meta, $aid);
+                        }
+                        $parts = array();
+                        foreach ((array) $sources as $entry) {
+                            if (is_array($entry) && !empty($entry['url']) && !empty($entry['value'])) {
+                                $parts[] = $entry['url'] . ' ' . (int) $entry['value'] . ($entry['descriptor'] ?? 'w');
+                            }
+                        }
+                        $srcset = self::sanitize_srcset_candidates(implode(', ', $parts), $source_w, $source_h);
+                    }
+                }
+            }
+            return array(
+                'attachment_id' => $aid,
+                'url' => $url,
+                'width' => $w,
+                'height' => $h,
+                'srcset' => $srcset,
+                'sizes' => $sizes,
+                'alt' => $alt,
+            );
+        }
+
+        if (!empty($media['url'])) {
+            $url = (string) $media['url'];
+            $w = 0;
+            $h = 0;
+            $srcset = '';
+            if (preg_match('#^(https://image\.tmdb\.org/t/p/)(?:w(\d+)|original)(/[^\s?\#"\'<>]+)$#i', $url, $parts)) {
+                if ($media_kind === 'portrait') {
+                    $package = (is_object($plugin) && method_exists($plugin, 'get_person_visual_package'))
+                        ? (array) $plugin->get_person_visual_package($id, 'medium', false)
+                        : array();
+                    $nat_w = (int) ($package['portrait_width'] ?? 0);
+                    $nat_h = (int) ($package['portrait_height'] ?? 0);
+                    if (($nat_w <= 0 || $nat_h <= 0) && !empty($package['tmdb']) && is_array($package['tmdb'])) {
+                        list($nat_w, $nat_h) = self::extract_tmdb_image_dimensions($package['tmdb'], 'profiles', 'profile_path');
+                    }
+                    $url_cap = 0;
+                    if (!empty($package['portrait_url']) && preg_match('#/t/p/w(\d+)/#i', (string) $package['portrait_url'], $pm)) {
+                        $url_cap = (int) $pm[1];
+                    } elseif ($parts[2] !== '') {
+                        $url_cap = (int) $parts[2];
+                    }
+                    if ($nat_w > 0 && $nat_h > 0) {
+                        $max_w = $url_cap > 0 ? min($nat_w, $url_cap, 500) : min($nat_w, 500);
+                        $cands = array();
+                        foreach (array(185, 342, 500) as $step) {
+                            if ($step <= $max_w) {
+                                $cands[] = $parts[1] . 'w' . $step . $parts[3] . ' ' . $step . 'w';
+                            }
+                        }
+                        if (count($cands) >= 2) {
+                            $srcset = implode(', ', $cands);
+                        }
+                        $w = $nat_w < 185 ? $nat_w : 185;
+                        $h = $nat_w < 185 ? $nat_h : (int) round(185 * $nat_h / $nat_w);
+                    } else {
+                        $w = $parts[2] !== '' ? (int) $parts[2] : 185;
+                        $h = (int) round($w * 3 / 2);
+                    }
+                } else {
+                    $tmdb = (is_object($plugin) && method_exists($plugin, 'get_tmdb_data_for_imdb_id'))
+                        ? (array) $plugin->get_tmdb_data_for_imdb_id($id, false)
+                        : array();
+                    $max_w = 500;
+                    if (!empty($tmdb['poster_full']) && preg_match('#/t/p/w(\d+)/#i', (string) $tmdb['poster_full'], $tm)) {
+                        $max_w = min($max_w, (int) $tm[1]);
+                    }
+                    list($nat_w, $nat_h) = self::extract_tmdb_image_dimensions($tmdb, 'posters', 'poster_path');
+                    if ($nat_w > 0) {
+                        $max_w = min($max_w, $nat_w);
+                    }
+                    $cands = array();
+                    foreach (array(185, 342, 500) as $step) {
+                        if ($step <= $max_w) {
+                            $cands[] = $parts[1] . 'w' . $step . $parts[3] . ' ' . $step . 'w';
+                        }
+                    }
+                    if ($max_w < 342) {
+                        $url = $parts[1] . 'w185' . $parts[3];
+                        $w = ($nat_w > 0 && $nat_w < 185) ? $nat_w : 185;
+                        $h = ($nat_w > 0 && $nat_h > 0 && $nat_w < 185) ? $nat_h : (($nat_w > 0 && $nat_h > 0) ? (int) round($w * $nat_h / $nat_w) : 278);
+                    } else {
+                        $w = 342;
+                        $h = ($nat_w > 0 && $nat_h > 0) ? (int) round(342 * $nat_h / $nat_w) : 513;
+                    }
+                    if (count($cands) >= 2) {
+                        $srcset = implode(', ', $cands);
+                    }
+                }
+            }
+            return array(
+                'attachment_id' => 0,
+                'url' => $url,
+                'width' => $w,
+                'height' => $h,
+                'srcset' => $srcset,
+                'sizes' => $sizes,
+                'alt' => $alt,
+            );
+        }
+
+        return $empty;
+    }
+
+    private static function sanitize_srcset_candidates(string $srcset, int $max_w, int $max_h): string {
+        if ($max_w <= 0 || $max_h <= 0 || trim($srcset) === '') {
+            return '';
+        }
+        if (!preg_match_all('/(?:^|,)\s*(\S+)\s+(\d+)w(?=\s*(?:,|$))/', $srcset, $matches, PREG_SET_ORDER)) {
+            return '';
+        }
+        $by_width = array();
+        foreach ($matches as $m) {
+            $cand_url = $m[1];
+            $cand_w = (int) $m[2];
+            if ($cand_w <= 0 || $cand_w > $max_w) {
+                continue;
+            }
+            if (preg_match('/[?&]resize=(\d+)(?:,|%2C)(\d+)/i', $cand_url, $rm)) {
+                if ((int) $rm[1] > $max_w || (int) $rm[2] > $max_h) {
+                    continue;
+                }
+            }
+            if (preg_match('/[?&]w=(\d+)/i', $cand_url, $wm)) {
+                if ((int) $wm[1] > $max_w) {
+                    continue;
+                }
+            }
+            if (!isset($by_width[$cand_w])) {
+                $by_width[$cand_w] = $cand_url . ' ' . $cand_w . 'w';
+            }
+        }
+        if (count($by_width) < 2) {
+            return '';
+        }
+        ksort($by_width, SORT_NUMERIC);
+        return implode(', ', $by_width);
+    }
+
+    private static function extract_crop_dimensions(string $crop_url, string $srcset, int $max_w, int $max_h): array {
+        if (preg_match('/[?&]resize=(\d+)(?:,|%2C)(\d+)/i', $crop_url, $rm)) {
+            $cw = min($max_w, (int) $rm[1]);
+            $ch = min($max_h, (int) $rm[2]);
+            if ($cw > 0 && $ch > 0) {
+                return array($cw, $ch);
+            }
+        }
+        if (preg_match_all('/(?:^|,)\s*(\S+)\s+(\d+)w(?=\s*(?:,|$))/', $srcset, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $m) {
+                if ($m[1] === $crop_url) {
+                    $cw = min($max_w, (int) $m[2]);
+                    $ch = min($max_h, (int) round($cw * 3 / 2));
+                    if ($cw > 0 && $ch > 0) {
+                        return array($cw, $ch);
+                    }
+                }
+            }
+        }
+        $cw = min($max_w, 320);
+        $ch = min($max_h, (int) round($cw * 3 / 2));
+        return array($cw, $ch);
+    }
+
+    private static function extract_tmdb_image_dimensions(array $tmdb, string $bucket, string $path_key): array {
+        $items = $tmdb['images'][$bucket] ?? null;
+        if (!is_array($items) || empty($items)) {
+            return array(0, 0);
+        }
+        $target_path = (string) ($tmdb[$path_key] ?? '');
+        $fallback = null;
+        foreach ($items as $item) {
+            if (!is_array($item) || empty($item['width']) || empty($item['height'])) {
+                continue;
+            }
+            if ($target_path !== '' && (string) ($item['file_path'] ?? '') === $target_path) {
+                return array((int) $item['width'], (int) $item['height']);
+            }
+            if ($fallback === null) {
+                $fallback = array((int) $item['width'], (int) $item['height']);
+            }
+        }
+        return $fallback ?? array(0, 0);
+    }
+
+    private static function strip_sizes_for_slot(string $slot = 'home-strip'): string {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        $sizes = (is_object($plugin) && method_exists($plugin, 'poster_sizes_for'))
+            ? (string) $plugin->poster_sizes_for($slot)
+            : self::HOME_STRIP_SIZES;
+        $sizes = trim((string) preg_replace('/^\s*auto\s*,\s*/i', '', $sizes));
+        return $sizes !== '' ? $sizes : self::HOME_STRIP_SIZES;
+    }
+
+    private static function normalize_compare_ids(array $raw_ids): array {
+        $ids = array();
+        $seen = array();
+        foreach ($raw_ids as $raw) {
+            if (!is_scalar($raw)) {
+                return array('valid' => false, 'ids' => array(), 'error' => 'Use valid IMDb IDs such as tt0120338, nm0000658 or co0071509.');
+            }
+            $id = strtolower(trim((string) $raw));
+            if ($id === '') {
+                continue;
+            }
+            if (!preg_match(self::ID_PATTERN, $id)) {
+                return array('valid' => false, 'ids' => array(), 'error' => 'Use valid IMDb IDs such as tt0120338, nm0000658 or co0071509.');
+            }
+            if (!isset($seen[$id])) {
+                $seen[$id] = true;
+                $ids[] = $id;
+            }
+        }
+        if (count($ids) < 2) {
+            return array('valid' => false, 'ids' => array(), 'error' => 'Provide at least 2 distinct IMDb IDs.');
+        }
+        if (count($ids) > self::MAX_ENTITIES) {
+            return array('valid' => false, 'ids' => array(), 'error' => 'Use at most ' . self::MAX_ENTITIES . ' IDs.');
+        }
+        return array('valid' => true, 'ids' => $ids, 'error' => '');
+    }
+
+    private static function empty_showcase_payload(): array {
+        $presets = array();
+        foreach (self::showcase_preset_definitions() as $item) {
+            $item['count'] = 0;
+            $presets[] = $item;
+        }
+        return array(
+            'dataset' => array(
+                'stamp' => class_exists('Academy_Awards_Table') ? self::stamp() : '',
+                'nominations' => 0,
+                'wins' => 0,
+                'ceremonies' => 0,
+                'categories' => 0,
+                'min_ceremony' => 0,
+                'max_ceremony' => 0,
+                'year_span' => '',
+            ),
+            'presets' => $presets,
+            'matchups' => array(),
+            'filmstrip' => array(),
+            'urls' => self::showcase_urls(),
+        );
+    }
+
+    private static function empty_comparison(): array {
+        return array(
+            'count' => 0,
+            'shared_nominations' => 0,
+            'shared_wins' => 0,
+            'combined_nominations' => 0,
+            'combined_wins' => 0,
+            'shared_ceremonies_count' => 0,
+            'shared_ceremonies' => array(),
+            'shared_categories' => array(),
+            'category_overlap_count' => 0,
+            'wins_leader_id' => null,
+            'nominations_leader_id' => null,
+            'explore_url' => '',
+            'shared_explore_url' => '',
+        );
+    }
+
+    private static function empty_head_to_head_payload(): array {
+        return array(
+            'available' => false,
+            'entities' => array(),
+            'left' => null,
+            'right' => null,
+            'comparison' => self::empty_comparison(),
+        );
+    }
+
+    private static function ordinal_label(int $n): string {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        if (is_object($plugin) && method_exists($plugin, 'ordinal')) {
+            return (string) $plugin->ordinal($n);
+        }
+        $mod100 = $n % 100;
+        if ($mod100 >= 11 && $mod100 <= 13) {
+            return $n . 'th';
+        }
+        $suffixes = array(1 => 'st', 2 => 'nd', 3 => 'rd');
+        return $n . ($suffixes[$n % 10] ?? 'th');
+    }
+
+    private static function portal_base_url(): string {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        if (is_object($plugin) && method_exists($plugin, 'get_entity_base_url')) {
+            return rtrim((string) $plugin->get_entity_base_url(), '/') . '/';
+        }
+        return self::make_home_url('/oscars/');
+    }
+
+    private static function entity_url(string $id): string {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        if (is_object($plugin) && method_exists($plugin, 'build_entity_url_from_id')) {
+            return (string) $plugin->build_entity_url_from_id($id);
+        }
+        $segment = strpos($id, 'tt') === 0 ? 'title' : (strpos($id, 'nm') === 0 ? 'name' : 'company');
+        return self::portal_base_url() . $segment . '/' . $id . '/';
+    }
+
+    private static function ceremony_url(int $n): string {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        if (is_object($plugin) && method_exists($plugin, 'get_ceremony_url')) {
+            return (string) $plugin->get_ceremony_url($n);
+        }
+        return self::portal_base_url() . 'ceremony/' . $n . '/';
+    }
+
+    private static function category_url(string $canonical): string {
+        $plugin = class_exists('Academy_Awards_Table') ? self::plugin() : null;
+        if (is_object($plugin) && method_exists($plugin, 'get_category_url')) {
+            return (string) $plugin->get_category_url($canonical);
+        }
+        $slug = function_exists('sanitize_title') ? sanitize_title($canonical) : strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $canonical), '-'));
+        return self::portal_base_url() . 'category/' . $slug . '/';
+    }
+
+    private static function explore_url_for(array $ids, bool $compare): string {
+        if (class_exists('AAT_Explorer') && is_callable(array('AAT_Explorer', 'url'))) {
+            return (string) AAT_Explorer::url(array(), array('entity' => $ids, 'compare' => $compare && count($ids) >= 2));
+        }
+        $base = self::portal_base_url() . 'explore/';
+        if (empty($ids)) {
+            return $base;
+        }
+        $query = 'entity=' . rawurlencode(implode(',', $ids));
+        if ($compare && count($ids) >= 2) {
+            $query .= '&compare=1';
+        }
+        return $base . '?' . $query;
+    }
+
+    private static function make_home_url(string $path): string {
+        return function_exists('home_url') ? (string) home_url($path) : $path;
     }
 }
