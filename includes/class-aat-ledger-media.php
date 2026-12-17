@@ -33,7 +33,7 @@ class AAT_Ledger_Media {
      */
     public static function for_id($id) {
         $id = strtolower(trim((string) $id));
-        if (!preg_match('/^(tt|nm)\d{7,10}$/', $id)) {
+        if (!preg_match('/^(tt|nm)\d{6,10}$/', $id)) {
             return array();
         }
         if (array_key_exists($id, self::$memo)) {

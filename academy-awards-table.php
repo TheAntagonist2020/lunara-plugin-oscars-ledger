@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.9.0
+ * Version: 2.10.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.9.0');
+define('AAT_VERSION', '2.10.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -123,6 +123,7 @@ class Academy_Awards_Table {
         'status'         => '(max-width: 960px) 72px, 96px',                                // entity latest-result poster
         'history'        => '56px',                                                         // entity history row poster
         'tracker'        => '72px',
+        'home-strip'     => '(max-width: 759px) min(31vw, 180px), (max-width: 999px) min(19vw, 180px), 168px', // homepage interactive Oscars poster strip
     );
     // 2.8.21: srcset widths added between WordPress's 200w and 683w, as image-CDN
     // resizes of the original, so a 96px card at 3x (288px) can pick 320w, not 683w.
@@ -10053,6 +10054,8 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         'portrait_attachment_id' => 0,
         'portrait_match_strategy' => '',
         'portrait_verified' => false,
+        'portrait_width' => 0,
+        'portrait_height' => 0,
     );
 
     $local_profile = $this->resolve_profile_attachment_for_person($nm_id, $dataset_name);
@@ -10066,6 +10069,11 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             $out['visual_source'] = 'local-media-library';
             $out['visual_state'] = 'local-portrait';
             $out['portrait_verified'] = true;
+            $local_meta = function_exists('wp_get_attachment_metadata') ? wp_get_attachment_metadata($local_attachment_id) : false;
+            if (is_array($local_meta) && !empty($local_meta['width']) && !empty($local_meta['height'])) {
+                $out['portrait_width'] = (int) $local_meta['width'];
+                $out['portrait_height'] = (int) $local_meta['height'];
+            }
         }
     }
 
@@ -10076,6 +10084,37 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             $out['portrait_url'] = (string) $tmdb['profile_full'];
             $out['visual_source'] = 'tmdb-person-profile';
             $out['visual_state'] = 'tmdb-portrait';
+            $profile_path = (string) ($tmdb['profile_path'] ?? '');
+            $profiles = is_array($tmdb['images']['profiles'] ?? null) ? $tmdb['images']['profiles'] : array();
+            $matched_profile = null;
+            foreach ($profiles as $profile) {
+                if (!is_array($profile) || empty($profile['width']) || empty($profile['height'])) {
+                    continue;
+                }
+                if ($profile_path !== '' && (string) ($profile['file_path'] ?? '') === $profile_path) {
+                    $matched_profile = $profile;
+                    break;
+                }
+                if ($matched_profile === null) {
+                    $matched_profile = $profile;
+                }
+            }
+            if (is_array($matched_profile)) {
+                $out['portrait_width'] = (int) $matched_profile['width'];
+                $out['portrait_height'] = (int) $matched_profile['height'];
+                if ($out['portrait_width'] > 0 && preg_match('#^(https?://image\.tmdb\.org/t/p/)(?:w(\d+)|original)(/.+)$#i', $out['portrait_url'], $pm)) {
+                    $asked_w = $pm[2] !== '' ? (int) $pm[2] : PHP_INT_MAX;
+                    if ($asked_w > $out['portrait_width']) {
+                        $safe_step = 185;
+                        foreach (array(185, 342, 500) as $step) {
+                            if ($step <= $out['portrait_width']) {
+                                $safe_step = $step;
+                            }
+                        }
+                        $out['portrait_url'] = $pm[1] . 'w' . $safe_step . $pm[3];
+                    }
+                }
+            }
         }
         if (!empty($tmdb['backdrop_full'])) {
             $out['backdrop_url'] = (string) $tmdb['backdrop_full'];
