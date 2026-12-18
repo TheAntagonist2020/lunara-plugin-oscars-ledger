@@ -1,0 +1,31 @@
+/*
+ * Lunara Film Oscar Ledger, edition 2027: the ceremony sheet.
+ *
+ * Handle: aat-edition-ceremony. Family: ceremony.
+ * It prints after aat-edition-ledger on the ceremony route
+ * (/oscars/ceremony/N/, also with ?ledger=full and ?view=table) and on the
+ * category route (/oscars/category/{slug}/, also with ?history=full). It
+ * prints on no other page.
+ * This file has no rules yet. The shared sheet makes each of these pages
+ * complete. Add the signature layout here: the room-scale Canela ceremony
+ * number, the Best Picture lead poster with the WINNER flag, the categories
+ * as ruled tables. A page can be 80,000px high: keep each rule cheap.
+ *
+ * Rules (the full guide is docs/EDITION-SKIN.md)
+ *
+ * 1. Tokens. Read var(--ed-*) of the theme sheet lunara-edition-base, and the
+ *    aliases var(--aat-ed-*) of the shared sheet. Do not define a colour, a
+ *    face, a size step or a space here.
+ * 2. Selectors. Start each selector with the root class of the markup:
+ *    .aat-container. Then the rule has a specificity of (0,2,0) or more. It
+ *    wins over the shared rule with the same selector, because this file
+ *    prints later. Use the classes that the templates print. No id.
+ * 3. No !important.
+ * 4. Corners are square. No text under 13px. A control is 44px high.
+ * 5. Mobile first. min-width queries at 640, 900 and 1200 only.
+ * 6. Motion: transform and opacity only, under
+ *    @media (prefers-reduced-motion: no-preference).
+ * 7. Markup that only the edition prints goes behind AAT_Edition::is_edition()
+ *    in the template, with the class prefix aat-ed-. Prove classic with
+ *    /home/user/_rig/tools/classic-proof.sh before you report.
+ */

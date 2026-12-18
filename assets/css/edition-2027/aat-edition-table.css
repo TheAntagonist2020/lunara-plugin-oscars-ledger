@@ -1,0 +1,32 @@
+/*
+ * Lunara Film Oscar Ledger, edition 2027: the table sheet.
+ *
+ * Handle: aat-edition-table. Family: shortcodes.
+ * It prints after aat-edition-ledger where the classic sheet aat-table-styles
+ * printed: a page with the sortable table ([academy_awards] with its table,
+ * and ?view=table on /oscars/, a ceremony or a category), and a page with a
+ * tracker ([lunara_awards_tracker], [lunara_awards_tracker_v2]). The two
+ * vendor sheets datatables-css and datatables-responsive-css print before it
+ * where the sortable table is on the page.
+ * This file has no rules yet. The shared sheet gives the table, the filters
+ * and the tracker a clean base (sections 11, 12 and 14).
+ *
+ * Rules (the full guide is docs/EDITION-SKIN.md)
+ *
+ * 1. Tokens. Read var(--ed-*) of the theme sheet lunara-edition-base, and the
+ *    aliases var(--aat-ed-*) of the shared sheet. Do not define a colour, a
+ *    face, a size step or a space here.
+ * 2. Selectors. Start each selector with the root class of the markup:
+ *    .aat-container. Then the rule has a specificity of (0,2,0) or more. It
+ *    wins over the shared rule with the same selector, because this file
+ *    prints later. Use the classes that the templates print. No id.
+ * 3. No !important, with one exception: to replace a declaration that a
+ *    kept vendor sheet marks !important. Write the reason beside it.
+ * 4. Corners are square. No text under 13px. A control is 44px high.
+ * 5. Mobile first. min-width queries at 640, 900 and 1200 only.
+ * 6. Motion: transform and opacity only, under
+ *    @media (prefers-reduced-motion: no-preference).
+ * 7. Markup that only the edition prints goes behind AAT_Edition::is_edition()
+ *    in the template, with the class prefix aat-ed-. Prove classic with
+ *    /home/user/_rig/tools/classic-proof.sh before you report.
+ */

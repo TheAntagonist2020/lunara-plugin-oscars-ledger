@@ -16,6 +16,10 @@ This plugin owns the server-side Oscars database, public Oscars routes, title/pe
 
 Current baseline: `2.8.29`.
 
+## Editions
+
+The theme can print the site in a second design ("edition 2027"). The plugin side is `includes/class-aat-edition.php`: it answers the theme router for the Ledger templates and prints the stylesheets in `assets/css/edition-2027/` in place of the classic ones. With the theme switch on `classic` it changes nothing. The contract, the handles, the cache rule and the release order are in [`docs/EDITION-2027.md`](docs/EDITION-2027.md).
+
 ## Oscar Ledger Explorer (2.8.1)
 
 `/oscars/explore/` (`includes/class-aat-explorer.php`, `templates/explorer-page.php`, `assets/css/ledger-explorer.css`, `assets/js/ledger-explorer.js`) is a server-rendered browser over the read API, called in-process through `rest_do_request()`. The hero search is an ARIA combobox over `/search`. Filters, chips, the pager and Explore links fetch the same URL with `fragment=1` and swap in the re-rendered regions, so PHP is the only renderer. URL state: `ceremony`, `decade`, `class`, `category`, `winner`, `entity`, `by`, `sort`, `pg` and `q`. Only the bare page is indexable.

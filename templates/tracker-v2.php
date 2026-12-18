@@ -17,25 +17,37 @@ $show_posters = isset($show_posters) ? (bool) $show_posters : true;
 $show_imdb = isset($show_imdb) ? (bool) $show_imdb : true;
 $show_review_links = isset($show_review_links) ? (bool) $show_review_links : true;
 
-function aat_tracker_tier_label($tier) {
-    switch ($tier) {
-        case 'prediction': return 'Predictions';
-        case 'lock': return 'Locks';
-        case 'watch': return 'Watchlist';
-        case 'longshot': return 'Longshots';
-        default: return ucfirst($tier);
+// A page can print the tracker more than one time (two shortcodes, an excerpt
+// builder, a cache warmer): declare each helper one time.
+if (!function_exists('aat_tracker_tier_label')) {
+    function aat_tracker_tier_label($tier) {
+        switch ($tier) {
+            case 'prediction': return 'Predictions';
+            case 'lock': return 'Locks';
+            case 'watch': return 'Watchlist';
+            case 'longshot': return 'Longshots';
+            default: return ucfirst($tier);
+        }
     }
 }
 
-function aat_tracker_tier_kicker($tier) {
-    switch ($tier) {
-        case 'prediction': return 'Your current #1 pick per category';
-        case 'lock': return 'High-confidence calls';
-        case 'watch': return 'Contenders we’re tracking';
-        case 'longshot': return 'Possible curveballs';
-        default: return '';
+if (!function_exists('aat_tracker_tier_kicker')) {
+    function aat_tracker_tier_kicker($tier) {
+        switch ($tier) {
+            case 'prediction': return 'Your current #1 pick per category';
+            case 'lock': return 'High-confidence calls';
+            case 'watch': return 'Contenders we’re tracking';
+            case 'longshot': return 'Possible curveballs';
+            default: return '';
+        }
     }
 }
+
+// Edition only (AAT_Edition::is_edition()): the ornament does not print, a tab
+// button says its type, and a pick with no poster prints a typographic plate.
+// On a classic response every part below prints as before, byte for byte.
+$aat_edition = class_exists('AAT_Edition') && AAT_Edition::is_edition();
+$aat_tab_type = $aat_edition ? ' type="button"' : '';
 
 $counts = array();
 foreach (array('prediction','lock','watch','longshot') as $t) {
@@ -50,8 +62,8 @@ foreach (array('prediction','lock','watch','longshot') as $t) {
 <div class="aat-container aat-tracker-v2">
     <div class="aat-tracker-header">
         <div class="aat-header">
-            <img class="aat-oscar-icon" src="<?php echo esc_url(AAT_PLUGIN_URL . 'assets/img/oscar.png'); ?>" alt="Oscar" />
-            <h2><?php echo esc_html__('Awards Tracker', 'academy-awards-table'); ?></h2>
+            <?php if (!$aat_edition) : ?><img class="aat-oscar-icon" src="<?php echo esc_url(AAT_PLUGIN_URL . 'assets/img/oscar.png'); ?>" alt="Oscar" />
+            <?php endif; ?><h2><?php echo esc_html__('Awards Tracker', 'academy-awards-table'); ?></h2>
             <p class="aat-subtitle">
                 <?php echo esc_html($season_label); ?>
                 <?php if ($year_label) : ?> — <?php echo esc_html($year_label); ?><?php endif; ?>
@@ -85,10 +97,10 @@ foreach (array('prediction','lock','watch','longshot') as $t) {
     </div>
 
     <div class="aat-tracker-tabs" role="tablist" aria-label="Awards Tracker Tabs">
-        <button class="aat-tracker-tab active" data-tier="prediction" role="tab"><?php echo esc_html__('Predictions', 'academy-awards-table'); ?></button>
-        <button class="aat-tracker-tab" data-tier="lock" role="tab"><?php echo esc_html__('Locks', 'academy-awards-table'); ?></button>
-        <button class="aat-tracker-tab" data-tier="watch" role="tab"><?php echo esc_html__('Watchlist', 'academy-awards-table'); ?></button>
-        <button class="aat-tracker-tab" data-tier="longshot" role="tab"><?php echo esc_html__('Longshots', 'academy-awards-table'); ?></button>
+        <button class="aat-tracker-tab active" data-tier="prediction" role="tab"<?php echo $aat_tab_type; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html__('Predictions', 'academy-awards-table'); ?></button>
+        <button class="aat-tracker-tab" data-tier="lock" role="tab"<?php echo $aat_tab_type; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html__('Locks', 'academy-awards-table'); ?></button>
+        <button class="aat-tracker-tab" data-tier="watch" role="tab"<?php echo $aat_tab_type; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html__('Watchlist', 'academy-awards-table'); ?></button>
+        <button class="aat-tracker-tab" data-tier="longshot" role="tab"<?php echo $aat_tab_type; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html__('Longshots', 'academy-awards-table'); ?></button>
     </div>
 
     <?php foreach (array('prediction','lock','watch','longshot') as $tier) :
@@ -143,9 +155,15 @@ foreach (array('prediction','lock','watch','longshot') as $t) {
                                     <?php if ($poster_html) : ?>
                                         <div class="aat-tracker-poster"><?php echo $poster_html; ?></div>
                                     <?php else : ?>
+<?php if ($aat_edition) : ?>
+                                        <div class="aat-tracker-poster aat-tracker-poster-placeholder aat-ed-plate" aria-hidden="true">
+                                            <span class="aat-ed-plate-mark"><?php echo esc_html(AAT_Edition::plate_mark($label)); ?></span>
+                                        </div>
+<?php else : ?>
                                         <div class="aat-tracker-poster aat-tracker-poster-placeholder">
                                             <span><?php echo esc_html($etype === 'name' ? '👤' : '🎞️'); ?></span>
                                         </div>
+<?php endif; ?>
                                     <?php endif; ?>
 
                                     <div class="aat-tracker-pick-body">

@@ -1,0 +1,485 @@
+/*
+ * Lunara Film Oscar Ledger, edition 2027: the shared Ledger sheet.
+ *
+ * Handle: aat-edition-ledger. It prints on every Ledger response that uses the
+ * edition shell of the theme: the Ledger routes, the Explorer, and a page that
+ * prints a Ledger shortcode. It replaces the classic Ledger layout sheets.
+ * With this sheet alone every Ledger page is complete. A kind sheet adds the
+ * signature layout of one route family. Guides: docs/EDITION-SKIN.md (the
+ * designers), docs/EDITION-2027.md (the contract).
+ *
+ * 01 Aliases  02 Frame and rhythm  03 Page heads  04 Links and buttons
+ * 05 Flags, tags and chips  06 Picture frames and plates  07 Stat tiles and
+ * the gold-leaf band  08 Ruled rows  09 Poster grids  10 Navigation
+ * 11 Forms  12 Tables  13 Notes and states  14 Shortcode basics
+ * 15 Kept classic sheets (motion, Explorer)  16 Motion
+ *
+ * Rules
+ *
+ * 1. Tokens. Each colour, face, size step and space is a var(--ed-*) of the
+ *    theme sheet lunara-edition-base. Section 01 holds the only plugin
+ *    aliases (--aat-ed-*). A kind sheet reads them. It does not define one.
+ * 2. Selectors. The classes that the templates print: aat-* and lle-*, and
+ *    aat-ed-* for markup that only the edition prints. No id. No !important.
+ * 3. Specificity. A rule here is (0,1,0), (0,1,1), (0,2,0) or (0,2,1). A rule
+ *    for a link, a heading, a list or a table cell starts with the root class
+ *    .aat-container, because the prose rules of the theme (0,1,1) reach those
+ *    elements when a shortcode prints inside a theme page. Inside :is() each
+ *    argument is one class, so the specificity is the same for every match.
+ *    A kind sheet prints later: the same selector wins there.
+ * 4. Corners are square. No text is under 13px. A control is 44px high.
+ * 5. Mobile first. min-width queries at 640, 900 and 1200 only.
+ * 6. Motion: transform and opacity only, in section 16, under
+ *    prefers-reduced-motion: no-preference.
+ * 7. Print order: the kept classic sheets (aat-ledger-motion on the film and
+ *    person routes, aat-ledger-explorer on the Explorer, the two vendor table
+ *    sheets), lunara-edition-base, this file, then the kind sheets.
+ */
+
+/* == 01 Aliases: the only plugin-level custom properties == */
+body.aat-edition-2027{
+  --aat-ed-measure:38em; /* longest line of reading copy */
+  --aat-ed-fs-title:var(--ed-fs-section); /* page title */
+  --aat-ed-fs-head:var(--ed-fs-h3); /* section head */
+  --aat-ed-fs-name:var(--ed-fs-film); /* film title or person name in a row */
+  --aat-ed-fs-cat:var(--ed-fs-news); /* category name, in the label face */
+  --aat-ed-fs-stat:var(--ed-fs-section); /* stat numeral */
+  --aat-ed-gap:var(--ed-s8); /* space above a section */
+  --aat-ed-row:var(--ed-s4); /* block padding of a ruled row */
+  --aat-ed-hit:44px; /* smallest control height */
+  --aat-ed-thumb:56px; /* 2:3 thumbnail in a ruled row */
+  --aat-ed-thumb-l:72px; /* larger thumbnail: index rows, winner rows */
+  --aat-ed-poster:132px; /* smallest poster column of a grid */
+  --aat-ed-lead:150px; /* lead poster of a ceremony: the eager slot is 150px, then 182px */
+  --aat-ed-hero:min(45vw,180px); /* film poster or portrait: the eager slot is 45vw to 180px, 260px, 340px */
+  --aat-ed-flag-col:6.5rem; /* the WINNER flag column of a ruled row */
+}
+@media (min-width:640px){
+  body.aat-edition-2027{--aat-ed-poster:148px;--aat-ed-lead:182px;--aat-ed-hero:260px}
+}
+@media (min-width:900px){
+  body.aat-edition-2027{--aat-ed-gap:var(--ed-s9);--aat-ed-hero:340px}
+}
+
+/* == 02 Frame and rhythm == */
+.aat-container,.aat-ballot{min-width:0;font-family:var(--ed-f-text);font-size:var(--ed-fs-body);line-height:1.55;color:var(--ed-fg);font-variant-numeric:lining-nums}
+/* a Ledger route: the page frame inside main, on the hang line of the theme */
+.aat-hub-page,.aat-entity-page{padding:var(--ed-s3) var(--ed-edge) var(--ed-section)}
+/* a section starts with a gold rule */
+.aat-hub-section,.aat-entity-section{margin-top:var(--aat-ed-gap);padding-top:var(--ed-s5);border-top:var(--ed-b-2)}
+.aat-hub-section .aat-hub-section{margin-top:var(--ed-s7)}
+.aat-section-head{display:grid;gap:var(--ed-s3);margin-bottom:var(--ed-s5)}
+/* the same block twice for assistive technology: the film and person pages print the tally in the stat band */
+.aat-entity-page .aat-entity-stats{display:none}
+/* pictures that are an ornament of the classic skin, and two glyphs */
+.aat-oscar-icon,.aat-ledger-command-symbol,.aat-winner-circle-plaque-mark,.aat-fallback-dot,.aat-no-results-icon,.aat-loading-spinner{display:none}
+
+/* Inside the prose column of a theme page (a shortcode): the theme prose rules reach
+   headings, links, lists and cells. This guard has their specificity and prints later.
+   The two rules on the prose column itself are temporary: see BASE-REQUESTS.md. */
+.ed-prose:has(>.aat-container,>.aat-ballot){max-width:none}
+.ed-prose:has(>.aat-container,>.aat-ballot)>:not(.aat-container,.aat-ballot){max-width:33em}
+:where(.ed-prose) :is(.aat-container,.aat-ballot) :is(h2,h3,h4){margin-top:0;font-family:inherit;font-size:inherit;line-height:inherit;letter-spacing:normal;text-transform:none;color:inherit}
+:where(.ed-prose) :is(.aat-container,.aat-ballot) a{color:inherit;text-decoration:none}
+:where(.ed-prose) :is(.aat-container,.aat-ballot) :is(ul,ol){padding-left:0;list-style:none}
+:where(.ed-prose) :is(.aat-container,.aat-ballot) li+li{margin-top:0}
+:where(.ed-prose) :is(.aat-container,.aat-ballot) :is(figure,blockquote){margin-block:0}
+
+/* == 03 Page heads == */
+/* breadcrumbs: the label line above the title */
+.aat-hub-breadcrumbs,.aat-breadcrumbs{display:flex;flex-wrap:wrap;align-items:center;min-height:var(--aat-ed-hit);font-family:var(--ed-f-label);font-size:var(--ed-fs-label);line-height:1.2;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent-2)}
+.aat-container .aat-hub-breadcrumbs a,.aat-container .aat-breadcrumbs a{display:inline-flex;align-items:center;min-width:24px;min-height:var(--aat-ed-hit);color:var(--ed-fg)}
+.aat-container .aat-hub-breadcrumbs a:hover,.aat-container .aat-breadcrumbs a:hover{color:var(--ed-accent-2)}
+.aat-hub-breadcrumbs .aat-footer-sep,.aat-breadcrumbs .aat-sep{margin-inline:.7em;color:var(--ed-accent)}
+
+/* the head of a page: title, then the line under it */
+.aat-hub-header,.aat-dossier-hero,.aat-ceremony-dossier-hero,.aat-entity-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s5);margin-top:var(--ed-s4)}
+.aat-hub-title,.aat-entity-title{max-width:14em;font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-title);line-height:.98;letter-spacing:-.022em;color:var(--ed-fg);text-wrap:balance}
+.aat-hub-subtitle,.aat-subtitle{max-width:var(--aat-ed-measure);margin-top:var(--ed-s4);font-size:var(--ed-fs-dek);line-height:1.45;color:var(--ed-fg);text-wrap:pretty}
+/* film, person, company: the kind and the years, as the label over the name */
+/* a phone: the label, the name, then the poster; the copy block gives its children to the hero grid */
+.aat-entity-hero-copy{display:contents}
+.aat-entity-title{order:-2}
+.aat-entity-poster-wrap{order:-1}
+.aat-ceremony-dossier-lead{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s5)}
+.aat-ceremony-dossier-copy{order:-1}
+.aat-entity-subtitle{order:-3;font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);line-height:1.2;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+.aat-entity-summary,.aat-entity-overview,.aat-hub-copy,.aat-section-description,.aat-hub-wp-content{max-width:var(--aat-ed-measure);color:var(--ed-fg-2);text-wrap:pretty}
+.aat-entity-summary{font-size:var(--ed-fs-dek);line-height:1.45;color:var(--ed-fg)}
+.aat-hub-wp-content{margin-top:var(--ed-s4);color:var(--ed-fg)}
+.aat-hub-wp-content>*+*{margin-top:1em}
+.aat-entity-meta-line{display:flex;flex-wrap:wrap;gap:0 1.1em;font-family:var(--ed-f-label);font-size:var(--ed-fs-label);letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-fg)}
+.aat-meta-sep,.aat-footer-sep,.aat-sep,.aat-motion-tally-sep{margin-inline:.45em;color:var(--ed-accent)}
+
+/* section heads: Sectra; a category name is a label */
+.aat-container .aat-section-title,.aat-container .aat-hub-section>h2,.aat-container .aat-explorer-copy h2,.aat-container .aat-ceremony-marquee-copy h2,.aat-container .aat-entity-status-title,.aat-container .aat-lunara-review-title,.aat-container .aat-header h2{font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-head);line-height:1.08;letter-spacing:-.012em;color:var(--ed-fg);text-wrap:balance}
+.aat-container .aat-hub-section>h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ed-s2) var(--ed-s4);margin-bottom:var(--ed-s5)}
+.aat-container .aat-hub-section>h2+.aat-hub-copy{margin:calc(var(--ed-s3) * -1) 0 var(--ed-s5)}
+.aat-hub-section-count,.aat-ceremony-ballot-group-count,.aat-ceremony-ballot-summary,.aat-tracker-mini-stats{font-family:var(--ed-f-label);font-size:var(--ed-fs-label);line-height:1.3;letter-spacing:var(--ed-track);text-transform:uppercase;font-variant-numeric:tabular-nums lining-nums;color:var(--ed-accent)}
+.aat-container :is(.aat-major-race-category,.aat-winner-circle-category,.aat-decade-pill-label,.aat-category-pill,.aat-timeline-ceremony,.aat-ceremony-leaders-title,.aat-tracker-category-title),.aat-container .aat-ceremony-ballot-group-head h3,.aat-container .aat-crossroads-card h3,.aat-container .aat-hub-section .aat-hub-card-title{font-family:var(--ed-f-label);font-size:var(--aat-ed-fs-cat);line-height:1.1;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+
+/* the Ledger title: Canela, plain words only */
+.aat-container .aat-ledger-command-copy h2{font-family:var(--ed-f-num);font-weight:300;font-size:var(--aat-ed-fs-title);line-height:.92;letter-spacing:-.03em;color:var(--ed-fg);text-wrap:balance}
+
+/* == 04 Links and buttons == */
+/* a link in a line of copy */
+.aat-container :is(.aat-hub-copy,.aat-entity-summary,.aat-entity-status-summary,.aat-hub-wp-content,.aat-section-description,.aat-footer,.aat-ballot-credit,.aat-history-line,.aat-index-winnerline,.aat-major-race-meta,.aat-filmography-meta,.aat-category-history-meta,.aat-related-review-meta,.aat-ceremony-nominee-summary,.aat-nominee-trail-count,.aat-stat-number,.aat-entity-compact-notice,.aat-lunara-review-actions) a{text-decoration:underline;text-decoration-color:var(--ed-accent);text-decoration-thickness:1px;text-underline-offset:.18em}
+.aat-container :is(.aat-hub-copy,.aat-entity-summary,.aat-entity-status-summary,.aat-hub-wp-content,.aat-section-description,.aat-footer,.aat-ballot-credit,.aat-history-line,.aat-index-winnerline,.aat-major-race-meta,.aat-filmography-meta,.aat-category-history-meta,.aat-related-review-meta,.aat-ceremony-nominee-summary,.aat-nominee-trail-count,.aat-stat-number,.aat-entity-compact-notice,.aat-lunara-review-actions) a:hover{color:var(--ed-accent-2);text-decoration-thickness:2px}
+/* a film title or a name that is a link: Sectra, no underline, a 44px hit area */
+.aat-container :is(.aat-filmography-title,.aat-major-race-title,.aat-winner-circle-title,.aat-category-history-title,.aat-related-review-title,.aat-hub-card-title,.aat-ceremony-ballot-copy h4){font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-name);line-height:1.12;letter-spacing:-.006em;color:var(--ed-fg);text-wrap:balance}
+.aat-container :is(h2,h3,h4,strong)>a,.aat-container :is(.aat-major-race-nominee-primary,.aat-nominee-primary,.aat-winner-circle-top,.aat-history-category)>a,.aat-container .aat-timeline-link{position:relative;display:inline-block}
+.aat-container :is(h2,h3,h4,strong)>a::after,.aat-container :is(.aat-major-race-nominee-primary,.aat-nominee-primary,.aat-winner-circle-top,.aat-history-category)>a::after,.aat-container .aat-timeline-link::after{content:"";position:absolute;left:0;top:calc(50% - var(--aat-ed-hit) / 2);width:100%;min-width:var(--aat-ed-hit);height:var(--aat-ed-hit)}
+.aat-container :is(h2,h3,h4,strong)>a:hover,.aat-container :is(.aat-major-race-nominee-primary,.aat-nominee-primary,.aat-winner-circle-top,.aat-history-category)>a:hover{color:var(--ed-accent-2)}
+
+/* a data link in a credit line is a 44px target: the line grows, no hit area lies on another */
+.aat-container :is(.aat-winner-circle-meta,.aat-major-race-meta,.aat-major-race-nominee-secondary,.aat-related-review-meta,.aat-filmography-meta,.aat-category-history-meta,.aat-index-winnerline-title,.aat-history-line,.aat-entity-meta-line,.aat-ceremony-nominee-summary,.aat-ballot-credit,.aat-major-race-top) a{display:inline-flex;align-items:center;min-width:24px;max-width:100%;min-height:var(--aat-ed-hit)}
+
+/* a linked name or film title in a record line: Sectra */
+.aat-container :is(.aat-ballot-credit,.aat-history-line) a{font-family:var(--ed-f-title);font-size:var(--ed-fs-news);line-height:1.15;letter-spacing:-.006em}
+/* buttons */
+.aat-hub-actions,.aat-entity-actions,.aat-related-review-actions,.aat-lunara-review-actions,.aat-filter-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ed-s3)}
+.aat-container .aat-btn,.aat-ballot__button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 var(--ed-s5);border:1px solid var(--ed-line-2);background:none;font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);line-height:1;letter-spacing:var(--ed-track);text-transform:uppercase;text-decoration:none;color:var(--ed-fg);cursor:pointer}
+.aat-container .aat-btn:hover,.aat-ballot__button:hover{border-color:var(--ed-solid);background:var(--ed-solid);color:var(--ed-on-solid)}
+.aat-container .aat-btn-primary,.aat-ballot__button:not(.aat-ballot__button--ghost){border-color:var(--ed-solid);background:var(--ed-solid);color:var(--ed-on-solid)}
+.aat-container .aat-btn-primary:hover,.aat-ballot__button:not(.aat-ballot__button--ghost):hover{border-color:var(--ed-accent-2);background:var(--ed-accent-2)}
+/* the view switch: the current view carries the gold bar and is not a call to action */
+.aat-container .aat-view-toggle .is-active{border-color:var(--ed-line);box-shadow:inset 0 calc(var(--ed-bw-bar) * -1) 0 var(--ed-accent);background:none;color:var(--ed-fg)}
+
+/* action links: a label that opens a page */
+.aat-container :is(.aat-hub-card-action,.aat-winner-circle-action,.aat-review-chip,.aat-tracker-imdb),.aat-container .aat-hub-card-action>a,.aat-container .aat-nominee-trail-summary{display:inline-flex;align-items:center;min-height:var(--aat-ed-hit);font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);line-height:1.1;letter-spacing:var(--ed-track);text-transform:uppercase;text-decoration:none;color:var(--ed-accent-2)}
+.aat-container :is(.aat-hub-card-action,.aat-winner-circle-action,.aat-review-chip,.aat-tracker-imdb):hover,.aat-container .aat-hub-card-action>a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
+.aat-major-race-actions,.aat-ceremony-ballot-actions,.aat-winner-circle-actions,.aat-category-history-actions,.aat-nominee-trail-actions,.aat-tracker-pick-links{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--ed-s5)}
+/* the link to a Lunara Film review is the one solid action of a row */
+.aat-container :is(.is-kind-review,.aat-review-chip){padding:0 var(--ed-s3);background:var(--ed-solid);color:var(--ed-on-solid)}
+.aat-container :is(.is-kind-review,.aat-review-chip):hover{background:var(--ed-accent-2);text-decoration:none}
+
+/* == 05 Flags, tags and chips == */
+/* the state of a record is a word: WINNER on gold, NOMINEE in a line box */
+.aat-winner-badge,.aat-nominee-badge,.aat-ballot__choice-copy em,.aat-entity-status-kicker,.aat-ceremony-dossier-poster-tag,.aat-lunara-review-kicker,.aat-related-review-kicker,.aat-tracker-rank,.aat-ballot__kicker{font-family:var(--ed-f-label);font-size:var(--ed-fs-label);font-style:normal;line-height:1;letter-spacing:var(--ed-track);text-transform:uppercase}
+.aat-winner-badge,.aat-nominee-badge,.aat-ballot__choice-copy em,.aat-tracker-rank{display:inline-block;padding:5px 8px 4px;border:1px solid var(--ed-line-2);color:var(--ed-fg);white-space:nowrap}
+.aat-winner-badge,.aat-ballot__choice-copy em{border-color:var(--ed-solid);background:var(--ed-solid);color:var(--ed-on-solid)}
+.aat-card-badge{position:absolute;left:0;top:var(--ed-s3);z-index:1}
+/* chips: a link in a line box */
+.aat-hub-chips,.aat-decade-nav,.aat-entity-status-tags,.aat-quick-filters,.aat-tracker-tabs{display:flex;flex-wrap:wrap;gap:var(--ed-s2)}
+.aat-container :is(.aat-hub-chip,.aat-decade-pill,.aat-entity-status-tag,.aat-quick-filter,.aat-tracker-tab){display:inline-flex;align-items:center;gap:.5em;min-height:var(--aat-ed-hit);padding:0 14px;border:1px solid var(--ed-line-2);background:none;font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);line-height:1;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-fg)}
+.aat-container :is(.aat-hub-chip,.aat-decade-pill,.aat-entity-status-tag,.aat-quick-filter,.aat-tracker-tab):hover{border-color:var(--ed-solid)}
+.aat-container :is(.aat-quick-filter,.aat-tracker-tab).active{border-color:var(--ed-solid);background:var(--ed-solid);color:var(--ed-on-solid)}
+.aat-container .aat-decade-pill-label{font-size:inherit;color:inherit}
+.aat-decade-pill-count{font-variant-numeric:tabular-nums lining-nums;color:var(--ed-accent)}
+.aat-filter-divider{align-self:center;width:1px;height:var(--ed-s5);background:var(--ed-line-2)}
+
+/* == 06 Picture frames and plates == */
+/* a poster frame is 2:3; the picture fills it */
+.aat-filmography-poster-wrap,.aat-ceremony-dossier-poster-frame,.aat-entity-poster-wrap,.aat-major-race-media,.aat-history-media,.aat-index-poster,.aat-winner-circle-media,.aat-hub-spotlight-media,.aat-category-hero-poster,.aat-era-chapter-media,.aat-entity-status-media,.aat-tracker-poster{position:relative;display:block;overflow:hidden;aspect-ratio:var(--ed-ar-sheet);background:var(--ed-raise);container-type:inline-size}
+:is(.aat-filmography-poster-wrap,.aat-ceremony-dossier-poster-frame,.aat-entity-poster-wrap,.aat-major-race-media,.aat-history-media,.aat-index-poster,.aat-winner-circle-media,.aat-hub-spotlight-media,.aat-category-hero-poster,.aat-era-chapter-media,.aat-entity-status-media,.aat-tracker-poster) img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aat-entity-poster-wrap.is-person img{object-position:50% 22%}
+.aat-entity-status-media a{position:absolute;inset:0}
+.aat-entity-poster-wrap{width:var(--aat-ed-hero)}
+.aat-ceremony-dossier-poster-frame{width:var(--aat-ed-lead)}
+/* the plate: no art on file. A double hairline frame, the title in Sectra, a label line */
+.aat-entity-poster-fallback,.aat-filmography-poster-placeholder,.aat-tracker-poster-placeholder,.aat-winner-circle-media.is-plaque{position:absolute;inset:0;padding:9%;background:var(--ed-raise);box-shadow:inset 0 0 0 1px var(--ed-rule),inset 0 0 0 7px var(--ed-raise),inset 0 0 0 8px var(--ed-rule)}
+.aat-winner-circle-media.is-plaque{position:relative;display:flex;align-items:flex-end;padding:8px;box-shadow:inset 0 0 0 1px var(--ed-rule)}
+.aat-fallback-inner{display:flex;flex-direction:column;justify-content:space-between;gap:var(--ed-s2);height:100%}
+.aat-fallback-title{order:-1;font-family:var(--ed-f-title);font-size:var(--ed-fs-film);font-size:clamp(var(--ed-fs-body),11.5cqi,2.75rem);line-height:1.04;letter-spacing:-.01em;color:var(--ed-fg);text-wrap:balance;overflow-wrap:anywhere}
+.aat-fallback-kicker,.aat-fallback-meta,.aat-winner-circle-plaque-label{font-family:var(--ed-f-label);font-size:var(--ed-fs-min);font-size:clamp(var(--ed-fs-min),6cqi,var(--ed-fs-label-l));line-height:1.2;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+.aat-fallback-kicker{display:none}
+.aat-winner-circle-plaque-label{overflow-wrap:anywhere}
+/* a thumbnail plate (edition markup): two initials in Sectra; the title stands beside it */
+.aat-ed-plate{display:grid;align-content:end}
+.aat-ed-plate-mark{font-family:var(--ed-f-title);font-size:var(--ed-fs-film);line-height:1;color:var(--ed-fg)}
+
+/* == 07 Stat tiles and the gold-leaf band == */
+/* a stat tile: the label in Bebas over the numeral in Canela */
+.aat-stats-bar,.aat-hub-metric-grid,.aat-ceremony-command-band,.aat-dossier-command-band,.aat-profile-command-band{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ed-s5) var(--ed-gap);align-self:stretch;width:100%}
+.aat-stats-bar,.aat-hub-metric-grid{margin-top:var(--ed-s7)}
+:is(.aat-stat,.aat-hub-metric-card,.aat-ceremony-command-card,.aat-dossier-command-card,.aat-profile-command-card){display:flex;flex-direction:column;gap:var(--ed-s2);min-width:0;padding-top:var(--ed-s3);border-top:var(--ed-b-2);container-type:inline-size}
+:is(.aat-stat-label,.aat-hub-metric-label),:is(.aat-ceremony-command-card,.aat-dossier-command-card,.aat-profile-command-card)>span{order:-1;font-family:var(--ed-f-label);font-size:var(--ed-fs-label);line-height:1.2;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+:is(.aat-stat-number,.aat-hub-metric-value),:is(.aat-ceremony-command-card,.aat-dossier-command-card,.aat-profile-command-card)>strong{font-family:var(--ed-f-num);font-weight:300;font-size:var(--aat-ed-fs-stat);font-size:min(var(--aat-ed-fs-stat),26cqi);line-height:.9;letter-spacing:-.03em;font-variant-numeric:lining-nums;color:var(--ed-fg);overflow-wrap:anywhere}
+/* a tile whose value is a film title or a name: Sectra, on its own line on a phone */
+.aat-dossier-command-card.is-latest,.aat-ceremony-command-card:last-child,.aat-ceremony-command-card:nth-child(2):nth-last-child(4){grid-column:1 / -1}
+.aat-dossier-command-card.is-latest>strong,.aat-ceremony-command-card:last-child>strong,.aat-ceremony-command-card:nth-child(2):nth-last-child(4)>strong{font-family:var(--ed-f-title);font-weight:400;font-size:var(--aat-ed-fs-head);line-height:1.08;letter-spacing:-.012em;text-wrap:balance}
+.aat-dossier-command-card.has-hero-poster{display:grid;grid-template-columns:var(--aat-ed-thumb) minmax(0,1fr);column-gap:var(--ed-s4);align-content:start}
+.aat-dossier-command-card.has-hero-poster>.aat-category-hero-poster{grid-column:1;grid-row:1 / span 2}
+.aat-dossier-command-card.has-hero-poster>:not(.aat-category-hero-poster){grid-column:2}
+.aat-dossier-command-card.has-hero-poster>span{order:0}
+/* a value that is a link is a film title or a name, not a numeral: Sectra */
+.aat-container :is(.aat-hub-metric-value,.aat-stat-number):has(a){font-family:var(--ed-f-title);font-weight:400;font-size:var(--aat-ed-fs-head);line-height:1.08;letter-spacing:-.012em;text-wrap:balance}
+/* the span of the Ledger is a range of years: it breaks only after the dash on a phone */
+.aat-database-landing-metrics>.aat-hub-metric-card:last-child>.aat-hub-metric-value{font-size:min(var(--aat-ed-fs-stat),22cqi);overflow-wrap:normal}
+/* a category span is a range of years with no break point: a wider tile, a smaller numeral */
+.aat-dossier-command-card:nth-child(2){grid-column:1 / -1}
+.aat-dossier-command-card:nth-child(2)>strong{font-size:min(var(--aat-ed-fs-stat),16cqi);white-space:nowrap}
+/* the gold-leaf band: solid gold, navy type. At most one on a page.
+   It turns the contextual tokens, so every rule inside reads navy on gold. */
+.aat-ed-leaf,.aat-hub-metric-grid,.aat-hub-page>.aat-stats-bar{--ed-fg:var(--ed-ground);--ed-fg-2:var(--ed-ground);--ed-accent:var(--ed-ground);--ed-accent-2:var(--ed-ground);--ed-ring:var(--ed-ground);--ed-solid:var(--ed-ground);--ed-on-solid:var(--ed-gold-light);--ed-line:var(--ed-ground);--ed-line-2:var(--ed-ground);--ed-b:1px solid var(--ed-ground);--ed-b-2:1px solid var(--ed-ground);padding:var(--ed-s5) var(--ed-gutter) var(--ed-s6);background:var(--ed-gold);color:var(--ed-ground)}
+:is(.aat-ed-leaf,.aat-hub-metric-grid,.aat-hub-page>.aat-stats-bar) ::selection{background:var(--ed-ground);color:var(--ed-ink)}
+
+/* == 08 Ruled rows: the record forms of the Ledger == */
+:is(.aat-ceremony-ballot-row,.aat-history-item,.aat-category-ceremony-row,.aat-nominee-trail-item,.aat-hub-chip-rich,.aat-winner-circle-card,.aat-related-review-card,.aat-hub-card,.aat-tracker-pick,.aat-ballot__choice,.aat-crossroad-pill,.aat-editorial-ref-card,.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index,.aat-ledger-header-action){display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s2) var(--ed-s4);padding-block:var(--aat-ed-row);border-top:var(--ed-b)}
+.aat-container .aat-major-race-nominee-list>li{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--ed-s4);align-items:center;min-height:var(--aat-ed-hit);padding-block:var(--ed-s2);border-top:var(--ed-b)}
+:is(.aat-major-race-nominee-secondary,.aat-nominee-secondary,.aat-history-line-muted,.aat-ballot-note,.aat-hub-card-meta,.aat-winner-circle-meta,.aat-filmography-meta,.aat-major-race-meta,.aat-category-history-meta,.aat-related-review-meta,.aat-hub-spotlight-meta,.aat-crossroad-pill-meta,.aat-editorial-ref-meta,.aat-editorial-ref-excerpt,.aat-related-review-excerpt,.aat-filmography-trail,.aat-tracker-note,.aat-ballot__choice-copy span){font-size:var(--ed-fs-small);line-height:1.4;font-variant-numeric:tabular-nums lining-nums;color:var(--ed-fg-2)}
+.aat-ballot-detail{font-style:italic;color:var(--ed-fg-2)}
+:is(.aat-ballot-credit,.aat-history-line)>strong,.aat-index-winnerline-label,.aat-category-person-strip-label,.aat-editorial-ref-type{margin-right:.5em;font-family:var(--ed-f-label);font-size:var(--ed-fs-label);font-weight:400;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+
+/* ceremony: one category, then its records */
+.aat-ceremony-ballot-group{margin-top:var(--ed-s7)}
+.aat-ceremony-ballot-group-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--ed-s2) var(--ed-s4);padding-bottom:var(--ed-s3);border-bottom:var(--ed-b-2)}
+.aat-ceremony-ballot-rows>.aat-ceremony-ballot-row:first-child{border-top:0}
+.aat-ceremony-ballot-row.is-winner h4{color:var(--ed-fg)}
+.aat-ceremony-ballot-copy{display:grid;gap:var(--ed-s1);min-width:0}
+.aat-ceremony-nominee-summary{padding-block:var(--ed-s3);font-size:var(--ed-fs-small);color:var(--ed-fg-2)}
+.aat-ceremony-ledger-mode,.aat-category-history-mode,.aat-entity-mode-link{justify-self:start}
+
+/* film, person, company: one ceremony, then its nominations */
+.aat-timeline-card{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s3) var(--ed-gap);padding-top:var(--ed-s4);border-top:var(--ed-b-2)}
+.aat-timeline-card+.aat-timeline-card{margin-top:var(--ed-s6)}
+.aat-timeline-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ed-s2) var(--ed-s4)}
+.aat-container .aat-timeline-ceremony a{color:var(--ed-accent-2)}
+.aat-timeline-year,.aat-category-ceremony-year{font-family:var(--ed-f-num);font-weight:300;font-size:var(--aat-ed-fs-head);line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums;color:var(--ed-fg)}
+.aat-timeline-body>.aat-history-item:first-child{border-top:0}
+.aat-history-item.has-history-media{grid-template-columns:var(--aat-ed-thumb) minmax(0,1fr)}
+.aat-history-media{grid-row:1 / span 2;align-self:start}
+.aat-history-main{display:grid;gap:var(--ed-s1);min-width:0}
+.aat-history-status{align-self:start}
+.aat-container .aat-history-category a{color:inherit}
+.aat-container .aat-history-category a:hover .aat-category-pill{color:var(--ed-accent-2)}
+
+/* category: one ceremony, its winner, then the nominees */
+.aat-decade-group{margin-top:var(--ed-s7)}
+.aat-decade-head{display:flex;align-items:flex-end;gap:var(--ed-s4);padding-bottom:var(--ed-s3);border-bottom:var(--ed-b-2)}
+.aat-era-chapter-media{flex:none;width:var(--aat-ed-thumb)}
+.aat-container .aat-decade-heading{font-family:var(--ed-f-num);font-weight:300;font-size:var(--aat-ed-fs-stat);line-height:.9;letter-spacing:-.03em;font-variant-numeric:lining-nums;color:var(--ed-fg)}
+.aat-decade-ceremonies>.aat-category-ceremony-row:first-child{border-top:0}
+.aat-category-ceremony-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ed-s2) var(--ed-s4)}
+.aat-container .aat-category-ceremony-meta a{font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent-2)}
+.aat-category-history-winner{display:grid;justify-items:start;gap:var(--ed-s1);min-width:0}
+/* the credit line prints the names a second time as links: the plain line stays out */
+.aat-category-history-meta:has(+.aat-category-person-strip){display:none}
+.aat-category-person-strip{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--ed-s4)}
+.aat-container .aat-category-person-chip{display:inline-flex;align-items:center;min-height:var(--aat-ed-hit);text-decoration:underline;text-decoration-color:var(--ed-accent);text-decoration-thickness:1px;text-underline-offset:.18em;color:var(--ed-fg)}
+.aat-container .aat-category-person-chip:hover{color:var(--ed-accent-2)}
+.aat-nominee-trail{min-width:0}
+.aat-container .aat-nominee-trail-summary{cursor:pointer;list-style:none}
+.aat-nominee-trail-summary::-webkit-details-marker{display:none}
+.aat-nominee-trail-summary::after{content:"+";margin-left:.6em;font-size:var(--ed-fs-news);color:var(--ed-accent)}
+.aat-nominee-trail[open]>.aat-nominee-trail-summary::after{content:"\2212"}
+.aat-container .aat-nominee-trail-item{grid-template-columns:minmax(0,1fr);justify-items:start;gap:var(--ed-s1) var(--ed-s4);padding-block:var(--ed-s3)}
+.aat-nominee-primary{font-family:var(--ed-f-title);font-size:var(--ed-fs-news);line-height:1.15}
+.aat-nominee-trail-compact{font-size:var(--ed-fs-small);color:var(--ed-fg-2)}
+
+/* leaders, crossroads, neighbours: a row that is one link, or holds one */
+.aat-container .aat-hub-chip-rich{display:grid;align-items:baseline;gap:var(--ed-s1) var(--ed-s4);min-height:var(--aat-ed-hit);padding:var(--ed-s3) 0;border-width:1px 0 0;border-color:var(--ed-line);font-family:var(--ed-f-text);font-size:var(--ed-fs-body);letter-spacing:0;text-transform:none}
+.aat-container .aat-hub-chip-rich:hover{border-color:var(--ed-line)}
+.aat-hub-chip-rich>strong,.aat-crossroad-pill-title,.aat-editorial-ref-card>strong,:is(.aat-ceremony-neighbor-card,.aat-ledger-header-action)>strong{font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-name);font-weight:400;line-height:1.12;color:var(--ed-fg)}
+.aat-hub-chip-rich>span,:is(.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index,.aat-ledger-header-action)>span{font-family:var(--ed-f-label);font-size:var(--ed-fs-label);line-height:1.3;letter-spacing:var(--ed-track);text-transform:uppercase;font-variant-numeric:tabular-nums lining-nums;color:var(--ed-accent)}
+.aat-container :is(.aat-crossroad-pill,.aat-editorial-ref-card,.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index,.aat-ledger-header-action,a.aat-hub-chip-rich):hover>strong,.aat-container .aat-crossroad-pill:hover .aat-crossroad-pill-title{color:var(--ed-accent-2)}
+.aat-ceremony-neighbor-index>strong{font-family:var(--ed-f-num);font-weight:300;font-size:var(--aat-ed-fs-head);line-height:1;color:var(--ed-fg)}
+
+/* index pages: a ruled list in columns, not a card grid */
+.aat-hub-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--ed-gap);margin-top:var(--ed-s7)}
+.aat-hub-section>.aat-hub-grid{margin-top:0}
+.aat-hub-card{align-content:start;gap:var(--ed-s1) var(--ed-s4)}
+.aat-hub-card.has-index-poster{grid-template-columns:var(--aat-ed-thumb-l) minmax(0,1fr)}
+.aat-index-poster{grid-row:1 / span 6;align-self:start}
+.aat-hub-card.has-index-poster>:not(.aat-index-poster){grid-column:2}
+.aat-index-winnerline{font-size:var(--ed-fs-small);line-height:1.4;color:var(--ed-fg)}
+.aat-index-winnerline-title{font-family:var(--ed-f-title);font-size:var(--ed-fs-body)}
+/* the title of the row is the link; the second link to the same page stays out */
+.aat-hub-card>.aat-hub-card-action{display:none}
+
+/* winner rows and review rows: a thumbnail, then the record */
+.aat-winner-circle-grid,.aat-related-reviews-grid,.aat-crossroads-grid,.aat-major-race-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 var(--ed-gap)}
+.aat-major-race-grid,.aat-crossroads-grid{row-gap:var(--ed-s7)}
+.aat-winner-circle-card,.aat-related-review-card.has-media{grid-template-columns:var(--aat-ed-thumb-l) minmax(0,1fr);align-content:start}
+.aat-winner-circle-media,.aat-related-review-media{grid-column:1;grid-row:1 / span 6;align-self:start}
+.aat-winner-circle-card>:not(.aat-winner-circle-media){grid-column:2}
+.aat-related-review-media img{width:100%;height:auto}
+.aat-related-review-body{display:grid;justify-items:start;gap:var(--ed-s2);min-width:0}
+.aat-container .aat-related-review-kicker a{color:var(--ed-accent)}
+
+/* the major races: the winner with art, then the other nominees as ruled rows */
+.aat-major-race-card{display:grid;gap:var(--ed-s4);align-content:start;min-width:0;padding-top:var(--ed-s4);border-top:var(--ed-b-2)}
+.aat-major-race-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ed-s2) var(--ed-s4)}
+.aat-major-race-feature{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:var(--ed-s4);align-items:end}
+.aat-major-race-feature.is-text-only{grid-template-columns:minmax(0,1fr)}
+.aat-major-race-copy{display:grid;gap:var(--ed-s2);min-width:0}
+.aat-major-race-nominee-primary{font-family:var(--ed-f-title);font-size:var(--ed-fs-news);line-height:1.15}
+
+/* the lead of a ceremony or a category: copy, then the leaders */
+.aat-ceremony-marquee,.aat-category-latest-winner,.aat-explorer-shell,.aat-lunara-review-inner,.aat-entity-status-banner{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s5) var(--ed-gap)}
+.aat-ceremony-marquee-copy,.aat-ceremony-marquee-stack,.aat-explorer-copy,.aat-lunara-review-content,.aat-entity-status-copy{display:grid;align-content:start;justify-items:start;gap:var(--ed-s3);min-width:0}
+.aat-ceremony-marquee-stack>*{justify-self:stretch}
+.aat-container .aat-ceremony-marquee-copy .aat-hub-copy{font-size:var(--ed-fs-dek);line-height:1.45;color:var(--ed-fg)}
+.aat-hub-spotlight-card{display:grid;grid-template-columns:var(--aat-ed-poster) minmax(0,1fr);gap:var(--ed-s4);align-items:end}
+.aat-hub-spotlight-media-link{position:relative;display:block}
+
+/* film, person, company: the latest result, and the Lunara Film review */
+.aat-entity-status-banner,.aat-lunara-review-module{margin-top:var(--ed-s7);padding-top:var(--ed-s4);border-top:var(--ed-b-2)}
+.aat-entity-status-banner.is-winner,.aat-lunara-review-module{border-top:var(--ed-bw-bar) solid var(--ed-accent)}
+.aat-entity-status-banner.has-status-media{grid-template-columns:var(--aat-ed-thumb-l) minmax(0,1fr)}
+.aat-entity-status-banner.has-status-media>.aat-entity-status-tags{grid-column:1 / -1}
+.aat-entity-status-kicker,.aat-lunara-review-kicker,.aat-related-review-kicker,.aat-ballot__kicker{color:var(--ed-accent)}
+.aat-entity-status-summary,.aat-lunara-review-excerpt{max-width:var(--aat-ed-measure);color:var(--ed-fg)}
+.aat-ceremony-dossier-poster-tag{display:block;max-width:var(--aat-ed-lead);margin-top:var(--ed-s2);line-height:1.3;color:var(--ed-fg)}
+
+/* == 09 Poster grids == */
+.aat-filmography-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--aat-ed-poster),1fr));gap:var(--ed-s6) var(--ed-gap)}
+.aat-filmography-card{position:relative;display:grid;align-content:start;gap:var(--ed-s2);min-width:0}
+.aat-container .aat-filmography-link{display:grid;gap:var(--ed-s2);color:var(--ed-fg)}
+.aat-container .aat-filmography-title{font-size:var(--ed-fs-news)}
+.aat-container .aat-filmography-link:hover .aat-filmography-title{color:var(--ed-accent-2)}
+.aat-filmography-trail{display:flex;flex-wrap:wrap;gap:0 .9em}
+.aat-entity-compact-notice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ed-s2) var(--ed-s5);margin-top:var(--ed-s5);padding-top:var(--ed-s3);border-top:var(--ed-b);color:var(--ed-fg-2)}
+
+/* == 10 Navigation == */
+/* earlier ceremony, the index, later ceremony */
+.aat-ceremony-neighbor-nav{display:grid;grid-template-columns:minmax(0,1fr);margin-top:var(--ed-s7);border-bottom:var(--ed-b)}
+.aat-ceremony-neighbor-nav>*{border-top:var(--ed-b)}
+.aat-ceremony-neighbor-slot:empty{display:none}
+.aat-container :is(.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index,.aat-ledger-header-action){min-height:var(--aat-ed-hit);align-content:start;gap:var(--ed-s1)}
+.aat-container .aat-ceremony-neighbor-card{border-top:0}
+.aat-ledger-header-actions{display:grid;grid-template-columns:minmax(0,1fr);margin-top:var(--ed-s5);border-bottom:var(--ed-b)}
+.aat-ledger-command{display:grid;gap:var(--ed-s4)}
+
+/* == 11 Forms == */
+.aat-filters,.aat-tracker-season-selector,.aat-ballot__selector{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--ed-s4)}
+.aat-filter-group{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s2);min-width:0;max-width:100%}
+:is(.aat-container,.aat-ballot) label{font-family:var(--ed-f-label);font-size:var(--ed-fs-label);letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+:is(.aat-container,.aat-ballot) select,.aat-container input:is([type="search"],[type="text"]){min-height:48px;max-width:100%;padding:0 var(--ed-s4);border:1px solid var(--ed-line-2);background:var(--ed-raise);font-family:var(--ed-f-text);font-size:var(--ed-fs-body);color:var(--ed-fg)}
+:is(.aat-container,.aat-ballot) input:is([type="checkbox"],[type="radio"]){width:22px;height:22px;accent-color:var(--ed-gold)}
+.aat-checkbox-group,.aat-ballot__choice-actions label{display:flex;grid-auto-flow:column;align-items:center;gap:var(--ed-s2);min-height:var(--aat-ed-hit)}
+.aat-checkbox-group label{display:inline-flex;align-items:center;min-height:var(--aat-ed-hit);color:var(--ed-fg)}
+.aat-container .aat-filters-disclosure>summary{display:inline-flex;align-items:center;min-height:var(--aat-ed-hit);font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent-2);cursor:pointer}
+.aat-filters-disclosure{margin-block:var(--ed-s5);padding-block:var(--ed-s2);border-block:var(--ed-b)}
+.aat-filters-disclosure[open]{padding-bottom:var(--ed-s5)}
+/* the table inside a ceremony page: the section rule above it is the top rule */
+.aat-embedded>.aat-filters-disclosure{margin-top:0;border-top:0}
+
+/* == 12 Tables == */
+/* the sortable table: Bebas heads, hairline rules, tabular figures. The vendor sheets stay. */
+.aat-table-wrapper{max-width:100%;margin-block:var(--ed-s5);overflow-x:auto}
+.aat-container table{font-size:var(--ed-fs-body);line-height:1.35;font-variant-numeric:tabular-nums lining-nums;color:var(--ed-fg)}
+.aat-container :is(th,td){padding:var(--ed-s3) var(--ed-s4) var(--ed-s3) 0;border-bottom:var(--ed-b);vertical-align:top;text-align:left}
+.aat-container thead th{border-bottom:var(--ed-b-2);font-family:var(--ed-f-label);font-size:var(--ed-fs-label);font-weight:400;letter-spacing:var(--ed-track);text-transform:uppercase;vertical-align:bottom;color:var(--ed-accent)}
+.aat-container thead :is(.sorting_asc,.sorting_desc){box-shadow:inset 0 calc(var(--ed-bw-bar) * -1) 0 var(--ed-accent);color:var(--ed-fg)}
+.aat-container tbody tr:hover>*{background:var(--ed-wash)}
+.aat-container :is(.aat-col-ceremony,.aat-col-year){font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.aat-container :is(.aat-film-title,.aat-nominee-name){font-family:var(--ed-f-title);font-size:var(--ed-fs-news);line-height:1.15}
+.aat-container tr.winner-row>*{background:var(--ed-wash)}
+:is(.aat-detail,.aat-note,.aat-citation,.aat-credit-line,.aat-role-suffix){font-size:var(--ed-fs-small);color:var(--ed-fg-2)}
+/* the vendor controls: length, search, count, pages */
+.aat-container .dataTables_wrapper :is(.dataTables_length,.dataTables_filter,.dataTables_info,.dataTables_paginate){float:none;padding-block:var(--ed-s3);text-align:left;color:var(--ed-fg)}
+.aat-container .dataTables_wrapper :is(.dataTables_length select,.dataTables_filter input){margin-inline:var(--ed-s2);padding:0 var(--ed-s4);border:1px solid var(--ed-line-2);border-radius:0;background:var(--ed-raise)}
+.aat-container .dataTables_wrapper .dataTables_paginate .paginate_button{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;margin:0 var(--ed-s2) 0 0;padding:0 var(--ed-s3);border:1px solid var(--ed-line-2);border-radius:0;background:none;font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l)}
+.aat-container .dataTables_wrapper .dataTables_paginate .paginate_button:hover{border-color:var(--ed-accent);background:var(--ed-raise);box-shadow:none}
+.aat-container .dataTables_wrapper .dataTables_paginate .paginate_button.current{border-color:var(--ed-accent);background:none;box-shadow:inset 0 calc(var(--ed-bw-bar) * -1) 0 var(--ed-accent)}
+.aat-container .dataTables_wrapper .dataTables_paginate .paginate_button.disabled{visibility:hidden}
+/* a phone: the vendor script folds the columns that do not fit into ruled rows under the record */
+.aat-container .dtr-details{display:grid;width:100%}
+.aat-container .dtr-details>li{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ed-s1);padding-block:var(--ed-s2);border-top:var(--ed-b)}
+.aat-container .dtr-title{font-family:var(--ed-f-label);font-size:var(--ed-fs-label);letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+
+/* == 13 Notes and states == */
+.aat-footer{max-width:var(--aat-ed-measure);margin-top:var(--aat-ed-gap);padding-top:var(--ed-s4);border-top:var(--ed-b);font-size:var(--ed-fs-small);line-height:1.5;color:var(--ed-fg-2)}
+.aat-footer p+p{margin-top:var(--ed-s2)}
+.aat-footer-links{display:flex;flex-wrap:wrap;align-items:center}
+.aat-container .aat-footer-links a{display:inline-flex;align-items:center;min-height:var(--aat-ed-hit);color:var(--ed-fg)}
+.aat-footer-mobile-hint{display:none}
+/* empty, loading and error states: a ruled note on the hang line */
+.aat-no-results,.aat-loading,.aat-ballot__empty,.aat-ballot__status:not(:empty){display:grid;justify-items:start;gap:var(--ed-s3);max-width:var(--aat-ed-measure);padding:var(--ed-s5) 0;border-block:var(--ed-b-2);color:var(--ed-fg)}
+.aat-container .aat-no-results h3{font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-head);line-height:1.08}
+.aat-loading-text{font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+
+/* == 14 Shortcode basics: the kind sheets aat-edition-table and aat-edition-ballot own the design == */
+.aat-header,.aat-tracker-header,.aat-tracker-panel-head,.aat-ballot__header{display:grid;justify-items:start;gap:var(--ed-s3)}
+:is(.aat-header,.aat-tracker-header,.aat-ballot__header)>*{min-width:0;max-width:100%}
+.aat-tracker-tabs,.aat-tracker-panel,.aat-ballot__categories,.aat-ballot__footer{margin-top:var(--ed-s6)}
+.aat-container .aat-tracker-panel-head h3,.aat-ballot .aat-ballot__header h2{font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-head);line-height:1.08;color:var(--ed-fg)}
+.aat-tracker-category,.aat-ballot__category{margin-top:var(--ed-s6);padding-top:var(--ed-s3);border-top:var(--ed-b-2)}
+.aat-ballot .aat-ballot__category h3{font-family:var(--ed-f-label);font-size:var(--aat-ed-fs-cat);line-height:1.1;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-accent)}
+.aat-tracker-pick{grid-template-columns:var(--aat-ed-thumb) minmax(0,1fr)}
+.aat-tracker-pick-body,.aat-ballot__choice-copy{display:grid;justify-items:start;gap:var(--ed-s1);min-width:0}
+.aat-tracker-pick-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ed-s2) var(--ed-s4)}
+.aat-container .aat-tracker-pick-title,.aat-ballot__choice-copy strong{font-family:var(--ed-f-title);font-size:var(--aat-ed-fs-name);font-weight:400;line-height:1.12;color:var(--ed-fg)}
+.aat-ballot__choice-actions,.aat-ballot__footer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ed-s2) var(--ed-s5)}
+.aat-ballot .aat-ballot__choice-actions a{display:inline-flex;align-items:center;min-height:var(--aat-ed-hit);padding:0 var(--ed-s3);background:var(--ed-solid);font-family:var(--ed-f-label);font-size:var(--ed-fs-label-l);letter-spacing:var(--ed-track);text-transform:uppercase;text-decoration:none;color:var(--ed-on-solid)}
+/* with script, one tracker panel shows; without script every panel is on the page */
+@media (scripting:enabled){
+  .aat-tracker-panel:not(.active){display:none}
+}
+
+/* == 15 Kept classic sheets == */
+/* aat-ledger-motion (film and person): its tokens take the edition palette and faces */
+.aat-ledger-motion{--motion-gold:var(--ed-gold);--motion-gold-light:var(--ed-gold-light);--motion-ink:var(--ed-ink);--motion-muted:var(--ed-muted);--lunara-font-body:var(--ed-f-text);--lunara-font-display:var(--ed-f-title);--lunara-font-label:var(--ed-f-text)}
+.aat-motion-tally{margin-top:var(--ed-s4);font-size:var(--ed-fs-small);text-align:left}
+.aat-motion-tally-num{font-family:var(--ed-f-num);font-weight:300;font-size:var(--aat-ed-fs-head)}
+.aat-motion-caption{align-items:flex-start;margin-inline:0;text-align:left}
+/* aat-ledger-explorer (the Explorer): its 16 tokens take the edition values; aat-edition-explorer owns the design */
+.lle{--lle-ground:var(--ed-ground);--lle-ground-2:var(--ed-surface);--lle-deep:var(--ed-deep);--lle-gold:var(--ed-gold);--lle-gold-light:var(--ed-gold-light);--lle-text:var(--ed-ink);--lle-muted:var(--ed-muted);--lle-line:var(--ed-rule);--lle-line-soft:var(--ed-hair);--lle-radius:0;--lle-display:var(--ed-f-title);--lle-body:var(--ed-f-text);--lle-label:var(--ed-f-text);--lle-ease:var(--ed-ease);--lle-gutter:var(--ed-gutter);--lle-measure:var(--ed-max)}
+/* the search form: the field of the edition, the suggestions as ruled rows */
+/* the head hangs on the left line; the kind sheet owns the rest of the layout */
+.lle .lle-hero,.lle.is-suggesting .lle-hero{text-align:left}
+.lle .lle-dek,.lle .lle-search{margin-inline:0}
+/* the state of a record is a word: the star mark does not print, "Won" is the gold flag */
+.lle-row__result>[aria-hidden="true"]{display:none}
+.lle .lle-row__result{font-family:var(--ed-f-label);font-size:var(--ed-fs-label);line-height:1;letter-spacing:var(--ed-track);text-transform:uppercase;color:var(--ed-fg)}
+.lle .lle-row.is-won .lle-row__result{display:inline-block;padding:5px 8px 4px;background:var(--ed-solid);color:var(--ed-on-solid)}
+/* the frame gives the picture its size; the ratio says so before the file loads */
+.lle .lle-media__img{aspect-ratio:var(--ed-ar-sheet)}
+.lle :is(.lle-row__lead,.lle-row__sub) a{display:inline-flex;align-items:center;min-width:24px;max-width:100%;min-height:var(--aat-ed-hit)}
+.lle-search{--lle-label:var(--ed-f-label)}
+.lle-combobox{min-height:60px;border-color:var(--ed-line-2);background:var(--ed-raise)}
+.lle-search__go{font-size:var(--ed-fs-label-l)}
+.lle-suggest{padding:0;border-color:var(--ed-line-2)}
+.lle-suggest__item{min-height:var(--aat-ed-hit);border-top:var(--ed-b)}
+.lle-suggest__item:first-child{border-top:0}
+.lle-suggest__item:is(:hover,[aria-selected="true"]){background:var(--ed-wash)}
+.lle-suggest__thumb.is-plate{font-family:var(--ed-f-title);box-shadow:inset 0 0 0 1px var(--ed-rule)}
+
+/* == Wider screens == */
+@media (min-width:640px){
+  .aat-stats-bar,.aat-hub-metric-grid,.aat-ceremony-command-band,.aat-dossier-command-band,.aat-profile-command-band{grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
+  .aat-database-landing-metrics>.aat-hub-metric-card:last-child{grid-column:span 2}
+  .aat-database-landing-metrics>.aat-hub-metric-card:last-child>.aat-hub-metric-value{font-size:min(var(--aat-ed-fs-stat),13cqi);white-space:nowrap}
+  .aat-dossier-command-card.is-latest,.aat-dossier-command-card:nth-child(2),.aat-ceremony-command-card:last-child,.aat-ceremony-command-card:nth-child(2):nth-last-child(4){grid-column:span 2}
+  /* the title stays on the hang line; the poster stands at the right */
+  .aat-ceremony-dossier-lead{grid-template-columns:minmax(0,1fr) var(--aat-ed-lead);gap:var(--ed-gap);align-items:end}
+  .aat-entity-hero{grid-template-columns:minmax(0,1fr) var(--aat-ed-hero);gap:var(--ed-gap);align-items:end}
+  .aat-entity-hero-copy{display:flex;flex-direction:column;align-items:flex-start;gap:var(--ed-s3);min-width:0}
+  .aat-entity-poster-wrap{order:1}
+  .aat-ceremony-ballot-row,.aat-container .aat-nominee-trail-item{grid-template-columns:var(--aat-ed-flag-col) minmax(0,1fr)}
+  .aat-ceremony-ballot-row>.aat-ceremony-ballot-actions,.aat-nominee-trail-item>:not(.aat-nominee-badge){grid-column:2}
+  .aat-history-item{grid-template-columns:minmax(0,1fr) auto}
+  .aat-history-item.has-history-media{grid-template-columns:var(--aat-ed-thumb) minmax(0,1fr) auto}
+  .aat-history-media{grid-row:auto}
+  .aat-category-ceremony-row{grid-template-columns:var(--aat-ed-flag-col) minmax(0,1fr)}
+  .aat-category-ceremony-row>:not(.aat-category-ceremony-meta){grid-column:2}
+  .aat-category-ceremony-meta{flex-direction:column;align-items:flex-start;gap:var(--ed-s1)}
+  .aat-container .aat-major-race-nominee-list>li{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  .aat-container .aat-hub-chip-rich{grid-template-columns:minmax(0,1fr) auto}
+  .aat-winner-circle-grid,.aat-related-reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .aat-ceremony-neighbor-nav,.aat-ledger-header-actions{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--ed-gap)}
+  .aat-ceremony-neighbor-slot:empty{display:block}
+  .aat-ceremony-neighbor-slot.is-newer{text-align:right}
+  .aat-ceremony-neighbor-slot.is-newer>a{justify-items:end}
+  .aat-explorer-shell{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+}
+@media (min-width:900px){
+  .aat-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .aat-major-race-grid,.aat-crossroads-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .aat-ceremony-marquee,.aat-category-latest-winner{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  .aat-timeline-card{grid-template-columns:minmax(0,3fr) minmax(0,9fr)}
+  .aat-timeline-meta{flex-direction:column;align-items:flex-start;gap:var(--ed-s2)}
+  .aat-lunara-review-inner{grid-template-columns:minmax(0,9fr) minmax(0,3fr)}
+}
+@media (min-width:1200px){
+  .aat-hub-grid,.aat-winner-circle-grid,.aat-related-reviews-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .aat-ceremony-ballot-row{grid-template-columns:var(--aat-ed-flag-col) minmax(0,1fr) auto}
+  .aat-ceremony-ballot-row>.aat-ceremony-ballot-actions{grid-column:3;justify-content:flex-end;align-self:start}
+}
+
+/* == 16 Motion: transform and opacity only == */
+@media (prefers-reduced-motion:no-preference){
+  .aat-filmography-poster-wrap,.aat-major-race-media,.aat-winner-circle-media,.aat-hub-spotlight-media{transition:transform var(--ed-dur) var(--ed-ease)}
+  .aat-filmography-link:is(:hover,:focus-visible) .aat-filmography-poster-wrap,a.aat-major-race-media:is(:hover,:focus-visible),a.aat-winner-circle-media:is(:hover,:focus-visible),.aat-hub-spotlight-media-link:is(:hover,:focus-visible) .aat-hub-spotlight-media{transform:translateY(-6px)}
+}
