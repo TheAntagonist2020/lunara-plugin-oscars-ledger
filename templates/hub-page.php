@@ -1941,7 +1941,37 @@ get_header();
                 <p class="aat-ceremony-ballot-summary">
                     <span><?php echo esc_html(sprintf(_n('%s category', '%s categories', count($ceremony_ballot_groups), 'academy-awards-table'), number_format_i18n(count($ceremony_ballot_groups)))); ?></span><span class="aat-meta-sep" aria-hidden="true">&middot;</span><span><?php echo esc_html(sprintf(_n('%s record', '%s records', $noms, 'academy-awards-table'), number_format_i18n($noms))); ?></span><span class="aat-meta-sep" aria-hidden="true">&middot;</span><span><?php echo esc_html(sprintf(_n('%s winner', '%s winners', $wins, 'academy-awards-table'), number_format_i18n($wins))); ?></span>
                 </p>
-                <div class="aat-ceremony-ballot-groups">
+                <?php
+                    $aat_classify_branch = static function ($cat_slug) {
+                        $c = strtolower((string) $cat_slug);
+                        if (preg_match('/\b(actor|actress|acting|supporting|casting)\b/', $c)) {
+                            return 'acting';
+                        }
+                        if (preg_match('/\b(best-picture|picture|directing|director|writing|screenplay|adapted|original-screenplay)\b/', $c)) {
+                            return 'major';
+                        }
+                        if (preg_match('/\b(international|foreign|documentary|animated|short)\b/', $c)) {
+                            return 'intl-docs';
+                        }
+                        return 'craft';
+                    };
+                    $ceremony_group_count = count($ceremony_ballot_groups);
+                ?>
+                <nav class="aat-ceremony-command-bar" aria-label="<?php echo esc_attr__('Filter ceremony categories', 'academy-awards-table'); ?>" data-ceremony-filter-bar>
+                    <div class="aat-ceremony-command-pills" role="group" aria-label="<?php echo esc_attr__('Category branches', 'academy-awards-table'); ?>">
+                        <button type="button" class="aat-ceremony-branch-pill is-active" data-ceremony-branch="all" aria-pressed="true"><?php echo esc_html__('All', 'academy-awards-table'); ?></button>
+                        <button type="button" class="aat-ceremony-branch-pill" data-ceremony-branch="major" aria-pressed="false"><?php echo esc_html__('Major', 'academy-awards-table'); ?></button>
+                        <button type="button" class="aat-ceremony-branch-pill" data-ceremony-branch="acting" aria-pressed="false"><?php echo esc_html__('Acting', 'academy-awards-table'); ?></button>
+                        <button type="button" class="aat-ceremony-branch-pill" data-ceremony-branch="craft" aria-pressed="false"><?php echo esc_html__('Craft & Tech', 'academy-awards-table'); ?></button>
+                        <button type="button" class="aat-ceremony-branch-pill" data-ceremony-branch="intl-docs" aria-pressed="false"><?php echo esc_html__('Intl & Docs', 'academy-awards-table'); ?></button>
+                    </div>
+                    <div class="aat-ceremony-command-search-wrap">
+                        <label class="screen-reader-text" for="aat-ceremony-filter-input"><?php echo esc_html__('Search this ceremony', 'academy-awards-table'); ?></label>
+                        <input id="aat-ceremony-filter-input" class="aat-ceremony-filter-input" type="search" placeholder="<?php echo esc_attr__('Filter films, nominees, categories…', 'academy-awards-table'); ?>" data-ceremony-filter-input autocomplete="off" />
+                        <span class="aat-ceremony-filter-count" data-ceremony-filter-count data-total="<?php echo esc_attr((string) $ceremony_group_count); ?>" aria-live="polite"><?php echo esc_html(sprintf(__('%d categories', 'academy-awards-table'), $ceremony_group_count)); ?></span>
+                    </div>
+                </nav>
+                <div class="aat-ceremony-ballot-groups" data-ceremony-ballot-groups>
                     <?php foreach ($ceremony_ballot_groups as $ballot_group) :
                         $group_category = trim((string) ($ballot_group['category'] ?? ''));
                         $group_label = trim((string) ($ballot_group['label'] ?? $aat->format_category_display($group_category, $ceremony)));
@@ -1955,8 +1985,15 @@ get_header();
                         if ($group_category === '' || empty($group_rows)) {
                             continue;
                         }
+                        $group_branch = $aat_classify_branch(sanitize_title($group_category));
+                        $group_search_parts = array($group_label, $group_category);
+                        foreach ($rendered_group_rows as $srow) {
+                            $group_search_parts[] = $aat_pipe_display($srow['film'] ?? '');
+                            $group_search_parts[] = $aat_pipe_display($srow['nominees'] ?? ($srow['name'] ?? ''));
+                        }
+                        $group_search_text = strtolower(trim(implode(' ', array_filter($group_search_parts))));
                     ?>
-                        <section class="aat-ceremony-ballot-group" id="ceremony-category-<?php echo esc_attr(sanitize_title($group_category)); ?>">
+                        <section class="aat-ceremony-ballot-group" id="ceremony-category-<?php echo esc_attr(sanitize_title($group_category)); ?>" data-category-branch="<?php echo esc_attr($group_branch); ?>" data-search-text="<?php echo esc_attr($group_search_text); ?>">
                             <header class="aat-ceremony-ballot-group-head">
                                 <div>
                                     <h3>
@@ -2210,8 +2247,16 @@ get_header();
                             $winner_media_url = (string) $category_url;
                         }
                         $winner_actions = $aat_build_winner_actions($winner_entry, (string) $category_url);
+                        $winner_branch = isset($aat_classify_branch)
+                            ? $aat_classify_branch(sanitize_title((string) ($winner_entry['canonical_category'] ?? ($winner_entry['category_label'] ?? ''))))
+                            : 'craft';
+                        $winner_search_text = strtolower(trim(implode(' ', array_filter(array(
+                            (string) ($winner_entry['category_label'] ?? ''),
+                            (string) $primary_label,
+                            (string) $secondary_label,
+                        )))));
                     ?>
-                        <article class="aat-winner-circle-card<?php echo $is_latest_ceremony ? ' is-hero-latest' : ''; ?><?php echo $winner_media_html !== '' ? ' has-hero-media' : ' has-no-media'; ?>">
+                        <article class="aat-winner-circle-card<?php echo $is_latest_ceremony ? ' is-hero-latest' : ''; ?><?php echo $winner_media_html !== '' ? ' has-hero-media' : ' has-no-media'; ?>" data-category-branch="<?php echo esc_attr($winner_branch); ?>" data-has-media="<?php echo $winner_media_html !== '' ? '1' : '0'; ?>" data-search-text="<?php echo esc_attr($winner_search_text); ?>">
                             <div class="aat-winner-circle-top">
                                 <?php if ($category_url) : ?>
                                     <a class="aat-winner-circle-category" href="<?php echo esc_url($category_url); ?>"><?php echo esc_html($winner_entry['category_label']); ?></a>
