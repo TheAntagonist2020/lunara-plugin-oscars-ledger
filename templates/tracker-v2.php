@@ -17,23 +17,27 @@ $show_posters = isset($show_posters) ? (bool) $show_posters : true;
 $show_imdb = isset($show_imdb) ? (bool) $show_imdb : true;
 $show_review_links = isset($show_review_links) ? (bool) $show_review_links : true;
 
-function aat_tracker_tier_label($tier) {
-    switch ($tier) {
-        case 'prediction': return 'Predictions';
-        case 'lock': return 'Locks';
-        case 'watch': return 'Watchlist';
-        case 'longshot': return 'Longshots';
-        default: return ucfirst($tier);
+if ( ! function_exists( 'aat_tracker_tier_label' ) ) {
+    function aat_tracker_tier_label($tier) {
+        switch ($tier) {
+            case 'prediction': return 'Predictions';
+            case 'lock': return 'Locks';
+            case 'watch': return 'Watchlist';
+            case 'longshot': return 'Longshots';
+            default: return ucfirst($tier);
+        }
     }
 }
 
-function aat_tracker_tier_kicker($tier) {
-    switch ($tier) {
-        case 'prediction': return 'Your current #1 pick per category';
-        case 'lock': return 'High-confidence calls';
-        case 'watch': return 'Contenders we’re tracking';
-        case 'longshot': return 'Possible curveballs';
-        default: return '';
+if ( ! function_exists( 'aat_tracker_tier_kicker' ) ) {
+    function aat_tracker_tier_kicker($tier) {
+        switch ($tier) {
+            case 'prediction': return 'Your current #1 pick per category';
+            case 'lock': return 'High-confidence calls';
+            case 'watch': return 'Contenders we’re tracking';
+            case 'longshot': return 'Possible curveballs';
+            default: return '';
+        }
     }
 }
 
