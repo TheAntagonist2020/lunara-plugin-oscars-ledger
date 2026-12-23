@@ -101,6 +101,18 @@
         if (finger.matches && field && field.tagName === 'INPUT') field.blur();
     }
 
+    let pressed = false, lifted = -Infinity;
+    document.addEventListener('pointerdown', function (event) { pressed = event.pointerType === 'touch'; }, { capture: true, passive: true });
+    ['pointerup', 'pointercancel'].forEach(function (name) {
+        document.addEventListener(name, function () { if (pressed) { pressed = false; lifted = Date.now(); } }, { capture: true, passive: true });
+    });
+
+    /**
+     * A finger is on the glass, or was there a moment ago. What plays by itself waits for it:
+     * Safari on an iPhone gives up a tap when a link comes into view during that tap.
+     */
+    function touched() { return pressed || Date.now() - lifted < 500; }
+
     /* ---- Decoding ----------------------------------------------------- */
 
     function decodeGrid(raw) {
@@ -395,6 +407,7 @@
     /* ---- Combobox ----------------------------------------------------- */
 
     let sequence = 0;
+    const MATCHES_PX = 320; // The room for five matches under a field.
 
     /**
      * An ARIA 1.2 combobox over the atlas search. The input stays an ordinary
@@ -446,6 +459,21 @@
             options.onPick(item);
         }
 
+        /**
+         * The keyboard of a phone covers the lower half of the page, and the matches with it.
+         * So the field goes up to its scroll-margin when they open, and the list ends above the keys.
+         */
+        function rise() {
+            const view = window.visualViewport;
+            if (!finger.matches || !view || document.activeElement !== input) return;
+            const place = input.getBoundingClientRect();
+            const edge = parseFloat(window.getComputedStyle(box).scrollMarginTop) || 0;
+            menu.style.maxHeight = '';
+            if (view.offsetTop + view.height - place.bottom > MATCHES_PX) return;
+            menu.style.maxHeight = Math.max(180, view.height - edge - place.height - 16) + 'px';
+            window.scrollBy({ top: place.top - view.offsetTop - edge, behavior: reducedMotion() ? 'instant' : 'smooth' });
+        }
+
         function show(found) {
             items = found;
             clear(menu);
@@ -461,8 +489,10 @@
                 option.addEventListener('click', function () { pick(item); });
                 menu.appendChild(option);
             });
+            const opens = menu.hidden && found.length > 0;
             active = -1;
             menu.hidden = !found.length;
+            if (opens) rise();
             input.setAttribute('aria-expanded', String(!!found.length));
             input.removeAttribute('aria-activedescendant');
             status.textContent = found.length
@@ -554,6 +584,6 @@
 
     window.LunaraLedgerAtlas = {
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, initials: initials, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, initials: initials, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched
     };
 })();

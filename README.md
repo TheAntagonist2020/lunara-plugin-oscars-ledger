@@ -35,6 +35,7 @@ Four public pages that run in the browser over one file with the whole record (`
 - The atlas address carries a key that changes on every import and rebuild, so browsers keep the file for a year. `AAT_Atlas::invalidate()` retires it by hand.
 - The theme's Oscars front page prints `AAT_Ledger_Live::wall()` and `AAT_Ledger_Live::doors()`; `AAT_Ledger_Live::enqueue_view('wall')` and `('doors')` load their files.
 - The day's answers and the streak stay in the visitor's browser. No answer is sent to the site.
+- Safari on an iPhone gives up a tap when a link comes into view during that tap. So nothing that plays by itself brings one: the names in The Race are links only while it rests, and a spotlight waits until the finger has left the glass (`touched()` in `ledger-atlas.js`).
 
 ## Read API (2.8.0)
 

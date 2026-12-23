@@ -76,13 +76,14 @@
         }
 
         function tick() {
-            if (at >= last) return;
+            if (at >= last) { rows.links(true); return; }
             show(at + 1, RACE_MS / last);
             timer = window.setTimeout(tick, RACE_MS / last);
         }
 
         function play() {
             window.clearTimeout(timer);
+            rows.links(false);
             show(0, 0);
             timer = window.setTimeout(tick, 250);
         }

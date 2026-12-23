@@ -97,8 +97,10 @@
     text-decoration: none;
 }
 
-.llv-links .llv-links__item:hover {
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv-links .llv-links__item:hover {
+        color: var(--llv-ink);
+    }
 }
 
 .llv-links .llv-links__item[aria-current="page"] {
@@ -147,11 +149,19 @@
     margin: clamp(16px, 1.8vw, 22px) auto 0;
 }
 
+/* The scroll margin is the place of the field above a phone's keyboard, or a tablet's under the fixed header. */
 .llv-field {
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
+    scroll-margin-top: 16px;
     text-align: left;
+}
+
+@media (min-width: 1000px) {
+    .llv-field {
+        scroll-margin-top: 92px;
+    }
 }
 
 .llv .llv-field .llv-input,
@@ -209,10 +219,12 @@
     cursor: pointer;
 }
 
-.llv .llv-button:hover {
-    border-color: var(--llv-gold-light);
-    background: var(--llv-gold-light);
-    color: var(--llv-deep);
+@media (hover: hover) {
+    .llv .llv-button:hover {
+        border-color: var(--llv-gold-light);
+        background: var(--llv-gold-light);
+        color: var(--llv-deep);
+    }
 }
 
 .llv .llv-button.is-quiet {
@@ -221,10 +233,12 @@
     font-weight: 400;
 }
 
-.llv .llv-button.is-quiet:hover {
-    border-color: var(--llv-gold-light);
-    background: var(--llv-raised);
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv .llv-button.is-quiet:hover {
+        border-color: var(--llv-gold-light);
+        background: var(--llv-raised);
+        color: var(--llv-ink);
+    }
 }
 
 .llv .llv-button[disabled] {
@@ -246,8 +260,10 @@
     text-underline-offset: 0.28em;
 }
 
-.llv .llv-link:hover {
-    color: var(--llv-gold-light);
+@media (hover: hover) {
+    .llv .llv-link:hover {
+        color: var(--llv-gold-light);
+    }
 }
 
 /* The matches under a field */
@@ -276,11 +292,18 @@
     margin: 0;
     padding: 9px 12px;
     cursor: pointer;
+    -webkit-user-select: none; /* A slow tap takes the match, not its letters. */
+    user-select: none;
 }
 
-.llv .llv-menu__item:hover,
 .llv .llv-menu__item[aria-selected="true"] {
     background: var(--llv-raised);
+}
+
+@media (hover: hover) {
+    .llv .llv-menu__item:hover {
+        background: var(--llv-raised);
+    }
 }
 
 .llv .llv-menu__item[aria-selected="true"] {
@@ -526,10 +549,12 @@
     cursor: pointer;
 }
 
-.llv .llv-strip__button:hover {
-    border-color: var(--llv-gold);
-    background: var(--llv-raised);
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv .llv-strip__button:hover {
+        border-color: var(--llv-gold);
+        background: var(--llv-raised);
+        color: var(--llv-ink);
+    }
 }
 
 .llv .llv-strip__button.is-won {
@@ -587,9 +612,11 @@
     cursor: pointer;
 }
 
-.llv .llv-tab:hover {
-    background: transparent;
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv .llv-tab:hover {
+        background: transparent;
+        color: var(--llv-ink);
+    }
 }
 
 .llv .llv-tab[aria-pressed="true"] {
@@ -751,11 +778,13 @@
     font-size: 1.05rem;
 }
 
-.llv-chain__link:hover :is(.llv-chain__name, .llv-chain__title) {
-    text-decoration: underline;
-    text-decoration-color: var(--llv-gold);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.22em;
+@media (hover: hover) {
+    .llv-chain__link:hover :is(.llv-chain__name, .llv-chain__title) {
+        text-decoration: underline;
+        text-decoration-color: var(--llv-gold);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.22em;
+    }
 }
 
 .llv-chain__meta {
@@ -1073,10 +1102,12 @@ a.llv-bar__name::after {
     content: "";
 }
 
-a.llv-bar__name:hover .llv-bar__words {
-    text-decoration: underline;
-    text-decoration-color: var(--llv-gold);
-    text-underline-offset: 0.24em;
+@media (hover: hover) {
+    a.llv-bar__name:hover .llv-bar__words {
+        text-decoration: underline;
+        text-decoration-color: var(--llv-gold);
+        text-underline-offset: 0.24em;
+    }
 }
 
 .llv-bar__track {
@@ -1285,10 +1316,12 @@ a.llv-bar__name:hover .llv-bar__words {
     transition: opacity 0.35s ease;
 }
 
-.llv .llv-nominee:hover:not([disabled]) {
-    border-color: var(--llv-gold);
-    background: var(--llv-raised);
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv .llv-nominee:hover:not([disabled]) {
+        border-color: var(--llv-gold);
+        background: var(--llv-raised);
+        color: var(--llv-ink);
+    }
 }
 
 .llv .llv-nominee[disabled] {
@@ -1424,9 +1457,11 @@ a.llv-bar__name:hover .llv-bar__words {
     text-decoration: none;
 }
 
-.llv .llv-answers__race:hover {
-    color: var(--llv-gold-light);
-    text-decoration: underline;
+@media (hover: hover) {
+    .llv .llv-answers__race:hover {
+        color: var(--llv-gold-light);
+        text-decoration: underline;
+    }
 }
 
 .llv-answers__winner {
@@ -1480,10 +1515,12 @@ a.llv-bar__name:hover .llv-bar__words {
     text-decoration: none;
 }
 
-.llv .llv-years__item:hover {
-    border-color: var(--llv-gold);
-    background: var(--llv-raised);
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv .llv-years__item:hover {
+        border-color: var(--llv-gold);
+        background: var(--llv-raised);
+        color: var(--llv-ink);
+    }
 }
 
 .llv .llv-years__item[aria-current="page"] {
@@ -1683,10 +1720,12 @@ a.llv-bar__name:hover .llv-bar__words {
     cursor: pointer;
 }
 
-.llv .llv-quick__card:hover:not([disabled]) {
-    border-color: var(--llv-gold);
-    background: var(--llv-raised);
-    color: var(--llv-ink);
+@media (hover: hover) {
+    .llv .llv-quick__card:hover:not([disabled]) {
+        border-color: var(--llv-gold);
+        background: var(--llv-raised);
+        color: var(--llv-ink);
+    }
 }
 
 .llv .llv-quick__card[disabled] {

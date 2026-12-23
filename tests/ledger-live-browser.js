@@ -416,6 +416,27 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('the matches open above the keyboard of a phone', async () => {
+        for (const [view, field] of [['wall', '[data-llv-find]'], ['connect', '#llv-connect-to']]) {
+            const { page, done } = await open(view, { phone: true, width: 402, height: 714 });
+            await page.waitForSelector(view === 'wall' ? '.llv-wall.is-ready' : '.llv-reach__row');
+            // No browser here has such a keyboard. This is what the page of an iPhone 17 Pro has left above one.
+            await page.evaluate(() => Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 0, height: 380 } }));
+            await page.tap(field);
+            await page.locator(field).fill('mar');
+            await page.waitForSelector('.llv-menu__item');
+            const seen = await page.evaluate(at => {
+                const box = document.querySelector(at).getBoundingClientRect(), menu = document.querySelector('.llv-menu:not([hidden])');
+                const inside = [...menu.children].filter(item => item.getBoundingClientRect().bottom <= 380).length;
+                return { field: Math.round(box.top), end: Math.round(menu.getBoundingClientRect().bottom), inside, all: menu.children.length };
+            }, field);
+            assert.ok(seen.field >= 0 && seen.field < 30 && seen.end <= 380 && seen.inside >= 4, `${view}: ${JSON.stringify(seen)}`);
+            await page.locator('.llv-menu:not([hidden]) .llv-menu__item').last().tap();
+            assert.equal(await page.locator('.llv-menu:not([hidden])').count(), 0, 'the last match can be reached');
+            await done();
+        }
+    });
+
     test('a finger that slides along the Wall reads the years, and the words stay a moment', async () => {
         const { page, text, pass, done } = await open('wall', { phone: true });
         await page.waitForSelector('.llv-wall.is-ready');
@@ -463,6 +484,70 @@ describe('live ledger', { concurrency: 4 }, () => {
         }).length);
         assert.equal(missed, 0);
         await done();
+    });
+
+    // Safari on an iPhone gives up a tap when a link comes into view during that tap. No engine
+    // that runs here does that, so these two tests keep such links away while something plays.
+    test('The Race brings no link into view while it plays, and a tap on it stops it', async () => {
+        const { page, text, pass, done } = await open('race', { still: false, phone: true });
+        await page.waitForSelector('[data-llv-player]:not([hidden])');
+        await page.locator('[data-llv-bars]').scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => document.querySelector('[data-llv-play]').textContent === 'Pause');
+        for (let step = 0; step < 12; step++) {
+            await pass(420);
+            assert.equal(await page.locator('.llv-bar a[href]').count(), 0, `a link in ${await text('[data-llv-year]')}`);
+        }
+        await page.tap('[data-llv-bars]');
+        assert.equal(await text('[data-llv-play]'), 'Play');
+        const year = await text('[data-llv-year]');
+        await pass(3000);
+        assert.equal(await text('[data-llv-year]'), year);
+        const names = await page.$$eval('.llv-bar:not(.is-away) .llv-bar__name', nodes => nodes.map(node => node.getAttribute('href')));
+        assert.ok(names.length > 1 && names.every(address => /\/oscars\/name\/nm\d+\/$/.test(address)), names.join());
+
+        const front = await open('front', { still: false, phone: true });
+        const small = front.page.locator('[data-llv-door="race"]');
+        await small.scrollIntoViewIfNeeded();
+        await front.page.waitForSelector('[data-llv-door="race"].is-ready');
+        for (let step = 0; step < 8; step++) {
+            await front.pass(500);
+            assert.equal(await small.locator('.llv-bar a[href]').count(), 0, 'a link in the small race');
+        }
+        await front.pass(2000);
+        assert.equal(await small.locator('.llv-bar a[href]').count(), 5);
+        await front.done();
+        await done();
+    });
+
+    test('a spotlight waits until the finger has left the glass', async () => {
+        const { page, text, pass, done } = await open('wall', { still: false, phone: true });
+        await page.waitForSelector('.llv-wall.is-ready');
+        await pass(2600);
+        const first = await text('.llv-story__name');
+        const finger = type => page.evaluate(name => document.querySelector('.llv-title').dispatchEvent(new PointerEvent(name, { pointerType: 'touch', bubbles: true })), type);
+        await finger('pointerdown');
+        await pass(15000);
+        assert.equal(await text('.llv-story__name'), first);
+        await finger('pointerup');
+        await pass(2600);
+        assert.notEqual(await text('.llv-story__name'), first);
+        await done();
+    });
+
+    test('a finger leaves no hover on the button that it touched', async () => {
+        const ground = page => page.locator('[data-llv-speed]').evaluate(node => getComputedStyle(node).backgroundColor);
+        const phone = await open('race', { phone: true });
+        await phone.page.waitForSelector('[data-llv-player]:not([hidden])');
+        const before = await ground(phone.page);
+        await phone.page.tap('[data-llv-speed]');
+        assert.equal(await phone.text('[data-llv-speed]'), '2x');
+        assert.equal(await ground(phone.page), before);
+        await phone.done();
+        const desk = await open('race');
+        await desk.page.waitForSelector('[data-llv-player]:not([hidden])');
+        await desk.page.hover('[data-llv-speed]');
+        assert.equal(await ground(desk.page) !== before, await desk.page.evaluate(() => matchMedia('(hover: hover)').matches));
+        await desk.done();
     });
 
     test('a phone on its side shows the name and the whole Wall in one screen', async () => {
