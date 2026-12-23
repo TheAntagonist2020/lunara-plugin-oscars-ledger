@@ -860,6 +860,25 @@
                 return;
             }
 
+            var randomDuelBtn = event.target && event.target.closest ? event.target.closest('[data-lle-random-duel]') : null;
+            if (randomDuelBtn && root.contains(randomDuelBtn)) {
+                event.preventDefault();
+                launchRandomDuel(randomDuelBtn);
+                return;
+            }
+            var peekBtn = event.target && event.target.closest ? event.target.closest('[data-lle-quick-peek]') : null;
+            if (peekBtn && root.contains(peekBtn)) {
+                event.preventDefault();
+                openQuickPeek(peekBtn.getAttribute('data-lle-quick-peek'), peekBtn);
+                return;
+            }
+            var peekClose = event.target && event.target.closest ? event.target.closest('[data-lle-peek-close]') : null;
+            if (peekClose && root.contains(peekClose)) {
+                event.preventDefault();
+                closeQuickPeek(true);
+                return;
+            }
+
             var link = event.target && event.target.closest ? event.target.closest('a[data-lle-nav]') : null;
             if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                 return;
@@ -868,6 +887,7 @@
             var startCompare = link.hasAttribute('data-lle-compare-start');
             exitCompareMode(false);
             closeDrawer(false);
+            closeQuickPeek(false);
             load(link.href, true).then(function () {
                 if (startCompare && !disposed) {
                     enterCompareMode();
@@ -876,11 +896,484 @@
             });
         });
 
+        /* ── 2.11.0: 98-Ceremony Interactive Timeline Scrubber ── */
+        var timelineUrl = root.getAttribute('data-lle-timeline') || '';
+        var timelineStage = root.querySelector('[data-lle-timeline-stage]');
+        var timelineReq = null;
+        var timelinePlayTimer = 0;
+
+        function stopTimelinePlay(playBtn) {
+            if (timelinePlayTimer) {
+                window.clearInterval(timelinePlayTimer);
+                timelinePlayTimer = 0;
+            }
+            if (playBtn) {
+                playBtn.setAttribute('aria-pressed', 'false');
+                playBtn.textContent = 'Play 98 years';
+            }
+        }
+
+        function mountTimeline(data) {
+            if (disposed || !timelineStage || !data || !Array.isArray(data.ceremonies) || !data.ceremonies.length) {
+                return;
+            }
+            var ceremonies = data.ceremonies;
+            var decades = Array.isArray(data.decades) ? data.decades : [];
+            var maxNoms = Math.max(1, Number(data.max_nominations) || 1);
+            var activeDecade = 0;
+            var activeIdx = ceremonies.length - 1;
+            var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+            while (timelineStage.firstChild) { timelineStage.removeChild(timelineStage.firstChild); }
+
+            var inner = document.createElement('div');
+            inner.className = 'lle-tl';
+
+            var head = document.createElement('div');
+            head.className = 'lle-tl__head';
+            var titleWrap = document.createElement('div');
+            var kicker = document.createElement('span');
+            kicker.className = 'lle-tl__kicker';
+            kicker.textContent = 'Interactive Era Scrubber';
+            var title = document.createElement('h2');
+            title.className = 'lle-tl__title';
+            title.textContent = ceremonies.length + ' Ceremonies · 1927/28 to ' + (ceremonies[ceremonies.length - 1].year_label || 'Present');
+            titleWrap.appendChild(kicker);
+            titleWrap.appendChild(title);
+            head.appendChild(titleWrap);
+
+            var controls = document.createElement('div');
+            controls.className = 'lle-tl__controls';
+            var playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = 'lle-tl__play';
+            playBtn.setAttribute('aria-pressed', 'false');
+            playBtn.textContent = 'Play 98 years';
+            if (reduced) { playBtn.hidden = true; }
+            controls.appendChild(playBtn);
+            head.appendChild(controls);
+            inner.appendChild(head);
+
+            var decBar = document.createElement('div');
+            decBar.className = 'lle-tl__decades';
+            decBar.setAttribute('role', 'group');
+            decBar.setAttribute('aria-label', 'Filter timeline by decade');
+            var decButtons = [];
+            function addDecBtn(val, label) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'lle-tl__decade' + (val === 0 ? ' is-active' : '');
+                b.setAttribute('aria-pressed', val === 0 ? 'true' : 'false');
+                b.textContent = label;
+                listen(b, 'click', function () {
+                    activeDecade = val;
+                    decButtons.forEach(function (btn) {
+                        var on = btn === b;
+                        btn.classList.toggle('is-active', on);
+                        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    });
+                    var firstVisible = -1;
+                    barButtons.forEach(function (bar, i) {
+                        var match = val === 0 || Number(ceremonies[i].decade) === val;
+                        bar.classList.toggle('is-dimmed', !match);
+                        if (match && firstVisible === -1) { firstVisible = i; }
+                    });
+                    if (firstVisible !== -1) { selectCeremony(firstVisible); }
+                });
+                decButtons.push(b);
+                decBar.appendChild(b);
+            }
+            addDecBtn(0, 'All Eras');
+            decades.forEach(function (d) { addDecBtn(Number(d.decade), d.label || (d.decade + 's')); });
+            inner.appendChild(decBar);
+
+            var rail = document.createElement('div');
+            rail.className = 'lle-tl__rail';
+            rail.setAttribute('role', 'listbox');
+            rail.setAttribute('aria-label', 'Academy Award ceremonies');
+            var barButtons = [];
+
+            var readout = document.createElement('div');
+            readout.className = 'lle-tl__readout';
+            readout.setAttribute('aria-live', 'polite');
+
+            function selectCeremony(index) {
+                if (index < 0 || index >= ceremonies.length) { return; }
+                activeIdx = index;
+                var c = ceremonies[index];
+                barButtons.forEach(function (btn, idx) {
+                    var on = idx === index;
+                    btn.classList.toggle('is-selected', on);
+                    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                });
+                while (readout.firstChild) { readout.removeChild(readout.firstChild); }
+
+                var info = document.createElement('div');
+                info.className = 'lle-tl__readout-main';
+                var heading = document.createElement('strong');
+                heading.className = 'lle-tl__readout-ceremony';
+                heading.textContent = c.label + ' Academy Awards (' + c.year_label + ')';
+                info.appendChild(heading);
+
+                var meta = document.createElement('div');
+                meta.className = 'lle-tl__readout-meta';
+                if (c.best_picture && c.best_picture.title) {
+                    var bpSpan = document.createElement('span');
+                    bpSpan.textContent = 'Best Picture: ';
+                    if (c.best_picture.url) {
+                        var bpA = document.createElement('a');
+                        bpA.href = c.best_picture.url;
+                        bpA.textContent = c.best_picture.title;
+                        bpSpan.appendChild(bpA);
+                    } else {
+                        var bpStrong = document.createElement('strong');
+                        bpStrong.textContent = c.best_picture.title;
+                        bpSpan.appendChild(bpStrong);
+                    }
+                    meta.appendChild(bpSpan);
+                }
+                if (c.top_film && c.top_film.title) {
+                    var topSpan = document.createElement('span');
+                    topSpan.textContent = 'Most Nominated: ' + c.top_film.title + ' (' + c.top_film.nominations + 'N / ' + c.top_film.wins + 'W)';
+                    meta.appendChild(topSpan);
+                }
+                var statSpan = document.createElement('span');
+                statSpan.textContent = c.nominations + ' nominations · ' + c.wins + ' wins';
+                meta.appendChild(statSpan);
+                info.appendChild(meta);
+                readout.appendChild(info);
+
+                var actions = document.createElement('div');
+                actions.className = 'lle-tl__readout-actions';
+                if (c.explore_url) {
+                    var filterA = document.createElement('a');
+                    filterA.className = 'lle-tl__action is-primary';
+                    filterA.href = c.explore_url;
+                    filterA.setAttribute('rel', 'nofollow');
+                    filterA.setAttribute('data-lle-nav', '');
+                    filterA.textContent = 'Filter Explorer';
+                    actions.appendChild(filterA);
+                }
+                if (c.url) {
+                    var dossierA = document.createElement('a');
+                    dossierA.className = 'lle-tl__action';
+                    dossierA.href = c.url;
+                    dossierA.textContent = 'Open Ceremony Dossier';
+                    actions.appendChild(dossierA);
+                }
+                readout.appendChild(actions);
+            }
+
+            ceremonies.forEach(function (c, idx) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'lle-tl__bar';
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('aria-selected', 'false');
+                btn.setAttribute('aria-label', c.label + ' Academy Awards (' + c.year_label + '), ' + c.nominations + ' nominations, ' + c.wins + ' wins');
+                var hPct = Math.max(14, Math.round((Number(c.nominations) / maxNoms) * 100));
+                var wPct = Number(c.nominations) > 0 ? Math.max(12, Math.round((Number(c.wins) / Number(c.nominations)) * 100)) : 20;
+                var stem = document.createElement('span');
+                stem.className = 'lle-tl__stem';
+                stem.style.height = hPct + '%';
+                var gold = document.createElement('span');
+                gold.className = 'lle-tl__gold';
+                gold.style.height = wPct + '%';
+                stem.appendChild(gold);
+                btn.appendChild(stem);
+
+                listen(btn, 'mouseenter', function () { stopTimelinePlay(playBtn); selectCeremony(idx); });
+                listen(btn, 'focus', function () { stopTimelinePlay(playBtn); selectCeremony(idx); });
+                listen(btn, 'click', function () {
+                    stopTimelinePlay(playBtn);
+                    selectCeremony(idx);
+                    if (c.explore_url && isExplorerUrl(c.explore_url)) {
+                        load(c.explore_url, true).then(scrollToResults);
+                    }
+                });
+                listen(btn, 'keydown', function (e) {
+                    if (e.key === 'ArrowRight' && idx + 1 < barButtons.length) {
+                        e.preventDefault(); barButtons[idx + 1].focus();
+                    } else if (e.key === 'ArrowLeft' && idx - 1 >= 0) {
+                        e.preventDefault(); barButtons[idx - 1].focus();
+                    }
+                });
+                barButtons.push(btn);
+                rail.appendChild(btn);
+            });
+
+            listen(playBtn, 'click', function () {
+                if (timelinePlayTimer) {
+                    stopTimelinePlay(playBtn);
+                    return;
+                }
+                playBtn.setAttribute('aria-pressed', 'true');
+                playBtn.textContent = 'Pause sweep';
+                if (activeIdx >= ceremonies.length - 1) { activeIdx = 0; selectCeremony(0); }
+                timelinePlayTimer = window.setInterval(function () {
+                    if (disposed) { stopTimelinePlay(playBtn); return; }
+                    var next = (activeIdx + 1) % ceremonies.length;
+                    if (activeDecade !== 0) {
+                        var tries = 0;
+                        while (tries < ceremonies.length && Number(ceremonies[next].decade) !== activeDecade) {
+                            next = (next + 1) % ceremonies.length;
+                            tries++;
+                        }
+                    }
+                    selectCeremony(next);
+                }, 420);
+            });
+
+            inner.appendChild(rail);
+            inner.appendChild(readout);
+            timelineStage.appendChild(inner);
+            timelineStage.hidden = false;
+            selectCeremony(activeIdx);
+        }
+
+        if (timelineStage && timelineUrl && typeof window.fetch === 'function') {
+            timelineReq = new AbortController();
+            window.fetch(timelineUrl, { credentials: 'same-origin', signal: timelineReq.signal })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(mountTimeline)
+                .catch(function () {});
+        }
+
+        /* ── 2.11.0: Random Iconic Duel Launcher ── */
+        var duelsUrl = root.getAttribute('data-lle-duels') || '';
+        var duelsCache = null;
+        var duelsReq = null;
+        var lastDuelIdx = -1;
+
+        function launchRandomDuel(triggerBtn) {
+            if (!duelsUrl || typeof window.fetch !== 'function') { return; }
+            var runPick = function (list) {
+                if (disposed || !Array.isArray(list) || !list.length) { return; }
+                var idx = Math.floor(Math.random() * list.length);
+                if (list.length > 1 && idx === lastDuelIdx) {
+                    idx = (idx + 1) % list.length;
+                }
+                lastDuelIdx = idx;
+                var duel = list[idx];
+                if (duel && duel.explore_url && isExplorerUrl(duel.explore_url)) {
+                    exitCompareMode(false);
+                    closeDrawer(false);
+                    load(duel.explore_url, true).then(scrollToResults);
+                }
+            };
+            if (duelsCache) {
+                runPick(duelsCache);
+                return;
+            }
+            if (triggerBtn) { triggerBtn.setAttribute('aria-busy', 'true'); }
+            if (duelsReq) { duelsReq.abort(); }
+            duelsReq = new AbortController();
+            window.fetch(duelsUrl, { credentials: 'same-origin', signal: duelsReq.signal })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (payload) {
+                    if (triggerBtn) { triggerBtn.removeAttribute('aria-busy'); }
+                    if (payload && Array.isArray(payload.duels)) {
+                        duelsCache = payload.duels;
+                        runPick(duelsCache);
+                    }
+                })
+                .catch(function () {
+                    if (triggerBtn) { triggerBtn.removeAttribute('aria-busy'); }
+                });
+        }
+
+        /* ── 2.11.0: Quick-Peek Dossier Drawer ── */
+        var entityApiBase = root.getAttribute('data-lle-entity-base') || '';
+        var connectionsApiBase = root.getAttribute('data-lle-connections-base') || '';
+        var peekDrawer = null;
+        var peekReq = null;
+        var peekReturnEl = null;
+
+        function ensurePeekDrawer() {
+            if (peekDrawer && root.contains(peekDrawer)) { return peekDrawer; }
+            var wrap = document.createElement('div');
+            wrap.className = 'lle-peek';
+            wrap.hidden = true;
+            var backdrop = document.createElement('div');
+            backdrop.className = 'lle-peek__backdrop';
+            backdrop.setAttribute('data-lle-peek-close', '');
+            var panel = document.createElement('aside');
+            panel.className = 'lle-peek__panel';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-modal', 'true');
+            panel.setAttribute('aria-label', 'Oscar Quick-Peek Dossier');
+            var head = document.createElement('div');
+            head.className = 'lle-peek__head';
+            var heading = document.createElement('span');
+            heading.className = 'lle-peek__kicker';
+            heading.textContent = 'Quick-Peek Dossier';
+            var closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'lle-peek__close';
+            closeBtn.setAttribute('data-lle-peek-close', '');
+            closeBtn.setAttribute('aria-label', 'Close quick peek');
+            closeBtn.textContent = '×';
+            head.appendChild(heading);
+            head.appendChild(closeBtn);
+            var body = document.createElement('div');
+            body.className = 'lle-peek__body';
+            panel.appendChild(head);
+            panel.appendChild(body);
+            wrap.appendChild(backdrop);
+            wrap.appendChild(panel);
+            root.appendChild(wrap);
+            peekDrawer = wrap;
+            return wrap;
+        }
+
+        function closeQuickPeek(restoreFocus) {
+            if (peekReq) { peekReq.abort(); peekReq = null; }
+            if (peekDrawer) { peekDrawer.hidden = true; }
+            if (restoreFocus && peekReturnEl && peekReturnEl.isConnected) {
+                peekReturnEl.focus();
+            }
+            peekReturnEl = null;
+        }
+
+        function openQuickPeek(entityId, triggerEl) {
+            if (!entityId || !entityApiBase || typeof window.fetch !== 'function') { return; }
+            peekReturnEl = triggerEl || null;
+            var wrap = ensurePeekDrawer();
+            var body = wrap.querySelector('.lle-peek__body');
+            while (body.firstChild) { body.removeChild(body.firstChild); }
+            var loading = document.createElement('p');
+            loading.className = 'lle-peek__loading';
+            loading.textContent = 'Loading Oscar dossier…';
+            body.appendChild(loading);
+            wrap.hidden = false;
+            var closeBtn = wrap.querySelector('.lle-peek__close');
+            if (closeBtn) { closeBtn.focus(); }
+
+            if (peekReq) { peekReq.abort(); }
+            peekReq = new AbortController();
+            var sig = peekReq.signal;
+            var entFetch = window.fetch(entityApiBase + encodeURIComponent(entityId), { credentials: 'same-origin', signal: sig }).then(function (r) { return r.ok ? r.json() : null; });
+            var connFetch = connectionsApiBase
+                ? window.fetch(connectionsApiBase + encodeURIComponent(entityId), { credentials: 'same-origin', signal: sig }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+                : Promise.resolve(null);
+
+            Promise.all([entFetch, connFetch]).then(function (pair) {
+                if (disposed || !peekDrawer || peekDrawer.hidden) { return; }
+                var ent = pair[0];
+                var conn = pair[1];
+                while (body.firstChild) { body.removeChild(body.firstChild); }
+                if (!ent || !ent.name) {
+                    var err = document.createElement('p');
+                    err.textContent = 'Dossier could not be loaded right now.';
+                    body.appendChild(err);
+                    return;
+                }
+                var h = document.createElement('h3');
+                h.className = 'lle-peek__name';
+                h.textContent = ent.name;
+                body.appendChild(h);
+
+                var noms = Number(ent.nominations) || 0;
+                var wins = Number(ent.wins) || 0;
+                var rate = noms > 0 ? Math.round((wins / noms) * 100) : 0;
+                var stats = document.createElement('dl');
+                stats.className = 'lle-peek__stats';
+                [
+                    ['Nominations', noms],
+                    ['Wins', wins],
+                    ['Win rate', rate + '%'],
+                    ['Ceremonies', Number(ent.ceremonies) || 0]
+                ].forEach(function (kv) {
+                    var d = document.createElement('div');
+                    var dt = document.createElement('dt'); dt.textContent = kv[0];
+                    var dd = document.createElement('dd'); dd.textContent = String(kv[1]);
+                    d.appendChild(dt); d.appendChild(dd); stats.appendChild(d);
+                });
+                body.appendChild(stats);
+
+                if (Array.isArray(ent.categories) && ent.categories.length) {
+                    var catH = document.createElement('h4');
+                    catH.className = 'lle-peek__sub';
+                    catH.textContent = 'Category Record';
+                    body.appendChild(catH);
+                    var catList = document.createElement('ul');
+                    catList.className = 'lle-peek__cats';
+                    ent.categories.slice(0, 6).forEach(function (cat) {
+                        var li = document.createElement('li');
+                        var nm = document.createElement('span'); nm.textContent = cat.name;
+                        var cnt = document.createElement('strong'); cnt.textContent = cat.wins + 'W / ' + cat.nominations + 'N';
+                        li.appendChild(nm); li.appendChild(cnt);
+                        catList.appendChild(li);
+                    });
+                    body.appendChild(catList);
+                }
+
+                if (conn && Array.isArray(conn.rivals) && conn.rivals.length) {
+                    var rivH = document.createElement('h4');
+                    rivH.className = 'lle-peek__sub';
+                    rivH.textContent = 'Head-to-Head Category Rivals';
+                    body.appendChild(rivH);
+                    var rivList = document.createElement('ul');
+                    rivList.className = 'lle-peek__links';
+                    conn.rivals.slice(0, 4).forEach(function (r) {
+                        var li = document.createElement('li');
+                        var a = document.createElement('a');
+                        a.href = r.compare_url;
+                        a.setAttribute('rel', 'nofollow');
+                        a.setAttribute('data-lle-nav', '');
+                        a.textContent = r.name + ' · Duel (' + r.beat_them + '–' + r.lost_to_them + ')';
+                        li.appendChild(a);
+                        rivList.appendChild(li);
+                    });
+                    body.appendChild(rivList);
+                }
+
+                if (conn && Array.isArray(conn.collaborators) && conn.collaborators.length) {
+                    var colH = document.createElement('h4');
+                    colH.className = 'lle-peek__sub';
+                    colH.textContent = conn.collaborators_mode === 'alumni' ? 'Oscar-Decorated Alumni' : 'Frequent Oscar Collaborators';
+                    body.appendChild(colH);
+                    var colList = document.createElement('ul');
+                    colList.className = 'lle-peek__links';
+                    conn.collaborators.slice(0, 4).forEach(function (c) {
+                        var li = document.createElement('li');
+                        var a = document.createElement('a');
+                        a.href = c.url;
+                        a.textContent = c.name + ' (' + c.career_wins + 'W / ' + c.career_nominations + 'N)';
+                        li.appendChild(a);
+                        colList.appendChild(li);
+                    });
+                    body.appendChild(colList);
+                }
+
+                var foot = document.createElement('div');
+                foot.className = 'lle-peek__foot';
+                if (ent.url) {
+                    var prof = document.createElement('a');
+                    prof.className = 'lle-tl__action is-primary';
+                    prof.href = ent.url;
+                    prof.textContent = 'Full Oscar Profile';
+                    foot.appendChild(prof);
+                }
+                var comp = document.createElement('a');
+                comp.className = 'lle-tl__action';
+                comp.href = buildCompareAddUrl(entityId);
+                comp.setAttribute('rel', 'nofollow');
+                comp.setAttribute('data-lle-nav', '');
+                comp.textContent = '+ Compare';
+                foot.appendChild(comp);
+                body.appendChild(foot);
+            }).catch(function () {});
+        }
+
         listen(document, 'keydown', function (event) {
             if (event.key !== 'Escape') {
                 return;
             }
-            if (root.classList.contains('is-drawer-open')) {
+            if (peekDrawer && !peekDrawer.hidden) {
+                event.preventDefault();
+                closeQuickPeek(true);
+            } else if (root.classList.contains('is-drawer-open')) {
                 event.preventDefault();
                 closeDrawer(true);
             } else if (compareMode) {
@@ -895,6 +1388,7 @@
             if (!disposed && root.isConnected && state && state.base === new URL(base, window.location.href).pathname && state.url === window.location.href && isExplorerUrl(window.location.href)) {
                 closeDrawer(false);
                 exitCompareMode(false);
+                closeQuickPeek(false);
                 load(window.location.href, false);
             }
         });
@@ -938,6 +1432,11 @@
             requestId++;
             if (pending) { pending.abort(); }
             if (manifestRequest) { manifestRequest.abort(); }
+            if (timelineReq) { timelineReq.abort(); }
+            if (duelsReq) { duelsReq.abort(); }
+            stopTimelinePlay();
+            closeQuickPeek(false);
+            if (peekDrawer && peekDrawer.parentNode) { peekDrawer.parentNode.removeChild(peekDrawer); }
             closeDrawer(false);
             exitCompareMode(false);
             root.classList.remove('has-mobile-drawer');

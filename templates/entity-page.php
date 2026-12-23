@@ -1213,6 +1213,10 @@ if (class_exists('AAT_Ledger_Motion') && !empty($rows)) {
 ?>
 <?php $aat_sections['ledger-motion'] = ob_get_clean(); ob_start(); ?>
 
+    <?php if ($id !== '' && class_exists('AAT_Read_API') && function_exists('rest_url')) : ?>
+        <section id="oscar-connections" class="aat-entity-section aat-connections-section" data-aat-connections-id="<?php echo esc_attr(strtolower($id)); ?>" data-aat-connections-endpoint="<?php echo esc_url(rest_url(AAT_Read_API::NS . '/connections/' . strtolower($id))); ?>" data-aat-connections-kind="<?php echo esc_attr($entity); ?>" aria-label="<?php echo esc_attr__('Oscar Rivals and Collaborators', 'academy-awards-table'); ?>" hidden></section>
+    <?php endif; ?>
+
     <?php if (!empty($category_rollups) || !empty($ceremony_rollups) || !empty($aat_editorial_refs)) : ?>
         <section id="ledger-crossroads" class="aat-entity-section aat-entity-crossroads" aria-label="<?php echo esc_attr__('Ledger Crossroads', 'academy-awards-table'); ?>">
             <div class="aat-section-head">

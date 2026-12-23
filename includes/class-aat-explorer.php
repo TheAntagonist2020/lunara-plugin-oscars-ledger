@@ -505,13 +505,17 @@ final class AAT_Explorer {
         $state = $page['state'];
         $dataset = (array) ($page['status']['dataset'] ?? array());
         $search_url = rest_url(AAT_Read_API::NS . '/search');
+        $timeline_url = rest_url(AAT_Read_API::NS . '/timeline');
+        $duels_url = rest_url(AAT_Read_API::NS . '/duels');
+        $entity_api_base = rest_url(AAT_Read_API::NS . '/entities/');
+        $connections_api_base = rest_url(AAT_Read_API::NS . '/connections/');
         $fragment = self::fragment_data();
         $snapshot = $fragment['snapshot_manifest'] ?? array();
         $active_preset = (string) ($state['preset'] ?? '');
 
         ob_start();
         ?>
-<div id="lle" class="lle" data-lle-root data-lle-base="<?php echo esc_url(self::base_url()); ?>" data-lle-search="<?php echo esc_url($search_url); ?>" data-lle-snapshot="<?php echo esc_attr(wp_json_encode($snapshot)); ?>">
+<div id="lle" class="lle" data-lle-root data-lle-base="<?php echo esc_url(self::base_url()); ?>" data-lle-search="<?php echo esc_url($search_url); ?>" data-lle-timeline="<?php echo esc_url($timeline_url); ?>" data-lle-duels="<?php echo esc_url($duels_url); ?>" data-lle-entity-base="<?php echo esc_url($entity_api_base); ?>" data-lle-connections-base="<?php echo esc_url($connections_api_base); ?>" data-lle-snapshot="<?php echo esc_attr(wp_json_encode($snapshot)); ?>">
     <section class="lle-hero" aria-labelledby="lle-title">
         <div class="lle-hero__inner">
             <h1 id="lle-title" class="lle-title">Oscar Ledger Explorer</h1>
@@ -539,9 +543,12 @@ final class AAT_Explorer {
                     <?php $is_active = ($active_preset === $slug); ?>
                     <a class="lle-preset<?php echo $is_active ? ' is-active' : ''; ?>" rel="nofollow" data-lle-nav data-lle-preset="<?php echo esc_attr($slug); ?>"<?php echo $is_active ? ' aria-current="true"' : ''; ?> href="<?php echo esc_url(self::preset_url($slug)); ?>"><?php echo esc_html($preset['label']); ?></a>
                 <?php endforeach; ?>
+                <button type="button" class="lle-preset lle-preset--duel" data-lle-random-duel>Random Iconic Duel</button>
             </nav>
         </div>
     </section>
+
+    <section class="lle-timeline-stage" data-lle-timeline-stage aria-label="Academy Awards 98-ceremony timeline" hidden></section>
 
     <div class="lle-bar" data-lle-region="filters"><?php echo $page['regions']['filters']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered and escaped below ?></div>
 
@@ -771,6 +778,86 @@ final class AAT_Explorer {
             $html .= '<button type="button" class="lle-compare-trigger" data-lle-compare-add>+ Add to compare</button>';
         }
         $html .= '</div></div>';
+
+        $max_noms = 1;
+        $max_wins = 1;
+        $max_rate = 1;
+        $max_ceremony_global = 98;
+        $min_ceremony_seen = 999;
+        $max_ceremony_seen = 0;
+        $leaders = array('wins' => array(), 'nominations' => array(), 'rate' => array());
+        $best_wins = -1;
+        $best_noms = -1;
+        $best_rate = -1;
+
+        foreach ($entities as $ent) {
+            $eid = (string) ($ent['id'] ?? '');
+            $en = (int) ($ent['nominations'] ?? 0);
+            $ew = (int) ($ent['wins'] ?? 0);
+            $er = $en > 0 ? (int) round(($ew / $en) * 100) : 0;
+            if ($en > $max_noms) { $max_noms = $en; }
+            if ($ew > $max_wins) { $max_wins = $ew; }
+            if ($er > $max_rate) { $max_rate = $er; }
+            if ($ew > $best_wins) { $best_wins = $ew; $leaders['wins'] = array($eid); } elseif ($ew === $best_wins) { $leaders['wins'][] = $eid; }
+            if ($en > $best_noms) { $best_noms = $en; $leaders['nominations'] = array($eid); } elseif ($en === $best_noms) { $leaders['nominations'][] = $eid; }
+            if ($er > $best_rate) { $best_rate = $er; $leaders['rate'] = array($eid); } elseif ($er === $best_rate) { $leaders['rate'][] = $eid; }
+            $fc = (int) ($ent['first_ceremony']['ceremony'] ?? 0);
+            $lc = (int) ($ent['last_ceremony']['ceremony'] ?? 0);
+            if ($fc > 0 && $fc < $min_ceremony_seen) { $min_ceremony_seen = $fc; }
+            if ($lc > $max_ceremony_seen) { $max_ceremony_seen = $lc; }
+            if ($lc > $max_ceremony_global) { $max_ceremony_global = $lc; }
+        }
+
+        $html .= '<div class="lle-duel-bars" aria-label="Tale of the tape comparison">';
+        foreach ($entities as $ent) {
+            $eid = (string) ($ent['id'] ?? '');
+            $ename = (string) ($ent['name'] ?? strtoupper($eid));
+            $en = (int) ($ent['nominations'] ?? 0);
+            $ew = (int) ($ent['wins'] ?? 0);
+            $er = $en > 0 ? (int) round(($ew / $en) * 100) : 0;
+            $n_pct = max(4, (int) round(($en / $max_noms) * 100));
+            $w_pct = $ew > 0 ? max(4, (int) round(($ew / $max_wins) * 100)) : 0;
+            $badges = array();
+            if ($best_wins > 0 && count($leaders['wins']) === 1 && $leaders['wins'][0] === $eid) {
+                $badges[] = 'Most wins';
+            }
+            if ($best_noms > 0 && count($leaders['nominations']) === 1 && $leaders['nominations'][0] === $eid) {
+                $badges[] = 'Most nominations';
+            }
+            if ($best_rate > 0 && count($leaders['rate']) === 1 && $leaders['rate'][0] === $eid) {
+                $badges[] = 'Top win rate';
+            }
+            $fc = (int) ($ent['first_ceremony']['ceremony'] ?? 0);
+            $lc = (int) ($ent['last_ceremony']['ceremony'] ?? 0);
+            $span_left = $fc > 0 ? max(0, min(96, round((($fc - 1) / max(1, $max_ceremony_global - 1)) * 100, 1))) : 0;
+            $span_width = ($fc > 0 && $lc >= $fc) ? max(2.5, min(100 - $span_left, round((($lc - $fc + 1) / max(1, $max_ceremony_global)) * 100, 1))) : 0;
+
+            $html .= '<div class="lle-duel-row">';
+            $html .= '<div class="lle-duel-row__head"><span class="lle-duel-row__name">' . esc_html($ename) . '</span>';
+            if (!empty($badges)) {
+                $html .= '<span class="lle-duel-row__badges">';
+                foreach ($badges as $b) {
+                    $html .= '<span class="lle-duel-badge">' . esc_html($b) . '</span>';
+                }
+                $html .= '</span>';
+            }
+            $html .= '<span class="lle-duel-row__tally">' . esc_html(number_format_i18n($ew) . 'W / ' . number_format_i18n($en) . 'N · ' . $er . '%') . '</span></div>';
+            $html .= '<div class="lle-duel-track" aria-hidden="true">';
+            $html .= '<span class="lle-duel-fill lle-duel-fill--noms" style="width:' . esc_attr((string) $n_pct) . '%"></span>';
+            if ($w_pct > 0) {
+                $html .= '<span class="lle-duel-fill lle-duel-fill--wins" style="width:' . esc_attr((string) $w_pct) . '%"></span>';
+            }
+            $html .= '</div>';
+            if ($span_width > 0) {
+                $html .= '<div class="lle-span-axis" title="' . esc_attr(sprintf('Oscar span: %s to %s', (string) ($ent['first_ceremony']['year_label'] ?? ''), (string) ($ent['last_ceremony']['year_label'] ?? ''))) . '">';
+                $html .= '<span class="lle-span-axis__era">1928</span>';
+                $html .= '<span class="lle-span-axis__rail"><span class="lle-span-axis__bar" style="left:' . esc_attr((string) $span_left) . '%;width:' . esc_attr((string) $span_width) . '%"></span></span>';
+                $html .= '<span class="lle-span-axis__era">' . esc_html(sprintf('%dth', $max_ceremony_global)) . '</span>';
+                $html .= '</div>';
+            }
+            $html .= '</div>';
+        }
+        $html .= '</div>';
 
         $html .= '<div class="lle-compare__grid">';
         foreach ($entities as $entity) {
@@ -1011,6 +1098,7 @@ final class AAT_Explorer {
             $actions = '<a class="lle-group__explore" rel="nofollow" data-lle-nav href="' . esc_url($explore) . '">Explore</a>';
             if ($is_entity_view) {
                 $item_id = strtolower((string) $item['value']);
+                $peek_btn = '<button type="button" class="lle-group__peek" data-lle-quick-peek="' . esc_attr($item_id) . '" aria-label="' . esc_attr('Quick peek ' . $label) . '">Quick peek</button>';
                 if (!in_array($item_id, $selected_entities, true) && count($selected_entities) < self::max_entities()) {
                     $next_entities = array_merge($selected_entities, array($item_id));
                     $compare_url = self::url($state, array(
@@ -1019,12 +1107,12 @@ final class AAT_Explorer {
                         'preset' => '',
                         'compare' => count($next_entities) >= 2,
                     ));
-                    $actions = '<span class="lle-group__actions">' . $actions
+                    $actions = '<span class="lle-group__actions">' . $peek_btn . $actions
                         . '<a class="lle-group__compare" rel="nofollow" data-lle-nav'
                         . (empty($selected_entities) ? ' data-lle-compare-start' : '')
                         . ' href="' . esc_url($compare_url) . '" aria-label="' . esc_attr('Compare ' . $label) . '">+ Compare</a></span>';
                 } else {
-                    $actions = '<span class="lle-group__actions">' . $actions . '</span>';
+                    $actions = '<span class="lle-group__actions">' . $peek_btn . $actions . '</span>';
                 }
             }
             $html .= '<li class="lle-group"><span class="lle-group__rank">' . esc_html((string) $rank) . '</span>' . $media

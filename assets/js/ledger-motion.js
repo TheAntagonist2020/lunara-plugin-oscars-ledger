@@ -202,15 +202,126 @@
         observer.observe(section);
         return cleanup;
     }
+    var connectionInstances = new Map();
+    function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) { node.className = className; }
+        if (text !== undefined && text !== null) { node.textContent = String(text); }
+        return node;
+    }
+    function buildConnectionsCard(titleText, subtitleText, rows, mode) {
+        var card = el('article', 'aat-connections-card');
+        card.appendChild(el('h3', 'aat-connections-card-title', titleText));
+        if (subtitleText) { card.appendChild(el('p', 'aat-connections-card-sub', subtitleText)); }
+        var list = el('ul', 'aat-connections-list');
+        rows.forEach(function (item) {
+            var li = el('li', 'aat-connection-row');
+            var info = el('div', 'aat-connection-info');
+            var displayName = item.name || item.label || item.id;
+            if (item.url) {
+                var link = el('a', 'aat-connection-name', displayName);
+                link.href = item.url;
+                info.appendChild(link);
+            } else {
+                info.appendChild(el('span', 'aat-connection-name', displayName));
+            }
+            var metaParts = [];
+            if (mode === 'rivals') {
+                var mCount = Number(item.matchups || 0);
+                metaParts.push(mCount + ' direct ' + (mCount === 1 ? 'race' : 'races'));
+                if (item.sample_category) { metaParts.push(item.sample_category); }
+            } else {
+                var sCount = Number(item.shared_films || item.shared_nominations || 0);
+                var sLabel = item.shared_films ? (sCount === 1 ? 'shared film' : 'shared films') : (sCount === 1 ? 'nomination' : 'nominations');
+                metaParts.push(sCount + ' ' + sLabel);
+                var winCount = Number(item.shared_wins || item.career_wins || item.wins || 0);
+                if (item.won_for_film) {
+                    metaParts.push('Won for this film');
+                } else if (winCount > 0) {
+                    metaParts.push(winCount + ' win' + (winCount === 1 ? '' : 's'));
+                }
+            }
+            info.appendChild(el('span', 'aat-connection-meta', metaParts.join(' · ')));
+            li.appendChild(info);
+
+            var actions = el('div', 'aat-connection-actions');
+            if (mode === 'rivals') {
+                var beat = Number(item.beat_them || 0);
+                var lost = Number(item.lost_to_them || 0);
+                var recText = beat || lost ? ('Beat ' + beat + ' · Lost ' + lost) : 'Head-to-head';
+                actions.appendChild(el('span', 'aat-connection-record' + (beat > lost ? ' is-ahead' : ''), recText));
+            }
+            if (item.compare_url) {
+                var duel = el('a', 'aat-connection-duel-btn', 'Duel \u2192');
+                duel.href = item.compare_url;
+                actions.appendChild(duel);
+            } else if (item.url) {
+                var open = el('a', 'aat-connection-duel-btn', 'Dossier \u2192');
+                open.href = item.url;
+                actions.appendChild(open);
+            }
+            li.appendChild(actions);
+            list.appendChild(li);
+        });
+        card.appendChild(list);
+        return card;
+    }
+    function mountConnection(section) {
+        var endpoint = section.getAttribute('data-aat-connections-endpoint');
+        if (!endpoint || typeof window.fetch !== 'function') { return function () {}; }
+        var controller = typeof window.AbortController === 'function' ? new AbortController() : null;
+        var disposed = false;
+        window.fetch(endpoint, { credentials: 'omit', signal: controller ? controller.signal : undefined })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (data) {
+                if (disposed || !data) { return; }
+                var rivals = Array.isArray(data.rivals) ? data.rivals : [];
+                var collabs = Array.isArray(data.collaborators) ? data.collaborators : [];
+                if (!rivals.length && !collabs.length) { return; }
+                while (section.firstChild) { section.removeChild(section.firstChild); }
+                var head = el('div', 'aat-section-head');
+                head.appendChild(el('h2', 'aat-section-title', 'Oscar Rivals & Collaborators'));
+                head.appendChild(el('p', 'aat-section-description', 'Direct Academy Awards category matchups and recurring Oscar partnerships from the Lunara Film ledger.'));
+                section.appendChild(head);
+                var grid = el('div', 'aat-connections-grid');
+                if (rivals.length) {
+                    grid.appendChild(buildConnectionsCard('Head-to-Head Category Rivals', 'Matched in the same ceremony and category', rivals, 'rivals'));
+                }
+                if (collabs.length) {
+                    var isTitle = section.getAttribute('data-aat-connections-kind') === 'title';
+                    grid.appendChild(buildConnectionsCard(
+                        isTitle ? 'Oscar-Decorated Alumni' : 'Frequent Oscar Collaborators',
+                        isTitle ? 'Academy-recognized talent credited on this film' : 'People and studios sharing nominated films',
+                        collabs,
+                        'collaborators'
+                    ));
+                }
+                section.appendChild(grid);
+                section.hidden = false;
+            })
+            .catch(function () {});
+        return function () {
+            disposed = true;
+            if (controller) { controller.abort(); }
+            while (section.firstChild) { section.removeChild(section.firstChild); }
+            section.hidden = true;
+        };
+    }
     function mount(scope) {
         scope = scope || document;
         var sections = Array.from(scope.querySelectorAll('[data-aat-motion]'));
         if (scope.matches && scope.matches('[data-aat-motion]')) { sections.unshift(scope); }
         sections.forEach(function (section) { if (!instances.has(section)) { instances.set(section, create(section)); } });
+        var connSections = Array.from(scope.querySelectorAll('[data-aat-connections-id]'));
+        if (scope.matches && scope.matches('[data-aat-connections-id]')) { connSections.unshift(scope); }
+        connSections.forEach(function (section) { if (!connectionInstances.has(section)) { connectionInstances.set(section, mountConnection(section)); } });
     }
     function teardown(scope) {
         instances.forEach(function (cleanup, section) {
             if (!scope || scope === section || (scope.contains && scope.contains(section))) { cleanup(); instances.delete(section); }
+        });
+        connectionInstances.forEach(function (cleanup, section) {
+            if (!scope || scope === section || (scope.contains && scope.contains(section))) { cleanup(); connectionInstances.delete(section); }
         });
     }
     window.LunaraLedgerMotion = {mount:mount,teardown:teardown};
