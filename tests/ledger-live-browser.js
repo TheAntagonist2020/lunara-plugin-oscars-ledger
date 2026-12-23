@@ -420,17 +420,19 @@ describe('live ledger', { concurrency: 4 }, () => {
         for (const [view, field] of [['wall', '[data-llv-find]'], ['connect', '#llv-connect-to']]) {
             const { page, done } = await open(view, { phone: true, width: 402, height: 714 });
             await page.waitForSelector(view === 'wall' ? '.llv-wall.is-ready' : '.llv-reach__row');
-            // No browser here has such a keyboard. This is what the page of an iPhone 17 Pro has left above one.
-            await page.evaluate(() => Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 0, height: 380 } }));
+            // No browser here has such a keyboard. These are the numbers of Safari on an iPhone 17 Pro with its
+            // keyboard open: the page has moved up under the field, and offsetTop tells of it once more.
+            await page.evaluate(() => Object.defineProperty(window, 'visualViewport', { value: { height: 404, get pageTop() { return scrollY; }, get offsetTop() { return Math.min(scrollY, 310); } } }));
             await page.tap(field);
+            await page.evaluate(() => scrollTo({ top: 151, behavior: 'instant' }));
             await page.locator(field).fill('mar');
             await page.waitForSelector('.llv-menu__item');
             const seen = await page.evaluate(at => {
                 const box = document.querySelector(at).getBoundingClientRect(), menu = document.querySelector('.llv-menu:not([hidden])');
-                const inside = [...menu.children].filter(item => item.getBoundingClientRect().bottom <= 380).length;
+                const inside = [...menu.children].filter(item => item.getBoundingClientRect().bottom <= 404).length;
                 return { field: Math.round(box.top), end: Math.round(menu.getBoundingClientRect().bottom), inside, all: menu.children.length };
             }, field);
-            assert.ok(seen.field >= 0 && seen.field < 30 && seen.end <= 380 && seen.inside >= 4, `${view}: ${JSON.stringify(seen)}`);
+            assert.ok(seen.field >= 0 && seen.field < 30 && seen.end <= 404 && seen.inside >= 4, `${view}: ${JSON.stringify(seen)}`);
             await page.locator('.llv-menu:not([hidden]) .llv-menu__item').last().tap();
             assert.equal(await page.locator('.llv-menu:not([hidden])').count(), 0, 'the last match can be reached');
             await done();

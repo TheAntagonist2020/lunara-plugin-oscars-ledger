@@ -468,12 +468,15 @@
         function rise() {
             const view = window.visualViewport;
             if (!finger.matches || !view || document.activeElement !== input) return;
+            // With its keyboard open, Safari on an iPhone counts these boxes from the visible part of the page,
+            // and other browsers from the part behind the keys. Both know how far it is to the start of the page.
+            const start = document.documentElement.getBoundingClientRect().top + view.pageTop;
             const place = input.getBoundingClientRect();
             const edge = parseFloat(window.getComputedStyle(box).scrollMarginTop) || 0;
             menu.style.maxHeight = '';
-            if (view.offsetTop + view.height - place.bottom > MATCHES_PX) return;
+            if (view.height - (place.bottom - start) > MATCHES_PX) return;
             menu.style.maxHeight = Math.max(180, view.height - edge - place.height - 16) + 'px';
-            window.scrollBy({ top: place.top - view.offsetTop - edge, behavior: reducedMotion() ? 'instant' : 'smooth' });
+            window.scrollBy({ top: place.top - start - edge, behavior: reducedMotion() ? 'instant' : 'smooth' });
         }
 
         function show(found) {
