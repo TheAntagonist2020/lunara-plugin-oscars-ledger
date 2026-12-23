@@ -267,7 +267,7 @@
                 if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
                 watch.disconnect();
                 begin();
-            }, { threshold: 0.35 });
+            }, { threshold: 0.2 });
             watch.observe(bars);
         }).catch(function () { if (alive) lead.textContent = 'The race needs the ledger file, and it did not load. Please try again.'; });
 

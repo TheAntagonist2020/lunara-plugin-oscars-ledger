@@ -27,8 +27,8 @@ before(async () => { browser = await chromium.launch({ headless: true, ...(proce
 after(() => browser.close());
 
 /** Opens /oscars/{view}/ with the clock stopped at noon. `edit` changes the page before the browser reads it. */
-async function open(view, { width = 1280, query = '', still = true, status = 200, edit = html => html, context } = {}) {
-    const session = context || await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: still ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+async function open(view, { width = 1280, height = 900, query = '', still = true, status = 200, edit = html => html, context } = {}) {
+    const session = context || await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await session.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -142,6 +142,30 @@ describe('live ledger', { concurrency: 4 }, () => {
         assert.equal(await still.page.locator('[data-llv-play]').isVisible(), false);
         assert.equal(await still.text('.llv-story__name'), 'Every nomination');
         await still.done();
+    });
+
+    test('the name of a light is seen together with its squares, and a new light moves nothing', async () => {
+        for (const [width, height] of [[1440, 790], [1366, 650], [390, 664]]) {
+            const { page, text, done } = await open('wall', { width, height });
+            await page.waitForSelector('.llv-wall.is-ready');
+            const stands = () => page.evaluate(() => {
+                const box = selector => document.querySelector(selector).getBoundingClientRect();
+                return { name: box('.llv-story__name').top, line: box('.llv-story__line').bottom, wall: box('.llv-wall__stage').top + scrollY, controls: box('.llv-controls').top + scrollY };
+            });
+            const rest = await stands();
+            const spotlights = page.locator('.llv-detail .llv-strip__button');
+            const count = await spotlights.count();
+            assert.ok(count > 9, 'The spotlights stand under the Wall');
+            for (let i = 0; i < count; i++) {
+                await page.evaluate(index => document.querySelectorAll('.llv-detail .llv-strip__button')[index].click(), i);
+                const lit = await stands();
+                const name = `${await text('.llv-story__name')} at ${width}px`;
+                assert.deepEqual([lit.wall, lit.controls], [rest.wall, rest.controls], `${name} must not move the page`);
+                assert.ok(lit.name > 0 && lit.line <= lit.wall && lit.wall < height - 110, `${name}: the name and the squares share the first screen`);
+                await page.evaluate(() => document.querySelector('[data-llv-family="all"]').click());
+            }
+            await done();
+        }
     });
 
     test('a page older than the ledger uses the rows of the ledger', async () => {

@@ -80,7 +80,7 @@ final class AAT_Ledger_Live {
             'connect' => array(
                 'label' => 'Connect',
                 'title' => 'Connect any two nominees',
-                'dek' => 'Every nominee stands a few films away from every other. Choose two and see the shortest chain.',
+                'dek' => 'Choose two names and see the shortest chain of films between them.',
                 'script' => 'ledger-connect',
             ),
             'race' => array(
@@ -374,13 +374,18 @@ final class AAT_Ledger_Live {
             <button class="llv-button is-quiet" type="button" data-llv-surprise>Surprise me</button>
         </form>
     </div>
+    <div class="llv-story" data-llv-story aria-live="polite">
+        <div class="llv-story__words">
+            <p class="llv-story__name">Every nomination</p>
+            <p class="llv-story__line"><?php echo esc_html(sprintf('%s nominations, %s wins across %d ceremonies.', number_format_i18n($total), number_format_i18n(substr_count((string) $grid['won'], '1')), count($grid['ceremonies']))); ?></p>
+        </div>
+    </div>
     <div class="llv-wall__stage" data-llv-stage>
         <canvas class="llv-wall__canvas" tabindex="0" role="application" aria-label="<?php echo esc_attr(sprintf('The Wall: %s nominations across %d ceremonies. Use the arrow keys to read a square and Enter to open it.', number_format_i18n($total), count($grid['ceremonies']))); ?>"></canvas>
         <div class="llv-tip" data-llv-tip hidden></div>
         <span class="llv-sr" role="status" data-llv-spoken></span>
     </div>
-    <div class="llv-story" data-llv-story aria-live="polite">
-        <p class="llv-story__name">Start with</p>
+    <div class="llv-detail" data-llv-detail>
         <ul class="llv-strip">
             <?php foreach ($spotlights as $id => $name) : ?>
             <li class="llv-strip__item"><a class="llv-strip__button" data-llv-spot="<?php echo esc_attr($id); ?>" href="<?php echo esc_url(self::plugin()->build_entity_url_from_id($id)); ?>"><?php echo esc_html($name); ?></a></li>

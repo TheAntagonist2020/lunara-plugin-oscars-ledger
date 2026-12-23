@@ -8,7 +8,7 @@
  * restacks what is left, and "By race" files the same squares by race.
  *
  * Spotlights play until the visitor touches anything, and never under reduced
- * motion. Everything on the canvas is also words: the story below it, the
+ * motion. Everything on the canvas is also words: the story around it, the
  * tooltip, and arrow keys with a spoken readout.
  */
 (function () {
@@ -36,6 +36,7 @@
         if (!grid) try { grid = Atlas.decodeGrid(JSON.parse(source.textContent)); } catch (error) { return null; }
 
         const story = root.querySelector('[data-llv-story]');
+        const detail = root.querySelector('[data-llv-detail]');
         const tip = root.querySelector('[data-llv-tip]');
         const spoken = root.querySelector('[data-llv-spoken]');
         const input = root.querySelector('[data-llv-find]');
@@ -46,7 +47,7 @@
         const total = grid.total;
         const timers = new Set();
         const queue = (root.dataset.spotlights || '').split(',').filter(Boolean);
-        const starters = Array.from(story.querySelectorAll('.llv-strip__item')); // The links the page came with.
+        const starters = Array.from(detail.querySelectorAll('.llv-strip__item')); // The links the page came with.
         const float = function () { return new Float32Array(total); };
         // Each square has a place it left, a place it goes to and the place it is.
         const from = { x: float(), y: float(), w: float(), h: float() };
@@ -91,7 +92,7 @@
         function layoutYears() {
             const years = grid.ceremonies.length;
             const top = 22, foot = 28;
-            const headroom = Math.min(66, height * 0.18);
+            const headroom = Math.min(48, height * 0.14);
             const base = height - foot;
             const columnWidth = width / years;
             const inner = columnWidth * (columnWidth > 8 ? 0.9 : 0.94);
@@ -420,16 +421,17 @@
             return link;
         }
 
+        /** The name of the light above the Wall, and what it is made of below. */
         function tell() {
-            const head = el('div', 'llv-story__head');
             const words = el('div', 'llv-story__words');
             const strip = el('ul', 'llv-strip');
-            const actions = el('div', 'llv-story__actions');
+            const actions = el('div', 'llv-actions');
             clear(story);
+            clear(detail);
             if (spot && spot.entity) {
                 const entity = spot.entity;
                 const film = entity.kind === 'film';
-                head.appendChild(Atlas.plate(facesUrl, entity, 'is-story'));
+                story.appendChild(Atlas.plate(facesUrl, entity));
                 words.appendChild(el('p', 'llv-story__name', entity.name));
                 words.appendChild(el('p', 'llv-story__line', (film ? '' : atlas.role(entity) + '. ') + atlas.tally(entity) + ', ' + atlas.years(entity) + '.'));
                 actions.appendChild(action('Open the full record', atlas.url(entity)));
@@ -467,10 +469,9 @@
                     starters.forEach(function (link) { strip.appendChild(link); });
                 }
             }
-            head.appendChild(words);
-            head.appendChild(actions);
-            story.appendChild(head);
-            if (strip.firstChild) story.appendChild(strip);
+            story.appendChild(words);
+            if (strip.firstChild) detail.appendChild(strip);
+            if (actions.firstChild) detail.appendChild(actions);
         }
 
         /** A winner on the strip ("this"): the film for Best Picture, the person for the rest. */
