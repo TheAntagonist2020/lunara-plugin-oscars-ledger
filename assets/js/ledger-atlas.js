@@ -93,6 +93,14 @@
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function reducedMotion() { return !!still.matches; }
 
+    const finger = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
+
+    /** The keyboard of a phone covers half the page. It goes away when the answer comes. */
+    function hideKeyboard() {
+        const field = document.activeElement;
+        if (finger.matches && field && field.tagName === 'INPUT') field.blur();
+    }
+
     /* ---- Decoding ----------------------------------------------------- */
 
     function decodeGrid(raw) {
@@ -433,6 +441,7 @@
         }
 
         function pick(item) {
+            asked++;
             close();
             options.onPick(item);
         }
@@ -465,14 +474,21 @@
             const ticket = ++asked;
             if (query.length < 2) { close(); clear(menu); items = []; status.textContent = ''; return; }
             options.atlas().then(function (atlas) {
-                if (ticket !== asked || controller.signal.aborted || document.activeElement !== input) return;
+                if (ticket !== asked || controller.signal.aborted || (document.activeElement !== input && !finger.matches)) return;
                 show(atlas.search(query, { kinds: options.kinds, limit: options.limit || 8, except: options.except ? options.except() : null }));
             }).catch(function () { if (ticket === asked) close(); });
         }
 
         input.addEventListener('input', look, on);
         input.addEventListener('focus', function () { options.atlas().catch(function () {}); if (input.value.trim().length > 1 && options.reopen !== false) look(); }, on);
-        input.addEventListener('blur', function () { asked++; close(); }, on);
+        input.addEventListener('blur', function (event) {
+            // "Done" on the keyboard of a phone leaves the field for nothing else: the matches stay, to read and to tap.
+            if (finger.matches && !event.relatedTarget) return;
+            asked++;
+            close();
+        }, on);
+        // A tap elsewhere closes them. A finger that scrolls the page ends in pointercancel, and they stay.
+        document.addEventListener('pointerup', function (event) { if (!box.contains(event.target)) { asked++; close(); } }, on);
         input.addEventListener('keydown', function (event) {
             if (event.isComposing) return;
             if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && items.length) {
@@ -537,6 +553,6 @@
 
     window.LunaraLedgerAtlas = {
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, initials: initials, reducedMotion: reducedMotion
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, initials: initials, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard
     };
 })();

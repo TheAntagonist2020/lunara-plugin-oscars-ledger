@@ -385,6 +385,18 @@
             return best;
         }
 
+        /** The square a finger means: the year under it, at a height the finger does not cover. */
+        function above(x, y) {
+            const c = Math.max(0, Math.min(grid.ceremonies.length - 1, Math.floor((x - column.left) / column.width)));
+            const year = grid.ceremonies[c];
+            let best = -1, distance = Infinity;
+            for (let i = year.start; i < year.start + year.count; i++) {
+                const d = Math.abs(now.y[i] + now.h[i] / 2 - y);
+                if (now.w[i] >= 0.5 && d < distance) { best = i; distance = d; }
+            }
+            return best;
+        }
+
         function moveCursor(row, spoke) {
             cursor = row;
             if (!frame) paint(1);
@@ -539,6 +551,7 @@
                 light(item, true);
             }
             if (input) input.value = item.name;
+            Atlas.hideKeyboard();
             spoken.textContent = item.name + '. ' + (item.meta || '');
         }
 
@@ -677,17 +690,33 @@
         }, on);
 
         const at = function (event) { const box = canvas.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
+        // A finger that slides along the years reads them. Up and down still scrolls the page (touch-action in the stylesheet).
+        let slide = null, letGo = 0;
+        canvas.addEventListener('pointerdown', function (event) { slide = event.pointerType === 'touch' ? { from: event.clientX, reads: false } : null; }, on);
         canvas.addEventListener('pointermove', function (event) {
-            if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
             const spotAt = at(event);
-            const row = nearest(spotAt.x, spotAt.y, 9);
+            let row;
+            if (event.pointerType === 'touch') {
+                if (!slide || (!slide.reads && Math.abs(event.clientX - slide.from) < 8)) return;
+                if (!slide.reads) { slide.reads = true; stop(); window.clearTimeout(letGo); }
+                row = above(spotAt.x, spotAt.y - 34);
+            } else {
+                row = nearest(spotAt.x, spotAt.y, 9);
+            }
             if (row === pointed && row >= 0) return;
             pointed = row;
             canvas.classList.toggle('is-over', row >= 0);
             if (row < 0) hideTip(); else moveCursor(row, false);
         }, on);
         canvas.addEventListener('pointerenter', function () { held = true; }, on);
-        canvas.addEventListener('pointerleave', function () { held = false; pointed = -1; if (document.activeElement !== canvas) hideTip(); }, on);
+        canvas.addEventListener('pointerleave', function () {
+            held = false;
+            pointed = -1;
+            // The words stay a moment after the finger lets go; the hand was over them.
+            if (slide && slide.reads) letGo = wait(hideTip, 3500);
+            else if (document.activeElement !== canvas) hideTip();
+            slide = null;
+        }, on);
         root.addEventListener('focusin', function () { held = true; }, on);
         root.addEventListener('focusout', function () { held = false; }, on);
         canvas.addEventListener('blur', hideTip, on);

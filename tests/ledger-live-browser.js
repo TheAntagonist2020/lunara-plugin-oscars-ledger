@@ -7,7 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { after, before, describe, test } = require('node:test');
 const { execFileSync } = require('node:child_process');
-const { chromium } = require('playwright-core');
+// LEDGER_ENGINE=webkit runs the same checks in the engine of Safari, which every browser on an iPhone uses.
+const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -23,13 +24,14 @@ const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.
 const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#29465a"/></svg>';
 
 let browser;
-before(async () => { browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) }); });
+before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
 after(() => browser.close());
 
-/** Opens /oscars/{view}/ with the clock stopped at noon. `edit` changes the page before the browser reads it. */
-async function open(view, { width = 1280, height = 900, query = '', still = true, status = 200, edit = html => html, context } = {}) {
-    const session = context || await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+/** Opens /oscars/{view}/ with the clock stopped at noon. `phone` is a touch screen; `edit` changes the page before the browser reads it. */
+async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, status = 200, edit = html => html, context } = {}) {
+    const session = context || await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {}) });
     const page = await session.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: text => { window.copied = text; return Promise.resolve(); } } }));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
@@ -206,7 +208,7 @@ describe('live ledger', { concurrency: 4 }, () => {
         await page.click('[data-llv-another]');
         assert.notDeepEqual(await chain.locator('.llv-chain__title').allInnerTexts(), titles);
         await page.click('[data-llv-copy]');
-        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), page.url());
+        assert.equal(await page.evaluate(() => window.copied), page.url());
         await done();
     });
 
@@ -298,7 +300,7 @@ describe('live ledger', { concurrency: 4 }, () => {
         await page.click('[data-llv-next]');
         assert.equal(await text('.llv-subtitle.is-answer'), `${right} of ${races} right`);
         await page.click('[data-llv-copy]');
-        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        const copied = await page.evaluate(() => window.copied);
         assert.equal((copied.match(/🟨/g) || []).length, right);
         assert.ok(copied.endsWith('/oscars/play/97/'), copied);
         assert.equal(await page.evaluate(() => localStorage.length), 0, 'Only the ballot of the day is remembered');
@@ -370,10 +372,115 @@ describe('live ledger', { concurrency: 4 }, () => {
         }
     });
 
-    for (const width of [360, 1280]) {
+    test('on a phone the keyboard goes away when the answer comes', async () => {
+        const typing = page => page.evaluate(() => document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '');
+        const wall = await open('wall', { phone: true });
+        await wall.page.waitForSelector('.llv-wall.is-ready');
+        await wall.page.tap('[data-llv-find]');
+        await wall.page.locator('[data-llv-find]').pressSequentially('streep');
+        await wall.page.tap('.llv-menu__item');
+        assert.equal(await wall.text('.llv-story__name'), 'Meryl Streep');
+        assert.equal(await typing(wall.page), '', 'The keyboard would cover the Wall');
+        assert.equal(await wall.page.locator('.llv-menu').isVisible(), false);
+        await wall.done();
+
+        const connect = await open('connect', { phone: true });
+        await connect.page.waitForSelector('.llv-chain');
+        await connect.page.locator('[data-llv-person="to"]').fill('');
+        for (const [side, words, next] of [['from', 'kubrick', 'llv-connect-to'], ['to', 'nolan', '']]) {
+            await connect.page.tap(`[data-llv-person="${side}"]`);
+            await connect.page.locator(`[data-llv-person="${side}"]`).fill(words);
+            await connect.page.locator('.llv-menu__item:visible').first().tap();
+            assert.equal(await typing(connect.page), next, `after the ${side} name`);
+        }
+        assert.match(await connect.text('.llv-subtitle.is-answer'), /films? connects? Stanley Kubrick and Christopher Nolan/);
+        await connect.done();
+    });
+
+    test('on a phone "Done" leaves the matches, a tap takes one, and a tap elsewhere closes them', async () => {
+        const { page, text, done } = await open('wall', { phone: true });
+        await page.waitForSelector('.llv-wall.is-ready');
+        const ask = async words => {
+            await page.tap('[data-llv-find]');
+            await page.locator('[data-llv-find]').fill(words);
+            await page.waitForSelector('.llv-menu__item');
+            await page.evaluate(() => document.activeElement.blur());
+        };
+        await ask('titanic');
+        assert.equal(await page.locator('.llv-menu').isVisible(), true, 'The matches must stay when the keyboard goes');
+        await page.locator('.llv-menu__item', { hasText: 'Titanic' }).first().tap();
+        assert.equal(await text('.llv-story__name'), 'Titanic');
+        await ask('anora');
+        await page.tap('.llv-title');
+        assert.equal(await page.locator('.llv-menu').isVisible(), false);
+        await done();
+    });
+
+    test('a finger that slides along the Wall reads the years, and the words stay a moment', async () => {
+        const { page, text, pass, done } = await open('wall', { phone: true });
+        await page.waitForSelector('.llv-wall.is-ready');
+        const finger = (type, along, up = 0.6) => page.evaluate(([name, x, y]) => {
+            const canvas = document.querySelector('.llv-wall__canvas'), box = canvas.getBoundingClientRect();
+            canvas.dispatchEvent(new PointerEvent(name, { pointerType: 'touch', bubbles: true, clientX: box.left + box.width * x, clientY: box.top + box.height * y }));
+        }, [type, along, up]);
+        const tip = page.locator('.llv-tip');
+        await finger('pointerdown', 0.2);
+        await finger('pointermove', 0.205);
+        assert.equal(await tip.isVisible(), false, 'A tap that trembles is not a slide');
+        const years = [];
+        for (const along of [0.3, 0.5, 0.7, 0.95]) { await finger('pointermove', along); years.push(parseInt(await text('.llv-tip__where'), 10)); }
+        assert.deepEqual(years, [...years].sort((a, b) => a - b));
+        assert.ok(years[0] < 1965 && years[3] > 2015, years.join());
+        const place = await page.evaluate(() => { const box = document.querySelector('.llv-tip').getBoundingClientRect(); return [box.left, innerWidth - box.right]; });
+        assert.ok(Math.min(...place) >= 0, 'The words stay on the screen');
+        await finger('pointerup', 0.95);
+        await finger('pointerleave', 0.95);
+        await pass(3000);
+        assert.equal(await tip.isVisible(), true);
+        await pass(1000);
+        assert.equal(await tip.isVisible(), false);
+        await done();
+    });
+
+    test('a thumb takes hold of the slider and opens a whole row', async () => {
+        const { page, done } = await open('race', { phone: true });
+        await page.waitForSelector('.llv-bar');
+        const range = page.locator('[data-llv-range]');
+        await range.evaluate(node => { node.value = 49; node.dispatchEvent(new Event('input')); });
+        const box = await range.boundingBox();
+        const middle = box.x + 22 + (box.width - 44) * 49 / 97;
+        await page.mouse.move(middle + 17, box.y + box.height / 2 + 17);
+        await page.mouse.down();
+        assert.equal(await range.inputValue(), '49', '17px beside the mark the thumb already holds it');
+        await page.mouse.move(middle + 77, box.y + box.height / 2);
+        await page.mouse.up();
+        assert.ok(Number(await range.inputValue()) > 60);
+        const missed = await page.evaluate(() => [...document.querySelectorAll('.llv-bar:not(.is-away)')].filter(row => {
+            const box = row.getBoundingClientRect();
+            row.scrollIntoView({ block: 'center' });
+            const now = row.getBoundingClientRect();
+            return [0.04, 0.5, 0.96].some(part => { const hit = document.elementFromPoint(now.left + box.width * part, now.top + now.height / 2); return !hit || !hit.closest('a.llv-bar__name'); });
+        }).length);
+        assert.equal(missed, 0);
+        await done();
+    });
+
+    test('a phone on its side shows the name and the whole Wall in one screen', async () => {
+        for (const [width, height] of [[667, 320], [844, 340], [932, 380]]) {
+            const { page, done } = await open('wall', { phone: true, width, height });
+            await page.waitForSelector('.llv-wall.is-ready');
+            const tall = await page.evaluate(() => document.querySelector('.llv-wall__stage').getBoundingClientRect().bottom - document.querySelector('.llv-story').getBoundingClientRect().top);
+            assert.ok(tall <= height, `${tall}px at ${width}x${height}`);
+            const { gold, other } = await paint(page);
+            assert.ok(gold > 1000 && other > gold);
+            await done();
+        }
+    });
+
+    for (const width of [320, 390, 1280]) {
         test(`every view fits ${width}px, can be tapped and can be read`, async () => {
             for (const [view, ready] of [['front', '.llv-door.is-ready .llv-quick__card'], ['connect', '.llv-reach__row'], ['race', '.llv-bar'], ['play/97', '[data-llv-card]']]) {
-                const { page, done } = await open(view, { width });
+                const { page, done } = await open(view, { width, phone: width < 400 });
                 if (view === 'front') await page.locator('[data-llv-door="play"]').scrollIntoViewIfNeeded();
                 await page.waitForSelector(ready);
                 const faults = await page.evaluate(() => {
@@ -390,6 +497,8 @@ describe('live ledger', { concurrency: 4 }, () => {
                         if (!words.currentNode.data.trim() || !node.getBoundingClientRect().width || node.closest('script, .llv-sr')) continue;
                         if (parseFloat(getComputedStyle(node).fontSize) < 13) found.push(`${say(node)} is set in ${getComputedStyle(node).fontSize}`);
                     }
+                    // An iPhone zooms into a field with smaller letters, and stays there.
+                    document.querySelectorAll('.llv input:not([type="range"])').forEach(node => { if (parseFloat(getComputedStyle(node).fontSize) < 16) found.push(`${node.id} zooms`); });
                     return found;
                 });
                 assert.deepEqual(faults, [], `${view} at ${width}px`);

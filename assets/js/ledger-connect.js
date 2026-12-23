@@ -205,7 +205,7 @@
             if (!chosen.from || !chosen.to) return;
             used = { hubs: new Set(), people: new Set() };
             const route = Engine.route(atlas, chosen.from.index, chosen.to.index, used);
-            if (!keepAddress) remember();
+            if (!keepAddress) { remember(); Atlas.hideKeyboard(); }
             if (!route) { say(chosen.from.index === chosen.to.index ? 'Choose two different names.' : 'The ledger holds no link between these two.'); return; }
             draw(route);
         }

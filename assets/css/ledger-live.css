@@ -40,8 +40,15 @@
     width: 100%;
     max-width: 1360px;
     margin: 0 auto;
-    padding: 0 var(--llv-gutter);
+    padding: 0 max(var(--llv-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--llv-gutter), env(safe-area-inset-left, 0px)); /* A phone on its side has its camera there. */
     scroll-margin-top: 92px; /* The site header stays on top. */
+    -webkit-tap-highlight-color: rgba(201, 169, 97, 0.22);
+}
+
+/* Two quick taps press twice; they do not zoom the page. A list that scrolls starts this rule anew. */
+.llv,
+.llv :is(.llv-strip, .llv-menu, .llv-controls) {
+    touch-action: manipulation;
 }
 
 .llv *,
@@ -307,7 +314,9 @@
     width: 100%;
     height: 100%;
     cursor: crosshair;
-    touch-action: pan-y;
+    touch-action: pan-y; /* A finger that slides sideways reads the years. */
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .llv-wall__canvas.is-over {
@@ -317,6 +326,19 @@
 @media (min-width: 640px) {
     .llv-wall__stage {
         height: 400px;
+    }
+}
+
+/* A phone on its side: the name and the whole Wall in one screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .llv-wall__stage {
+        height: clamp(220px, 100vh - 90px, 400px);
+        height: clamp(220px, 100svh - 90px, 400px);
+    }
+
+    .llv .llv-story {
+        min-height: 76px;
+        margin-top: 8px;
     }
 }
 
@@ -1044,6 +1066,13 @@
     color: var(--llv-ink);
 }
 
+/* The whole row opens the record, also under a thumb. */
+a.llv-bar__name::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
 a.llv-bar__name:hover .llv-bar__words {
     text-decoration: underline;
     text-decoration-color: var(--llv-gold);
@@ -1115,10 +1144,16 @@ a.llv-bar__name:hover .llv-bar__words {
     padding: 0 10px;
 }
 
+/*
+ * The gold mark is 16 by 28 pixels. A clear border makes it 44 by 44, because on
+ * an iPhone a finger must take hold of the mark itself. The field is wider by the
+ * same 14 pixels at each end, so the mark still reaches both ends of its line.
+ */
 .llv .llv-range {
-    width: 100%;
+    width: calc(100% + 28px);
+    max-width: none;
     height: 44px;
-    margin: 0;
+    margin: 0 -14px;
     padding: 0;
     border: 0;
     background: transparent;
@@ -1130,30 +1165,34 @@ a.llv-bar__name:hover .llv-bar__words {
 
 .llv .llv-range::-webkit-slider-runnable-track {
     height: 2px;
-    background: rgba(183, 192, 204, 0.45);
+    background: linear-gradient(rgba(183, 192, 204, 0.45) 0 0) center / calc(100% - 28px) 2px no-repeat;
 }
 
 .llv .llv-range::-moz-range-track {
     height: 2px;
-    background: rgba(183, 192, 204, 0.45);
+    background: linear-gradient(rgba(183, 192, 204, 0.45) 0 0) center / calc(100% - 28px) 2px no-repeat;
 }
 
 .llv .llv-range::-webkit-slider-thumb {
-    width: 16px;
-    height: 28px;
-    margin-top: -13px;
-    border: 0;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin-top: -21px;
+    border: solid transparent;
+    border-width: 8px 14px;
     border-radius: 0;
-    background: var(--llv-gold);
+    background: var(--llv-gold) padding-box;
     appearance: none;
 }
 
 .llv .llv-range::-moz-range-thumb {
-    width: 16px;
-    height: 28px;
-    border: 0;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: solid transparent;
+    border-width: 8px 14px;
     border-radius: 0;
-    background: var(--llv-gold);
+    background: var(--llv-gold) padding-box;
 }
 
 /* Beat the Academy */

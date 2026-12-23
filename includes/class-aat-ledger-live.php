@@ -369,7 +369,7 @@ final class AAT_Ledger_Live {
         <form class="llv-find" role="search" action="<?php echo esc_url(self::plugin()->get_entity_base_url() . 'explore/'); ?>" method="get">
             <label class="llv-sr" for="llv-wall-find">Find a film, person, race or year on the Wall</label>
             <div class="llv-field" data-llv-combobox>
-                <input id="llv-wall-find" class="llv-input" name="q" type="search" placeholder="Try Meryl Streep, Parasite or 1994" autocomplete="off" spellcheck="false" enterkeyhint="search" data-llv-find>
+                <input id="llv-wall-find" class="llv-input" name="q" type="search" placeholder="Try Meryl Streep, Parasite or 1994" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-llv-find>
             </div>
             <button class="llv-button is-quiet" type="button" data-llv-surprise>Surprise me</button>
         </form>
@@ -441,7 +441,7 @@ final class AAT_Ledger_Live {
             <?php foreach ($fields as $name => $words) : ?>
             <div class="llv-field" data-llv-combobox>
                 <label class="llv-label" for="llv-connect-<?php echo esc_attr($name); ?>"><?php echo esc_html($words[0]); ?></label>
-                <input id="llv-connect-<?php echo esc_attr($name); ?>" class="llv-input" type="search" placeholder="<?php echo esc_attr($words[1]); ?>" value="<?php echo esc_attr($names ? $names[$name === 'to' ? 1 : 0] : ''); ?>" autocomplete="off" spellcheck="false" enterkeyhint="go" data-llv-person="<?php echo esc_attr($name); ?>">
+                <input id="llv-connect-<?php echo esc_attr($name); ?>" class="llv-input" type="search" placeholder="<?php echo esc_attr($words[1]); ?>" value="<?php echo esc_attr($names ? $names[$name === 'to' ? 1 : 0] : ''); ?>" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" data-llv-person="<?php echo esc_attr($name); ?>">
             </div>
             <?php endforeach; ?>
             <button class="llv-button" type="submit">Connect</button>
