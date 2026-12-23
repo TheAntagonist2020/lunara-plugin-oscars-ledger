@@ -504,6 +504,7 @@ describe('live ledger', { concurrency: 4 }, () => {
         assert.equal(await text('[data-llv-year]'), year);
         const names = await page.$$eval('.llv-bar:not(.is-away) .llv-bar__name', nodes => nodes.map(node => node.getAttribute('href')));
         assert.ok(names.length > 1 && names.every(address => /\/oscars\/name\/nm\d+\/$/.test(address)), names.join());
+        assert.equal(await page.locator('.llv-bar.is-away a[href]').count(), 0, 'a row that left the race cannot be reached');
 
         const front = await open('front', { still: false, phone: true });
         const small = front.page.locator('[data-llv-door="race"]');

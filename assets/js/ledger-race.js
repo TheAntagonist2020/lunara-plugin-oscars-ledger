@@ -48,7 +48,8 @@
             rows.forEach(function (node, key) {
                 const name = node.querySelector('a.llv-bar__name');
                 if (!name) return;
-                if (resting) name.href = options.atlas.url(table.entity(key)); else name.removeAttribute('href');
+                if (resting && !node.classList.contains('is-away')) name.href = options.atlas.url(table.entity(key));
+                else name.removeAttribute('href');
             });
         }
 
