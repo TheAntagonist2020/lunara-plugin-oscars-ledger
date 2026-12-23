@@ -27,6 +27,8 @@
  *               "*" for the next one not seen yet and "" for no film
  *   details     characters and song titles, for the rows of races that carry one
  *   plain       {row: name} for rows whose credit has no linked nominee
+ *   leaders     [ID, name, wins, nominations] of the ten people with the most
+ *               competitive wins, for a page that has no scripts yet
  */
 
 if (!defined('ABSPATH')) {
@@ -219,7 +221,7 @@ final class AAT_Atlas {
     }
 
     private static function grid_of($data) {
-        return array_intersect_key($data, array_flip(array('schema', 'key', 'ceremonies', 'groups', 'races', 'race', 'won')));
+        return array_intersect_key($data, array_flip(array('schema', 'key', 'ceremonies', 'groups', 'races', 'race', 'won', 'leaders')));
     }
 
     private static function table($suffix) {
@@ -250,7 +252,8 @@ final class AAT_Atlas {
 
         $labels = array();
         foreach ($entities as $entity) {
-            $labels[(string) $entity['entity_id']] = self::text($entity['label']);
+            $id = (string) $entity['entity_id'];
+            $labels[$id] = strpos($id, 'nm') === 0 ? self::person($entity['label']) : self::text($entity['label']);
         }
         $credited = array();
         foreach ($nominees as $nominee) {
@@ -286,6 +289,7 @@ final class AAT_Atlas {
         $films = array();
         $names = array();
         $per_ceremony = array();
+        $tallies = array();
         foreach ($rows as $index => $row) {
             list($ceremony, $race, $won, $id, $fact) = $row;
             $race_line .= chr(self::RACE_BASE + $race);
@@ -293,8 +297,12 @@ final class AAT_Atlas {
             $per_ceremony[$ceremony] = ($per_ceremony[$ceremony] ?? 0) + 1;
 
             $tokens = array(self::position($films, (string) $fact['film_entity_id']));
+            $competes = !in_array($groups[$races[$race][2]][0], array('honorary', 'science'), true);
             foreach (array_unique($credited[$id] ?? array()) as $entity) {
                 $tokens[] = self::position($names, $entity);
+                if ($competes && strpos($entity, 'nm') === 0) {
+                    $tallies[$entity] = array(($tallies[$entity][0] ?? 0) + $won, ($tallies[$entity][1] ?? 0) + 1);
+                }
             }
             $credits[] = implode(',', $tokens);
             if ($races[$race][3]) {
@@ -330,9 +338,24 @@ final class AAT_Atlas {
             'credits' => implode(';', $credits),
             'details' => implode('|', $details),
             'plain' => (object) $plain,
+            'leaders' => self::leaders($tallies, $labels),
         );
         // A ceremony without its own row would shift every later row onto the wrong year.
         return array_sum(array_column($list, 3)) === count($rows) ? $data : $unavailable;
+    }
+
+    /** The ten people with the most wins; more nominations, then the name, settle a tie. */
+    private static function leaders($tallies, $labels) {
+        $list = array();
+        foreach ($tallies as $id => $tally) {
+            if ($tally[0] > 0) {
+                $list[] = array((string) $id, (string) ($labels[$id] ?? ''), $tally[0], $tally[1]);
+            }
+        }
+        usort($list, function ($a, $b) {
+            return ($b[2] <=> $a[2]) ?: (($b[3] <=> $a[3]) ?: strcmp($a[1], $b[1]));
+        });
+        return array_slice($list, 0, 10);
     }
 
     /** Groups and races in the order the Wall stacks them. */
@@ -435,6 +458,17 @@ final class AAT_Atlas {
     private static function text($value) {
         $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         return trim((string) preg_replace('/\s+/u', ' ', str_replace('|', ' ', $value)));
+    }
+
+    /** The scientific awards print people in capitals. Here they read like everyone else. */
+    private static function person($value) {
+        $name = self::text($value);
+        if (preg_match('/\p{Ll}/u', $name) || !preg_match('/\p{Lu}{3}/u', $name)) {
+            return $name;
+        }
+        $name = mb_convert_case($name, MB_CASE_TITLE, 'UTF-8');
+        $name = (string) preg_replace_callback('/\b(Mc|O[\'’])(\p{Ll})/u', function ($m) { return $m[1] . mb_strtoupper($m[2], 'UTF-8'); }, $name);
+        return (string) preg_replace_callback('/\b(Ii|Iii|Iv)\b/u', function ($m) { return strtoupper($m[1]); }, $name);
     }
 
     private static function clip($value) {

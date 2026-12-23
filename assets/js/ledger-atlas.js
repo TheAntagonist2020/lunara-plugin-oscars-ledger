@@ -25,6 +25,17 @@
         science: 'Scientific and technical honoree'
     };
     const ROLE_WEIGHTS = { Director: 2, Actor: 1.5, Actress: 1.5, Producer: 0.8 };
+    /* The race groups behind each filter. `all` shows everything. */
+    const FAMILIES = {
+        all: null,
+        picture: ['picture', 'artistic'],
+        directing: ['directing'],
+        acting: ['actor', 'actress', 'supporting-actor', 'supporting-actress'],
+        writing: ['original-writing', 'adapted-writing'],
+        music: ['score', 'song'],
+        craft: ['cinematography', 'editing', 'design', 'costume', 'makeup', 'sound', 'effects', 'casting'],
+        international: ['international']
+    };
 
     /* ---- Small helpers ------------------------------------------------ */
 
@@ -65,6 +76,18 @@
 
     function list(items) {
         return items.length < 3 ? items.join(' and ') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+    }
+
+    /** Copies a text and says so on the button for two seconds. */
+    function copy(text, button, done) {
+        const before = button.dataset.llvWords || button.textContent;
+        button.dataset.llvWords = before;
+        const finish = function (worked) {
+            button.textContent = worked ? done : 'Copy did not work';
+            window.setTimeout(function () { button.textContent = before; }, 2000);
+        };
+        if (!window.navigator.clipboard) { finish(false); return; }
+        window.navigator.clipboard.writeText(text).then(function () { finish(true); }, function () { finish(false); });
     }
 
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -513,7 +536,7 @@
     }
 
     window.LunaraLedgerAtlas = {
-        decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register,
+        decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
         el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, initials: initials, reducedMotion: reducedMotion
     };
 })();

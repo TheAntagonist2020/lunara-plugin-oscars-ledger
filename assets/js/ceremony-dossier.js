@@ -95,8 +95,18 @@
 			}
 		}
 
+		/* One envelope per winner in the ballot. The other sections that name a winner stay away until the last one is open. */
 		function envelopeTargets() {
-			return qs(scope, '.aat-ceremony-ballot-row.is-winner').concat(winnerCards);
+			return qs(scope, '.aat-ceremony-ballot-row.is-winner');
+		}
+
+		/* Sections above the ballot come and go; the ballot itself stays under the visitor's eyes. */
+		function keepBallotInPlace(change) {
+			var anchor = scope.querySelector('[data-ceremony-ballot-groups]') || barEl;
+			var before = anchor.getBoundingClientRect().top;
+			change();
+			var moved = anchor.getBoundingClientRect().top - before;
+			if (moved) W.scrollBy({ top: moved, behavior: 'instant' });
 		}
 
 		function updateEnvelopeTally() {
@@ -104,13 +114,14 @@
 			var targets = envelopeTargets();
 			var opened = targets.filter(function (t) { return t.classList.contains('is-envelope-opened'); }).length;
 			envTally.textContent = opened + ' / ' + targets.length + ' opened';
+			if (opened >= targets.length) keepBallotInPlace(function () { scope.classList.add('is-envelope-complete'); });
 			if (revealAllBtn) {
 				revealAllBtn.hidden = !envelopeMode || opened >= targets.length;
 			}
 		}
 
 		function clearEnvelopes() {
-			scope.classList.remove('is-envelope-mode');
+			scope.classList.remove('is-envelope-mode', 'is-envelope-complete');
 			sealEls.forEach(function (btn) { btn.remove(); });
 			sealEls = [];
 			envelopeTargets().forEach(function (target) {
@@ -189,7 +200,7 @@
 
 		if (envBtn) {
 			listen(envBtn, 'click', function () {
-				setEnvelopeMode(!envelopeMode);
+				keepBallotInPlace(function () { setEnvelopeMode(!envelopeMode); });
 			});
 		}
 

@@ -81,4 +81,7 @@ body .aat-container .aat-ceremony-dossier .aat-envelope-seal{position:absolute!i
 body .aat-container .aat-ceremony-dossier .aat-envelope-seal:is(:hover,:focus-visible){background:linear-gradient(135deg,#c9a961 0%,#e0c481 100%)!important;color:#050b12!important;border-color:#fff4d6!important;outline:none!important}
 body .aat-container .aat-ceremony-dossier .is-envelope-opened{border-color:#e0c481!important}
 @media(prefers-reduced-motion:reduce){body .aat-container .aat-ceremony-dossier :is(.aat-ceremony-branch-pill,.aat-ceremony-mode-pill,.aat-ceremony-film-pill,.aat-envelope-seal,.aat-ceremony-ballot-group,.aat-winner-circle-card){transition:none!important}body .aat-container .aat-ceremony-dossier .aat-winner-circle-card:hover{transform:none!important}}
-
+/* 2.12.0: in two or three columns a ballot card is narrow, so its badge, credit and links stand under each other. */
+@media(min-width:900px){body .aat-container .aat-ceremony-dossier .aat-ceremony-ballot-row{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}body .aat-container .aat-ceremony-dossier .aat-ceremony-ballot-actions{justify-content:flex-start!important;margin-top:4px!important}}
+/* 2.12.0: envelope mode keeps every other section that names a winner away until the last envelope is open. */
+body .aat-container .aat-ceremony-dossier.is-envelope-mode:not(.is-envelope-complete) :is(.aat-ceremony-dossier-poster,.aat-ceremony-command-band,.aat-ceremony-marquee,.aat-ceremony-editorial-writeup,.aat-best-picture-nominees-section,.aat-ceremony-major-races,.aat-ceremony-gallery-section,.aat-winner-circle-section,.aat-ceremony-film-pill-stat){display:none!important}

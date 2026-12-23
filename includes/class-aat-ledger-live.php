@@ -42,6 +42,18 @@ final class AAT_Ledger_Live {
         'nm0005534', // Diane Warren
     );
 
+    /** Chains worth seeing first. One opens by itself each day; the rest are links. */
+    const PAIRS = array(
+        array('nm0000008', 'nm0000138'), // Marlon Brando, Leonardo DiCaprio
+        array('nm0000122', 'nm3154303'), // Charles Chaplin, Timothée Chalamet
+        array('nm0000658', 'nm1569276'), // Meryl Streep, Chadwick Boseman
+        array('nm0000040', 'nm0634240'), // Stanley Kubrick, Christopher Nolan
+        array('nm0567408', 'nm0205626'), // Hattie McDaniel, Viola Davis
+        array('nm0372128', 'nm0141921'), // Edith Head, Ruth Carter
+        array('nm0000370', 'nm0000233'), // Walt Disney, Quentin Tarantino
+        array('nm0000023', 'nm3078932'), // Judy Garland, Lady Gaga
+    );
+
     public static function init() {
         add_action('init', array(__CLASS__, 'register_rewrites'), 9);
         add_action('init', array(__CLASS__, 'ensure_rewrites'), 21);
@@ -73,8 +85,8 @@ final class AAT_Ledger_Live {
             ),
             'race' => array(
                 'label' => 'The Race',
-                'title' => 'The Oscar race, year by year',
-                'dek' => 'Press play and watch the all-time record change hands, one ceremony at a time.',
+                'title' => 'The Oscar race',
+                'dek' => 'Watch the record change hands, one ceremony at a time.',
                 'script' => 'ledger-race',
             ),
             'play' => array(
@@ -179,24 +191,20 @@ final class AAT_Ledger_Live {
         return $view === '' ? '' : self::views()[$view]['title'];
     }
 
+    /** The names behind ?from= and ?to=, or an empty list unless the ledger holds both. */
     private static function named_pair() {
-        $names = array();
-        foreach (array('from', 'to') as $key) {
-            $id = self::requested_id($key);
-            $names[] = $id === '' ? '' : self::name_of($id);
+        $ids = array(self::requested_id('from'), self::requested_id('to'));
+        if ($ids[0] === '' || $ids[1] === '' || $ids[0] === $ids[1]) {
+            return array();
         }
-        return $names[0] !== '' && $names[1] !== '' ? $names : array();
+        $names = self::names_of($ids);
+        return count($names) === 2 ? array($names[$ids[0]], $names[$ids[1]]) : array();
     }
 
     private static function requested_id($key) {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $id = isset($_GET[$key]) && is_scalar($_GET[$key]) ? strtolower(trim((string) wp_unslash((string) $_GET[$key]))) : '';
-        return preg_match('/^(nm|co)\d{6,10}$/', $id) ? $id : '';
-    }
-
-    private static function name_of($id) {
-        global $wpdb;
-        return trim((string) $wpdb->get_var($wpdb->prepare('SELECT label FROM ' . $wpdb->prefix . 'aat_entities WHERE entity_id = %s LIMIT 1', $id))); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        return preg_match('/^nm\d{6,10}$/', $id) ? $id : '';
     }
 
     public static function document_title($title) {
@@ -252,18 +260,31 @@ final class AAT_Ledger_Live {
         }
     }
 
-    /** One stylesheet, the atlas module and the view's own script. */
+    /** One stylesheet, the atlas module and the view's own script. `doors` is the front page's preview. */
     public static function enqueue_view($view) {
         $views = self::views();
-        if (!isset($views[$view])) {
+        if ($view !== 'doors' && !isset($views[$view])) {
             return;
         }
         wp_enqueue_style('aat-ledger-live', AAT_PLUGIN_URL . 'assets/css/ledger-live.css', array(), self::asset_version('assets/css/ledger-live.css'));
-        foreach (array('ledger-atlas' => array(), $views[$view]['script'] => array('aat-ledger-atlas')) as $name => $needs) {
-            $file = 'assets/js/' . $name . '.js';
-            wp_enqueue_script('aat-' . $name, AAT_PLUGIN_URL . $file, $needs, self::asset_version($file), true);
-            wp_script_add_data('aat-' . $name, 'strategy', 'defer');
+        self::script('ledger-atlas');
+        if ($view === 'wall') {
+            self::script('ledger-wall', array('aat-ledger-atlas'));
+            return;
         }
+        self::script('ledger-engine', array('aat-ledger-atlas'));
+        if ($view === 'doors') {
+            self::script('ledger-race', array('aat-ledger-engine'));
+            self::script('ledger-doors', array('aat-ledger-race'));
+            return;
+        }
+        self::script($views[$view]['script'], array('aat-ledger-engine'));
+    }
+
+    private static function script($name, $needs = array()) {
+        $file = 'assets/js/' . $name . '.js';
+        wp_enqueue_script('aat-' . $name, AAT_PLUGIN_URL . $file, $needs, self::asset_version($file), true);
+        wp_script_add_data('aat-' . $name, 'strategy', 'defer');
     }
 
     private static function asset_version($relative) {
@@ -292,17 +313,17 @@ final class AAT_Ledger_Live {
         return $years;
     }
 
-    /** ID => name for the spotlights the ledger holds, in their order. */
-    private static function spotlights() {
+    /** ID => name for the IDs the ledger holds, in the order given. */
+    private static function names_of($ids) {
         global $wpdb;
-        $marks = implode(',', array_fill(0, count(self::SPOTLIGHTS), '%s'));
-        $rows = $wpdb->get_results($wpdb->prepare('SELECT entity_id, label FROM ' . $wpdb->prefix . 'aat_entities WHERE entity_id IN (' . $marks . ')', self::SPOTLIGHTS), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $marks = implode(',', array_fill(0, count($ids), '%s'));
+        $rows = $wpdb->get_results($wpdb->prepare('SELECT entity_id, label FROM ' . $wpdb->prefix . 'aat_entities WHERE entity_id IN (' . $marks . ')', $ids), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $names = array();
         foreach ((array) $rows as $row) {
-            $names[(string) $row['entity_id']] = (string) $row['label'];
+            $names[(string) $row['entity_id']] = trim((string) $row['label']);
         }
         $found = array();
-        foreach (self::SPOTLIGHTS as $id) {
+        foreach ($ids as $id) {
             if (!empty($names[$id])) {
                 $found[$id] = $names[$id];
             }
@@ -336,7 +357,7 @@ final class AAT_Ledger_Live {
         $view = self::views()['wall'];
         $args = array_merge(array('heading' => $view['title'], 'dek' => $view['dek'], 'level' => 1), (array) $args);
         $tag = (int) $args['level'] === 2 ? 'h2' : 'h1';
-        $spotlights = self::spotlights();
+        $spotlights = self::names_of(self::SPOTLIGHTS);
         $total = strlen((string) $grid['race']);
         $families = array('all' => 'Everything', 'picture' => 'Best Picture', 'directing' => 'Directing', 'acting' => 'Acting', 'writing' => 'Writing', 'music' => 'Music', 'craft' => 'Craft', 'international' => 'International');
         ob_start();
@@ -379,7 +400,185 @@ final class AAT_Ledger_Live {
             <button class="llv-tab llv-pause" type="button" data-llv-play hidden>Pause</button>
         </div>
     </div>
-    <script type="application/json" data-llv-grid><?php echo wp_json_encode($grid, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < > & hex-escaped. ?></script>
+    <script type="application/json" data-llv-grid><?php echo wp_json_encode(array_diff_key($grid, array('leaders' => 1)), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON with < > & hex-escaped. ?></script>
+</section>
+        <?php
+        return (string) ob_get_clean();
+    }
+
+    /** Heading and sentence of a page. */
+    private static function head_block($id, $title, $dek) {
+        return '<h1 id="' . esc_attr($id) . '" class="llv-title">' . esc_html($title) . '</h1><p class="llv-dek">' . esc_html($dek) . '</p>';
+    }
+
+    /** Buttons where one of a group is chosen. */
+    private static function choices($label, $attribute, $options, $chosen) {
+        $html = '<div class="llv-tabs" role="group" aria-label="' . esc_attr($label) . '">';
+        foreach ($options as $value => $words) {
+            $html .= '<button class="llv-tab" type="button" data-llv-' . esc_attr($attribute) . '="' . esc_attr($value) . '" aria-pressed="' . ($value === $chosen ? 'true' : 'false') . '">' . esc_html($words) . '</button>';
+        }
+        return $html . '</div>';
+    }
+
+    /** Connect: two names, and the shortest chain of films between them. */
+    private static function connect() {
+        $view = self::views()['connect'];
+        $names = self::named_pair();
+        $ids = $names ? array(self::requested_id('from'), self::requested_id('to')) : array('', '');
+        $known = self::names_of(array_unique(array_merge(...self::PAIRS)));
+        $fields = array('from' => array('From', 'Marlon Brando'), 'to' => array('To', 'Leonardo DiCaprio'));
+        ob_start();
+        ?>
+<section class="llv llv-connect" data-ledger-connect<?php echo self::data_attributes(array('from' => $ids[0], 'to' => $ids[1])); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in data_attributes(). ?> aria-labelledby="llv-connect-title">
+    <div class="llv-head">
+        <?php echo self::head_block('llv-connect-title', $view['title'], $view['dek']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in head_block(). ?>
+        <form class="llv-pair" action="<?php echo esc_url(self::url('connect')); ?>" method="get" data-llv-pair>
+            <?php foreach ($fields as $name => $words) : ?>
+            <div class="llv-field" data-llv-combobox>
+                <label class="llv-label" for="llv-connect-<?php echo esc_attr($name); ?>"><?php echo esc_html($words[0]); ?></label>
+                <input id="llv-connect-<?php echo esc_attr($name); ?>" class="llv-input" type="search" placeholder="<?php echo esc_attr($words[1]); ?>" value="<?php echo esc_attr($names ? $names[$name === 'to' ? 1 : 0] : ''); ?>" autocomplete="off" spellcheck="false" enterkeyhint="go" data-llv-person="<?php echo esc_attr($name); ?>">
+            </div>
+            <?php endforeach; ?>
+            <button class="llv-button" type="submit">Connect</button>
+            <button class="llv-button is-quiet" type="button" data-llv-surprise>Surprise me</button>
+        </form>
+    </div>
+    <div class="llv-result" data-llv-result></div>
+    <p class="llv-sr" role="status" data-llv-spoken></p>
+    <div class="llv-more">
+        <h2 class="llv-subtitle">Try one of these</h2>
+        <ul class="llv-pairs">
+            <?php foreach (self::PAIRS as $pair) : ?>
+            <?php if (isset($known[$pair[0]], $known[$pair[1]])) : ?>
+            <li><a class="llv-link" data-llv-example="<?php echo esc_attr($pair[0] . ',' . $pair[1]); ?>" href="<?php echo esc_url(add_query_arg(array('from' => $pair[0], 'to' => $pair[1]), self::url('connect'))); ?>"><?php echo esc_html($known[$pair[0]] . ' to ' . $known[$pair[1]]); ?></a></li>
+            <?php endif; ?>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</section>
+        <?php
+        return (string) ob_get_clean();
+    }
+
+    /** The Race: the standings after every ceremony, played from the first to the last. */
+    private static function race() {
+        $grid = AAT_Atlas::grid();
+        if (empty($grid['leaders'])) {
+            return '';
+        }
+        $view = self::views()['race'];
+        $last = $grid['ceremonies'][count($grid['ceremonies']) - 1];
+        ob_start();
+        ?>
+<section class="llv llv-race" data-ledger-race<?php echo self::data_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in data_attributes(). ?> aria-labelledby="llv-race-title">
+    <div class="llv-head">
+        <?php echo self::head_block('llv-race-title', $view['title'], $view['dek']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in head_block(). ?>
+    </div>
+    <div class="llv-controls is-above">
+        <?php
+        // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in choices().
+        echo self::choices('Who is in the race', 'who', array('people' => 'People', 'films' => 'Films', 'countries' => 'Countries'), 'people');
+        echo self::choices('What counts', 'measure', array('wins' => 'Wins', 'nominations' => 'Nominations'), 'wins');
+        echo self::choices('Which awards count', 'family', array('all' => 'Every race', 'directing' => 'Directing', 'acting' => 'Acting', 'writing' => 'Writing', 'music' => 'Music', 'craft' => 'Craft'), 'all');
+        // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+        ?>
+    </div>
+    <div class="llv-race__now">
+        <p class="llv-race__year" data-llv-year><?php echo esc_html($last[1]); ?></p>
+        <p class="llv-race__lead" data-llv-lead><?php echo esc_html(sprintf('%s leads with %d wins', $grid['leaders'][0][1], $grid['leaders'][0][2])); ?></p>
+    </div>
+    <div class="llv-race__player" data-llv-player hidden>
+        <button class="llv-button" type="button" data-llv-play>Play</button>
+        <label class="llv-sr" for="llv-race-year">Ceremony</label>
+        <input id="llv-race-year" class="llv-range" type="range" min="0" max="<?php echo count($grid['ceremonies']) - 1; ?>" step="1" value="<?php echo count($grid['ceremonies']) - 1; ?>" data-llv-range>
+        <button class="llv-button is-quiet" type="button" data-llv-speed aria-label="Speed: 1 times">1x</button>
+    </div>
+    <ol class="llv-race__bars" data-llv-bars>
+        <?php foreach ($grid['leaders'] as $leader) : ?>
+        <li><a class="llv-link" href="<?php echo esc_url(self::plugin()->build_entity_url_from_id($leader[0])); ?>"><?php echo esc_html($leader[1]); ?></a> <?php echo esc_html($leader[2] . ($leader[2] === 1 ? ' win' : ' wins')); ?></li>
+        <?php endforeach; ?>
+    </ol>
+    <div class="llv-more" data-llv-leads hidden></div>
+    <p class="llv-note">Only competitive races count here. Honorary, special and scientific awards are not included. When two are level, the first to get there stands higher.</p>
+    <p class="llv-sr" role="status" data-llv-spoken></p>
+</section>
+        <?php
+        return (string) ob_get_clean();
+    }
+
+    /** Beat the Academy: the ballot of the day, or of one ceremony. */
+    private static function play() {
+        $view = self::views()['play'];
+        $ceremony = self::ceremony();
+        $years = self::ceremonies();
+        if (!$years) {
+            return '';
+        }
+        $title = $ceremony > 0 ? 'Beat the Academy: ' . $years[$ceremony] : $view['title'];
+        ob_start();
+        ?>
+<section class="llv llv-play" data-ledger-play<?php echo self::data_attributes(array('ceremony' => $ceremony, 'url' => self::url('play'))); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in data_attributes(). ?> aria-labelledby="llv-play-title">
+    <div class="llv-head">
+        <?php echo self::head_block('llv-play-title', $title, $view['dek']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in head_block(). ?>
+    </div>
+    <div class="llv-ballot" data-llv-ballot>
+        <?php if ($ceremony > 0) : ?>
+        <p class="llv-ballot__note"><a class="llv-link" href="<?php echo esc_url(self::plugin()->get_ceremony_url($ceremony)); ?>">Open the full record of the <?php echo esc_html($years[$ceremony]); ?> Oscars</a></p>
+        <?php endif; ?>
+    </div>
+    <div class="llv-more" id="llv-years">
+        <h2 class="llv-subtitle">Play any year</h2>
+        <ul class="llv-years">
+            <?php foreach ($years as $number => $year) : ?>
+            <li><a class="llv-years__item" href="<?php echo esc_url(self::url('play', $number)); ?>"<?php echo $number === $ceremony ? ' aria-current="page"' : ''; ?>><?php echo esc_html($year); ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+</section>
+        <?php
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Three live previews for the front page: a chain between two names, the race in
+     * five seconds, and the first question of the day.
+     */
+    public static function doors($args = array()) {
+        $years = self::ceremonies();
+        if (!$years) {
+            return '';
+        }
+        $args = array_merge(array('heading' => sprintf('Play with %d years of Oscars', count($years))), (array) $args);
+        $known = self::names_of(array_unique(array_merge(...self::PAIRS)));
+        $pairs = array();
+        foreach (self::PAIRS as $pair) {
+            if (isset($known[$pair[0]], $known[$pair[1]])) {
+                $pairs[] = implode(',', $pair);
+            }
+        }
+        $doors = array(
+            'connect' => array('Connect any two nominees', 'Another pair', 'Choose two names'),
+            'race' => array('The Oscar race', 'Play again', 'Open the race'),
+            'play' => array('Beat the Academy', '', 'Play today\'s ballot'),
+        );
+        ob_start();
+        ?>
+<section class="llv llv-doors" data-ledger-doors<?php echo self::data_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in data_attributes(). ?> aria-labelledby="llv-doors-title">
+    <h2 id="llv-doors-title" class="llv-subtitle is-answer"><?php echo esc_html($args['heading']); ?></h2>
+    <div class="llv-doors__row">
+        <?php foreach ($doors as $view => $words) : ?>
+        <article class="llv-door" data-llv-door="<?php echo esc_attr($view); ?>"<?php echo $view === 'connect' ? ' data-pairs="' . esc_attr(implode(' ', $pairs)) . '"' : ''; ?>>
+            <h3 class="llv-door__title"><?php echo esc_html($words[0]); ?></h3>
+            <div class="llv-door__live" data-llv-live><p class="llv-door__line"><?php echo esc_html(self::views()[$view]['dek']); ?></p></div>
+            <div class="llv-actions">
+                <?php if ($words[1] !== '') : ?>
+                <button class="llv-button is-quiet" type="button" data-llv-again hidden><?php echo esc_html($words[1]); ?></button>
+                <?php endif; ?>
+                <a class="llv-link" data-llv-open href="<?php echo esc_url(self::url($view)); ?>"><?php echo esc_html($words[2]); ?></a>
+            </div>
+        </article>
+        <?php endforeach; ?>
+    </div>
 </section>
         <?php
         return (string) ob_get_clean();
@@ -400,11 +599,7 @@ final class AAT_Ledger_Live {
 
     public static function render_page() {
         $view = self::view();
-        if ($view === 'wall') {
-            $body = self::wall();
-        } else {
-            $body = '';
-        }
+        $body = $view === '' ? '' : (string) call_user_func(array(__CLASS__, $view));
         if ($body === '') {
             $body = '<section class="llv"><div class="llv-head"><h1 class="llv-title">' . esc_html(self::heading()) . '</h1><p class="llv-dek">The ledger is being updated. Please try again in a few minutes.</p></div></section>';
         }

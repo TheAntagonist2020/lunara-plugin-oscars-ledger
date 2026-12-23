@@ -19,16 +19,7 @@
 
     const el = Atlas.el;
     const clear = Atlas.clear;
-    const FAMILIES = {
-        all: null,
-        picture: ['picture'],
-        directing: ['directing'],
-        acting: ['actor', 'actress', 'supporting-actor', 'supporting-actress'],
-        writing: ['original-writing', 'adapted-writing'],
-        music: ['score', 'song'],
-        craft: ['cinematography', 'editing', 'design', 'costume', 'makeup', 'sound', 'effects', 'casting'],
-        international: ['international']
-    };
+    const FAMILIES = Atlas.families;
     const SPOTLIGHT_MS = 8000; // The shortest reading time the site allows for anything that changes by itself.
     const STRIP_MAX = 60;
 
