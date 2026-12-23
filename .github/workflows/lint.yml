@@ -85,6 +85,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
         run: node --test --test-concurrency=2 tests/*.js
 
+      # Every browser on an iPhone uses the engine of Safari, so the live pages run in it too.
+      - name: Live ledger pages in the engine of Safari
+        run: |
+          npx playwright-core install --with-deps webkit
+          LEDGER_ENGINE=webkit node --test tests/ledger-live-browser.js
+
       - name: JS syntax
         run: |
           set -e
