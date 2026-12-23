@@ -356,7 +356,7 @@
     color: var(--lle-muted);
 }
 
-.lle-try a {
+.lle-try :is(a, button) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -368,7 +368,7 @@
     font-size: 1rem;
 }
 
-.lle-try a:hover {
+.lle-try :is(a, button):hover {
     border-color: var(--lle-gold);
     color: var(--lle-text);
 }
@@ -1970,13 +1970,15 @@ body.aat-shell-page.aat-shell-explorer .site-main {
     text-decoration: none;
 }
 
-.lle .lle-tl__action.is-primary {
+/* The Theme's global link colour is !important at seven classes deep. The
+   :not(#…) adds one ID of specificity, so dark ink wins on the gold fill. */
+.lle .lle-tl__action.is-primary:not(#lle-never) {
     border-color: var(--lle-gold);
     background: var(--lle-gold);
     color: var(--lle-deep) !important;
 }
 
-.lle .lle-tl__action.is-primary:hover {
+.lle .lle-tl__action.is-primary:not(#lle-never):hover {
     background: var(--lle-gold-light);
     color: var(--lle-deep) !important;
 }
