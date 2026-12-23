@@ -180,6 +180,12 @@
             return box;
         }
 
+        /** One name is known: the page shows how far it reaches until the other one is chosen. */
+        function show(entity) {
+            drawn = null;
+            clear(result).appendChild(reach(entity));
+        }
+
         /* ---- Choosing ------------------------------------------------- */
 
         function remember() {
@@ -252,7 +258,9 @@
                 except: function () { return chosen[other]; },
                 onPick: function (entity) {
                     set(side, entity);
-                    if (chosen[other]) run(); else inputs[other].focus();
+                    if (chosen[other]) { run(); return; }
+                    show(entity);
+                    inputs[other].focus();
                 }
             }));
             inputs[side].addEventListener('input', function () { chosen[side] = null; }, on);
@@ -316,7 +324,7 @@
             if (wanted[0] && !wanted[1]) {
                 // From a profile page: one name is known, and the visitor chooses the other.
                 set('from', wanted[0]);
-                clear(result).appendChild(reach(wanted[0]));
+                show(wanted[0]);
                 return;
             }
             // One example a day opens by itself. The visitor's own pair always comes first.
@@ -334,10 +342,11 @@
             controller.abort();
             if (watch) watch.disconnect();
             boxes.forEach(function (box) { box.destroy(); });
+            ['from', 'to'].forEach(function (side) { inputs[side].value = inputs[side].defaultValue; });
             clear(result);
         };
     }
 
     window.LunaraLedgerConnect = { create: create };
-    Atlas.register('aat-ledger-connect', '[data-ledger-connect]', create);
+    Atlas.register('ledger-connect', '[data-ledger-connect]', create);
 })();

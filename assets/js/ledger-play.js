@@ -241,5 +241,5 @@
     }
 
     window.LunaraLedgerPlay = { create: create };
-    Atlas.register('aat-ledger-play', '[data-ledger-play]', create);
+    Atlas.register('ledger-play', '[data-ledger-play]', create);
 })();

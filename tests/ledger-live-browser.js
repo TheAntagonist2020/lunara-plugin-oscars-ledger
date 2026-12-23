@@ -1,0 +1,366 @@
+/* The Wall, Connect, The Race and Beat the Academy in a real browser. The pages
+ * and the atlas come from the shipped PHP over data/oscars.csv, the scripts and
+ * the stylesheet are the shipped files, and the clock is the test's own, so
+ * nothing waits for an animation. Every check is about what a visitor sees. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { after, before, describe, test } = require('node:test');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright-core');
+const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+
+const root = path.resolve(__dirname, '..');
+const site = 'https://example.test';
+const data = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-live.php')], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+const atlasFile = JSON.stringify(data.atlas);
+const css = fs.readFileSync(path.join(root, 'assets/css/ledger-live.css'), 'utf8');
+const script = name => fs.readFileSync(path.join(root, `assets/js/ledger-${name}.js`), 'utf8');
+const modules = { wall: ['atlas', 'wall'], connect: ['atlas', 'engine', 'connect'], race: ['atlas', 'engine', 'race'], play: ['atlas', 'engine', 'play'], front: ['atlas', 'engine', 'race', 'doors', 'wall'] };
+const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
+// The theme colours every link gold, whatever a component says.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#29465a"/></svg>';
+
+let browser;
+before(async () => { browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) }); });
+after(() => browser.close());
+
+/** Opens /oscars/{view}/ with the clock stopped at noon. `edit` changes the page before the browser reads it. */
+async function open(view, { width = 1280, query = '', still = true, status = 200, edit = html => html, context } = {}) {
+    const session = context || await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: still ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+    const page = await session.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
+    const name = view.split('/')[0];
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${view}</title><style>${base}${css}${themeLinks}</style></head><body><main style="max-width:1200px;margin:0 auto;padding:24px 20px">${edit(data.pages[view])}</main>${modules[name].map(file => `<script>${script(file)}</script>`).join('')}</body></html>`;
+    await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/atlas')) return route.fulfill({ status, contentType: 'application/json', body: atlasFile });
+        if (url.pathname.endsWith('/faces')) {
+            const ids = url.searchParams.get('ids').split(',');
+            return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ faces: Object.fromEntries(ids.filter((id, i) => i % 3).map(id => [id, `${site}/media/${id}.svg`])) }) });
+        }
+        if (url.pathname.startsWith('/media/')) return route.fulfill({ contentType: 'image/svg+xml', body: pixel });
+        if (route.request().isNavigationRequest()) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+        return route.abort();
+    });
+    await page.goto(`${site}/oscars/${view === 'front' ? '' : view + '/'}${query}`);
+    return {
+        page, errors, session,
+        text: selector => page.locator(selector).first().innerText(),
+        /** Lets time pass for timers and frames. */
+        pass: ms => page.clock.runFor(ms),
+        done: async () => { assert.deepEqual(errors, []); if (!context) await session.close(); }
+    };
+}
+
+/** The share of painted pixels on the Wall that are gold (red above blue) and all others. */
+const paint = page => page.evaluate(() => {
+    const canvas = document.querySelector('.llv-wall__canvas');
+    const { data: pixels } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let gold = 0, other = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 40) { if (pixels[i] > pixels[i + 2] + 40) gold++; else other++; }
+    return { gold, other };
+});
+const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
+const inWords = n => n.toLocaleString('en-US');
+
+describe('live ledger', { concurrency: 4 }, () => {
+    test('the Wall paints every nomination and says what it shows', async () => {
+        const { page, text, done } = await open('wall');
+        await page.waitForSelector('.llv-wall.is-ready');
+        const all = await paint(page);
+        assert.ok(all.gold > 1000 && all.other > all.gold, JSON.stringify(all));
+        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(data.atlas.race.length)} nominations, ${inWords(winsIn(null))} wins`));
+        await page.click('[data-llv-winners]');
+        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(winsIn(null))} wins`));
+        const won = await paint(page);
+        assert.ok(won.other < all.other / 4, 'Winners only must leave the gold squares');
+        await page.click('[data-llv-winners]');
+        await page.click('[data-llv-family="picture"]');
+        assert.equal(await page.locator('[data-llv-family][aria-pressed="true"]').getAttribute('data-llv-family'), 'picture');
+        assert.match(await text('.llv-story__line'), new RegExp(`${winsIn(['picture', 'artistic'])} wins`));
+        await done();
+    });
+
+    test('a name typed into the Wall lights its nominations, and the address keeps it', async () => {
+        const { page, text, done } = await open('wall');
+        await page.waitForSelector('.llv-wall.is-ready');
+        await page.fill('[data-llv-find]', 'streep');
+        await page.waitForSelector('.llv-menu__item');
+        assert.equal(await page.getAttribute('[data-llv-find]', 'aria-expanded'), 'true');
+        await page.keyboard.press('ArrowDown');
+        assert.equal(await page.getAttribute('[data-llv-find]', 'aria-activedescendant'), await page.locator('.llv-menu__item[aria-selected="true"]').getAttribute('id'));
+        await page.keyboard.press('Enter');
+        assert.equal(await text('.llv-story__name'), 'Meryl Streep');
+        assert.match(await text('.llv-story__line'), /3 wins/);
+        assert.match(page.url(), /#nm0000658$/);
+        const hash = await open('wall', { query: '#tt0120338' });
+        await hash.page.waitForSelector('.llv-wall.is-ready');
+        assert.equal(await hash.text('.llv-story__name'), 'Titanic');
+        await hash.done();
+        await done();
+    });
+
+    test('the Wall can be read with the keyboard', async () => {
+        const { page, text, done } = await open('wall');
+        await page.waitForSelector('.llv-wall.is-ready');
+        await page.focus('.llv-wall__canvas');
+        await page.keyboard.press('ArrowRight');
+        const first = await page.textContent('[data-llv-spoken]');
+        assert.match(first, /^\d{4}/);
+        await page.keyboard.press('ArrowLeft');
+        assert.notEqual(await page.textContent('[data-llv-spoken]'), first);
+        const before = await text('.llv-story__name');
+        await page.keyboard.press('Enter');
+        assert.notEqual(await text('.llv-story__name'), before);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        assert.equal(await text('.llv-story__name'), before);
+        await done();
+    });
+
+    test('spotlights play until the visitor pauses them, and never under reduced motion', async () => {
+        const { page, text, pass, done } = await open('wall', { still: false });
+        await page.waitForSelector('.llv-wall.is-ready');
+        const button = page.locator('[data-llv-play]');
+        await pass(2600);
+        const first = await text('.llv-story__name');
+        await pass(8200);
+        assert.notEqual(await text('.llv-story__name'), first, 'The next spotlight must come');
+        assert.equal(await button.innerText(), 'Pause');
+        await button.click();
+        const paused = await text('.llv-story__name');
+        await pass(20000);
+        assert.equal(await text('.llv-story__name'), paused, 'Pause must stop the spotlights');
+        await done();
+        const still = await open('wall');
+        await still.page.waitForSelector('.llv-wall.is-ready');
+        await still.pass(20000);
+        assert.equal(await still.page.locator('[data-llv-play]').isVisible(), false);
+        assert.equal(await still.text('.llv-story__name'), 'Every nomination');
+        await still.done();
+    });
+
+    test('a page older than the ledger uses the rows of the ledger', async () => {
+        const { page, text, done } = await open('wall', { edit: html => html.replace(/(data-llv-grid>)(.*?)(<\/script>)/s, (all, start, json, end) => {
+            const grid = JSON.parse(json);
+            const gone = grid.ceremonies.pop()[3];
+            return start + JSON.stringify({ ...grid, key: 'older', race: grid.race.slice(0, -gone), won: grid.won.slice(0, -gone) }) + end;
+        }) });
+        await page.waitForSelector('.llv-wall.is-ready');
+        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(data.atlas.race.length)} nominations`));
+        await page.fill('[data-llv-find]', 'sinners');
+        await page.waitForSelector('.llv-menu__item');
+        assert.equal(await page.locator('.llv-menu').count(), 1);
+        await page.keyboard.press('Enter');
+        assert.equal(await text('.llv-story__name'), 'Sinners');
+        await done();
+    });
+
+    test('without the ledger file the Wall still stands and its search leads to the Explorer', async () => {
+        const { page, done } = await open('wall', { status: 503 });
+        await page.waitForSelector('.llv-wall.is-offline');
+        assert.ok((await paint(page)).gold > 1000);
+        assert.ok(await page.locator('a[data-llv-spot]').count() > 5);
+        await page.fill('[data-llv-find]', 'streep');
+        await Promise.all([page.waitForURL(/\/oscars\/explore\/\?q=streep$/), page.keyboard.press('Enter')]);
+        await done();
+    });
+
+    test('Connect draws the chain of a shared link and offers another one', async () => {
+        const { page, text, done } = await open('connect', { query: '?from=nm0000658&to=nm0000217' });
+        const chain = page.locator('.llv-chain');
+        await chain.waitFor();
+        const names = await chain.locator('.llv-chain__name').allInnerTexts();
+        assert.deepEqual([names[0], names[names.length - 1]], ['Meryl Streep', 'Martin Scorsese']);
+        assert.equal(await chain.locator('.llv-chain__film').count(), names.length - 1);
+        assert.match(await text('.llv-subtitle.is-answer'), /connects? Meryl Streep and Martin Scorsese/);
+        const titles = await chain.locator('.llv-chain__title').allInnerTexts();
+        await page.click('[data-llv-another]');
+        assert.notDeepEqual(await chain.locator('.llv-chain__title').allInnerTexts(), titles);
+        await page.click('[data-llv-copy]');
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), page.url());
+        await done();
+    });
+
+    test('Connect takes two typed names, one after the other', async () => {
+        const { page, done } = await open('connect', { query: '?from=nm0000008' });
+        await page.waitForSelector('.llv-reach__row');
+        assert.equal(await page.inputValue('[data-llv-person="from"]'), 'Marlon Brando');
+        assert.equal(await page.locator('.llv-chain').count(), 0, 'One name alone is not a chain');
+        await page.fill('[data-llv-person="to"]', 'denzel');
+        await page.waitForSelector('.llv-menu__item');
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('.llv-chain');
+        assert.match(page.url(), /\?from=nm0000008&to=nm0000243$/);
+        // A name nobody has keeps the field and says so.
+        await page.fill('[data-llv-person="to"]', 'zzqx');
+        await page.click('.llv-pair [type="submit"]');
+        await page.waitForFunction(() => /no nominee/.test(document.querySelector('[data-llv-spoken]').textContent));
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.llvPerson), 'to');
+        await done();
+    });
+
+    test('Surprise me fills both names and draws their chain', async () => {
+        const { page, pass, done } = await open('connect', { still: false });
+        await page.waitForSelector('.llv-chain');
+        const before = page.url();
+        await page.click('[data-llv-surprise]');
+        await page.waitForFunction(() => document.querySelector('[data-llv-person="from"]').value !== '');
+        await pass(1500);
+        assert.notEqual(page.url(), before);
+        const names = await page.locator('.llv-chain__name').allInnerTexts();
+        assert.deepEqual([names[0], names[names.length - 1]], [await page.inputValue('[data-llv-person="from"]'), await page.inputValue('[data-llv-person="to"]')]);
+        await done();
+    });
+
+    test('The Race plays from the first ceremony to the printed standings', async () => {
+        const { page, text, pass, done } = await open('race', { still: false });
+        await page.waitForSelector('[data-llv-player]:not([hidden])');
+        const play = page.locator('[data-llv-play]');
+        await page.waitForFunction(() => document.querySelector('[data-llv-play]').textContent === 'Pause');
+        await pass(3000);
+        const early = await text('[data-llv-year]');
+        assert.ok(parseInt(early, 10) < 1945, early);
+        await play.click();
+        await pass(5000);
+        assert.equal(await text('[data-llv-year]'), early, 'Pause must hold the year');
+        await play.click();
+        await pass(90000);
+        assert.equal(await play.innerText(), 'Play again');
+        const bars = await page.$$eval('.llv-bar:not(.is-away)', nodes => nodes.map(node => [Number(node.style.getPropertyValue('--place')), node.querySelector('.llv-bar__words').textContent, Number(node.querySelector('.llv-bar__value').textContent)]).sort((a, b) => a[0] - b[0]).map(bar => bar.slice(1)));
+        assert.deepEqual(bars, data.atlas.leaders.map(leader => [leader[1], leader[2]]));
+        assert.match(await text('[data-llv-lead]'), new RegExp(`^${data.atlas.leaders[0][1]} leads with ${data.atlas.leaders[0][2]} wins`));
+        await done();
+    });
+
+    test('The Race goes to any year, keeps its choices in the address and stands still under reduced motion', async () => {
+        const { page, text, pass, done } = await open('race', { query: '?who=films&measure=nominations' });
+        await page.waitForSelector('[data-llv-player]:not([hidden])');
+        await pass(5000);
+        assert.equal(await page.innerText('[data-llv-play]'), 'Play again');
+        assert.equal(await page.locator('[data-llv-who="films"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('[data-llv-family]').first().isVisible(), false, 'The race families are about people');
+        await page.fill('[data-llv-range]', '11');
+        assert.equal(await text('[data-llv-year]'), data.atlas.ceremonies[11][1]);
+        await page.locator('[data-llv-jump]').last().click();
+        assert.equal(await text('.llv-bar.is-first .llv-bar__words'), 'Sinners');
+        await page.click('[data-llv-who="countries"]');
+        assert.match(page.url(), /who=countries&measure=nominations$/);
+        await done();
+    });
+
+    test('Beat the Academy opens the envelope of every race and counts the answers', async () => {
+        const { page, text, pass, done } = await open('play/97');
+        await page.waitForSelector('[data-llv-card]');
+        const races = await page.locator('.llv-marks__mark').count();
+        assert.match(await text('.llv-subtitle.is-answer'), /Best Picture for 2024/);
+        const winner = await page.$$eval('[data-llv-card]', cards => cards.findIndex(card => /Anora/.test(card.textContent)));
+        await page.evaluate(() => document.activeElement.blur());
+        if (winner < 9) await page.keyboard.press(String(winner + 1)); else await page.locator('[data-llv-card]').nth(winner).click();
+        await pass(10);
+        assert.match(await text('[data-llv-verdict]'), /^Right\. Anora/);
+        let right = 1;
+        for (let race = 1; race < races; race++) {
+            await page.click('[data-llv-next]');
+            await page.locator('[data-llv-card]').first().click();
+            await pass(10);
+            if (/^Right/.test(await text('[data-llv-verdict]'))) right++;
+            assert.ok(await page.locator('.llv-nominee.is-won').count() >= 1, 'The envelope must show a winner');
+        }
+        await page.click('[data-llv-next]');
+        assert.equal(await text('.llv-subtitle.is-answer'), `${right} of ${races} right`);
+        await page.click('[data-llv-copy]');
+        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        assert.equal((copied.match(/🟨/g) || []).length, right);
+        assert.ok(copied.endsWith('/oscars/play/97/'), copied);
+        assert.equal(await page.evaluate(() => localStorage.length), 0, 'Only the ballot of the day is remembered');
+        await page.click('[data-llv-more]');
+        assert.ok(await page.locator('.llv-marks__mark').count() > 5);
+        await done();
+    });
+
+    test('a tie is right for each of its winners', async () => {
+        const { page, text, pass, done } = await open('play/41');
+        await page.waitForSelector('[data-llv-card]');
+        while (!/Actress/.test(await text('.llv-subtitle.is-answer')) || /Supporting/.test(await text('.llv-subtitle.is-answer'))) {
+            await page.locator('[data-llv-card]').first().click();
+            await pass(10);
+            await page.click('[data-llv-next]');
+        }
+        await page.locator('[data-llv-card]', { hasText: 'Barbra Streisand' }).click();
+        await pass(10);
+        assert.match(await text('[data-llv-verdict]'), /^Right\. It was a tie: .*Katharine Hepburn/);
+        assert.equal(await page.locator('.llv-nominee.is-won').count(), 2);
+        await done();
+    });
+
+    test('the first question on the front page is the start of the ballot of the day', async () => {
+        const { page, session, pass, text, done } = await open('front');
+        await page.locator('[data-llv-door="play"]').scrollIntoViewIfNeeded();
+        await page.waitForSelector('.llv-quick__card');
+        for (const door of ['connect', 'race']) await page.waitForSelector(`[data-llv-door="${door}"].is-ready`);
+        const question = await text('.llv-door__line.is-question');
+        const pair = await page.getAttribute('[data-llv-door="connect"] [data-llv-open]', 'href');
+        assert.match(pair, /\/connect\/\?from=nm\d+&to=nm\d+$/);
+        await page.click('[data-llv-door="connect"] [data-llv-again]');
+        assert.notEqual(await page.getAttribute('[data-llv-door="connect"] [data-llv-open]', 'href'), pair);
+        await page.locator('.llv-quick__card').first().click();
+        assert.equal(await page.locator('.llv-quick__card.is-won').count() > 0, true);
+        assert.match(await text('[data-llv-door="play"] [data-llv-open]'), /the other 6 races/);
+        const today = await open('play', { context: session });
+        await today.page.waitForSelector('[data-llv-card]');
+        assert.match(await today.text('.llv-ballot__note'), /race 2 of 7/);
+        assert.notEqual(await today.text('.llv-subtitle.is-answer'), question);
+        assert.equal(await today.page.locator('.llv-marks__mark.is-right, .llv-marks__mark.is-wrong').count(), 1);
+        await pass(10);
+        await today.done();
+        await done();
+        await session.close();
+    });
+
+    test('every view leaves the page as it was, and comes back', async () => {
+        for (const [view, live] of [['wall', '.is-ready'], ['connect', '.llv-chain'], ['race', '.llv-bar'], ['play', '[data-llv-card]'], ['front', '.is-ready']]) {
+            const { page, pass, done } = await open(view, { still: false });
+            await page.waitForSelector(live, { state: 'attached' });
+            await page.evaluate(() => window.dispatchEvent(new CustomEvent('lunara:page:teardown', { detail: { root: document } })));
+            assert.equal(await page.locator('.llv-menu').count(), 0, `${view} must take its menus away`);
+            await pass(20000);
+            await page.evaluate(() => window.dispatchEvent(new CustomEvent('lunara:page:mount', { detail: { root: document } })));
+            await page.waitForSelector(live, { state: 'attached' });
+            await done();
+        }
+    });
+
+    for (const width of [360, 1280]) {
+        test(`every view fits ${width}px, can be tapped and can be read`, async () => {
+            for (const [view, ready] of [['front', '.llv-door.is-ready .llv-quick__card'], ['connect', '.llv-reach__row'], ['race', '.llv-bar'], ['play/97', '[data-llv-card]']]) {
+                const { page, done } = await open(view, { width });
+                if (view === 'front') await page.locator('[data-llv-door="play"]').scrollIntoViewIfNeeded();
+                await page.waitForSelector(ready);
+                const faults = await page.evaluate(() => {
+                    const found = [];
+                    const say = node => `${node.className || node.tagName}: ${node.textContent.trim().slice(0, 40)}`;
+                    if (document.documentElement.scrollWidth > window.innerWidth) found.push(`the page is ${document.documentElement.scrollWidth}px wide`);
+                    document.querySelectorAll('.llv button, .llv-links a, .llv input, .llv-actions a, a.llv-strip__button, .llv-years__item').forEach(node => {
+                        const box = node.getBoundingClientRect();
+                        if (box.width && box.height < 44) found.push(`${say(node)} is ${box.height}px high`);
+                    });
+                    const words = document.createTreeWalker(document.querySelector('.llv-page'), NodeFilter.SHOW_TEXT);
+                    while (words.nextNode()) {
+                        const node = words.currentNode.parentElement;
+                        if (!words.currentNode.data.trim() || !node.getBoundingClientRect().width || node.closest('script, .llv-sr')) continue;
+                        if (parseFloat(getComputedStyle(node).fontSize) < 13) found.push(`${say(node)} is set in ${getComputedStyle(node).fontSize}`);
+                    }
+                    return found;
+                });
+                assert.deepEqual(faults, [], `${view} at ${width}px`);
+                await assertSquareSurfaces(page, `${view} at ${width}px`);
+                await done();
+            }
+        });
+    }
+});

@@ -313,14 +313,14 @@ final class AAT_Ledger_Live {
         return $years;
     }
 
-    /** ID => name for the IDs the ledger holds, in the order given. */
+    /** ID => name for the people and films the ledger holds, in the order given. */
     private static function names_of($ids) {
         global $wpdb;
         $marks = implode(',', array_fill(0, count($ids), '%s'));
         $rows = $wpdb->get_results($wpdb->prepare('SELECT entity_id, label FROM ' . $wpdb->prefix . 'aat_entities WHERE entity_id IN (' . $marks . ')', $ids), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $names = array();
         foreach ((array) $rows as $row) {
-            $names[(string) $row['entity_id']] = trim((string) $row['label']);
+            $names[(string) $row['entity_id']] = AAT_Atlas::person($row['label']);
         }
         $found = array();
         foreach ($ids as $id) {

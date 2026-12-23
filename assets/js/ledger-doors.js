@@ -175,5 +175,5 @@
     }
 
     window.LunaraLedgerDoors = { create: create };
-    Atlas.register('aat-ledger-doors', '[data-ledger-doors]', create);
+    Atlas.register('ledger-doors', '[data-ledger-doors]', create);
 })();

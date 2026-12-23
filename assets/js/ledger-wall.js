@@ -25,14 +25,15 @@
 
     function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
 
-    function create(root) {
+    /** `newer` replaces the rows printed in the page when the page is older than the ledger. */
+    function create(root, newer) {
         const stage = root.querySelector('[data-llv-stage]');
         const source = root.querySelector('[data-llv-grid]');
         const canvas = stage && stage.querySelector('canvas');
         const brush = canvas && canvas.getContext && canvas.getContext('2d');
         if (!brush || !source) return null;
-        let grid;
-        try { grid = Atlas.decodeGrid(JSON.parse(source.textContent)); } catch (error) { return null; }
+        let grid = newer;
+        if (!grid) try { grid = Atlas.decodeGrid(JSON.parse(source.textContent)); } catch (error) { return null; }
 
         const story = root.querySelector('[data-llv-story]');
         const tip = root.querySelector('[data-llv-tip]');
@@ -63,6 +64,7 @@
         let flags = [], bands = [], column = { left: 0, width: 0, base: 0 };
         let playing = false, held = false, visible = true, turn = 0, playTimer = 0;
         let colours = {};
+        let successor = null;
 
         /* ---- Layout --------------------------------------------------- */
 
@@ -614,7 +616,7 @@
         root.classList.add('is-live');
         arrange(760, 13);
 
-        const sized = new ResizeObserver(function () { if (measure()) { read(); arrange(mode === 'races' && !frame ? 0 : 0, 0); } });
+        const sized = new ResizeObserver(function () { if (measure()) { read(); arrange(0, 0); } });
         sized.observe(stage);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!controller.signal.aborted) { read(); if (!frame) paint(1); } });
 
@@ -624,8 +626,11 @@
         const fetchAtlas = function () { return Atlas.load(root.dataset.atlas); };
         fetchAtlas().then(function (answer) {
             if (controller.signal.aborted) return;
-            // The page can be older than the file: then the file's own rows win.
-            if (answer.key !== grid.key && answer.total !== total) { root.classList.add('is-stale'); return; }
+            if (answer.key !== grid.key) {
+                dispose();
+                successor = create(root, answer);
+                return;
+            }
             atlas = answer;
             root.classList.add('is-ready');
             if (!spot) tell();
@@ -725,7 +730,8 @@
             }
         }, on);
 
-        return function () {
+        function dispose() {
+            if (successor) { successor(); return; }
             controller.abort();
             sized.disconnect();
             if (seen) seen.disconnect();
@@ -733,7 +739,9 @@
             timers.forEach(function (id) { window.clearTimeout(id); });
             if (frame) window.cancelAnimationFrame(frame);
             root.classList.remove('is-live', 'is-ready');
-        };
+        }
+
+        return dispose;
     }
 
     window.LunaraLedgerWall = { create: create };

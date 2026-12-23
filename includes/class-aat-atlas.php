@@ -301,7 +301,7 @@ final class AAT_Atlas {
             foreach (array_unique($credited[$id] ?? array()) as $entity) {
                 $tokens[] = self::position($names, $entity);
                 if ($competes && strpos($entity, 'nm') === 0) {
-                    $tallies[$entity] = array(($tallies[$entity][0] ?? 0) + $won, ($tallies[$entity][1] ?? 0) + 1);
+                    $tallies[$entity] = array(($tallies[$entity][0] ?? 0) + $won, ($tallies[$entity][1] ?? 0) + 1, $won ? $ceremony : ($tallies[$entity][2] ?? 0));
                 }
             }
             $credits[] = implode(',', $tokens);
@@ -338,24 +338,25 @@ final class AAT_Atlas {
             'credits' => implode(';', $credits),
             'details' => implode('|', $details),
             'plain' => (object) $plain,
-            'leaders' => self::leaders($tallies, $labels),
+            'leaders' => self::leaders($tallies, $labels, $names),
         );
         // A ceremony without its own row would shift every later row onto the wrong year.
         return array_sum(array_column($list, 3)) === count($rows) ? $data : $unavailable;
     }
 
-    /** The ten people with the most wins; more nominations, then the name, settle a tie. */
-    private static function leaders($tallies, $labels) {
-        $list = array();
-        foreach ($tallies as $id => $tally) {
-            if ($tally[0] > 0) {
-                $list[] = array((string) $id, (string) ($labels[$id] ?? ''), $tally[0], $tally[1]);
-            }
-        }
-        usort($list, function ($a, $b) {
-            return ($b[2] <=> $a[2]) ?: (($b[3] <=> $a[3]) ?: strcmp($a[1], $b[1]));
+    /**
+     * The ten people with the most wins, in the order The Race ends with: of two
+     * who are level, the first to get there stands higher.
+     */
+    private static function leaders($tallies, $labels, $names) {
+        uksort($tallies, function ($a, $b) use ($tallies, $names) {
+            return ($tallies[$b][0] <=> $tallies[$a][0]) ?: (($tallies[$a][2] <=> $tallies[$b][2]) ?: ($names[$a] <=> $names[$b]));
         });
-        return array_slice($list, 0, 10);
+        $list = array();
+        foreach (array_slice($tallies, 0, 10, true) as $id => $tally) {
+            $list[] = array((string) $id, (string) ($labels[$id] ?? ''), $tally[0], $tally[1]);
+        }
+        return $list;
     }
 
     /** Groups and races in the order the Wall stacks them. */
@@ -461,7 +462,7 @@ final class AAT_Atlas {
     }
 
     /** The scientific awards print people in capitals. Here they read like everyone else. */
-    private static function person($value) {
+    public static function person($value) {
         $name = self::text($value);
         if (preg_match('/\p{Ll}/u', $name) || !preg_match('/\p{Lu}{3}/u', $name)) {
             return $name;

@@ -2003,7 +2003,9 @@ get_header();
                         <button type="button" class="aat-ceremony-mode-pill is-envelope" data-ceremony-envelope-mode aria-pressed="false"><?php echo esc_html__('Envelope mode', 'academy-awards-table'); ?></button>
                         <button type="button" class="aat-ceremony-mode-pill is-reveal-all" data-ceremony-envelope-reveal-all hidden><?php echo esc_html__('Reveal all', 'academy-awards-table'); ?></button>
                         <span class="aat-ceremony-envelope-tally" data-ceremony-envelope-tally hidden aria-live="polite"></span>
+                        <?php if (class_exists('AAT_Ledger_Live')) : ?>
                         <a class="aat-ceremony-mode-pill" href="<?php echo esc_url(AAT_Ledger_Live::url('play', $ceremony)); ?>"><?php echo esc_html__('Play this ballot', 'academy-awards-table'); ?></a>
+                        <?php endif; ?>
                     </div>
                     <div class="aat-ceremony-command-search-wrap">
                         <label class="screen-reader-text" for="aat-ceremony-filter-input"><?php echo esc_html__('Search this ceremony', 'academy-awards-table'); ?></label>

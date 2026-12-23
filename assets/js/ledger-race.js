@@ -280,5 +280,5 @@
     }
 
     window.LunaraLedgerRace = { create: create, board: board };
-    Atlas.register('aat-ledger-race', '[data-ledger-race]', create);
+    Atlas.register('ledger-race', '[data-ledger-race]', create);
 })();

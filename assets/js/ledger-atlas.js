@@ -313,10 +313,10 @@
 
     const files = new Map();
 
-    /** One request per page for each address; a failed one can be tried again. */
+    /** One request per page for each address; a failed one can be tried again. The mode matches the preload in the head. */
     function load(url) {
         if (!files.has(url)) {
-            const pending = window.fetch(url, { credentials: 'omit' }).then(function (response) {
+            const pending = window.fetch(url, { credentials: 'same-origin' }).then(function (response) {
                 if (!response.ok) throw new Error('The atlas answered ' + response.status + '.');
                 return response.json();
             }).then(decode);
