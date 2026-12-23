@@ -223,9 +223,9 @@ describe('live ledger', { concurrency: 4 }, () => {
         const play = page.locator('[data-llv-play]');
         await page.waitForFunction(() => document.querySelector('[data-llv-play]').textContent === 'Pause');
         await pass(3000);
+        await play.click();
         const early = await text('[data-llv-year]');
         assert.ok(parseInt(early, 10) < 1945, early);
-        await play.click();
         await pass(5000);
         assert.equal(await text('[data-llv-year]'), early, 'Pause must hold the year');
         await play.click();
