@@ -456,7 +456,8 @@
                 option.setAttribute('aria-selected', 'false');
                 option.appendChild(el('span', 'llv-menu__name', item.name));
                 option.appendChild(el('span', 'llv-menu__meta', item.meta));
-                option.addEventListener('pointerdown', function (event) { event.preventDefault(); });
+                // The field keeps the focus, so the list is still there for the click.
+                option.addEventListener('mousedown', function (event) { event.preventDefault(); });
                 option.addEventListener('click', function () { pick(item); });
                 menu.appendChild(option);
             });
