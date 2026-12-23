@@ -19,6 +19,9 @@
  *   /entities/{tt|nm|co id}        one film, person or company with its record
  *   /showcase                      homepage interactive Oscars band showcase payload
  *   /compare                       head-to-head comparison across 2 to 4 entities
+ *   /timeline                      98-ceremony chronological ledger with Best Picture & top film
+ *   /connections/{tt|nm|co id}     head-to-head category rivals & frequent Oscar collaborators
+ *   /duels                         curated & SQL-backed iconic head-to-head matchups
  *
  * Filters, shared by /nominations, /facets and /groups:
  *   ceremony (1..N; takes precedence over decade), decade (1920, 1930, ...),
@@ -38,7 +41,7 @@ final class AAT_Read_API {
     // Bump when an answer's shape or content rules change. Cache keys used
     // AAT_VERSION, so every deploy (even CSS-only) threw away every cached answer
     // and the first Explorer visit after it took about 8s.
-    const RESPONSE_SCHEMA = 3;
+    const RESPONSE_SCHEMA = 4;
     const PER_PAGE_DEFAULT = 25;
     const PER_PAGE_MAX = 50;
     const MAX_ENTITIES = 4;
@@ -306,6 +309,9 @@ final class AAT_Read_API {
             '/entities/(?P<id>(?:tt|nm|co)\d{6,10})' => 'route_entity',
             '/showcase' => 'route_showcase',
             '/compare' => 'route_compare',
+            '/timeline' => 'route_timeline',
+            '/connections/(?P<id>(?:tt|nm|co)\d{6,10})' => 'route_connections',
+            '/duels' => 'route_duels',
         );
         foreach ($routes as $route => $callback) {
             register_rest_route(self::NS, $route, array(
@@ -2764,6 +2770,532 @@ final class AAT_Read_API {
             $query .= '&compare=1';
         }
         return $base . '?' . $query;
+    }
+
+    /* ------------------------------------------------------------------
+     * 2.11.0: 98-Ceremony Timeline, Connections/Rivals & Iconic Duels
+     * ------------------------------------------------------------------ */
+
+    /**
+     * Read-only PHP helper returning chronological ceremony timeline data.
+     *
+     * @return array
+     */
+    public static function timeline_data(): array {
+        $fallback = array(
+            'available' => false,
+            'max_nominations' => 0,
+            'ceremonies' => array(),
+            'decades' => array(),
+        );
+        if (!self::wpdb_ready()) {
+            return $fallback;
+        }
+        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
+        $build = function () {
+            return self::build_timeline_payload();
+        };
+        $data = self::can_cache()
+            ? self::cached(array('timeline'), $persistent, $build)
+            : $build();
+        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
+            return $fallback;
+        }
+        return $data;
+    }
+
+    /**
+     * Read-only PHP helper returning rivals and collaborators for an entity ID.
+     *
+     * @param string $id Canonical IMDb entity ID (tt|nm|co).
+     * @return array
+     */
+    public static function connections_data(string $id): array {
+        $id = strtolower(trim($id));
+        $fallback = array(
+            'available' => false,
+            'entity' => null,
+            'rivals' => array(),
+            'collaborators' => array(),
+        );
+        if (!preg_match(self::ID_PATTERN, $id) || !self::wpdb_ready()) {
+            return $fallback;
+        }
+        $build = function () use ($id) {
+            return self::build_connections_payload($id);
+        };
+        $data = self::can_cache()
+            ? self::cached(array('connections', $id), false, $build)
+            : $build();
+        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
+            return $fallback;
+        }
+        return $data;
+    }
+
+    /**
+     * Read-only PHP helper returning iconic SQL-backed head-to-head duels.
+     *
+     * @return array
+     */
+    public static function duels_data(): array {
+        $fallback = array(
+            'available' => false,
+            'duels' => array(),
+        );
+        if (!self::wpdb_ready()) {
+            return $fallback;
+        }
+        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
+        $build = function () {
+            return self::build_duels_payload();
+        };
+        $data = self::can_cache()
+            ? self::cached(array('duels'), $persistent, $build)
+            : $build();
+        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
+            return $fallback;
+        }
+        return $data;
+    }
+
+    public static function route_timeline(WP_REST_Request $request) {
+        if (!self::wpdb_ready()) {
+            return self::unavailable();
+        }
+        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
+        $build = function () {
+            return self::build_timeline_payload();
+        };
+        $data = self::can_cache()
+            ? self::cached(array('timeline'), $persistent, $build)
+            : $build();
+        return self::respond($data);
+    }
+
+    public static function route_connections(WP_REST_Request $request) {
+        $id = strtolower(trim((string) $request->get_param('id')));
+        if (!preg_match(self::ID_PATTERN, $id)) {
+            return self::invalid('id', 'Use a canonical IMDb ID (tt, nm, or co).');
+        }
+        if (!self::wpdb_ready()) {
+            return self::unavailable();
+        }
+        $build = function () use ($id) {
+            return self::build_connections_payload($id);
+        };
+        $data = self::can_cache()
+            ? self::cached(array('connections', $id), false, $build)
+            : $build();
+        return self::respond($data);
+    }
+
+    public static function route_duels(WP_REST_Request $request) {
+        if (!self::wpdb_ready()) {
+            return self::unavailable();
+        }
+        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
+        $build = function () {
+            return self::build_duels_payload();
+        };
+        $data = self::can_cache()
+            ? self::cached(array('duels'), $persistent, $build)
+            : $build();
+        return self::respond($data);
+    }
+
+    private static function build_timeline_payload() {
+        return self::run_guarded_db(function () {
+            $ceremonies_t = self::table('aat_ceremonies');
+            $cstats_t = self::table('aat_ceremony_stats');
+            $facts_t = self::table('aat_award_facts');
+            $entities_t = self::table('aat_entities');
+
+            $rows = self::get_results(
+                "SELECT ce.ceremony, ce.year_label, ce.sort_year,
+                        COALESCE(s.nominations, 0) AS nominations,
+                        COALESCE(s.wins, 0) AS wins,
+                        COALESCE(s.categories_total, 0) AS categories,
+                        COALESCE(s.top_title_entity_id, '') AS top_title_id,
+                        COALESCE(s.top_title_label, '') AS top_title_label,
+                        COALESCE(s.top_title_mentions, 0) AS top_title_mentions,
+                        COALESCE(s.top_title_wins, 0) AS top_title_wins
+                 FROM $ceremonies_t ce
+                 LEFT JOIN $cstats_t s ON s.ceremony = ce.ceremony
+                 ORDER BY ce.ceremony ASC"
+            );
+            if (!is_array($rows)) {
+                return self::unavailable();
+            }
+
+            $bp_rows = self::get_results(
+                "SELECT f.ceremony, f.film_entity_id, COALESCE(e.label, f.primary_label) AS film_label
+                 FROM $facts_t f
+                 LEFT JOIN $entities_t e ON e.entity_id = f.film_entity_id
+                 WHERE f.category_slug = 'best-picture' AND f.winner = 1
+                 ORDER BY f.ceremony ASC, f.source_award_id ASC"
+            );
+            $bp_by_ceremony = array();
+            if (is_array($bp_rows)) {
+                foreach ($bp_rows as $bp) {
+                    $c_num = (int) ($bp['ceremony'] ?? 0);
+                    if ($c_num <= 0 || isset($bp_by_ceremony[$c_num])) {
+                        continue;
+                    }
+                    $fid = strtolower(trim((string) ($bp['film_entity_id'] ?? '')));
+                    $bp_by_ceremony[$c_num] = array(
+                        'id' => $fid,
+                        'title' => trim((string) ($bp['film_label'] ?? '')),
+                        'url' => preg_match(self::ID_PATTERN, $fid) ? self::entity_url($fid) : '',
+                    );
+                }
+            }
+
+            $explore_base = self::portal_base_url() . 'explore/';
+            $items = array();
+            $decades_map = array();
+            $max_noms = 1;
+
+            foreach ($rows as $row) {
+                $n = (int) ($row['ceremony'] ?? 0);
+                if ($n <= 0) {
+                    continue;
+                }
+                $year = (int) ($row['sort_year'] ?? 0);
+                if ($year <= 0 && preg_match('/(\d{4})/', (string) ($row['year_label'] ?? ''), $ym)) {
+                    $year = (int) $ym[1];
+                }
+                $decade = $year > 0 ? ((int) floor($year / 10)) * 10 : 0;
+                $noms = (int) ($row['nominations'] ?? 0);
+                $wins = (int) ($row['wins'] ?? 0);
+                if ($noms > $max_noms) {
+                    $max_noms = $noms;
+                }
+
+                $top_id = strtolower(trim((string) ($row['top_title_id'] ?? '')));
+                $top_label = trim((string) ($row['top_title_label'] ?? ''));
+                $top_film = $top_label !== '' ? array(
+                    'id' => $top_id,
+                    'title' => $top_label,
+                    'nominations' => (int) ($row['top_title_mentions'] ?? 0),
+                    'wins' => (int) ($row['top_title_wins'] ?? 0),
+                    'url' => preg_match(self::ID_PATTERN, $top_id) ? self::entity_url($top_id) : '',
+                ) : null;
+
+                $items[] = array(
+                    'ceremony' => $n,
+                    'label' => self::ordinal_label($n),
+                    'year_label' => (string) ($row['year_label'] ?? ''),
+                    'year' => $year,
+                    'decade' => $decade,
+                    'nominations' => $noms,
+                    'wins' => $wins,
+                    'categories' => (int) ($row['categories'] ?? 0),
+                    'url' => self::ceremony_url($n),
+                    'explore_url' => $explore_base . '?ceremony=' . $n,
+                    'best_picture' => $bp_by_ceremony[$n] ?? null,
+                    'top_film' => $top_film,
+                );
+
+                if ($decade > 0) {
+                    if (!isset($decades_map[$decade])) {
+                        $decades_map[$decade] = array(
+                            'decade' => $decade,
+                            'label' => $decade . 's',
+                            'ceremonies' => 0,
+                            'nominations' => 0,
+                            'wins' => 0,
+                            'first_ceremony' => $n,
+                            'last_ceremony' => $n,
+                            'explore_url' => $explore_base . '?decade=' . $decade,
+                        );
+                    }
+                    $decades_map[$decade]['ceremonies']++;
+                    $decades_map[$decade]['nominations'] += $noms;
+                    $decades_map[$decade]['wins'] += $wins;
+                    $decades_map[$decade]['last_ceremony'] = $n;
+                }
+            }
+
+            ksort($decades_map, SORT_NUMERIC);
+
+            return array(
+                'available' => !empty($items),
+                'count' => count($items),
+                'max_nominations' => $max_noms,
+                'ceremonies' => $items,
+                'decades' => array_values($decades_map),
+            );
+        });
+    }
+
+    private static function build_connections_payload(string $id) {
+        return self::run_guarded_db(function () use ($id) {
+            $entities_t = self::table('aat_entities');
+            $stats_t = self::table('aat_entity_stats');
+            $nominees_t = self::table('aat_award_nominees');
+            $facts_t = self::table('aat_award_facts');
+            $cats_t = self::table('aat_categories');
+
+            $entity_row = self::get_row(
+                "SELECT e.entity_id, e.entity_type, e.label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins, COALESCE(s.ceremonies, 0) AS ceremonies
+                 FROM $entities_t e
+                 LEFT JOIN $stats_t s ON s.entity_id = e.entity_id
+                 WHERE e.entity_id = %s
+                 LIMIT 1",
+                array($id)
+            );
+            if (!is_array($entity_row) || empty($entity_row['entity_id'])) {
+                return new WP_Error('aat_not_found', 'Entity not found.', array('status' => 404));
+            }
+
+            $etype = (string) ($entity_row['entity_type'] ?? '');
+            $ekind = self::kind_from_type($etype);
+
+            // 1. Head-to-Head Category Rivals (same ceremony + same category, different award record)
+            $rivals_rows = self::get_results(
+                "SELECT b.entity_id,
+                        COALESCE(e.label, MAX(b.entity_label)) AS label,
+                        b.entity_type,
+                        COUNT(DISTINCT CONCAT(a.ceremony, ':', a.category_slug)) AS matchups,
+                        SUM(CASE WHEN a.winner = 1 AND b.winner = 0 THEN 1 ELSE 0 END) AS beat_them,
+                        SUM(CASE WHEN a.winner = 0 AND b.winner = 1 THEN 1 ELSE 0 END) AS lost_to_them,
+                        SUM(CASE WHEN (a.winner = 1 AND b.winner = 0) OR (a.winner = 0 AND b.winner = 1) THEN 1 ELSE 0 END) AS decided_matchups,
+                        MAX(a.ceremony) AS last_ceremony,
+                        MAX(COALESCE(c.canonical_category, a.category_slug)) AS sample_category
+                 FROM $nominees_t a
+                 INNER JOIN $nominees_t b
+                    ON b.ceremony = a.ceremony
+                   AND b.category_slug = a.category_slug
+                   AND b.source_award_id <> a.source_award_id
+                   AND b.entity_type = a.entity_type
+                   AND b.entity_id <> a.entity_id
+                 LEFT JOIN $entities_t e ON e.entity_id = b.entity_id
+                 LEFT JOIN $cats_t c ON c.category_slug = a.category_slug
+                 WHERE a.entity_id = %s
+                 GROUP BY b.entity_id, b.entity_type, e.label
+                 ORDER BY matchups DESC, decided_matchups DESC, last_ceremony DESC, b.entity_id ASC
+                 LIMIT 8",
+                array($id)
+            );
+
+            $rivals = array();
+            foreach ((array) $rivals_rows as $r) {
+                $rid = strtolower(trim((string) ($r['entity_id'] ?? '')));
+                if (!preg_match(self::ID_PATTERN, $rid)) {
+                    continue;
+                }
+                $rlabel = trim((string) ($r['label'] ?? ''));
+                if ($rlabel === '') {
+                    continue;
+                }
+                $last_c = (int) ($r['last_ceremony'] ?? 0);
+                $sample_cat = (string) ($r['sample_category'] ?? '');
+                $rivals[] = array(
+                    'id' => $rid,
+                    'kind' => self::kind_from_type((string) ($r['entity_type'] ?? $etype)),
+                    'name' => $rlabel,
+                    'matchups' => (int) ($r['matchups'] ?? 0),
+                    'beat_them' => (int) ($r['beat_them'] ?? 0),
+                    'lost_to_them' => (int) ($r['lost_to_them'] ?? 0),
+                    'last_ceremony' => $last_c,
+                    'last_ceremony_label' => $last_c > 0 ? self::ordinal_label($last_c) : '',
+                    'sample_category' => $sample_cat !== '' ? self::category_name($sample_cat, $last_c) : '',
+                    'url' => self::entity_url($rid),
+                    'compare_url' => self::explore_url_for(array($id, $rid), true),
+                );
+            }
+
+            // 2. Collaborators (for people/companies: co-nominees on shared films; for films: decorated alumni)
+            $collaborators = array();
+            if ($etype === 'title') {
+                $alum_rows = self::get_results(
+                    "SELECT n.entity_id,
+                            COALESCE(e.label, MAX(n.entity_label)) AS label,
+                            COUNT(DISTINCT n.source_award_id) AS film_noms,
+                            MAX(n.winner) AS won_for_film,
+                            COALESCE(s.nominations, 0) AS career_nominations,
+                            COALESCE(s.wins, 0) AS career_wins,
+                            COALESCE(s.ceremonies, 0) AS career_ceremonies
+                     FROM $nominees_t n
+                     INNER JOIN $facts_t f ON f.source_award_id = n.source_award_id
+                     LEFT JOIN $entities_t e ON e.entity_id = n.entity_id
+                     LEFT JOIN $stats_t s ON s.entity_id = n.entity_id
+                     WHERE f.film_entity_id = %s AND n.entity_type = 'name'
+                     GROUP BY n.entity_id, e.label, s.nominations, s.wins, s.ceremonies
+                     ORDER BY won_for_film DESC, career_wins DESC, career_nominations DESC, n.entity_id ASC
+                     LIMIT 8",
+                    array($id)
+                );
+                foreach ((array) $alum_rows as $al) {
+                    $aid = strtolower(trim((string) ($al['entity_id'] ?? '')));
+                    $alabel = trim((string) ($al['label'] ?? ''));
+                    if (!preg_match(self::ID_PATTERN, $aid) || $alabel === '') {
+                        continue;
+                    }
+                    $collaborators[] = array(
+                        'id' => $aid,
+                        'kind' => 'person',
+                        'name' => $alabel,
+                        'won_for_film' => (int) ($al['won_for_film'] ?? 0) === 1,
+                        'shared_nominations' => (int) ($al['film_noms'] ?? 0),
+                        'career_nominations' => (int) ($al['career_nominations'] ?? 0),
+                        'career_wins' => (int) ($al['career_wins'] ?? 0),
+                        'career_ceremonies' => (int) ($al['career_ceremonies'] ?? 0),
+                        'url' => self::entity_url($aid),
+                        'compare_url' => self::explore_url_for(array($id, $aid), true),
+                        'shared_url' => self::explore_url_for(array($id, $aid), false),
+                    );
+                }
+            } else {
+                $collab_rows = self::get_results(
+                    "SELECT n2.entity_id,
+                            COALESCE(e.label, MAX(n2.entity_label)) AS label,
+                            COUNT(DISTINCT f.film_entity_id) AS shared_films,
+                            COUNT(DISTINCT n2.source_award_id) AS shared_nominations,
+                            SUM(CASE WHEN n2.winner = 1 THEN 1 ELSE 0 END) AS shared_wins,
+                            MAX(f.ceremony) AS last_ceremony,
+                            COALESCE(s.nominations, 0) AS career_nominations,
+                            COALESCE(s.wins, 0) AS career_wins
+                     FROM $nominees_t n1
+                     INNER JOIN $facts_t f ON f.source_award_id = n1.source_award_id AND f.film_entity_id <> ''
+                     INNER JOIN $facts_t f2 ON f2.film_entity_id = f.film_entity_id
+                     INNER JOIN $nominees_t n2 ON n2.source_award_id = f2.source_award_id AND n2.entity_type = 'name' AND n2.entity_id <> n1.entity_id
+                     LEFT JOIN $entities_t e ON e.entity_id = n2.entity_id
+                     LEFT JOIN $stats_t s ON s.entity_id = n2.entity_id
+                     WHERE n1.entity_id = %s
+                     GROUP BY n2.entity_id, e.label, s.nominations, s.wins
+                     ORDER BY shared_films DESC, shared_nominations DESC, career_wins DESC, n2.entity_id ASC
+                     LIMIT 8",
+                    array($id)
+                );
+                foreach ((array) $collab_rows as $co) {
+                    $cid = strtolower(trim((string) ($co['entity_id'] ?? '')));
+                    $clabel = trim((string) ($co['label'] ?? ''));
+                    if (!preg_match(self::ID_PATTERN, $cid) || $clabel === '') {
+                        continue;
+                    }
+                    $last_c = (int) ($co['last_ceremony'] ?? 0);
+                    $collaborators[] = array(
+                        'id' => $cid,
+                        'kind' => 'person',
+                        'name' => $clabel,
+                        'shared_films' => (int) ($co['shared_films'] ?? 0),
+                        'shared_nominations' => (int) ($co['shared_nominations'] ?? 0),
+                        'shared_wins' => (int) ($co['shared_wins'] ?? 0),
+                        'last_ceremony' => $last_c,
+                        'last_ceremony_label' => $last_c > 0 ? self::ordinal_label($last_c) : '',
+                        'career_nominations' => (int) ($co['career_nominations'] ?? 0),
+                        'career_wins' => (int) ($co['career_wins'] ?? 0),
+                        'url' => self::entity_url($cid),
+                        'compare_url' => self::explore_url_for(array($id, $cid), true),
+                        'shared_url' => self::explore_url_for(array($id, $cid), false),
+                    );
+                }
+            }
+
+            return array(
+                'available' => true,
+                'entity' => array(
+                    'id' => $id,
+                    'kind' => $ekind,
+                    'name' => (string) ($entity_row['label'] ?? strtoupper($id)),
+                    'nominations' => (int) ($entity_row['nominations'] ?? 0),
+                    'wins' => (int) ($entity_row['wins'] ?? 0),
+                    'ceremonies' => (int) ($entity_row['ceremonies'] ?? 0),
+                    'url' => self::entity_url($id),
+                ),
+                'rivals' => $rivals,
+                'collaborators' => $collaborators,
+                'collaborators_mode' => $etype === 'title' ? 'alumni' : 'collaborators',
+            );
+        });
+    }
+
+    private static function build_duels_payload() {
+        return self::run_guarded_db(function () {
+            $curated = array(
+                array('slug' => 'titanic-ben-hur', 'label' => '11-Win Titans', 'ids' => array('tt0120338', 'tt0052618')),
+                array('slug' => 'streep-hepburn', 'label' => 'Acting Royalty', 'ids' => array('nm0000658', 'nm0000031')),
+                array('slug' => 'spielberg-scorsese', 'label' => 'New Hollywood Architects', 'ids' => array('nm0000229', 'nm0000217')),
+                array('slug' => 'oppenheimer-eeaao', 'label' => 'Modern Sweeps', 'ids' => array('tt15398776', 'tt6710474')),
+                array('slug' => 'godfather-godfather2', 'label' => 'Corleone Ledger', 'ids' => array('tt0068646', 'tt0071562')),
+                array('slug' => 'williams-zimmer', 'label' => 'Masters of the Score', 'ids' => array('nm0002354', 'nm0001877')),
+                array('slug' => 'nicholson-day-lewis', 'label' => 'Three-Time Acting Titans', 'ids' => array('nm0000197', 'nm0000358')),
+                array('slug' => 'all-about-eve-la-la-land', 'label' => '14-Nomination Marathon', 'ids' => array('tt0042192', 'tt3783958')),
+                array('slug' => 'nolan-tarantino', 'label' => 'Auteur Showdown', 'ids' => array('nm0634240', 'nm0000233')),
+                array('slug' => 'disney-williams', 'label' => 'All-Time Record Holders', 'ids' => array('nm0000370', 'nm0002354')),
+            );
+
+            $entities_t = self::table('aat_entities');
+            $stats_t = self::table('aat_entity_stats');
+            $all_ids = array();
+            foreach ($curated as $pair) {
+                $all_ids[$pair['ids'][0]] = true;
+                $all_ids[$pair['ids'][1]] = true;
+            }
+            $placeholders = implode(',', array_fill(0, count($all_ids), '%s'));
+            $found_rows = self::get_results(
+                "SELECT e.entity_id FROM $entities_t e INNER JOIN $stats_t s ON s.entity_id = e.entity_id WHERE e.entity_id IN ($placeholders) AND s.nominations > 0",
+                array_keys($all_ids)
+            );
+            if (!is_array($found_rows)) {
+                return self::unavailable();
+            }
+            $present = array();
+            foreach ($found_rows as $r) {
+                $present[(string) $r['entity_id']] = true;
+            }
+
+            $sizes = self::strip_sizes_for_slot('home-strip');
+            $duels = array();
+            foreach ($curated as $pair) {
+                if (!isset($present[$pair['ids'][0]], $present[$pair['ids'][1]])) {
+                    continue;
+                }
+                $payload = self::build_head_to_head_payload_unlocked($pair['ids'], $sizes);
+                if (is_wp_error($payload) || empty($payload['left']) || empty($payload['right'])) {
+                    continue;
+                }
+                $duels[] = array(
+                    'slug' => $pair['slug'],
+                    'label' => $pair['label'],
+                    'ids' => $pair['ids'],
+                    'left' => $payload['left'],
+                    'right' => $payload['right'],
+                    'comparison' => $payload['comparison'],
+                    'explore_url' => self::explore_url_for($pair['ids'], true),
+                );
+            }
+
+            // Fallback to showcase matchups on small test fixtures
+            if (empty($duels)) {
+                $fallback_matchups = self::showcase_matchups($sizes);
+                if (is_array($fallback_matchups)) {
+                    foreach ($fallback_matchups as $m) {
+                        if (empty($m['left']['id']) || empty($m['right']['id'])) {
+                            continue;
+                        }
+                        $pair_ids = array($m['left']['id'], $m['right']['id']);
+                        $duels[] = array(
+                            'slug' => $m['slug'],
+                            'label' => $m['label'],
+                            'ids' => $pair_ids,
+                            'left' => $m['left'],
+                            'right' => $m['right'],
+                            'comparison' => $m['comparison'],
+                            'explore_url' => self::explore_url_for($pair_ids, true),
+                        );
+                    }
+                }
+            }
+
+            return array(
+                'available' => !empty($duels),
+                'count' => count($duels),
+                'duels' => $duels,
+            );
+        });
     }
 
     private static function make_home_url(string $path): string {

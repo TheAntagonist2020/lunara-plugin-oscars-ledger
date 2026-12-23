@@ -50,8 +50,8 @@ $assert(strpos($template, "'loading'       => 'eager'") !== false, 'The local Ce
 $assert(strpos($template, "'fetchpriority' => 'high'") !== false, 'The local Ceremony hero poster must receive high fetch priority.');
 $assert(strpos($template, 'loading="eager" fetchpriority="high"') !== false, 'The fallback Ceremony hero poster must preserve LCP priority.');
 
-$assert(strlen($ceremony_css) < 17000, 'Ceremony CSS exceeds its 17 KB source budget.');
-$assert(strlen($ceremony_js) < 2000, 'Ceremony JavaScript exceeds its 2 KB source budget.');
+$assert(strlen($ceremony_css) < 22000, 'Ceremony CSS exceeds its 22 KB source budget.');
+$assert(strlen($ceremony_js) < 10500, 'Ceremony JavaScript exceeds its 10.5 KB source budget.');
 
 if ($failures) {
     fwrite(STDERR, implode("\n", $failures) . "\n");

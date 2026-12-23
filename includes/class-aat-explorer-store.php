@@ -8,7 +8,7 @@
 if (!defined('ABSPATH')) { exit; }
 
 final class AAT_Explorer_Store {
-    const SCHEMA = 1;
+    const SCHEMA = 2;
     const MAX_AGE = 300;
     const MAX_ENTRIES = 128;
     const MAX_BYTES = 1048576;
