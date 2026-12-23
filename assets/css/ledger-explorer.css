@@ -1201,6 +1201,7 @@ body.aat-shell-page.aat-shell-explorer .site-main {
 
 .lle.lle--landing {
     width: 100%;
+    min-width: 0; /* A grid item. Its field held the whole block at 377px and cut it on phones. */
     margin: 18px 0 4px;
     padding: 0;
     background: transparent;

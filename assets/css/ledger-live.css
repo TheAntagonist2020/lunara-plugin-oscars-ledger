@@ -50,6 +50,11 @@
     box-sizing: border-box;
 }
 
+/* A hidden part stays hidden, whatever display its own rule gives it. */
+.llv [hidden] {
+    display: none !important;
+}
+
 .llv-sr {
     position: absolute !important;
     width: 1px;
@@ -255,10 +260,6 @@
     list-style: none;
 }
 
-.llv .llv-menu[hidden] {
-    display: none;
-}
-
 .llv .llv-menu__item {
     display: flex;
     flex-wrap: wrap;
@@ -329,14 +330,6 @@
     }
 }
 
-/* Without scripts there is nothing to draw; the links below still lead everywhere. */
-@media (scripting: none) {
-    .llv-wall__stage,
-    .llv-controls {
-        display: none;
-    }
-}
-
 .llv-tip {
     position: absolute;
     z-index: 5;
@@ -350,10 +343,6 @@
     border-top: 2px solid var(--llv-gold);
     background: var(--llv-raised);
     pointer-events: none;
-}
-
-.llv-tip[hidden] {
-    display: none;
 }
 
 .llv-tip__where,
@@ -570,10 +559,6 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 0 4px;
-}
-
-.llv-tabs[hidden] {
-    display: none;
 }
 
 .llv .llv-tab {
@@ -1133,10 +1118,6 @@ a.llv-bar__name:hover .llv-bar__words {
     gap: 14px 22px;
     max-width: 1120px;
     margin: 4px auto 0;
-}
-
-.llv-race__player[hidden] {
-    display: none;
 }
 
 .llv .llv-race__player .llv-button {
@@ -1716,7 +1697,11 @@ a.llv-bar__name:hover .llv-bar__words {
     }
 
     .llv .llv-tab {
-        padding: 0 10px;
+        padding: 0 8px;
+    }
+
+    .llv .llv-pause {
+        min-width: 64px;
     }
 
     .llv-story {
@@ -1795,5 +1780,15 @@ a.llv-bar__name:hover .llv-bar__words {
     .llv *::after {
         transition: none !important;
         animation: none !important;
+    }
+}
+
+/* Without scripts there is nothing to draw or to press; the links still lead everywhere. */
+@media (scripting: none) {
+    .llv .llv-wall__stage,
+    .llv .llv-controls,
+    .llv .llv-tabs,
+    .llv button[type="button"] {
+        display: none;
     }
 }

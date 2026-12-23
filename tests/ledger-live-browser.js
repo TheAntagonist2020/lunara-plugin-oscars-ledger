@@ -322,6 +322,17 @@ describe('live ledger', { concurrency: 4 }, () => {
         await session.close();
     });
 
+    test('without scripts no view offers a control that does nothing', async () => {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false });
+        for (const view of ['front', 'wall', 'connect', 'race', 'play']) {
+            const { page } = await open(view, { context });
+            const shown = await page.locator('.llv button[type="button"]:visible').allInnerTexts();
+            assert.deepEqual(shown, [], `${view} without scripts`);
+            assert.ok(await page.locator('.llv a:visible, .llv button[type="submit"]:visible').count(), `${view} must still lead somewhere`);
+        }
+        await context.close();
+    });
+
     test('every view leaves the page as it was, and comes back', async () => {
         for (const [view, live] of [['wall', '.is-ready'], ['connect', '.llv-chain'], ['race', '.llv-bar'], ['play', '[data-llv-card]'], ['front', '.is-ready']]) {
             const { page, pass, done } = await open(view, { still: false });
