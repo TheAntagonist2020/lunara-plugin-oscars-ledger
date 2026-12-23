@@ -102,10 +102,12 @@
     }
 
     let pressed = false, lifted = -Infinity;
-    document.addEventListener('pointerdown', function (event) { pressed = event.pointerType === 'touch'; }, { capture: true, passive: true });
-    ['pointerup', 'pointercancel'].forEach(function (name) {
-        document.addEventListener(name, function () { if (pressed) { pressed = false; lifted = Date.now(); } }, { capture: true, passive: true });
-    });
+    if (finger.matches) {
+        document.addEventListener('pointerdown', function () { pressed = true; }, { capture: true, passive: true });
+        ['pointerup', 'pointercancel'].forEach(function (name) {
+            document.addEventListener(name, function () { pressed = false; lifted = Date.now(); }, { capture: true, passive: true });
+        });
+    }
 
     /**
      * A finger is on the glass, or was there a moment ago. What plays by itself waits for it:
