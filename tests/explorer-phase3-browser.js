@@ -196,6 +196,14 @@ const server = http.createServer((req, res) => {
         const errors = []; lp.on('pageerror', e => errors.push(e.message));
         await lp.goto(`${origin}/oscars/`);
         check(await lp.locator('.lle-presets--landing .lle-preset').count(), 6, 'Landing renders all 6 Records & Milestones presets');
+        // The live landing shell is a grid, and a grid column grows to the width of its content.
+        const widths = await lp.locator('.lunara-oscars-research-shell').evaluate(shell => {
+            shell.style.cssText = 'display:grid;width:240px;box-sizing:border-box';
+            const block = shell.firstElementChild.offsetWidth;
+            shell.style.cssText = '';
+            return block;
+        });
+        check(widths, 208, 'The landing search is as wide as its shell on a phone, not as wide as its field');
         await lp.locator('#lle-landing-q').fill('titanic');
         await lp.waitForSelector('#lle-landing-suggest [role="option"]');
         check(searchRequests.some(s => s.includes('grouped=1')), true, 'Grouped typeahead requests grouped=1');

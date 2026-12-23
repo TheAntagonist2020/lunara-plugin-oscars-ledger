@@ -724,6 +724,9 @@ get_header();
                 <?php if ($entity !== 'title' && !empty($distinct_films)) : ?>
                     <a class="aat-btn aat-btn-secondary" href="#nominated-films"><?php echo esc_html__('Nominated films', 'academy-awards-table'); ?></a>
                 <?php endif; ?>
+                <?php if ($entity === 'name' && class_exists('AAT_Ledger_Live')) : ?>
+                    <a class="aat-btn aat-btn-secondary" href="<?php echo esc_url(add_query_arg('from', $id, AAT_Ledger_Live::url('connect'))); ?>"><?php echo esc_html__('Connect to anyone', 'academy-awards-table'); ?></a>
+                <?php endif; ?>
                 <?php if (!empty($imdb_url)) : ?>
                     <a class="aat-btn aat-btn-secondary" href="<?php echo esc_url($imdb_url); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__('IMDb page', 'academy-awards-table'); ?></a>
                 <?php endif; ?>

@@ -20,6 +20,22 @@ Current baseline: `2.8.29`.
 
 `/oscars/explore/` (`includes/class-aat-explorer.php`, `templates/explorer-page.php`, `assets/css/ledger-explorer.css`, `assets/js/ledger-explorer.js`) is a server-rendered browser over the read API, called in-process through `rest_do_request()`. The hero search is an ARIA combobox over `/search`. Filters, chips, the pager and Explore links fetch the same URL with `fragment=1` and swap in the re-rendered regions, so PHP is the only renderer. URL state: `ceremony`, `decade`, `class`, `category`, `winner`, `entity`, `by`, `sort`, `pg` and `q`. Only the bare page is indexable.
 
+## Live ledger (2.12.0)
+
+Four public pages that run in the browser over one file with the whole record (`includes/class-aat-atlas.php`, `includes/class-aat-ledger-live.php`, `assets/css/ledger-live.css`):
+
+| Page | What it does | Script |
+| --- | --- | --- |
+| `/oscars/wall/` | Every nomination as one square, by year or by race, with search, filters and spotlights | `ledger-wall.js` |
+| `/oscars/connect/?from=nm…&to=nm…` | The shortest chain of films between two nominees | `ledger-connect.js` |
+| `/oscars/race/?who=&measure=&family=` | The standings after every ceremony, played from the first to the last | `ledger-race.js` |
+| `/oscars/play/`, `/oscars/play/{n}/` | Beat the Academy: seven races each day, or the ballot of one ceremony | `ledger-play.js` |
+
+- `ledger-atlas.js` decodes the file and holds the search, the combobox and the pictures. `ledger-engine.js` holds the calculations and touches no page. `tests/ledger-engine-runtime.js` compares every answer with a slower, independent calculation.
+- The atlas address carries a key that changes on every import and rebuild, so browsers keep the file for a year. `AAT_Atlas::invalidate()` retires it by hand.
+- The theme's Oscars front page prints `AAT_Ledger_Live::wall()` and `AAT_Ledger_Live::doors()`; `AAT_Ledger_Live::enqueue_view('wall')` and `('doors')` load their files.
+- The day's answers and the streak stay in the visitor's browser. No answer is sent to the site.
+
 ## Read API (2.8.0)
 
 Public, read-only JSON at `/wp-json/lunara-ledger/v1/` over the live Oscars tables: the master awards table plus the reporting tables every import rebuilds. There are no keys and no writes. Every answer is keyed on the dataset stamp, which changes on each completed import.
@@ -33,6 +49,8 @@ Public, read-only JSON at `/wp-json/lunara-ledger/v1/` over the live Oscars tabl
 | `/groups?by=ceremony\|category\|film\|person\|company` | grouped counts, paged |
 | `/search?q=` | typeahead: people, films, companies, categories and ceremony years |
 | `/entities/{tt\|nm\|co id}` | one film, person or company: totals, span, categories |
+| `/atlas?v={key}` | the whole ledger as one compact file; the format is documented in `includes/class-aat-atlas.php` |
+| `/faces?ids=` | posters and portraits the site holds, for up to 24 IDs |
 
 The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `category` (a slug), `winner=1` and `entity` (up to four IMDb IDs, comma-separated; all of them must appear on a record). An invalid value returns 400, naming the parameter.
 

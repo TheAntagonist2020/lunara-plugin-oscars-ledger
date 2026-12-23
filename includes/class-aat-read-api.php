@@ -22,6 +22,7 @@
  *   /timeline                      98-ceremony chronological ledger with Best Picture & top film
  *   /connections/{tt|nm|co id}     head-to-head category rivals & frequent Oscar collaborators
  *   /duels                         curated & SQL-backed iconic head-to-head matchups
+ *   /atlas, /faces                 the whole ledger as one file, and pictures in batches (class-aat-atlas.php)
  *
  * Filters, shared by /nominations, /facets and /groups:
  *   ceremony (1..N; takes precedence over decade), decade (1920, 1930, ...),

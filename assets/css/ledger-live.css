@@ -1,0 +1,1845 @@
+/*
+ * The live ledger: the Wall, Connect, The Race and Beat the Academy.
+ *
+ * Colours and type come from the theme's tokens, with fallbacks so a page holds
+ * up on its own. Every view stands on one centered axis. Motion is transform and
+ * opacity only; the squares and bars that move are drawn, not laid out.
+ */
+
+.llv,
+.llv-page {
+    --llv-ground: var(--lunara-bg-primary, #0a1520);
+    --llv-panel: var(--lunara-bg-secondary, #0f1d2e);
+    --llv-deep: #050b12;
+    --llv-raised: #132438;
+    --llv-gold: var(--lunara-gold, #c9a961);
+    --llv-gold-light: var(--lunara-gold-light, #e0c481);
+    --llv-ink: var(--lunara-text, #fafbfc);
+    --llv-muted: #b7c0cc;
+    --llv-line: rgba(201, 169, 97, 0.3);
+    --llv-square: #4a6f94;
+    --llv-won: #c9a961;
+    --llv-lit: #fafbfc;
+    --llv-lit-won: #f0cf7e;
+    --llv-display: var(--lunara-font-display, "Tiempos Headline", Georgia, "Times New Roman", serif);
+    --llv-text: var(--lunara-font-body, "Tiempos Text", Georgia, "Times New Roman", serif);
+    --llv-gutter: clamp(20px, 4vw, 40px);
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.llv-page {
+    padding-bottom: clamp(48px, 7vw, 96px);
+    background: var(--llv-ground);
+}
+
+.llv {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 max(var(--llv-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--llv-gutter), env(safe-area-inset-left, 0px)); /* A phone on its side has its camera there. */
+    scroll-margin-top: 92px; /* The site header stays on top. */
+    -webkit-tap-highlight-color: rgba(201, 169, 97, 0.22);
+}
+
+/* Two quick taps press twice; they do not zoom the page. A list that scrolls starts this rule anew. */
+.llv,
+.llv :is(.llv-strip, .llv-menu, .llv-controls) {
+    touch-action: manipulation;
+}
+
+.llv *,
+.llv *::before,
+.llv *::after {
+    box-sizing: border-box;
+}
+
+/* A hidden part stays hidden, whatever display its own rule gives it. */
+.llv [hidden] {
+    display: none !important;
+}
+
+.llv-sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.llv :is(a, button, input, canvas, select):focus-visible,
+.llv-links a:focus-visible {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: 3px;
+}
+
+/* Links between the views */
+
+.llv-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 clamp(14px, 3vw, 32px);
+    padding: 0 var(--llv-gutter);
+}
+
+.llv-links .llv-links__item {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    color: var(--llv-muted);
+    font-size: 1rem;
+    text-decoration: none;
+}
+
+.llv-links .llv-links__item:hover {
+    color: var(--llv-ink);
+}
+
+.llv-links .llv-links__item[aria-current="page"] {
+    border-bottom-color: var(--llv-gold);
+    color: var(--llv-ink);
+}
+
+/* Head */
+
+.llv-head {
+    padding: clamp(18px, 2vw, 28px) 0 clamp(12px, 1.4vw, 18px);
+    text-align: center;
+}
+
+.llv .llv-title {
+    margin: 0 auto;
+    max-width: 32ch;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.9rem);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.06;
+    text-align: center;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.llv .llv-dek {
+    max-width: 74ch;
+    margin: 10px auto 0;
+    color: var(--llv-muted);
+    font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.18rem);
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+/* Fields and buttons. The theme styles every input and button, so these name both. */
+
+.llv-find {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    max-width: 680px;
+    margin: clamp(16px, 1.8vw, 22px) auto 0;
+}
+
+.llv-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.llv .llv-field .llv-input,
+.llv .llv-field .llv-input:focus {
+    display: block;
+    width: 100%;
+    height: 54px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid var(--llv-line);
+    border-radius: 0;
+    background: var(--llv-deep);
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1.05rem;
+    letter-spacing: normal;
+    appearance: none;
+}
+
+.llv .llv-field .llv-input:focus {
+    border-color: var(--llv-gold);
+}
+
+.llv .llv-input::placeholder {
+    color: #93a0b0;
+    opacity: 1;
+}
+
+.llv .llv-input::-webkit-search-cancel-button {
+    filter: grayscale(1) brightness(1.7);
+}
+
+.llv .llv-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    margin: 0;
+    padding: 0 22px;
+    border: 1px solid var(--llv-gold);
+    border-radius: 0;
+    background: var(--llv-gold);
+    box-shadow: none;
+    color: var(--llv-deep);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-button:hover {
+    border-color: var(--llv-gold-light);
+    background: var(--llv-gold-light);
+    color: var(--llv-deep);
+}
+
+.llv .llv-button.is-quiet {
+    background: transparent;
+    color: var(--llv-ink);
+    font-weight: 400;
+}
+
+.llv .llv-button.is-quiet:hover {
+    border-color: var(--llv-gold-light);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-button[disabled] {
+    border-color: rgba(183, 192, 204, 0.35);
+    background: transparent;
+    color: var(--llv-muted);
+    cursor: default;
+}
+
+.llv .llv-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--llv-ink);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: var(--llv-gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+}
+
+.llv .llv-link:hover {
+    color: var(--llv-gold-light);
+}
+
+/* The matches under a field */
+
+.llv .llv-menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    max-height: min(440px, 62vh);
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid var(--llv-line);
+    background: var(--llv-deep);
+    list-style: none;
+}
+
+.llv .llv-menu__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 12px;
+    cursor: pointer;
+}
+
+.llv .llv-menu__item:hover,
+.llv .llv-menu__item[aria-selected="true"] {
+    background: var(--llv-raised);
+}
+
+.llv .llv-menu__item[aria-selected="true"] {
+    box-shadow: inset 2px 0 0 var(--llv-gold);
+}
+
+.llv .llv-menu__name {
+    color: var(--llv-ink);
+    font-size: 1.05rem;
+}
+
+.llv .llv-menu__meta {
+    color: var(--llv-muted);
+    font-size: 0.9rem;
+}
+
+/* The Wall */
+
+.llv-wall__stage {
+    position: relative;
+    width: 100%;
+    height: 430px;
+}
+
+.llv-wall.is-by-race .llv-wall__stage {
+    height: 1020px;
+}
+
+.llv-wall__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: pan-y; /* A finger that slides sideways reads the years. */
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.llv-wall__canvas.is-over {
+    cursor: pointer;
+}
+
+@media (min-width: 640px) {
+    .llv-wall__stage {
+        height: 400px;
+    }
+}
+
+/* A phone on its side: the name and the whole Wall in one screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .llv-wall__stage {
+        height: clamp(220px, 100vh - 90px, 400px);
+        height: clamp(220px, 100svh - 90px, 400px);
+    }
+
+    .llv .llv-story {
+        min-height: 76px;
+        margin-top: 8px;
+    }
+}
+
+/* A laptop shows the name, the lit squares and the years in its first screen. */
+@media (min-width: 1000px) {
+    .llv-wall__stage {
+        height: clamp(280px, min(24.5vw, 100vh - 490px), 370px);
+    }
+
+    .llv-wall.is-by-race .llv-wall__stage {
+        height: clamp(560px, 45vw, 680px);
+    }
+}
+
+.llv-tip {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    max-width: min(300px, 88%);
+    padding: 10px 14px 11px;
+    border-top: 2px solid var(--llv-gold);
+    background: var(--llv-raised);
+    pointer-events: none;
+}
+
+.llv-tip__where,
+.llv-tip__result {
+    color: var(--llv-muted);
+    font-size: 0.875rem;
+}
+
+.llv-tip__lead {
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.12rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.llv-tip__second {
+    color: var(--llv-ink);
+    font-size: 0.95rem;
+}
+
+.llv-tip__result.is-won {
+    color: var(--llv-lit-won);
+}
+
+/*
+ * The name of the light stands above the Wall, where it is seen together with the
+ * squares, and its films stand below. Both keep their height, so a new light never
+ * moves the page.
+ */
+
+.llv-story {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 100px;
+    margin-top: 12px;
+}
+
+.llv-story .llv-plate {
+    flex: none;
+    width: 48px;
+    height: 72px;
+}
+
+.llv-story__words:first-child {
+    text-align: center;
+}
+
+.llv .llv-story__name {
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.9rem);
+    font-weight: 400;
+    line-height: 1.12;
+    text-wrap: balance;
+}
+
+.llv .llv-story__line {
+    margin: 4px 0 0;
+    color: var(--llv-muted);
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.llv-detail {
+    min-height: 136px;
+}
+
+.llv-detail .llv-actions {
+    margin-top: 0;
+}
+
+@media (min-width: 800px) {
+    .llv-story {
+        min-height: 76px;
+    }
+}
+
+.llv-plate {
+    position: relative;
+    display: grid;
+    width: 60px;
+    height: 90px;
+    overflow: hidden;
+    place-items: center;
+    background: var(--llv-raised);
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display);
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.llv .llv-plate__img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+
+.llv-plate.has-image .llv-plate__img {
+    opacity: 1;
+}
+
+.llv .llv-strip {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 2px 0 10px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-color: rgba(183, 192, 204, 0.4) transparent;
+    scrollbar-width: thin;
+}
+
+.llv .llv-strip__item {
+    flex: none;
+    margin: 0;
+}
+
+.llv .llv-strip__item:first-child {
+    margin-left: auto;
+}
+
+.llv .llv-strip__item:last-child {
+    margin-right: auto;
+}
+
+.llv .llv-strip__button {
+    position: relative; /* Holds the screen-reader words inside the scrolling strip. */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    max-width: 230px;
+    margin: 0;
+    padding: 7px 14px 8px;
+    border: 1px solid rgba(183, 192, 204, 0.24);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.25;
+    text-align: left;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-strip__button:hover {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-strip__button.is-won {
+    border-color: var(--llv-gold);
+}
+
+.llv-strip__year {
+    color: var(--llv-muted);
+    font-size: 0.875rem;
+}
+
+.llv-strip__button.is-won .llv-strip__year {
+    color: var(--llv-lit-won);
+}
+
+.llv-strip__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Filters. A chosen one takes the slate ground and a gold rule, never a gold fill. */
+
+.llv-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 28px;
+    margin-top: 12px;
+}
+
+.llv-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 4px;
+}
+
+.llv .llv-tab {
+    min-height: 44px;
+    margin: 0;
+    padding: 0 13px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-muted);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-tab:hover {
+    background: transparent;
+    color: var(--llv-ink);
+}
+
+.llv .llv-tab[aria-pressed="true"] {
+    border-bottom-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-pause {
+    min-width: 76px;
+    border: 1px solid var(--llv-line);
+    color: var(--llv-ink);
+}
+
+.llv-controls.is-above {
+    margin: 0 0 clamp(14px, 2vw, 24px);
+}
+
+.llv .llv-subtitle {
+    margin: 0 auto;
+    max-width: 40ch;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.llv .llv-subtitle.is-answer {
+    font-size: clamp(1.55rem, 1.2rem + 1.5vw, 2.5rem);
+    line-height: 1.12;
+}
+
+.llv .llv-subtitle:focus {
+    outline: none;
+}
+
+.llv-more {
+    padding-top: clamp(36px, 5vw, 64px);
+}
+
+.llv .llv-note,
+.llv .llv-ballot__note {
+    max-width: 68ch;
+    margin: 18px auto 0;
+    color: var(--llv-muted);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+.llv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 18px;
+    margin-top: 24px;
+}
+
+/* Things that arrive one after the other */
+
+@keyframes llv-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes llv-grow {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+/* Connect */
+
+.llv-pair {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-width: 1040px;
+    margin: clamp(16px, 1.8vw, 22px) auto 0;
+}
+
+.llv .llv-label {
+    display: block;
+    margin: 0 0 4px;
+    color: var(--llv-muted);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.3;
+    text-transform: none;
+}
+
+@media (min-width: 640px) {
+    .llv-pair {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (min-width: 1000px) {
+    .llv-pair {
+        grid-template-columns: 1fr 1fr auto auto;
+        align-items: end;
+    }
+}
+
+.llv-result {
+    min-height: 420px;
+    padding-top: clamp(24px, 3vw, 40px);
+}
+
+.llv .llv-chain {
+    display: grid;
+    width: fit-content;
+    max-width: 100%;
+    margin: clamp(18px, 2.4vw, 30px) auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-chain > li {
+    margin: 0;
+    animation: llv-arrive 0.45s ease both;
+    animation-delay: calc(var(--turn) * 150ms);
+}
+
+.llv .llv-chain__link {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    color: var(--llv-ink);
+    text-decoration: none;
+}
+
+.llv-chain__words {
+    display: grid;
+    gap: 2px;
+}
+
+.llv-chain__name,
+.llv-chain__title {
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.18rem;
+    line-height: 1.18;
+    text-wrap: balance;
+}
+
+.llv-chain__title {
+    font-size: 1.05rem;
+}
+
+.llv-chain__link:hover :is(.llv-chain__name, .llv-chain__title) {
+    text-decoration: underline;
+    text-decoration-color: var(--llv-gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+}
+
+.llv-chain__meta {
+    color: var(--llv-muted);
+    font-size: 0.95rem;
+}
+
+.llv-chain .llv-plate {
+    width: 84px;
+    height: 126px;
+    font-size: 1.5rem;
+}
+
+.llv-chain__film {
+    position: relative;
+    padding: 22px 0;
+}
+
+.llv-chain__film .llv-plate {
+    justify-self: center;
+    width: 56px;
+    height: 84px;
+    font-size: 1.05rem;
+}
+
+/* The gold line runs from picture to picture. */
+.llv-chain__film::before,
+.llv-chain__film::after {
+    position: absolute;
+    left: 41px;
+    width: 2px;
+    height: 22px;
+    background: var(--llv-gold);
+    content: "";
+}
+
+.llv-chain__film::before {
+    top: 0;
+}
+
+.llv-chain__film::after {
+    bottom: 0;
+}
+
+.llv-chain__credits {
+    display: grid;
+    gap: 2px;
+    margin-top: 4px;
+}
+
+.llv-chain__credit {
+    color: var(--llv-muted);
+    font-size: 0.9rem;
+    line-height: 1.35;
+}
+
+.llv-chain__credit.is-won {
+    color: var(--llv-lit-won);
+}
+
+.llv-chain__credit.is-from::before {
+    content: "\2191\00a0";
+}
+
+.llv-chain__credit.is-to::before {
+    content: "\2193\00a0";
+}
+
+.llv .llv-chain.is-wide {
+    --llv-person: 108px;
+    --llv-film: 158px;
+    --llv-poster: 80px;
+    grid-auto-flow: column;
+    align-items: start;
+}
+
+.llv .llv-chain.is-wide.is-large {
+    --llv-person: 148px;
+    --llv-film: 206px;
+    --llv-poster: 112px;
+}
+
+.llv .llv-chain.is-wide.is-small {
+    --llv-person: 92px;
+    --llv-film: 136px;
+    --llv-poster: 68px;
+}
+
+.llv-chain.is-small :is(.llv-chain__name, .llv-chain__title) {
+    font-size: 1rem;
+}
+
+.llv-chain.is-wide .llv-chain__link {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.llv-chain.is-wide .llv-chain__person {
+    width: var(--llv-person);
+}
+
+.llv-chain.is-wide .llv-chain__person .llv-plate {
+    width: var(--llv-person);
+    height: calc(var(--llv-person) * 1.5);
+}
+
+.llv-chain.is-wide .llv-chain__film {
+    width: var(--llv-film);
+    padding: calc((var(--llv-person) - var(--llv-poster)) * 0.75) 0 0;
+}
+
+.llv-chain.is-wide .llv-chain__film .llv-plate {
+    width: var(--llv-poster);
+    height: calc(var(--llv-poster) * 1.5);
+}
+
+.llv-chain.is-wide .llv-chain__film .llv-chain__words {
+    padding: 0 6px;
+}
+
+.llv-chain.is-wide .llv-chain__film::before,
+.llv-chain.is-wide .llv-chain__film::after {
+    top: calc(var(--llv-person) * 0.75 - 1px);
+    bottom: auto;
+    width: calc((var(--llv-film) - var(--llv-poster)) / 2);
+    height: 2px;
+}
+
+.llv-chain.is-wide .llv-chain__film::before {
+    left: 0;
+}
+
+.llv-chain.is-wide .llv-chain__film::after {
+    right: 0;
+    left: auto;
+}
+
+.llv-chain.is-wide .llv-chain__credit.is-from::before {
+    content: "\2190\00a0";
+}
+
+.llv-chain.is-wide .llv-chain__credit.is-to::before {
+    content: none;
+}
+
+.llv-chain.is-wide .llv-chain__credit.is-to::after {
+    content: "\00a0\2192";
+}
+
+.llv-reach {
+    max-width: 720px;
+    margin: clamp(36px, 5vw, 60px) auto 0;
+}
+
+.llv .llv-reach__rows {
+    display: grid;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-reach__row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) 56px;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+}
+
+.llv-reach__label {
+    color: var(--llv-muted);
+    font-size: 1rem;
+    text-align: right;
+}
+
+/* A bar is a full rail that slides in from the left, so its edge stays sharp. */
+.llv-reach__track {
+    display: block;
+    height: 14px;
+    overflow: hidden;
+}
+
+.llv-reach__fill {
+    display: block;
+    height: 100%;
+    background: var(--llv-square);
+    transform: translateX(calc((var(--share) - 1) * 100%));
+    animation: llv-grow 0.7s ease both;
+    animation-delay: calc(var(--turn) * 80ms + 300ms);
+}
+
+.llv-reach__row:nth-child(-n + 3) .llv-reach__fill {
+    background: var(--llv-won);
+}
+
+.llv-reach__count {
+    color: var(--llv-ink);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.llv .llv-pairs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 30px;
+    max-width: 1000px;
+    margin: 12px auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-pairs li {
+    margin: 0;
+}
+
+/* The Race */
+
+.llv-race__now {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 24px;
+    min-height: 84px;
+}
+
+.llv .llv-race__year {
+    min-width: 4.6ch;
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(2.8rem, 2rem + 3.6vw, 5rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+    text-align: right;
+}
+
+.llv .llv-race__lead {
+    margin: 0;
+    color: var(--llv-gold-light);
+    font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem);
+    line-height: 1.3;
+}
+
+.llv .llv-race__bars {
+    max-width: 720px;
+    margin: 12px auto 0;
+    padding: 0 0 0 1.6em;
+}
+
+.llv .llv-race__bars.is-live {
+    --row: 46px;
+    position: relative;
+    max-width: 1120px;
+    height: calc(var(--row) * 10);
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+}
+
+.llv .llv-bar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: 32px 210px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    height: var(--row);
+    margin: 0;
+    transform: translateY(calc(var(--place) * var(--row)));
+    transition: transform 0.42s ease, opacity 0.3s ease;
+}
+
+.llv .has-no-faces .llv-bar {
+    grid-template-columns: 210px minmax(0, 1fr);
+}
+
+.llv-bar.is-away {
+    opacity: 0;
+}
+
+.llv-bar .llv-plate {
+    width: 32px;
+    height: 40px;
+    font-size: 0.875rem;
+}
+
+.llv-bar .llv-plate__img {
+    object-position: center 20%;
+}
+
+.llv .llv-bar__name {
+    overflow: hidden;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.llv-bar__words {
+    color: var(--llv-ink);
+}
+
+/* The whole row opens the record, also under a thumb. */
+a.llv-bar__name::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+a.llv-bar__name:hover .llv-bar__words {
+    text-decoration: underline;
+    text-decoration-color: var(--llv-gold);
+    text-underline-offset: 0.24em;
+}
+
+.llv-bar__track {
+    position: relative;
+    display: block;
+    height: 20px;
+    margin-right: 48px;
+}
+
+.llv-bar__rail,
+.llv-bar__fill,
+.llv-bar__end {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+.llv-bar__rail {
+    overflow: hidden;
+}
+
+.llv-bar__fill,
+.llv-bar__end {
+    transition: transform var(--glide, 400ms) linear;
+}
+
+.llv-bar__fill {
+    background: var(--llv-square);
+    transform: translateX(calc((var(--share) - 1) * 100%));
+}
+
+.llv-bar.is-first .llv-bar__fill {
+    background: var(--llv-won);
+}
+
+.llv-bar__end {
+    transform: translateX(calc(var(--share) * 100%));
+}
+
+.llv-bar__value {
+    display: block;
+    padding-left: 10px;
+    color: var(--llv-ink);
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 20px;
+}
+
+.llv-race__player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px 22px;
+    max-width: 1120px;
+    margin: 4px auto 0;
+}
+
+.llv .llv-race__player .llv-button {
+    min-width: 118px;
+    min-height: 44px;
+}
+
+.llv .llv-race__player .llv-button.is-quiet {
+    min-width: 58px;
+    padding: 0 10px;
+}
+
+/*
+ * The gold mark is 16 by 28 pixels. A clear border makes it 44 by 44, because on
+ * an iPhone a finger must take hold of the mark itself. The field is wider by the
+ * same 14 pixels at each end, so the mark still reaches both ends of its line.
+ */
+.llv .llv-range {
+    width: calc(100% + 28px);
+    max-width: none;
+    height: 44px;
+    margin: 0 -14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    accent-color: var(--llv-gold);
+    appearance: none;
+    cursor: pointer;
+}
+
+.llv .llv-range::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(rgba(183, 192, 204, 0.45) 0 0) center / calc(100% - 28px) 2px no-repeat;
+}
+
+.llv .llv-range::-moz-range-track {
+    height: 2px;
+    background: linear-gradient(rgba(183, 192, 204, 0.45) 0 0) center / calc(100% - 28px) 2px no-repeat;
+}
+
+.llv .llv-range::-webkit-slider-thumb {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin-top: -21px;
+    border: solid transparent;
+    border-width: 8px 14px;
+    border-radius: 0;
+    background: var(--llv-gold) padding-box;
+    appearance: none;
+}
+
+.llv .llv-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: solid transparent;
+    border-width: 8px 14px;
+    border-radius: 0;
+    background: var(--llv-gold) padding-box;
+}
+
+/* Beat the Academy */
+
+.llv-ballot {
+    min-height: 480px;
+}
+
+.llv .llv-marks {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-marks__mark {
+    position: relative;
+    width: 28px;
+    height: 10px;
+    margin: 0;
+    border: 1px solid rgba(183, 192, 204, 0.45);
+}
+
+.llv .llv-marks__mark.is-now {
+    border-color: var(--llv-ink);
+    background: var(--llv-ink);
+}
+
+.llv .llv-marks__mark.is-right {
+    border-color: var(--llv-won);
+    background: var(--llv-won);
+}
+
+.llv .llv-marks__mark.is-wrong {
+    border-color: var(--llv-square);
+    background: var(--llv-square);
+}
+
+.llv-ballot .llv-subtitle.is-answer {
+    margin-top: 4px;
+}
+
+.llv-ballot .llv-marks + .llv-subtitle.is-answer {
+    margin-top: 18px;
+}
+
+.llv .llv-ballot__note {
+    margin-top: 12px;
+}
+
+.llv .llv-nominees {
+    display: grid;
+    gap: 8px;
+    max-width: 560px;
+    margin: 22px auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-nominees__item {
+    margin: 0;
+    animation: llv-arrive 0.4s ease both;
+    animation-delay: calc(var(--turn) * 70ms);
+}
+
+.llv .llv-nominee {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid rgba(183, 192, 204, 0.24);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.25;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+    transition: opacity 0.35s ease;
+}
+
+.llv .llv-nominee:hover:not([disabled]) {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-nominee[disabled] {
+    cursor: default;
+}
+
+.llv-nominee .llv-plate {
+    width: 56px;
+    height: 84px;
+}
+
+.llv-nominee__words {
+    display: grid;
+    gap: 3px;
+}
+
+.llv-nominee__name {
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.15rem;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+.llv-nominee__second {
+    color: var(--llv-muted);
+    font-size: 0.95rem;
+}
+
+.llv-nominee__result {
+    color: var(--llv-muted);
+    font-size: 0.95rem;
+}
+
+.llv-nominee__result:empty {
+    display: none;
+}
+
+.llv .llv-nominee.is-picked {
+    border-color: var(--llv-ink);
+}
+
+.llv-nominees.is-waiting .llv-nominee:not(.is-picked),
+.llv-nominees.is-open .llv-nominee:not(.is-picked, .is-won) {
+    opacity: 0.42;
+}
+
+.llv .llv-nominee.is-won {
+    border-color: var(--llv-won);
+    background: var(--llv-raised);
+}
+
+.llv-nominee.is-won .llv-nominee__result {
+    color: var(--llv-lit-won);
+}
+
+@media (min-width: 760px) {
+    .llv .llv-nominees {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        max-width: none;
+    }
+
+    .llv .llv-nominees__item {
+        width: 190px;
+    }
+
+    .llv .llv-nominees.is-many .llv-nominees__item {
+        width: 168px;
+    }
+
+    .llv .llv-nominee {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        justify-items: center;
+        gap: 12px;
+        padding: 16px 12px 14px;
+        text-align: center;
+    }
+
+    .llv-nominee .llv-plate {
+        width: 124px;
+        height: 186px;
+        font-size: 1.9rem;
+    }
+
+    .llv-nominees.is-many .llv-plate {
+        width: 96px;
+        height: 144px;
+        font-size: 1.5rem;
+    }
+}
+
+.llv-verdict {
+    min-height: 124px;
+    padding-top: 20px;
+}
+
+.llv .llv-verdict__line {
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.llv-verdict .llv-actions {
+    margin-top: 16px;
+}
+
+.llv .llv-answers {
+    display: grid;
+    max-width: 860px;
+    margin: 34px auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-answers__item {
+    display: grid;
+    gap: 2px 20px;
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid rgba(183, 192, 204, 0.18);
+}
+
+.llv .llv-answers__race {
+    color: var(--llv-muted);
+    text-decoration: none;
+}
+
+.llv .llv-answers__race:hover {
+    color: var(--llv-gold-light);
+    text-decoration: underline;
+}
+
+.llv-answers__winner {
+    color: var(--llv-ink);
+}
+
+.llv-answers__pick {
+    color: var(--llv-muted);
+    font-size: 0.95rem;
+}
+
+.llv-answers__item.is-right .llv-answers__pick {
+    color: var(--llv-lit-won);
+}
+
+@media (min-width: 760px) {
+    .llv .llv-answers__item {
+        grid-template-columns: 250px minmax(0, 1fr) 220px;
+        align-items: baseline;
+    }
+
+    .llv-answers__pick {
+        text-align: right;
+    }
+}
+
+.llv .llv-years {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-width: 1180px;
+    margin: 16px auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-years li {
+    margin: 0;
+}
+
+.llv .llv-years__item {
+    display: grid;
+    min-width: 62px;
+    min-height: 44px;
+    padding: 0 9px;
+    place-items: center;
+    border: 1px solid rgba(183, 192, 204, 0.18);
+    color: var(--llv-ink);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+}
+
+.llv .llv-years__item:hover {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-years__item[aria-current="page"] {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv-doors {
+    padding-top: clamp(40px, 5vw, 72px);
+    padding-bottom: clamp(40px, 5vw, 72px);
+}
+
+.llv-doors__row {
+    display: grid;
+    gap: 14px;
+    margin-top: clamp(20px, 2.4vw, 32px);
+}
+
+@media (min-width: 900px) {
+    .llv-doors__row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.llv-door {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 22px clamp(16px, 1.6vw, 24px) 18px;
+    background: var(--llv-panel);
+}
+
+.llv .llv-door__title {
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.4rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-align: center;
+    text-transform: none;
+}
+
+.llv-door__live {
+    display: grid;
+    align-content: center;
+    min-height: 268px;
+    padding-top: 14px;
+}
+
+.llv .llv-door__line {
+    margin: 0;
+    color: var(--llv-muted);
+    font-size: 1.05rem;
+    line-height: 1.4;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.llv .llv-quick + .llv-door__line {
+    min-height: 2.8em; /* Room for the answer, so the doors never change height. */
+}
+
+.llv .llv-door__line.is-question {
+    margin-bottom: 14px;
+    color: var(--llv-ink);
+    font-size: 1.15rem;
+}
+
+.llv-door .llv-actions {
+    margin-top: 14px;
+}
+
+.llv .llv-door .llv-button {
+    min-height: 44px;
+    padding: 0 16px;
+}
+
+.llv .llv-door__year {
+    margin: 0 0 4px;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 2.2rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.llv .llv-door .llv-race__bars.is-live {
+    --row: 38px;
+    width: 100%;
+    height: calc(var(--row) * 5);
+    margin: 0;
+}
+
+.llv .llv-door .llv-bar {
+    grid-template-rows: auto;
+    grid-template-columns: 124px minmax(0, 1fr);
+    align-content: center;
+    gap: 12px;
+}
+
+.llv .llv-door .llv-bar__name {
+    font-size: 1rem;
+}
+
+.llv-door .llv-bar__track {
+    height: 14px;
+    margin-right: 34px;
+}
+
+.llv-door .llv-bar__value {
+    font-size: 1rem;
+    line-height: 14px;
+}
+
+.llv .llv-mini {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-mini__item {
+    position: relative;
+    flex: 0 1 84px;
+    margin: 0 0 0 14px;
+    animation: llv-arrive 0.45s ease both;
+    animation-delay: calc(var(--turn) * 170ms);
+}
+
+.llv .llv-mini__item:first-child {
+    margin-left: 0;
+}
+
+.llv .llv-mini__item + .llv-mini__item::before {
+    position: absolute;
+    top: calc(50% - 1px);
+    left: -14px;
+    width: 14px;
+    height: 2px;
+    background: var(--llv-gold);
+    content: "";
+}
+
+.llv .llv-mini__item.is-film {
+    flex-basis: 60px;
+}
+
+.llv-mini__item .llv-plate {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+}
+
+.llv .llv-quick {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-quick.is-many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.llv .llv-quick__item {
+    min-width: 0;
+    margin: 0;
+}
+
+.llv .llv-quick__card {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 12px;
+    overflow: hidden;
+    border: 1px solid rgba(183, 192, 204, 0.24);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.25;
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.llv .llv-quick__card:hover:not([disabled]) {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-quick__card[disabled] {
+    cursor: default;
+}
+
+.llv .is-open .llv-quick__card:not(.is-won, .is-picked) {
+    opacity: 0.45;
+}
+
+.llv .llv-quick__card.is-picked {
+    border-color: var(--llv-ink);
+}
+
+.llv .llv-quick__card.is-won {
+    border-color: var(--llv-won);
+    background: var(--llv-raised);
+    color: var(--llv-lit-won);
+}
+
+@media (max-width: 639px) {
+    /* The site's own headline size is one size for every screen. On a phone it takes three lines. */
+    .llv .llv-head .llv-title {
+        font-size: clamp(1.7rem, 1rem + 3.3vw, 2.1rem);
+        line-height: 1.08;
+    }
+
+    /* The field and its button share a row, so the lit squares stay in the first screen. The matches take the whole row. */
+    .llv-find {
+        position: relative;
+        gap: 8px;
+    }
+
+    .llv-find .llv-field {
+        position: static;
+    }
+
+    .llv .llv-find .llv-input {
+        padding-inline: 12px;
+        text-overflow: ellipsis;
+    }
+
+    .llv .llv-find .llv-button {
+        padding-inline: 14px;
+    }
+
+    .llv .llv-button {
+        min-height: 48px;
+    }
+
+    /* Two names under each other, then both buttons in one row: the chain starts in the first screen. */
+    .llv-pair {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .llv-pair .llv-field {
+        grid-column: 1 / -1;
+    }
+
+    .llv-controls {
+        gap: 4px;
+    }
+
+    .llv .llv-tab {
+        padding: 0 8px;
+    }
+
+    .llv .llv-pause {
+        min-width: 64px;
+    }
+
+    .llv .llv-race__year {
+        width: 100%;
+        text-align: center;
+    }
+
+    .llv .llv-race__bars.is-live {
+        --row: 50px;
+    }
+
+    .llv .llv-bar,
+    .llv .has-no-faces .llv-bar {
+        grid-template-rows: auto auto;
+        grid-template-columns: 32px minmax(0, 1fr);
+        align-content: center;
+        gap: 4px 12px;
+    }
+
+    .llv .has-no-faces .llv-bar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .llv-bar .llv-plate {
+        grid-row: 1 / 3;
+    }
+
+    .llv .llv-bar__name {
+        font-size: 1rem;
+    }
+
+    .llv-bar__track {
+        height: 12px;
+        margin-right: 40px;
+    }
+
+    .llv-bar__value {
+        line-height: 12px;
+    }
+
+    .llv-race__player {
+        gap: 14px;
+    }
+
+    .llv .llv-race__player .llv-button {
+        min-width: 100px;
+        padding: 0 12px;
+    }
+
+    /* One row that scrolls sideways, so the bars stay in the first screen. */
+    .llv-controls.is-above {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 20px;
+        margin-right: calc(var(--llv-gutter) * -1);
+        margin-left: calc(var(--llv-gutter) * -1);
+        padding: 0 var(--llv-gutter);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .llv-controls.is-above .llv-tabs {
+        flex: none;
+        flex-wrap: nowrap;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .llv *,
+    .llv *::before,
+    .llv *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Without scripts there is nothing to draw or to press; the links still lead everywhere. */
+@media (scripting: none) {
+    .llv .llv-wall__stage,
+    .llv .llv-controls,
+    .llv .llv-tabs,
+    .llv button[type="button"] {
+        display: none;
+    }
+}
