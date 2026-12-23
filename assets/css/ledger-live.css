@@ -1,0 +1,639 @@
+/*
+ * The live ledger: the Wall, Connect, The Race and Beat the Academy.
+ *
+ * Colours and type come from the theme's tokens, with fallbacks so a page holds
+ * up on its own. Every view stands on one centered axis. Motion is transform and
+ * opacity only; the squares and bars that move are drawn, not laid out.
+ */
+
+.llv,
+.llv-page {
+    --llv-ground: var(--lunara-bg-primary, #0a1520);
+    --llv-panel: var(--lunara-bg-secondary, #0f1d2e);
+    --llv-deep: #050b12;
+    --llv-raised: #132438;
+    --llv-gold: var(--lunara-gold, #c9a961);
+    --llv-gold-light: var(--lunara-gold-light, #e0c481);
+    --llv-ink: var(--lunara-text, #fafbfc);
+    --llv-muted: #b7c0cc;
+    --llv-line: rgba(201, 169, 97, 0.3);
+    --llv-square: #35526f;
+    --llv-won: #c9a961;
+    --llv-lit: #fafbfc;
+    --llv-lit-won: #f0cf7e;
+    --llv-display: var(--lunara-font-display, "Tiempos Headline", Georgia, "Times New Roman", serif);
+    --llv-text: var(--lunara-font-body, "Tiempos Text", Georgia, "Times New Roman", serif);
+    --llv-gutter: clamp(20px, 4vw, 40px);
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.llv-page {
+    padding-bottom: clamp(48px, 7vw, 96px);
+    background: var(--llv-ground);
+}
+
+.llv {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 var(--llv-gutter);
+}
+
+.llv *,
+.llv *::before,
+.llv *::after {
+    box-sizing: border-box;
+}
+
+.llv-sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.llv :is(a, button, input, canvas, select):focus-visible,
+.llv-links a:focus-visible {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: 3px;
+}
+
+/* Links between the views */
+
+.llv-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 clamp(14px, 3vw, 32px);
+    padding: 0 var(--llv-gutter);
+}
+
+.llv-links .llv-links__item {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    color: var(--llv-muted);
+    font-size: 1rem;
+    text-decoration: none;
+}
+
+.llv-links .llv-links__item:hover {
+    color: var(--llv-ink);
+}
+
+.llv-links .llv-links__item[aria-current="page"] {
+    border-bottom-color: var(--llv-gold);
+    color: var(--llv-ink);
+}
+
+/* Head */
+
+.llv-head {
+    padding: clamp(18px, 2vw, 28px) 0 clamp(12px, 1.4vw, 18px);
+    text-align: center;
+}
+
+.llv .llv-title {
+    margin: 0 auto;
+    max-width: 32ch;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.9rem);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.06;
+    text-align: center;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.llv .llv-dek {
+    max-width: 74ch;
+    margin: 10px auto 0;
+    color: var(--llv-muted);
+    font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.18rem);
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+/* Fields and buttons. The theme styles every input and button, so these name both. */
+
+.llv-find {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    max-width: 680px;
+    margin: clamp(16px, 1.8vw, 22px) auto 0;
+}
+
+.llv-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.llv .llv-field .llv-input,
+.llv .llv-field .llv-input:focus {
+    display: block;
+    width: 100%;
+    height: 54px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid var(--llv-line);
+    border-radius: 0;
+    background: var(--llv-deep);
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1.05rem;
+    letter-spacing: normal;
+    appearance: none;
+}
+
+.llv .llv-field .llv-input:focus {
+    border-color: var(--llv-gold);
+}
+
+.llv .llv-input::placeholder {
+    color: #93a0b0;
+    opacity: 1;
+}
+
+.llv .llv-input::-webkit-search-cancel-button {
+    filter: grayscale(1) brightness(1.7);
+}
+
+.llv .llv-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    margin: 0;
+    padding: 0 22px;
+    border: 1px solid var(--llv-gold);
+    border-radius: 0;
+    background: var(--llv-gold);
+    box-shadow: none;
+    color: var(--llv-deep);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-button:hover {
+    border-color: var(--llv-gold-light);
+    background: var(--llv-gold-light);
+    color: var(--llv-deep);
+}
+
+.llv .llv-button.is-quiet {
+    background: transparent;
+    color: var(--llv-ink);
+    font-weight: 400;
+}
+
+.llv .llv-button.is-quiet:hover {
+    border-color: var(--llv-gold-light);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-button[disabled] {
+    border-color: rgba(183, 192, 204, 0.35);
+    background: transparent;
+    color: var(--llv-muted);
+    cursor: default;
+}
+
+.llv .llv-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--llv-ink);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: var(--llv-gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+}
+
+.llv .llv-link:hover {
+    color: var(--llv-gold-light);
+}
+
+/* The matches under a field */
+
+.llv .llv-menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    max-height: min(440px, 62vh);
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid var(--llv-line);
+    background: var(--llv-deep);
+    list-style: none;
+}
+
+.llv .llv-menu[hidden] {
+    display: none;
+}
+
+.llv .llv-menu__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 12px;
+    cursor: pointer;
+}
+
+.llv .llv-menu__item:hover,
+.llv .llv-menu__item[aria-selected="true"] {
+    background: var(--llv-raised);
+}
+
+.llv .llv-menu__item[aria-selected="true"] {
+    box-shadow: inset 2px 0 0 var(--llv-gold);
+}
+
+.llv .llv-menu__name {
+    color: var(--llv-ink);
+    font-size: 1.05rem;
+}
+
+.llv .llv-menu__meta {
+    color: var(--llv-muted);
+    font-size: 0.9rem;
+}
+
+/* The Wall */
+
+.llv-wall__stage {
+    position: relative;
+    width: 100%;
+    height: 470px;
+}
+
+.llv-wall.is-by-race .llv-wall__stage {
+    height: 1020px;
+}
+
+.llv-wall__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: pan-y;
+}
+
+.llv-wall__canvas.is-over {
+    cursor: pointer;
+}
+
+@media (min-width: 640px) {
+    .llv-wall__stage {
+        height: 400px;
+    }
+}
+
+@media (min-width: 1000px) {
+    .llv-wall__stage {
+        height: clamp(310px, 24.5vw, 370px);
+    }
+
+    .llv-wall.is-by-race .llv-wall__stage {
+        height: clamp(560px, 45vw, 680px);
+    }
+}
+
+/* Without scripts there is nothing to draw; the links below still lead everywhere. */
+@media (scripting: none) {
+    .llv-wall__stage,
+    .llv-controls {
+        display: none;
+    }
+}
+
+.llv-tip {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    max-width: min(300px, 88%);
+    padding: 10px 14px 11px;
+    border-top: 2px solid var(--llv-gold);
+    background: var(--llv-raised);
+    pointer-events: none;
+}
+
+.llv-tip[hidden] {
+    display: none;
+}
+
+.llv-tip__where,
+.llv-tip__result {
+    color: var(--llv-muted);
+    font-size: 0.875rem;
+}
+
+.llv-tip__lead {
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.12rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.llv-tip__second {
+    color: var(--llv-ink);
+    font-size: 0.95rem;
+}
+
+.llv-tip__result.is-won {
+    color: var(--llv-lit-won);
+}
+
+/* The story under the Wall keeps its height, so a new light never moves the page. */
+
+.llv-story {
+    min-height: 208px;
+    padding-top: 18px;
+}
+
+.llv-story__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 18px;
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+.llv-story__words {
+    grid-column: 2;
+}
+
+.llv-story__words:first-child {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+.llv .llv-story__name {
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.45rem, 1.2rem + 1vw, 2.05rem);
+    font-weight: 400;
+    line-height: 1.12;
+    text-wrap: balance;
+}
+
+.llv .llv-story__line {
+    margin: 6px 0 0;
+    color: var(--llv-muted);
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+
+.llv-story__actions {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 24px;
+}
+
+.llv-story__actions:empty {
+    display: none;
+}
+
+@media (min-width: 800px) {
+    .llv-story__head {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .llv-story__words:first-child {
+        grid-column: 1 / 3;
+    }
+
+    .llv-story__words:first-child + .llv-story__actions:empty {
+        display: none;
+    }
+
+    .llv-story__actions {
+        grid-column: 3;
+    }
+}
+
+.llv-plate {
+    position: relative;
+    display: grid;
+    width: 60px;
+    height: 90px;
+    overflow: hidden;
+    place-items: center;
+    background: var(--llv-raised);
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display);
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.llv .llv-plate__img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+
+.llv-plate.has-image .llv-plate__img {
+    opacity: 1;
+}
+
+.llv .llv-strip {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 2px 0 10px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-color: rgba(183, 192, 204, 0.4) transparent;
+    scrollbar-width: thin;
+}
+
+.llv .llv-strip__item {
+    flex: none;
+    margin: 0;
+}
+
+.llv .llv-strip__item:first-child {
+    margin-left: auto;
+}
+
+.llv .llv-strip__item:last-child {
+    margin-right: auto;
+}
+
+.llv .llv-strip__button {
+    position: relative; /* Holds the screen-reader words inside the scrolling strip. */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 56px;
+    max-width: 230px;
+    margin: 0;
+    padding: 7px 14px 8px;
+    border: 1px solid rgba(183, 192, 204, 0.24);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.25;
+    text-align: left;
+    text-decoration: none;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-strip__button:hover {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-strip__button.is-won {
+    border-color: var(--llv-gold);
+}
+
+.llv-strip__year {
+    color: var(--llv-muted);
+    font-size: 0.875rem;
+}
+
+.llv-strip__button.is-won .llv-strip__year {
+    color: var(--llv-lit-won);
+}
+
+.llv-strip__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Filters. A chosen one takes the slate ground and a gold rule, never a gold fill. */
+
+.llv-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 28px;
+    margin-top: 12px;
+}
+
+.llv-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 4px;
+}
+
+.llv .llv-tab {
+    min-height: 44px;
+    margin: 0;
+    padding: 0 13px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-muted);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-tab:hover {
+    background: transparent;
+    color: var(--llv-ink);
+}
+
+.llv .llv-tab[aria-pressed="true"] {
+    border-bottom-color: var(--llv-gold);
+    background: var(--llv-raised);
+    color: var(--llv-ink);
+}
+
+.llv .llv-pause {
+    min-width: 76px;
+    border: 1px solid var(--llv-line);
+    color: var(--llv-ink);
+}
+
+@media (max-width: 639px) {
+    .llv-find {
+        flex-direction: column;
+    }
+
+    .llv .llv-button {
+        min-height: 48px;
+    }
+
+    .llv-controls {
+        gap: 4px;
+    }
+
+    .llv .llv-tab {
+        padding: 0 10px;
+    }
+
+    .llv-story {
+        min-height: 262px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .llv *,
+    .llv *::before,
+    .llv *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
