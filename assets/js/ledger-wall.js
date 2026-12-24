@@ -566,7 +566,7 @@
         function next() {
             window.clearTimeout(playTimer);
             if (!playing) return;
-            if (held || !visible || document.hidden || !atlas) { playTimer = wait(next, 1200); return; }
+            if (held || !visible || document.hidden || !atlas || Atlas.touched()) { playTimer = wait(next, 1200); return; }
             const entity = atlas.find(queue[turn++ % queue.length]);
             if (entity) light(entity, false);
             playTimer = wait(next, entity ? SPOTLIGHT_MS : 0);

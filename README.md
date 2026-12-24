@@ -35,6 +35,7 @@ Four public pages that run in the browser over one file with the whole record (`
 - The atlas address carries a key that changes on every import and rebuild, so browsers keep the file for a year. `AAT_Atlas::invalidate()` retires it by hand.
 - The theme's Oscars front page prints `AAT_Ledger_Live::wall()` and `AAT_Ledger_Live::doors()`; `AAT_Ledger_Live::enqueue_view('wall')` and `('doors')` load their files.
 - The day's answers and the streak stay in the visitor's browser. No answer is sent to the site.
+- Safari on an iPhone gives up a tap when a link or a picture comes into view during that tap. So nothing does that by itself: the names in The Race are links only while it rests, and a spotlight or a pair from "Surprise me" waits until the finger has left the glass (`touched()` in `ledger-atlas.js`). What arrives starts at 1% opacity, because for Safari a step up from 0 is what "comes into view" means. The browsers in CI do not do this; the iPhone check of the theme does (`tests/tools/lunara-iphone.cjs` there).
 
 ## Read API (2.8.0)
 

@@ -226,7 +226,7 @@
             result.querySelector('[data-llv-another]').focus({ preventScroll: true });
         }
 
-        /** Names run past in both fields for half a second, then two of them stay. */
+        /** Names run past in both fields for half a second, then two of them stay. A finger on the glass keeps them running. */
         function shuffle(pair) {
             window.clearInterval(shuffling);
             const names = Engine.famous(atlas);
@@ -241,7 +241,7 @@
             let left = 9;
             shuffling = window.setInterval(function () {
                 if (!alive) return;
-                if (!left--) { settle(); return; }
+                if (--left < 0 && !Atlas.touched()) { settle(); return; }
                 inputs.from.value = person(names[Math.floor(Math.random() * names.length)]).name;
                 inputs.to.value = person(names[Math.floor(Math.random() * names.length)]).name;
             }, 60);

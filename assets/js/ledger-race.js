@@ -17,6 +17,7 @@
     const clear = Atlas.clear;
     const STEP_MS = 420;  // One ceremony at normal speed.
     const HOLD_MS = 1100; // The extra moment when somebody takes the lead.
+    const RISE_MS = 350;  // A new row is in view after this time.
     const PLACES = 10;
     const WHO = ['people', 'films', 'countries'];
     const MEASURES = ['wins', 'nominations'];
@@ -29,7 +30,28 @@
     function board(bars, table, options) {
         const rows = new Map();
         const places = options.places;
+        let resting = true, timer = 0;
         clear(bars).classList.add('is-live');
+
+        /**
+         * The names are links only while the race rests. Safari on an iPhone gives up a tap
+         * when a link comes into view during that tap. A new row comes into view, so with a
+         * link in it, it took the tap away from Pause and from the rest of the page.
+         */
+        function links(on) {
+            resting = on;
+            window.clearTimeout(timer);
+            if (on) timer = window.setTimeout(address, RISE_MS); else address();
+        }
+
+        function address() {
+            rows.forEach(function (node, key) {
+                const name = node.querySelector('a.llv-bar__name');
+                if (!name) return;
+                if (resting && !node.classList.contains('is-away')) name.href = options.atlas.url(table.entity(key));
+                else name.removeAttribute('href');
+            });
+        }
 
         function row(key) {
             const entity = table.entity(key);
@@ -38,7 +60,6 @@
             if (known && options.faces) node.appendChild(Atlas.plate(options.faces, entity));
             const name = el(known ? 'a' : 'span', 'llv-bar__name');
             name.appendChild(el('span', 'llv-bar__words', entity.name));
-            if (known) name.href = options.atlas.url(entity);
             node.appendChild(name);
             const track = el('span', 'llv-bar__track');
             const rail = el('span', 'llv-bar__rail');
@@ -82,9 +103,10 @@
                 node.classList.remove('is-first');
                 node.style.setProperty('--place', places);
             });
+            if (fresh && resting) links(true);
         }
 
-        return { show: show };
+        return { show: show, links: links };
     }
 
     function create(root) {
@@ -160,6 +182,7 @@
 
         function stop() {
             window.clearTimeout(timer);
+            if (playing) rows.links(true);
             playing = false;
             if (table) words();
         }
@@ -175,6 +198,7 @@
         }
 
         function start() {
+            rows.links(false);
             if (at >= table.frames.length - 1) show(0, 260);
             playing = true;
             words();
@@ -220,6 +244,8 @@
         /* ---- Events --------------------------------------------------- */
 
         root.addEventListener('click', function (event) {
+            // The race itself is a second Pause button, as large as the race.
+            if (playing && bars.contains(event.target)) { stop(); announce(); return; }
             const button = event.target.closest('button');
             if (!button || !table) return;
             if (button === play) {
