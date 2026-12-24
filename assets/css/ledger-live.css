@@ -682,11 +682,14 @@
     margin-top: 24px;
 }
 
-/* Things that arrive one after the other */
+/*
+ * Things that arrive one after the other. They start at 1% and not at 0, because Safari on
+ * an iPhone gives up a tap when a hidden link or picture comes into view during that tap.
+ */
 
 @keyframes llv-arrive {
     from {
-        opacity: 0;
+        opacity: 0.01;
         transform: translateY(10px);
     }
 }
@@ -1068,8 +1071,9 @@
     grid-template-columns: 210px minmax(0, 1fr);
 }
 
+/* The row waits below the last place, where nobody sees it. It is not at 0 for the same reason as llv-arrive. */
 .llv-bar.is-away {
-    opacity: 0;
+    opacity: 0.01;
 }
 
 .llv-bar .llv-plate {
@@ -1078,13 +1082,7 @@
     font-size: 0.875rem;
 }
 
-/*
- * A long press on a picture opens a menu in Safari on an iPhone, so Safari takes every
- * picture for something to tap. A row that rises with one took away the tap of that
- * moment (see links() in ledger-race.js). Without the menu it is only a picture.
- */
 .llv-bar .llv-plate__img {
-    -webkit-touch-callout: none;
     object-position: center 20%;
 }
 

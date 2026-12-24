@@ -488,8 +488,9 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
-    // Safari on an iPhone gives up a tap when a link comes into view during that tap. No engine
-    // that runs here does that, so these two tests keep such links away while something plays.
+    // Safari on an iPhone gives up a tap when a link or a picture comes into view during that tap,
+    // and a step up from opacity 0 is such a moment. No engine that runs here does that, so these
+    // tests keep such moments away.
     test('The Race brings no link into view while it plays, and a tap on it stops it', async () => {
         const { page, text, pass, done } = await open('race', { still: false, phone: true });
         await page.waitForSelector('[data-llv-player]:not([hidden])');
@@ -498,6 +499,7 @@ describe('live ledger', { concurrency: 4 }, () => {
         for (let step = 0; step < 12; step++) {
             await pass(420);
             assert.equal(await page.locator('.llv-bar a[href]').count(), 0, `a link in ${await text('[data-llv-year]')}`);
+            assert.ok(await page.$$eval('.llv-bar', rows => rows.every(row => Number(getComputedStyle(row).opacity) > 0)), `a hidden row in ${await text('[data-llv-year]')}`);
         }
         await page.tap('[data-llv-bars]');
         assert.equal(await text('[data-llv-play]'), 'Play');
@@ -522,19 +524,37 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
-    test('a spotlight waits until the finger has left the glass', async () => {
-        const { page, text, pass, done } = await open('wall', { still: false, phone: true });
-        await page.waitForSelector('.llv-wall.is-ready');
-        await pass(2600);
-        const first = await text('.llv-story__name');
-        const finger = type => page.evaluate(name => document.querySelector('.llv-title').dispatchEvent(new PointerEvent(name, { pointerType: 'touch', bubbles: true })), type);
-        await finger('pointerdown');
-        await pass(15000);
-        assert.equal(await text('.llv-story__name'), first);
-        await finger('pointerup');
-        await pass(2600);
-        assert.notEqual(await text('.llv-story__name'), first);
-        await done();
+    test('a spotlight and a pair from "Surprise me" wait until the finger has left the glass', async () => {
+        for (const [view, ready, name] of [['wall', '.llv-wall.is-ready', '.llv-story__name'], ['connect', '.llv-chain', '.llv-result .is-answer']]) {
+            const { page, text, pass, done } = await open(view, { still: false, phone: true });
+            await page.waitForSelector(ready);
+            await pass(2600);
+            const first = await text(name);
+            if (view === 'connect') await page.tap('[data-llv-surprise]');
+            const finger = type => page.evaluate(event => document.querySelector('.llv-title').dispatchEvent(new PointerEvent(event, { pointerType: 'touch', bubbles: true })), type);
+            await finger('pointerdown');
+            await pass(15000);
+            assert.equal(await text(name), first, view);
+            await finger('pointerup');
+            await pass(2600);
+            assert.notEqual(await text(name), first, view);
+            await done();
+        }
+    });
+
+    test('what arrives one after the other is never hidden', async () => {
+        for (const [view, items] of [['connect', '.llv-chain > li'], ['play', '.llv-nominees__item'], ['front', '.llv-mini__item']]) {
+            const { page, done } = await open(view, { still: false, phone: true });
+            if (view === 'front') await page.locator('[data-llv-door="connect"]').scrollIntoViewIfNeeded();
+            await page.waitForSelector(items, { state: 'attached' });
+            const start = await page.$$eval(items, nodes => nodes.map(node => {
+                const moves = node.getAnimations();
+                moves.forEach(move => { move.pause(); move.currentTime = 0; });
+                return moves.length ? Number(getComputedStyle(node).opacity) : -1;
+            }));
+            assert.ok(start.length > 2 && start.every(value => value > 0 && value < 0.1), `${view}: ${start.join()}`);
+            await done();
+        }
     });
 
     test('a finger leaves no hover on the button that it touched', async () => {
