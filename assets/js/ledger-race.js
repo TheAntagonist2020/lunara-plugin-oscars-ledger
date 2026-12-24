@@ -35,7 +35,8 @@
 
         /**
          * The names are links only while the race rests. Safari on an iPhone gives up a tap
-         * when a link comes into view during that tap. A row that rises comes into view, so
+         * when something to tap comes into view under that finger: a link, or a picture with
+         * its menu (the stylesheet takes the menu away). A row that rises comes into view, so
          * with a link in it, it took the tap away from Pause and from the rest of the page.
          */
         function links(on) {

@@ -111,7 +111,7 @@
 
     /**
      * A finger is on the glass, or was there a moment ago. What plays by itself waits for it:
-     * Safari on an iPhone gives up a tap when a link comes into view during that tap.
+     * Safari on an iPhone gives up a tap when a link or a picture comes into view during that tap.
      */
     function touched() { return pressed || Date.now() - lifted < 500; }
 

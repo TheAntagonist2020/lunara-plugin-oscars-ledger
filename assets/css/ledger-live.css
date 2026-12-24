@@ -1078,7 +1078,13 @@
     font-size: 0.875rem;
 }
 
+/*
+ * A long press on a picture opens a menu in Safari on an iPhone, so Safari takes every
+ * picture for something to tap. A row that rises with one took away the tap of that
+ * moment (see links() in ledger-race.js). Without the menu it is only a picture.
+ */
 .llv-bar .llv-plate__img {
+    -webkit-touch-callout: none;
     object-position: center 20%;
 }
 
