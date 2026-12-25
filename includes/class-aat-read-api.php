@@ -47,6 +47,9 @@ final class AAT_Read_API {
     const PER_PAGE_MAX = 50;
     const MAX_ENTITIES = 4;
     const ID_PATTERN = '/^(tt|nm|co)\d{6,10}$/';
+    /** The columns serialize_records() reads, over from_sql(). */
+    const RECORD_FIELDS = 'f.source_award_id AS id, f.ceremony, f.winner, f.category_slug, ce.year_label, c.canonical_category, c.award_class,'
+        . ' a.category AS category_as_given, a.film, a.film_id, a.name, a.nominees, a.nominee_ids, a.detail, a.note, a.citation';
     const HOME_STRIP_SIZES = '(max-width: 759px) min(31vw, 180px), (max-width: 999px) min(19vw, 180px), 168px';
 
     /** Allowlisted Records & Milestones preset keys (all SQL-computed, zero hardcoded entity IDs). */
@@ -442,9 +445,7 @@ final class AAT_Read_API {
             }
             $order = $sort === 'oldest' ? 'f.ceremony ASC, f.source_award_id ASC' : 'f.ceremony DESC, f.source_award_id ASC';
             $rows = self::get_results(
-                'SELECT f.source_award_id AS id, f.ceremony, f.winner, f.category_slug, ce.year_label, c.canonical_category, c.award_class,'
-                . ' a.category AS category_as_given, a.film, a.film_id, a.name, a.nominees, a.nominee_ids, a.detail, a.note, a.citation'
-                . " $from WHERE $where ORDER BY $order LIMIT %d OFFSET %d",
+                'SELECT ' . self::RECORD_FIELDS . " $from WHERE $where ORDER BY $order LIMIT %d OFFSET %d",
                 array_merge($params, array($paging['per_page'], ($paging['page'] - 1) * $paging['per_page']))
             );
             if (!is_array($rows)) {
@@ -464,6 +465,23 @@ final class AAT_Read_API {
             );
         });
         return self::respond($data);
+    }
+
+    /**
+     * Every row of one ceremony as records, in the order of the ledger. The page of
+     * a ceremony (class-aat-ceremony-page.php) stands on this one answer.
+     *
+     * @return array The records, or array() when the ledger holds none.
+     */
+    public static function ceremony_records(int $ceremony): array {
+        if ($ceremony <= 0) {
+            return array();
+        }
+        $records = self::cached(array('ceremony_records', $ceremony), false, function () use ($ceremony) {
+            $rows = self::get_results('SELECT ' . self::RECORD_FIELDS . ' ' . self::from_sql() . ' WHERE f.ceremony = %d ORDER BY f.source_award_id ASC', array($ceremony));
+            return is_array($rows) ? self::serialize_records($rows) : self::unavailable();
+        });
+        return is_array($records) ? $records : array();
     }
 
     public static function route_facets(WP_REST_Request $request) {

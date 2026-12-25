@@ -6,8 +6,6 @@
  * routes), ledger-profile.css (title, name and company) and ledger-table.css (the sortable ledger and the
  * trackers). This test proves the properties the split depends on:
  *   - every rule lives in exactly one sheet, and the base sheet carries the variables and keyframes;
- *   - while the superseded academy-awards-table.css still ships (one release, for pages the edge cached
- *     before the deploy), the four sheets together hold exactly its rules;
  *   - every selector in a kind sheet is anchored: it carries a class that only that kind's templates
  *     print and no script adds, so the rule cannot be needed on a route that does not load the sheet;
  *   - route_stylesheets() hands every route the base sheet first and only files that exist.
@@ -67,16 +65,6 @@ foreach (array('ledger-hub.css', 'ledger-profile.css', 'ledger-table.css') as $s
     verify(!has_prelude($rules[$sheet], ':root'), "$sheet does not redefine the variables");
 }
 
-// ---- The superseded sheet, while it ships ----------------------------------------------------------------
-$superseded = $root . '/assets/css/academy-awards-table.css';
-if (file_exists($superseded)) {
-    // The superseded sheet carried one rule twice (an exact copy); the split keeps the later copy, which the cascade let win.
-    $before = array_values(array_unique(array_map(static function ($rule) { return $rule['key']; }, split_rules(file_get_contents($superseded)))));
-    $after = array_keys($owner);
-    sort($before); sort($after);
-    verify($before === $after, 'the four sheets together hold exactly the rules of the superseded sheet');
-}
-
 // ---- Anchors: a kind sheet only holds rules its own routes can match -------------------------------------
 $templates = array(
     'ledger-hub.css' => array('templates/hub-page.php'),
@@ -115,7 +103,7 @@ foreach (array('ledger-hub.css', 'ledger-profile.css', 'ledger-table.css') as $s
         }
     }
 }
-verify($anchored > 500, 'the kind sheets carry anchored selectors');
+verify($anchored > 300, 'the kind sheets carry anchored selectors');
 
 // ---- The production route map -----------------------------------------------------------------------------
 $source = file_get_contents($root . '/academy-awards-table.php');
@@ -141,7 +129,6 @@ foreach (array(
     verify(array_keys($map) === $case[3], 'route_stylesheets(' . json_encode(array_slice($case, 0, 3)) . ') hands out ' . implode(', ', $case[3]));
     foreach ($map as $handle => $path) {
         verify(is_file($root . '/' . $path), "$handle points at a file that ships: $path");
-        verify(strpos($path, 'academy-awards-table.css') === false, "$handle does not point at the superseded sheet");
     }
 }
 echo "Stylesheet split passed: $checks checks.\n";

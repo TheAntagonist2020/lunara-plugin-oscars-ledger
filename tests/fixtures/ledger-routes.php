@@ -5,7 +5,6 @@
  * Run: php tests/fixtures/ledger-routes.php <route> [variant] [full]
  *
  *   ceremonies | categories | about     templates/hub-page.php index routes
- *   ceremony latest|early [full]        hub-page.php for the 98th or the 1st; "full" sets ?ledger=full
  *   category premium|generic [full]     hub-page.php for best-picture or sound; "full" sets ?history=full
  *   title poster|noposter               templates/entity-page.php
  *   name portrait|noportrait            templates/entity-page.php
@@ -459,28 +458,6 @@ $ballots[1] = array(
     ),
 );
 $ledger['ballots'] = $ballots;
-$ledger['review_map'] = array();
-foreach ($ballots as $ceremony => $groups) {
-    foreach ($groups as $rows) {
-        foreach ($rows as $row) {
-            foreach (explode('|', $row['film_id']) as $tt) {
-                if (!empty($ledger['review_ids'][$tt])) { $ledger['review_map'][$ceremony][$tt] = $ledger['reviews'][$ledger['review_ids'][$tt][0]]['url']; }
-            }
-        }
-    }
-}
-$ledger['summaries'] = array(
-    98 => array('newer_ceremony' => 0, 'older_ceremony' => 97),
-    1 => array('newer_ceremony' => 2, 'older_ceremony' => 0),
-);
-$ledger['writeups'] = array(98 => array(
-    'ceremony_number' => 98,
-    'ceremony_label' => '98th Academy Awards',
-    'headline' => 'The night the ledger finally caught up with the long film',
-    'dek' => 'A guide to the 98th ceremony, race by race, for readers who want the argument before the list.',
-    'body' => "The 98th ceremony was decided early, and the file reads that way: The Long Night of the Ledger took Picture, Director and Cinematography inside the first hour, and the rest of the evening was spent working out what that meant for the crafts.\n\nThe acting races went elsewhere. Desmond Achterberg's win for Paper Lanterns Over Kowloon was the night's one real surprise, and Marisol Everingham-Kaur's for Eleven Winters was the night's one certainty; the guide below walks both fields nominee by nominee.\n\nOriginal Song and Sound are where the ceremony's long credits live, and they are printed in full here because the record is the point: every name, every department, every film, in the order the Academy gave them.",
-));
-
 // ---- Category ledgers: every decade from the 1920s to the 2020s ---------------------
 function ledger_category_ceremony($category, $ceremony, $winner_slot) {
     $people = $GLOBALS['ledger']['people'];
@@ -666,7 +643,6 @@ eval('class Academy_Awards_Table {' . $methods . '
     public function get_review_ids_for_title_id($tt, $limit = 5) { return array_slice($this->ledger()["review_ids"][strtolower(trim((string) $tt))] ?? array(), 0, max(1, (int) $limit)); }
     public function get_debrief_appearances_for_title_id($tt, $limit = 6) { return array_slice($this->ledger()["debrief_appearances"][strtolower(trim((string) $tt))] ?? array(), 0, max(1, (int) $limit)); }
     public function get_entity_editorial_references($entity, $id, $label = "", $limit = 6) { return array_slice($this->ledger()["editorial_refs"][strtolower(trim((string) $id))] ?? array(), 0, $limit); }
-    public function get_approved_ceremony_writeup($ceremony) { return $this->ledger()["writeups"][(int) $ceremony] ?? array(); }
     public function get_poster_attachment_id_for_title($tt) { $title = ledger_title($tt); return ($title["art"] ?? "") === "local" ? (int) substr($tt, 2) : 0; }
     public function get_title_context_for_imdb_id($tt) { $title = ledger_title($tt); return array("title" => $title["title"] ?? "", "year" => $title["year"] ?? ""); }
     public function get_tmdb_data_for_imdb_id($tt, $allow_remote = true) {
@@ -685,22 +661,6 @@ eval('class Academy_Awards_Table {' . $methods . '
         return array("attachment_id" => $local ? (int) substr($nm, 2) : 0, "match_strategy" => $local ? "aat-person-meta" : "", "attached_file" => "");
     }
     public function get_tmdb_person_data_for_imdb_id($nm, $allow_remote = true) { return $this->ledger()["tmdb_people"][$nm] ?? array(); }
-    public function get_ceremony_summary($ceremony) {
-        $groups = $this->ledger()["ballots"][(int) $ceremony] ?? array();
-        $rows = $groups ? array_merge(...array_values($groups)) : array();
-        $winners = array_filter($rows, function ($r) { return !empty($r["winner"]); });
-        return array_merge(array("year_label" => ledger_year($ceremony), "nominations" => count($rows), "wins" => count($winners),
-            "categories_count" => count($groups), "winner_categories" => count(array_unique(array_column($winners, "canonical_category"))),
-            "categories" => array_keys($groups), "newer_ceremony" => 0, "older_ceremony" => 0), $this->ledger()["summaries"][(int) $ceremony] ?? array());
-    }
-    public function get_ceremony_ballot_ledger($ceremony) {
-        $categories = array();
-        foreach ($this->ledger()["ballots"][(int) $ceremony] ?? array() as $category => $rows) {
-            $categories[] = array("category" => $category, "label" => $this->format_category_display($category, $ceremony), "url" => $this->get_category_url($category),
-                "rows" => $rows, "row_count" => count($rows), "winner_count" => count(array_filter($rows, function ($r) { return !empty($r["winner"]); })));
-        }
-        return array("categories" => $categories, "review_map" => $this->ledger()["review_map"][(int) $ceremony] ?? array());
-    }
     public function get_ceremony_rollup($ceremony) {
         $groups = $this->ledger()["ballots"][(int) $ceremony] ?? array();
         if (empty($groups)) { return array(); }
@@ -804,11 +764,6 @@ switch ($route) {
         $GLOBALS['query'] = array('aat_hub' => $route, 'aat_hub_id' => '');
         $template = 'hub-page.php';
         break;
-    case 'ceremony':
-        $GLOBALS['query'] = array('aat_hub' => 'ceremony', 'aat_hub_id' => $variant === 'early' ? '1' : '98');
-        if ($full) { $_GET['ledger'] = 'full'; }
-        $template = 'hub-page.php';
-        break;
     case 'category':
         $GLOBALS['query'] = array('aat_hub' => 'category', 'aat_hub_id' => $variant === 'generic' ? 'sound' : 'best-picture');
         if ($full) { $_GET['history'] = 'full'; }
@@ -833,7 +788,7 @@ switch ($route) {
         $template = 'table-display.php';
         break;
     default:
-        fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <ceremonies|categories|about|ceremony|category|title|name|company|explorer> [variant] [full]\n");
+        fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <ceremonies|categories|about|category|title|name|company|explorer> [variant] [full]\n");
         exit(2);
 }
 require $root . '/includes/class-aat-ledger-motion.php';
@@ -842,4 +797,4 @@ $before = $GLOBALS['cache'];
 function ledger_render($template) { $atts = $GLOBALS['table_atts'] ?? array(); include $template; }
 ledger_render($root . '/templates/' . $template);
 if ($before !== $GLOBALS['cache']) { throw new RuntimeException('Rendering changed the warm cache'); }
-if (empty($GLOBALS['rendered_sections']) && in_array($route, array('ceremony', 'category', 'title', 'name', 'company'), true)) { throw new RuntimeException('The route section composer did not run'); }
+if (empty($GLOBALS['rendered_sections']) && in_array($route, array('category', 'title', 'name', 'company'), true)) { throw new RuntimeException('The route section composer did not run'); }

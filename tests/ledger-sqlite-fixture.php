@@ -66,8 +66,13 @@ function flush_rewrite_rules($hard = true) { $GLOBALS['flushes'] = ($GLOBALS['fl
 function register_rest_route($namespace, $route, $args) { $GLOBALS['rest'][$namespace . $route] = $args; }
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function rest_ensure_response($data) { return new WP_REST_Response($data); }
-function wp_get_attachment_image_url($id, $size) { return $id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false; }
+function wp_get_attachment_image_url($id, $size) { return $GLOBALS['attachments'][$id] ?? ($id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false); }
 function wp_attachment_is_image($id) { return $id > 0; }
+function remove_accents($text) { return strtr((string) $text, array('À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Å' => 'A', 'Ä' => 'A', 'Ç' => 'C', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ö' => 'O', 'Ø' => 'O', 'Ü' => 'U', 'Š' => 'S', 'Ž' => 'Z', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'å' => 'a', 'ä' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ñ' => 'n', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'ø' => 'o', 'ü' => 'u', 'š' => 's', 'ž' => 'z')); }
+function get_permalink($id) { return 'https://example.test/reviews/' . (int) $id . '/'; }
+function wpautop($text) { return '<p>' . preg_replace('/\n\s*\n/', "</p>\n<p>", trim((string) $text)) . '</p>'; }
+function wp_kses_post($html) { return (string) $html; }
+function nocache_headers() { $GLOBALS['nocache'] = true; }
 
 class WP_Error {
     public $code; public $message; public $data;
@@ -90,6 +95,8 @@ class WP_REST_Response {
 class Academy_Awards_Table {
     public static $posters = array();
     public static $portraits = array();
+    public static $reviews = array();
+    public static $guides = array();
     public static function get_instance() { static $instance; return $instance ??= new self(); }
     public function get_dataset_stamp() { return get_option('aat_dataset_stamp', 'fixture00000'); }
     public function get_label_rules_state() { return 'l2'; }
@@ -111,6 +118,18 @@ class Academy_Awards_Table {
     public function get_poster_attachment_id_for_title($id) { return self::$posters[$id] ?? 0; }
     public function get_person_visual_package($id, $size = 'medium', $remote = false) {
         return isset(self::$portraits[$id]) ? array('portrait_attachment_id' => self::$portraits[$id], 'visual_source' => 'local-media-library') : array();
+    }
+    public function get_database_url() { return $this->get_entity_base_url(); }
+    public function get_ceremonies_index_url() { return $this->get_entity_base_url() . 'ceremonies/'; }
+    public function get_route_context() { return array('kind' => 'ceremony', 'id' => (int) get_query_var('aat_hub_id')); }
+    public function get_review_ids_for_title_id($id, $limit = 5) { return isset(self::$reviews[$id]) ? array(self::$reviews[$id]) : array(); }
+    public function get_approved_ceremony_writeup($n) { return self::$guides[(int) $n] ?? array(); }
+    public function render_shortcode($attributes) { return '<table data-ceremony="' . (int) $attributes['ceremony'] . '"></table>'; }
+    /** The image CDN gives every width of a picture. */
+    public function get_attachment_crop_srcset($id, $frame_width, $frame_height, $widths = array(), $fallback = 0) {
+        $url = strtok((string) wp_get_attachment_image_url($id, 'full'), '?');
+        $at = function ($width) use ($url, $frame_width, $frame_height) { return $url . '?resize=' . $width . '%2C' . (int) round($width * $frame_height / $frame_width); };
+        return array('src' => $at($fallback), 'srcset' => implode(', ', array_map(function ($width) use ($at) { return $at($width) . ' ' . $width . 'w'; }, $widths)));
     }
     public function format_category_display($category, $ceremony = 0) {
         $category = (string) $category;

@@ -13,10 +13,6 @@ $check = function ($ok, $msg) use (&$fail) { if (!$ok) { $fail[] = $msg; } };
 
 // Links never echo the visitor's own query string into a cacheable page.
 $check(preg_match('/(add|remove)_query_arg\(\s*\'[a-z]+\'(\s*,\s*\'[a-z]+\')?\s*\)/', $hub . $entity) === 0, 'Every add_query_arg/remove_query_arg in the Oscars templates has a canonical base URL.');
-$check(strpos($hub, "add_query_arg('ledger', 'full', \$aat->get_ceremony_url(\$ceremony))") !== false, 'The full-ballot link is built from the ceremony URL.');
-
-// Ceremonies past the last one on record are 404s.
-$check(strpos($hub, '$ceremony > $aat_max_ceremony') !== false, 'A ceremony number beyond the maximum is a 404.');
 
 // The category ledger no longer builds a review map nobody reads.
 $fl = substr($plugin, strpos($plugin, 'public function get_category_decade_ledger('), 12000);

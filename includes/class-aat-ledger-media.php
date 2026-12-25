@@ -22,6 +22,7 @@ class AAT_Ledger_Media {
     const CACHE_GROUP = 'aat_ledger_media';
     const CACHE_TTL = 21600; // 6 hours, so a new upload shows up the same day.
     const VERSION = 1;
+    const LARGE_WIDTHS = array(240, 400, 600, 780); // A poster in the library is 780 pixels wide.
 
     /** @var array Request-local answers, keyed by entity ID. */
     private static $memo = array();
@@ -97,6 +98,30 @@ class AAT_Ledger_Media {
             }
         }
         return !empty($media['url']) ? (string) $media['url'] : '';
+    }
+
+    /**
+     * The same picture for a large 2:3 frame. Without a srcset the site holds one size
+     * only. No candidate is wider than the original.
+     *
+     * @return array array('src' => string, 'srcset' => string)
+     */
+    public static function large($media) {
+        $attachment = (int) ($media['attachment'] ?? 0);
+        if ($attachment > 0) {
+            $set = Academy_Awards_Table::get_instance()->get_attachment_crop_srcset($attachment, 2, 3, self::LARGE_WIDTHS, 400);
+            return $set['srcset'] !== '' ? $set : array('src' => (string) wp_get_attachment_image_url($attachment, 'large'), 'srcset' => '');
+        }
+        $url = (string) ($media['url'] ?? '');
+        $sizes = ($media['kind'] ?? '') === 'portrait' ? array('w185' => 185, 'h632' => 421) : array('w342' => 342, 'w500' => 500, 'w780' => 780);
+        $candidates = array();
+        foreach ($sizes as $size => $width) {
+            $candidate = self::tmdb_size($url, $size);
+            if ($candidate !== '') {
+                $candidates[] = $candidate . ' ' . $width . 'w';
+            }
+        }
+        return array('src' => $url, 'srcset' => implode(', ', $candidates));
     }
 
     /**

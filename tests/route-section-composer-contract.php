@@ -44,36 +44,12 @@ $section_keys = function ($haystack) {
 
 // Both composer filters must exist, applied over the collected section map
 // with the route context as the second argument.
-$assert(substr_count($hub_template, "apply_filters('aat_hub_route_sections', \$aat_sections, \$aat_route_context)") === 2, 'Hub template should apply aat_hub_route_sections in exactly the ceremony and category branches.');
+$assert(substr_count($hub_template, "apply_filters('aat_hub_route_sections', \$aat_sections, \$aat_route_context)") === 1, 'Hub template should apply aat_hub_route_sections exactly once, in the category branch.');
 $assert(substr_count($entity_template, "apply_filters('aat_entity_route_sections', \$aat_sections, \$aat_route_context)") === 1, 'Entity template should apply aat_entity_route_sections exactly once.');
 $assert(strpos($hub_template, "implode('', apply_filters('aat_hub_route_sections'") !== false, 'Hub composer should re-emit sections via implode so default output stays byte-identical.');
 $assert(strpos($entity_template, "implode('', apply_filters('aat_entity_route_sections'") !== false, 'Entity composer should re-emit sections via implode so default output stays byte-identical.');
 $assert(strpos($hub_template, '$aat_route_context = $aat->get_route_context()') !== false, 'Hub composer should derive its route context from the plugin route helper.');
 $assert(strpos($entity_template, '$aat_route_context = $aat->get_route_context()') !== false, 'Entity composer should derive its route context from the plugin route helper.');
-
-// Ceremony branch: default section-key order must match the current template order.
-$ceremony_branch = $branch_slice($hub_template, "elseif (\$hub === 'ceremony') :", "elseif (\$hub === 'category') :");
-$assert($ceremony_branch !== '', 'Ceremony hub branch should be discoverable.');
-$expected_ceremony_sections = array(
-    'dossier-hero',
-    'neighbor-nav',
-    'editorial-writeup',
-    'thesis',
-    'marquee',
-    'best-picture-nominees',
-    'stats-bar',
-    'major-races',
-    'ballot-ledger',
-    'gallery',
-    'related-reviews',
-    'category-chips',
-    'winner-circle',
-    'explorer-callout',
-    'table-shell',
-);
-$ceremony_sections = $section_keys($ceremony_branch);
-$assert($ceremony_sections === $expected_ceremony_sections, 'Ceremony composer sections should keep the current template order: ' . implode(', ', $expected_ceremony_sections) . ' (got: ' . implode(', ', $ceremony_sections) . ').');
-$assert(strpos($ceremony_branch, "\$aat_sections = array(); \$aat_route_context = \$aat->get_route_context(); ob_start();") !== false, 'Ceremony composer should initialize its section map before the first section.');
 
 // Category branch: default section-key order must match the current template order.
 $category_branch = $branch_slice($hub_template, "elseif (\$hub === 'category') :", '// Unknown hub');
@@ -93,7 +69,7 @@ $assert($category_sections === $expected_category_sections, 'Category composer s
 $assert(strpos($category_branch, "\$aat_sections = array(); \$aat_route_context = \$aat->get_route_context(); ob_start();") !== false, 'Category composer should initialize its section map before the first section.');
 
 // Index and About branches must stay out of the composer.
-$ceremonies_index_branch = $branch_slice($hub_template, "if (\$hub === 'ceremonies') :", "elseif (\$hub === 'ceremony') :");
+$ceremonies_index_branch = $branch_slice($hub_template, "if (\$hub === 'ceremonies') :", "elseif (\$hub === 'category') :");
 $assert($ceremonies_index_branch !== '', 'Hub index/about branches should be discoverable.');
 $assert(strpos($ceremonies_index_branch, '$aat_sections') === false, 'Ceremonies/categories index and About branches must not run the section composer.');
 

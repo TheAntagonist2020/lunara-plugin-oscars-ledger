@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.12.1
+ * Version: 2.13.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.12.1');
+define('AAT_VERSION', '2.13.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -85,6 +85,10 @@ require_once AAT_PLUGIN_DIR . 'includes/class-aat-atlas.php';
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ledger-live.php';
 AAT_Atlas::init();
 AAT_Ledger_Live::init();
+
+// 2.13.0 the page of one ceremony: a stage that goes through the night race by race.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
+AAT_Ceremony_Page::init();
 
 /**
  * Main Plugin Class
@@ -2466,7 +2470,6 @@ class Academy_Awards_Table {
     public function exclude_wp_optimize_minify_assets($exclusions) {
         $exclusions = is_array($exclusions) ? $exclusions : array();
         $exclusions[] = '/wp-content/plugins/academy-awards-table-optimized/assets/js/academy-awards-table.js';
-        $exclusions[] = '/wp-content/plugins/academy-awards-table-optimized/assets/css/academy-awards-table.css';
 
         return array_values(array_unique($exclusions));
     }
@@ -2679,129 +2682,6 @@ class Academy_Awards_Table {
 
         set_transient($cache_key, $stats, 15 * MINUTE_IN_SECONDS);
         return $stats;
-    }
-
-    /**
-     * Return ceremony page summary data from projection tables first.
-     */
-    public function get_ceremony_summary($ceremony) {
-        global $wpdb;
-
-        $ceremony = intval($ceremony);
-        $empty = array(
-            'year_label'       => '',
-            'nominations'      => 0,
-            'wins'             => 0,
-            'categories_count' => 0,
-            'winner_categories' => 0,
-            'categories'       => array(),
-            'newer_ceremony'   => 0,
-            'older_ceremony'   => 0,
-        );
-
-        if ($ceremony <= 0) {
-            return $empty;
-        }
-
-        $cache_key = 'aat_ceremony_summary_v1_' . $ceremony;
-        $cached = get_transient($cache_key);
-        if (is_array($cached)) {
-            return array_merge($empty, $cached);
-        }
-
-        $this->ensure_projection_data_available();
-
-        $ceremony_stats_table = $this->get_ceremony_stats_table_name();
-        $facts_table = $this->get_award_facts_table_name();
-        $categories_table = $this->get_categories_table_name();
-        $ceremonies_table = $this->get_ceremonies_table_name();
-        $source_table = $this->get_table_name();
-
-        $summary = $empty;
-        $summary['year_label'] = $this->get_ceremony_year($ceremony);
-
-        $row = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT year_label, nominations, wins, categories_total, winner_categories FROM $ceremony_stats_table WHERE ceremony = %d LIMIT 1",
-                $ceremony
-            ),
-            ARRAY_A
-        );
-
-        if (is_array($row) && !empty($row)) {
-            if ($summary['year_label'] === '') {
-                $summary['year_label'] = (string) ($row['year_label'] ?? '');
-            }
-            $summary['nominations'] = intval($row['nominations'] ?? 0);
-            $summary['wins'] = intval($row['wins'] ?? 0);
-            $summary['categories_count'] = intval($row['categories_total'] ?? 0);
-            $summary['winner_categories'] = intval($row['winner_categories'] ?? 0);
-        }
-
-        if ($summary['nominations'] <= 0) {
-            $legacy_row = $wpdb->get_row(
-                $wpdb->prepare(
-                    "SELECT COUNT(*) AS nominations, SUM(CASE WHEN winner = 1 THEN 1 ELSE 0 END) AS wins, COUNT(DISTINCT canonical_category) AS categories_count FROM $source_table WHERE ceremony = %d AND canonical_category != ''",
-                    $ceremony
-                ),
-                ARRAY_A
-            );
-            if (is_array($legacy_row)) {
-                $summary['nominations'] = intval($legacy_row['nominations'] ?? 0);
-                $summary['wins'] = intval($legacy_row['wins'] ?? 0);
-                $summary['categories_count'] = intval($legacy_row['categories_count'] ?? 0);
-            }
-        }
-
-        $categories = $wpdb->get_col(
-            $wpdb->prepare(
-                "SELECT c.canonical_category FROM $facts_table f INNER JOIN $categories_table c ON c.category_slug = f.category_slug WHERE f.ceremony = %d AND c.canonical_category != '' GROUP BY c.canonical_category ORDER BY c.canonical_category ASC",
-                $ceremony
-            )
-        );
-
-        if (empty($categories)) {
-            $categories = $wpdb->get_col(
-                $wpdb->prepare(
-                    "SELECT DISTINCT canonical_category FROM $source_table WHERE ceremony = %d AND canonical_category != '' ORDER BY canonical_category ASC",
-                    $ceremony
-                )
-            );
-        }
-
-        $summary['categories'] = is_array($categories) ? $categories : array();
-        if ($summary['categories_count'] <= 0 && !empty($summary['categories'])) {
-            $summary['categories_count'] = count($summary['categories']);
-        }
-
-        $summary['newer_ceremony'] = intval(
-            $wpdb->get_var(
-                $wpdb->prepare("SELECT MIN(ceremony) FROM $ceremonies_table WHERE ceremony > %d", $ceremony)
-            )
-        );
-        if ($summary['newer_ceremony'] <= 0) {
-            $summary['newer_ceremony'] = intval(
-                $wpdb->get_var(
-                    $wpdb->prepare("SELECT MIN(ceremony) FROM $source_table WHERE ceremony > %d", $ceremony)
-                )
-            );
-        }
-
-        $summary['older_ceremony'] = intval(
-            $wpdb->get_var(
-                $wpdb->prepare("SELECT MAX(ceremony) FROM $ceremonies_table WHERE ceremony < %d", $ceremony)
-            )
-        );
-        if ($summary['older_ceremony'] <= 0) {
-            $summary['older_ceremony'] = intval(
-                $wpdb->get_var(
-                    $wpdb->prepare("SELECT MAX(ceremony) FROM $source_table WHERE ceremony < %d", $ceremony)
-                )
-            );
-        }
-
-        set_transient($cache_key, $summary, 15 * MINUTE_IN_SECONDS);
-        return $summary;
     }
 
     /**
@@ -3557,7 +3437,7 @@ class Academy_Awards_Table {
             return $template;
         }
 
-        $hub_template = AAT_PLUGIN_DIR . 'templates/hub-page.php';
+        $hub_template = AAT_PLUGIN_DIR . (AAT_Ceremony_Page::is_request() ? 'templates/ceremony-page.php' : 'templates/hub-page.php');
         if (file_exists($hub_template)) {
             return $hub_template;
         }
@@ -6524,6 +6404,14 @@ class Academy_Awards_Table {
             return;
         }
 
+        // 2.13.0: the page of a ceremony is a live view with a sheet of its own. Only its sortable table needs the sheets below.
+        if ($hub === 'ceremony') {
+            AAT_Ceremony_Page::enqueue();
+            if (!$hub_needs_table) {
+                return;
+            }
+        }
+
         $needs_datatables = $hub_needs_table || ($is_table_page && $table_view_requested) || $table_shortcode_autoload;
 
         // 2.8.29: one sheet per route kind (route_stylesheets()). Every route takes the base sheet; the hub, profile and
@@ -6643,33 +6531,13 @@ class Academy_Awards_Table {
 
         if ($is_hub) {
             $hub_polish_path = AAT_PLUGIN_DIR . 'assets/css/hub-polish.css';
-            $hub_polish_dependencies = array('aat-styles', 'aat-hub-styles');
-
-            if ($hub === 'ceremony') {
-                $ceremony_css_path = AAT_PLUGIN_DIR . 'assets/css/ceremony-dossier.css';
-                $ceremony_js_path = AAT_PLUGIN_DIR . 'assets/js/ceremony-dossier.js';
-                wp_enqueue_style(
-                    'aat-ceremony-dossier',
-                    AAT_PLUGIN_URL . 'assets/css/ceremony-dossier.css',
-                    array('aat-styles', 'aat-hub-styles'),
-                    file_exists($ceremony_css_path) ? (string) filemtime($ceremony_css_path) : AAT_VERSION
-                );
-                $hub_polish_dependencies = array('aat-ceremony-dossier');
-                wp_enqueue_script(
-                    'aat-ceremony-dossier',
-                    AAT_PLUGIN_URL . 'assets/js/ceremony-dossier.js',
-                    array(),
-                    file_exists($ceremony_js_path) ? (string) filemtime($ceremony_js_path) : AAT_VERSION,
-                    true
-                );
-            }
 
             // This shared polish was the final template style block. Preserve
             // that cascade order after moving it into the document head.
             wp_enqueue_style(
                 'aat-hub-polish',
                 AAT_PLUGIN_URL . 'assets/css/hub-polish.css',
-                $hub_polish_dependencies,
+                array('aat-styles', 'aat-hub-styles'),
                 file_exists($hub_polish_path) ? (string) filemtime($hub_polish_path) : AAT_VERSION
             );
         }

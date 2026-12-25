@@ -40,8 +40,6 @@ foreach (array('templates/hub-page.php', 'templates/entity-page.php') as $relati
 }
 
 $assert(strpos($source['templates/entity-page.php'], 'array_slice($aat_related_reviews, 0, 6)') === false, 'Entity related reviews should no longer hard-limit to 6.');
-$assert(substr_count($source['templates/hub-page.php'], '$aat_build_hub_review_cards($') >= 2, 'Hub should still build ceremony and category related-review cards.');
-$assert(strpos($source['templates/hub-page.php'], '$aat_build_hub_review_cards($ceremony_titles, $aat_get_related_review_limit())') !== false, 'Ceremony related reviews should use the bounded helper.');
 $assert(strpos($source['templates/hub-page.php'], '$aat_build_hub_review_cards($category_titles, $aat_get_related_review_limit())') !== false, 'Category related reviews should use the bounded helper.');
 
 if ($failures) {

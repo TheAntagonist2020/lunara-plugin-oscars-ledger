@@ -17,7 +17,7 @@ const output = process.env.LEDGER_VISUAL_OUTPUT || path.join(os.tmpdir(), 'lunar
 // the fixture), then the route-scoped sheets in enqueue order. The explorer, which production dresses with its own
 // sheet only, keeps every Ledger sheet so its checks measure what they measured before the split.
 const read = name => fs.readFileSync(path.join(root, name.includes('/') ? name : `assets/css/${name}.css`), 'utf8');
-const extras = ['ledger-explorer', 'ledger-motion', 'ceremony-dossier', 'hub-polish'].map(read).join('\n');
+const extras = ['ledger-explorer', 'ledger-motion', 'hub-polish'].map(read).join('\n');
 const kindOf = route => ['title', 'name', 'company'].includes(route) ? 'entity' : route === 'explorer' ? 'explorer' : 'hub';
 const sheetCache = new Map();
 const sheetsFor = route => {
@@ -39,7 +39,6 @@ const variables = 'body.aat-shell-page{--lunara-oscars-dossier-section-gap:48px;
 const php = args => execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-routes.php'), ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const routes = [
   ['ceremonies'], ['categories'], ['about'],
-  ['ceremony', 'latest'], ['ceremony', 'latest', 'full'], ['ceremony', 'early'],
   ['category', 'premium'], ['category', 'premium', 'full'], ['category', 'generic'], ['category', 'generic', 'full'],
   ['title', 'poster'], ['title', 'noposter'], ['name', 'portrait'], ['name', 'noportrait'], ['company'], ['explorer'],
 ];
@@ -49,16 +48,16 @@ if (!selectedRoutes.length) throw new Error(`Unknown route: ${only}`);
 const pages = selectedRoutes.map(args => ({ name: args.join('-'), route: args[0], variant: args[1] || '', html: php(args) }));
 
 const controls = 'a.aat-btn, a.aat-hub-card-action, a.aat-winner-circle-action, a.aat-decade-pill, a.aat-hub-chip, a.aat-hub-chip-rich, .aat-nominee-trail-summary, .aat-tracker-tab, .lle-select, .lle-search__go, .lle-apply, .lle-pager a, .lle-group__explore';
-const reading = '.aat-hub-subtitle, .aat-hub-copy, .aat-section-description, .aat-entity-overview, .aat-category-history-meta, .aat-category-history-detail, .aat-nominee-trail-item, .aat-history-line, .aat-ceremony-editorial-body p, .lle-row__sub, .lle-dek';
-const metadata = '.aat-hub-card-type, .aat-hub-card-meta, .aat-stat-label, .aat-dossier-command-card > span, .aat-ceremony-command-card > span, .aat-profile-command-card > span, .aat-major-race-nominee-secondary, .aat-timeline-meta, .aat-category-ceremony-year, .lle-field__label, .lle-status';
-const surfaces = '.aat-hub-card, .aat-dossier-hero, .aat-dossier-command-card, .aat-ceremony-dossier-hero, .aat-ceremony-command-card, .aat-major-race-card, .aat-entity-hero, .aat-profile-command-card, .aat-timeline-card, .aat-history-item, .lle-hero, .lle-debrief';
-// One class per fixture record: ballot rows, race nominees, trail items, timeline entries, cards, explorer rows.
+const reading = '.aat-hub-subtitle, .aat-hub-copy, .aat-section-description, .aat-entity-overview, .aat-category-history-meta, .aat-category-history-detail, .aat-nominee-trail-item, .aat-history-line, .lle-row__sub, .lle-dek';
+const metadata = '.aat-hub-card-type, .aat-hub-card-meta, .aat-stat-label, .aat-dossier-command-card > span, .aat-profile-command-card > span, .aat-timeline-meta, .aat-category-ceremony-year, .lle-field__label, .lle-status';
+const surfaces = '.aat-hub-card, .aat-dossier-hero, .aat-dossier-command-card, .aat-entity-hero, .aat-profile-command-card, .aat-timeline-card, .aat-history-item, .lle-hero, .lle-debrief';
+// One class per fixture record: trail items, timeline entries, cards, explorer rows.
 /* 2.8.28 picture contract. Every artwork <img> sits in one of these frames; the frame's painted
  * width is what the picture's sizes must describe. Measured, never pinned: the sizes string is
  * resolved against the viewport the way the browser resolves it (media conditions through
  * matchMedia, lengths through a probe element), then compared with the frame the image paints in. */
-const frames = '.aat-index-poster, .aat-ceremony-dossier-poster-frame, .aat-filmography-poster-wrap, .aat-winner-circle-media, .aat-major-race-media, .aat-hub-spotlight-media, .aat-category-hero-poster, .aat-era-chapter-media, .aat-related-review-media, .aat-entity-poster-wrap, .aat-history-media, .aat-entity-status-media, .aat-lunara-review-poster';
-const records = ['aat-hub-card', 'aat-ceremony-ballot-row', 'aat-major-race-card', 'aat-major-race-nominee-primary', 'aat-major-race-briefing-card', 'aat-winner-circle-card', 'aat-best-picture-card', 'aat-filmography-card', 'aat-related-review-card', 'aat-category-ceremony-row', 'aat-category-history-winner', 'aat-nominee-trail-item', 'aat-decade-pill', 'aat-timeline-card', 'aat-history-item', 'aat-crossroad-pill', 'aat-editorial-ref-card', 'aat-motion-spoke', 'lle-row', 'lle-group'];
+const frames = '.aat-index-poster, .aat-filmography-poster-wrap, .aat-hub-spotlight-media, .aat-category-hero-poster, .aat-era-chapter-media, .aat-related-review-media, .aat-entity-poster-wrap, .aat-history-media, .aat-entity-status-media, .aat-lunara-review-poster';
+const records = ['aat-hub-card', 'aat-filmography-card', 'aat-related-review-card', 'aat-category-ceremony-row', 'aat-category-history-winner', 'aat-nominee-trail-item', 'aat-decade-pill', 'aat-timeline-card', 'aat-history-item', 'aat-crossroad-pill', 'aat-editorial-ref-card', 'aat-motion-spoke', 'lle-row', 'lle-group'];
 const countInOutput = (html, cls) => (html.match(new RegExp(`class="(?:[^"]*\\s)?${cls}(?:\\s[^"]*)?"`, 'g')) || []).length;
 const expectedRecords = html => Object.fromEntries(records.map(cls => [cls, countInOutput(html, cls)]));
 const placeholder = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#142a3d"/><path d="M0 400L400 140V600H0Z" fill="#29465a"/></svg>';
@@ -169,11 +168,11 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
   }
   // The identity uses the viewport axis; incomplete gallery rows use their
   // container axis. Record prose below the headings deliberately remains left aligned.
-  for (const el of document.querySelectorAll('.aat-profile-file .aat-entity-title,.aat-dossier-hero .aat-hub-title,.aat-ceremony-dossier-hero .aat-hub-title,.lle-title')) {
+  for (const el of document.querySelectorAll('.aat-profile-file .aat-entity-title,.aat-dossier-hero .aat-hub-title,.lle-title')) {
     const box = el.getBoundingClientRect();
     if (Math.abs(box.x + box.width / 2 - innerWidth / 2) > 1 || getComputedStyle(el).textAlign !== 'center') bad.push(['centered identity', label(el)]);
   }
-  for (const gallery of document.querySelectorAll('.aat-hub-page-index-grid,.aat-winner-circle-grid,.aat-filmography-grid,.aat-related-reviews-grid,.aat-major-race-grid')) {
+  for (const gallery of document.querySelectorAll('.aat-hub-page-index-grid,.aat-filmography-grid,.aat-related-reviews-grid')) {
     const box = gallery.getBoundingClientRect();
     const rows = [];
     for (const child of gallery.children) {
