@@ -45,6 +45,8 @@ $style = function ($node, $name) { return preg_match('/--' . $name . ':(-?[\d.]+
 
 /* ---- Every ceremony ------------------------------------------------------- */
 
+// On the site the first awards for a film in another language name the film in the row of names too.
+$GLOBALS['wpdb']->exec("UPDATE wp_academy_awards SET name = film, nominees = film, nominee_ids = film_id WHERE ceremony < 29 AND film <> '' AND canonical_category IN ('INTERNATIONAL FEATURE FILM', 'SPECIAL FOREIGN LANGUAGE FILM AWARD')");
 $rows = array();
 foreach ($GLOBALS['wpdb']->get_results('SELECT f.ceremony, f.category_slug, f.winner, c.award_class FROM wp_aat_award_facts f INNER JOIN wp_aat_categories c ON c.category_slug = f.category_slug ORDER BY f.id') as $row) {
     $rows[(int) $row['ceremony']][] = $row;
@@ -83,6 +85,12 @@ foreach ($rows as $number => $records) {
     // The pages of films and people link to every category of the ledger by its name.
     foreach (array_unique(array_column($records, 'category_slug')) as $slug) {
         $check(in_array('ceremony-category-' . $slug, $ids, true), "Ceremony $number: the address of $slug exists");
+    }
+
+    // The line below a name says something new.
+    foreach ($page->query("//*[{$has('llv-night__second')} or {$has('llv-fold__second')} or {$has('llv-entry__second')}]") as $second) {
+        $name = implode('', $texts($page, "preceding-sibling::*[1]//text()[not(parent::*[{$has('llv-entry__mark')}])]", $second));
+        $check($flat($name) !== '' && $flat($name) !== $flat($second->textContent), "Ceremony $number: a line says its name again: $name");
     }
 
     // By film: the same nominations a second time.
@@ -252,6 +260,8 @@ Academy_Awards_Table::$reviews['tt28607951'] = 4711;
 list($html, $page) = $draw(97);
 $check($texts($page, "//section[{$has('llv-guide')}]//p") === array('A short night.', 'One.', 'Two & three.') && strpos($html, 'The night of &lt;Anora&gt;') !== false, 'An approved text stands on the page');
 $check(strpos($html, 'SECRET') === false, 'The notes behind an approved text stay private');
+Academy_Awards_Table::$guides[97]['headline'] = '97th Academy Awards: a short night.';
+$check($texts($draw(97)[1], "//section[{$has('llv-guide')}]//p") === array('One.', 'Two & three.'), 'A line that the headline already holds does not stand below it again');
 $check($texts($page, "//ul[{$has('llv-shelf')}]//a/@href") === array('https://example.test/reviews/4711/'), 'A film with a review leads to it');
 
 /* ---- The weeks before the night ------------------------------------------- */

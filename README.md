@@ -66,7 +66,6 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - On the way back from another page, this page shows the race, the view and the open lines that the visitor left (`sessionStorage`). No browser keeps the page of a person who is logged in, so without this the night starts again after each visit to a film or a person.
 - The rows come from `AAT_Read_API::ceremony_records()`, with the names that the Academy printed in that year. A write-in candidate, or a nomination that was taken back, is named as not official, and no count holds it. (The pages of films and people still count these 90 rows.) A Special Achievement Award counts as an Oscar of its film, and not as a nomination.
 - `tests/ledger-ceremony-runtime.php` checks all ceremonies against the ledger, and `tests/ledger-ceremony-browser.js` checks the stage in Chrome and WebKit.
-- `ceremony-dossier.css` and `ceremony-dossier.js` stay for one release. No page loads them, but a page of 2.12.1 that a cache still holds after the deployment asks for them. Delete them in the next release.
 
 ## Current Public Surface
 
