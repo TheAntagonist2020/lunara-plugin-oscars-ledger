@@ -60,7 +60,7 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 `/oscars/ceremony/{n}/` (`includes/class-aat-ceremony-page.php`, `templates/ceremony-page.php`, `assets/css/ledger-ceremony.css`, `assets/js/ledger-ceremony.js`) goes through the night race by race.
 
 - The stage shows one race at a time. The nominees stand side by side, then the winner comes forward. It plays once by itself, and stops at the first use. Arrow keys, a swipe and the row of pictures go to a race.
-- Every race is a `<template>` that the server printed, so PHP is the only renderer. The script moves the pictures (transform and opacity only) and loads the pictures of the next race while the winner stands.
+- Every race is a `<template>` that the server printed, so PHP is the only renderer. The script moves the pictures (transform and opacity only) and loads the pictures of the next race while the winner stands. By itself the night goes on only when they are there.
 - Between the nominations and the night a race has no winner. Then its nominees stay side by side, and the page says "No winner yet".
 - The full record stands below: one line for each race and for the honors, which opens in place, and the same nominations by film. `#ceremony-category-{slug}` opens a race or an honor; film and person pages link there. `?ledger=full` opens all, `?view=table` adds the sortable table.
 - On the way back from another page, this page shows the race, the view and the open lines that the visitor left (`sessionStorage`). No browser keeps the page of a person who is logged in, so without this the night starts again after each visit to a film or a person.
