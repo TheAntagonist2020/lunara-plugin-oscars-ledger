@@ -22,8 +22,8 @@
     const BRIEF_MS = 950;     // The nominees, when the visitor asked for this race.
     const TRAVEL_MS = 780;
     const LEAVE_MS = 260;
-    const LOAD_MS = 1600;     // The longest wait for the pictures of the next race.
-    const ASK_MS = 350;       // The same, when the visitor asked for it.
+    const LOAD_MS = 1600;     // The time that the pictures of the next race have, before the stage looks again.
+    const ASK_MS = 350;       // The longest wait for them, when the visitor asked for this race.
     const EASE = 'cubic-bezier(.22, .78, .2, 1)';
     const SWIPE_PX = 44;
     const EDGE_PX = 16;       // The nominees keep this distance from the sides of a phone.
@@ -82,6 +82,11 @@
         /** Resolves when the pictures of a race can stand on the screen at once, or after a short wait. */
         function ready(index, longest) {
             return Promise.race([prepare(index).loads, new Promise(function (resolve) { window.setTimeout(resolve, longest); })]);
+        }
+
+        /** A picture of this race is still on its way. One that fails is gone, so it holds nothing. */
+        function loading(index) {
+            return Array.from(prepare(index).part.querySelectorAll('img[src]')).some(function (img) { return !img.complete; });
         }
 
         const following = function () { return at === last ? 0 : at + 1; };
@@ -303,7 +308,8 @@
             const index = want === at ? following() : want;
             ready(index, LOAD_MS).then(function () {
                 if (mine !== ticket || !playing) return;
-                if (waits()) { timer = window.setTimeout(next, 400); return; }
+                // On a slow connection the winner stays until the next race has its pictures.
+                if (waits() || loading(index)) { timer = window.setTimeout(next, 400); return; }
                 show(index, true, !Atlas.reducedMotion());
                 timer = window.setTimeout(function () {
                     if (!playing) return;

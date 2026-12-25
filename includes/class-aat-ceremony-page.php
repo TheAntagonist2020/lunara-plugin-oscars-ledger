@@ -246,6 +246,9 @@ final class AAT_Ceremony_Page {
         if ((!$people || $parts) && $record['credit'] !== '') {
             $people = array(self::name(self::person($record['credit'])));
         }
+        // A film that got an honor of its own can also stand in the row of names. The page says it once.
+        $own = array_merge(array_column($films, 'name'), array_column($films, 'id'));
+        $people = array_values(array_filter($people, function ($person) use ($own) { return !in_array(self::key($person), $own, true); }));
         $detail = array_map(array(__CLASS__, 'plain'), $record['detail']);
         $lead = $films ?: $people;
         $second = $films ? $people : array();
@@ -823,9 +826,10 @@ final class AAT_Ceremony_Page {
         if ($body === '') {
             return '';
         }
+        $headline = trim((string) ($guide['headline'] ?? '')) ?: $night['title'];
         $dek = trim((string) ($guide['dek'] ?? ''));
-        return '<section class="llv llv-guide"><h2 class="llv-subtitle is-answer">' . esc_html(trim((string) ($guide['headline'] ?? '')) ?: $night['title']) . '</h2>'
-            . ($dek === '' ? '' : '<p class="llv-dek">' . esc_html($dek) . '</p>') . '<div class="llv-guide__body">' . wp_kses_post(wpautop(esc_html($body))) . '</div></section>';
+        return '<section class="llv llv-guide"><h2 class="llv-subtitle is-answer">' . esc_html($headline) . '</h2>'
+            . ($dek === '' || stripos($headline, $dek) !== false ? '' : '<p class="llv-dek">' . esc_html($dek) . '</p>') . '<div class="llv-guide__body">' . wp_kses_post(wpautop(esc_html($body))) . '</div></section>';
     }
 
     /** The films of this night that have a review here. */

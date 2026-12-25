@@ -34,6 +34,7 @@ async function open(number, { phone = false, width = phone ? 390 : 1280, height 
     const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     const errors = [], loaded = [];
+    let gate = null;
     page.on('pageerror', error => errors.push(error.message));
     if (javaScript && stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
@@ -45,6 +46,7 @@ async function open(number, { phone = false, width = phone ? 390 : 1280, height 
         if (new URL(url).pathname.startsWith('/media/')) {
             loaded.push(url);
             if (slow) await new Promise(resolve => setTimeout(resolve, slow));
+            await gate;
             return route.fulfill({ contentType: 'image/svg+xml', body: pixel }).catch(() => {});
         }
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort();
@@ -62,6 +64,8 @@ async function open(number, { phone = false, width = phone ? 390 : 1280, height 
         winner: () => page.locator('.llv-night__scene > .llv-night__words .llv-night__winner').innerText(),
         go: async index => { await page.locator('[data-llv-step]').nth(index).evaluate(step => step.click()); await stands(index); },
         pass: ms => page.clock.runFor(ms),
+        /** From now on no picture arrives, until the test calls what this returns. */
+        hold: () => { let open; gate = new Promise(resolve => { open = resolve; }); return () => { gate = null; open(); }; },
         done: async () => { assert.deepEqual(errors, []); await session.close(); }
     };
 }
@@ -185,6 +189,25 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
             assert.equal(empty, 0, `Race ${index} begins with ${empty} empty pictures`);
             await pass(1550);
         }
+        await done();
+    });
+
+    test('on a slow connection the winner stays until the next race has its pictures', async () => {
+        const { page, race, pass, hold, done } = await open(70, { still: false });
+        await page.waitForFunction(() => document.querySelector('[data-ledger-night]').classList.contains('is-playing'));
+        await pass(3750);
+        await page.waitForSelector('.llv-cast.is-open');
+        const now = await race();
+        const release = hold();
+        await pass(1550);
+        for (let turn = 0; turn < 10; turn++) await pass(2500);
+        assert.equal(await race(), now, 'The night waits');
+        assert.equal(await page.locator('.llv-cast.is-open').count(), 0, 'The winner stands while it waits');
+        assert.equal(await page.innerText('[data-llv-play]'), 'Pause');
+        release();
+        for (let turn = 0; turn < 40 && await race() === now; turn++) { await page.waitForTimeout(25); await pass(450); }
+        assert.notEqual(await race(), now, 'It goes on when they are there');
+        assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-night__scene > .llv-cast .llv-cast__picture > .llv-plate img')).filter(img => !img.complete || !img.naturalWidth).length), 0);
         await done();
     });
 
