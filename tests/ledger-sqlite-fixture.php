@@ -52,7 +52,10 @@ function esc_url_raw($url) { return (string) $url; }
 function number_format_i18n($number, $decimals = 0) { return number_format((float) $number, (int) $decimals); }
 function home_url($path = '') { return 'https://example.test' . $path; }
 function rest_url($path = '') { return 'https://example.test/wp-json/' . ltrim((string) $path, '/'); }
-function add_query_arg($args, $url = '') { return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query((array) $args); }
+function add_query_arg($args, $value = '', $url = '') { // As in WordPress: a list and an address, or a name, its value and an address.
+    list($list, $url) = is_array($args) ? array($args, (string) $value) : array(array($args => $value), $url);
+    return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query($list);
+}
 function trailingslashit($text) { return rtrim((string) $text, '/') . '/'; }
 function get_query_var($name, $default = '') { return $GLOBALS['query_vars'][$name] ?? $default; }
 function get_bloginfo($show = '') { return 'Lunara Film'; }
