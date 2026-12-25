@@ -27,7 +27,8 @@
     const EASE = 'cubic-bezier(.22, .78, .2, 1)';
     const SWIPE_PX = 44;
 
-    function stage(root) {
+    /** `left` is what the visitor left here before the way back, or an empty object. */
+    function stage(root, left) {
         const scene = root.querySelector('[data-llv-scene]');
         const steps = Array.from(root.querySelectorAll('[data-llv-step]'));
         const strip = root.querySelector('[data-llv-steps]');
@@ -238,7 +239,7 @@
             if (apart) lineUp(list);
             if (moves) travel(before);
             at = want = index;
-            mark();
+            mark(!moves);
             links();
             if (held) scene.querySelector('.llv-night__race-link').focus({ preventScroll: true });
             if (!open) settled();
@@ -266,12 +267,12 @@
         }
 
         /** The small picture of the race that stands on the stage, or that the visitor asked for a moment ago. */
-        function mark() {
+        function mark(atOnce) {
             steps.forEach(function (step, index) {
                 if (index === want) step.setAttribute('aria-current', 'true'); else step.removeAttribute('aria-current');
             });
             const now = steps[want].parentNode;
-            strip.scrollTo({ left: now.offsetLeft - (strip.clientWidth - now.offsetWidth) / 2, behavior: Atlas.reducedMotion() ? 'instant' : 'smooth' });
+            strip.scrollTo({ left: now.offsetLeft - (strip.clientWidth - now.offsetWidth) / 2, behavior: atOnce || Atlas.reducedMotion() ? 'instant' : 'smooth' });
         }
 
         /** Names are links only while the stage rests, because Safari on an iPhone gives up a tap when a link comes into view during that tap. */
@@ -437,8 +438,13 @@
 
         player.hidden = false;
         room();
-        if (cast().classList.contains('is-open')) lineUp(cast());
-        light();
+        if (left.race > 0 && left.race <= last) {
+            show(left.race, false, false);
+        } else {
+            if (cast().classList.contains('is-open')) lineUp(cast());
+            light();
+        }
+        if (left.rests) { started = true; play.textContent = 'Play'; } // The visitor stopped the night before.
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!controller.signal.aborted) room(); });
         if (window.IntersectionObserver) {
             watch = new IntersectionObserver(function (entries) {
@@ -449,20 +455,24 @@
             watch.observe(scene);
         }
 
-        return function () {
-            window.clearTimeout(timer);
-            window.cancelAnimationFrame(frame);
-            ticket++;
-            playing = false;
-            controller.abort();
-            if (watch) watch.disconnect();
+        return {
+            state: function () { return { race: want, rests: started && !playing }; },
+            dispose: function () {
+                window.clearTimeout(timer);
+                window.cancelAnimationFrame(frame);
+                ticket++;
+                playing = false;
+                controller.abort();
+                if (watch) watch.disconnect();
+            }
         };
     }
 
     /** By race or by film, and the race an address asks for. */
-    function record(root) {
+    function record(root, left) {
         const views = root.querySelector('[data-llv-views]');
         const parts = Array.from(root.querySelectorAll('[data-llv-part]'));
+        const folds = Array.from(root.querySelectorAll('details'));
         const controller = new AbortController();
         const on = { signal: controller.signal };
 
@@ -494,9 +504,39 @@
             const link = event.target.closest('a[href^="#"]');
             if (link && !event.defaultPrevented && link.hash === window.location.hash) open();
         }, on);
-        open();
-        return function () { controller.abort(); };
+        if (left.view) {
+            // The browser goes to the old place on the page by itself, so the page needs its old height.
+            choose(left.view);
+            folds.forEach(function (fold, index) { fold.open = left.folds.includes(index); });
+        } else {
+            open();
+        }
+        return {
+            state: function () {
+                return {
+                    view: parts.find(function (part) { return !part.hidden; }).dataset.llvPart,
+                    folds: Array.from(folds.keys()).filter(function (index) { return folds[index].open; })
+                };
+            },
+            dispose: function () { controller.abort(); }
+        };
     }
+
+    /**
+     * What the visitor left on this page, for the way back. A browser that keeps the whole page does
+     * not need it, but no browser keeps the page of a person who is logged in.
+     */
+    const memory = {
+        key: 'lunara-ceremony:' + window.location.pathname,
+        read: function () {
+            const way = window.performance.getEntriesByType('navigation')[0];
+            if (!way || way.type !== 'back_forward') return {};
+            try { return JSON.parse(window.sessionStorage.getItem(memory.key)) || {}; } catch (error) { return {}; }
+        },
+        write: function (state) {
+            try { window.sessionStorage.setItem(memory.key, JSON.stringify(state)); } catch (error) { /* The visitor allows no storage. */ }
+        }
+    };
 
     function create(page) {
         const row = page.querySelector('[data-llv-time]');
@@ -504,8 +544,14 @@
         if (now && !row.scrollLeft) row.scrollLeft = now.offsetLeft - (row.clientWidth - now.offsetWidth) / 2;
         const night = page.querySelector('[data-ledger-night]');
         const full = page.querySelector('[data-ledger-record]');
-        const parts = [night && stage(night), full && record(full)].filter(Boolean);
-        return function () { parts.forEach(function (dispose) { dispose(); }); };
+        const left = memory.read();
+        const parts = [night && stage(night, left), full && record(full, left)].filter(Boolean);
+        const keep = function () { memory.write(Object.assign.apply(null, [{}].concat(parts.map(function (part) { return part.state(); })))); };
+        window.addEventListener('pagehide', keep);
+        return function () {
+            window.removeEventListener('pagehide', keep);
+            parts.forEach(function (part) { part.dispose(); });
+        };
     }
 
     window.LunaraLedgerCeremony = { create: create };

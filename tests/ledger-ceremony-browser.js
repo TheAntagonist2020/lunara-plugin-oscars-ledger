@@ -26,13 +26,16 @@ let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
 after(() => browser.close());
 
-/** Opens a ceremony with the clock stopped. `still` asks for reduced motion: then the stage changes at once and never by itself. */
-async function open(number, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, javaScript = true, hash = '', slow = 0 } = {}) {
+/**
+ * Opens a ceremony with the clock stopped. `still` asks for reduced motion: then the stage changes at once and never by itself.
+ * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
+ */
+async function open(number, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, javaScript = true, hash = '', slow = 0, stopped = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     const errors = [], loaded = [];
     page.on('pageerror', error => errors.push(error.message));
-    if (javaScript) {
+    if (javaScript && stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
@@ -360,6 +363,35 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         await page.waitForSelector('#ceremony-honorary[open]');
         assert.ok(await page.isVisible('#ceremony-category-honorary-award'));
         assert.equal(await page.getAttribute('[data-llv-view="films"]', 'aria-pressed'), 'false');
+        await done();
+    });
+
+    test('the way back shows the race, the view and the lines that the visitor left', async () => {
+        const { page, go, race, stands, done } = await open(70, { still: false, stopped: false });
+        const play = () => page.innerText('[data-llv-play]');
+        await go(3);
+        await page.click('.llv-record__races .llv-fold:nth-of-type(2) > summary');
+        const left = await race(), unfolded = () => page.evaluate(() => Array.from(document.querySelectorAll('.llv-record details')).flatMap((fold, index) => fold.open ? [index] : []));
+        const lines = await unfolded();
+        assert.equal(lines.length, 1);
+        await page.click('.llv-record__races .llv-fold[open] .llv-entry a');
+        await page.waitForURL(/\/oscars\/(title|name)\//);
+        assert.equal(await race(), 'Best Picture', 'Another page starts at its own beginning');
+        await page.goBack();
+        await stands(3); // The page comes back at the same race.
+        assert.equal(await race(), left);
+        assert.deepEqual(await unfolded(), lines);
+        assert.equal(await play(), 'Play', 'The night that the visitor stopped does not start again by itself');
+        await page.click('[data-llv-view="films"]');
+        await page.evaluate(() => document.querySelector('.llv-films a').click());
+        await page.waitForURL(/\/oscars\/title\//);
+        await page.goBack();
+        await stands(3);
+        assert.ok(await page.isVisible('.llv-films'));
+        // A new load is a new visit.
+        await page.reload();
+        assert.equal(await race(), 'Best Picture');
+        assert.ok(await page.isVisible('.llv-record__races'));
         await done();
     });
 
