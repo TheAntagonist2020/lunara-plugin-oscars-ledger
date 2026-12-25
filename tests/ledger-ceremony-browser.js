@@ -231,6 +231,22 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('the nominees side by side do not touch the edges of a phone', async () => {
+        for (const [number, index] of [[1, 1], [98, 0], [15, 0]]) { // 3 nominees in one row, and two times 10.
+            const { page, race, go, pass, done } = await open(number, { still: false, phone: true });
+            await page.click('[data-llv-play]');
+            await go(index + 1);
+            await go(index);
+            await pass(500);
+            const { tiles, wrong } = await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish())).then(() => stage(page));
+            assert.deepEqual(wrong, [], `${number}, ${await race()}`);
+            assert.ok(tiles.length >= 3 && await page.locator('.llv-cast.is-open').count() === 1, `${number}: the nominees stand side by side`);
+            const left = Math.min(...tiles.map(tile => tile.left)), right = 390 - Math.max(...tiles.map(tile => tile.right));
+            assert.ok(left >= 15 && right >= 15, `${number}, ${await race()}: ${Math.round(left)}px and ${Math.round(right)}px are free beside the pictures`);
+            await done();
+        }
+    });
+
     test('a finger that goes sideways turns to the next race, and the page still scrolls up and down', async () => {
         const { page, stands, done } = await open(70, { phone: true });
         const marked = index => page.locator('[data-llv-step]').nth(index).getAttribute('aria-current');

@@ -26,6 +26,7 @@
     const ASK_MS = 350;       // The same, when the visitor asked for it.
     const EASE = 'cubic-bezier(.22, .78, .2, 1)';
     const SWIPE_PX = 44;
+    const EDGE_PX = 16;       // The nominees keep this distance from the sides of a phone.
 
     /** `left` is what the visitor left here before the way back, or an empty object. */
     function stage(root, left) {
@@ -189,7 +190,7 @@
             const count = list.children.length;
             const style = window.getComputedStyle(list);
             const gap = parseFloat(style.columnGap) || 12;
-            const wide = list.clientWidth, tall = parseFloat(style.height);
+            const full = list.clientWidth, wide = full - 2 * EDGE_PX, tall = parseFloat(style.height);
             let best = 0, across = 1;
             for (let columns = 1; columns <= count; columns++) {
                 const rows = Math.ceil(count / columns);
@@ -200,10 +201,10 @@
             best = Math.floor(Math.min(best, tall * .52));
             const rows = Math.ceil(count / across);
             // The edges leave room for exactly this number in a row or a column, or the last one would go to a line of its own.
-            const edge = function (room, number, size) { return Math.max(0, Math.floor((room - number * size - (number - 1) * gap) / 2) - 1) + 'px'; };
+            const edge = function (length, number, size) { return Math.max(0, Math.floor((length - number * size - (number - 1) * gap) / 2) - 1) + 'px'; };
             const down = style.flexDirection === 'column' && rows > 1;
             list.style.setProperty('--open', best + 'px');
-            list.style.paddingInline = down ? '' : edge(wide, across, best);
+            list.style.paddingInline = down ? '' : edge(full, across, best);
             list.style.paddingBlock = down ? edge(tall, rows, best * 1.5) : '';
             list.classList.toggle('is-named', rows === 1);
         }
