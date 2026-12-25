@@ -114,8 +114,8 @@
         function places() {
             const seen = new Map();
             tiles().forEach(function (tile) {
-                const box = picture(tile);
-                seen.set(tile.dataset.llvTile, { tile: tile, rect: box.getBoundingClientRect(), hidden: window.getComputedStyle(tile).visibility === 'hidden' });
+                const style = window.getComputedStyle(tile);
+                seen.set(tile.dataset.llvTile, { tile: tile, rect: picture(tile).getBoundingClientRect(), hidden: style.visibility === 'hidden', depth: parseInt(style.zIndex, 10) || 0 });
             });
             return seen;
         }
@@ -160,8 +160,10 @@
                 ghost.animate([{ opacity: strength, transform: 'none' }, { opacity: 0, transform: to }], { duration: time, easing: 'ease-in', fill: 'forwards' })
                     .finished.then(function () { ghost.remove(); }, function () { ghost.remove(); });
             };
-            before.forEach(function (old, key) {
-                if (staying.has(key) || old.hidden || !old.rect.width) return;
+            // The one in front goes last, so on a phone the winner still covers the others while all of them fade.
+            Array.from(before).sort(function (a, b) { return a[1].depth - b[1].depth; }).forEach(function (entry) {
+                const old = entry[1];
+                if (staying.has(entry[0]) || old.hidden || !old.rect.width) return;
                 out(old.tile.querySelector('.llv-plate'), old.rect, old.tile.classList.contains('is-won') || cast().classList.contains('is-open') ? 1 : .6, 'scale(.94)', LEAVE_MS);
             });
             scene.querySelectorAll('.llv-night__race, .llv-night__words:not(.is-waiting)').forEach(function (words) {
