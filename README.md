@@ -60,10 +60,12 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 `/oscars/ceremony/{n}/` (`includes/class-aat-ceremony-page.php`, `templates/ceremony-page.php`, `assets/css/ledger-ceremony.css`, `assets/js/ledger-ceremony.js`) goes through the night race by race.
 
 - The stage shows one race at a time. The nominees stand side by side, then the winner comes forward. It plays once by itself, and stops at the first use. Arrow keys, a swipe and the row of pictures go to a race.
-- Every race is a `<template>` that the server printed, so PHP is the only renderer. The script moves the pictures (transform and opacity only) and gives a picture its address when its race is next.
+- Every race is a `<template>` that the server printed, so PHP is the only renderer. The script moves the pictures (transform and opacity only) and loads the pictures of the next race while the winner stands.
+- Between the nominations and the night a race has no winner. Then its nominees stay side by side, and the page says "No winner yet".
 - The full record stands below: one line for each race and for the honors, which opens in place, and the same nominations by film. `#ceremony-category-{slug}` opens a race or an honor; film and person pages link there. `?ledger=full` opens all, `?view=table` adds the sortable table.
-- The rows come from `AAT_Read_API::ceremony_records()`, with the names that the Academy printed in that year. A write-in candidate, or a nomination that was taken back, is named as not official.
+- The rows come from `AAT_Read_API::ceremony_records()`, with the names that the Academy printed in that year. A write-in candidate, or a nomination that was taken back, is named as not official, and no count holds it. (The pages of films and people still count these 90 rows.) A Special Achievement Award counts as an Oscar of its film, and not as a nomination.
 - `tests/ledger-ceremony-runtime.php` checks all ceremonies against the ledger, and `tests/ledger-ceremony-browser.js` checks the stage in Chrome and WebKit.
+- `ceremony-dossier.css` and `ceremony-dossier.js` stay for one release. No page loads them, but a page of 2.12.1 that a cache still holds after the deployment asks for them. Delete them in the next release.
 
 ## Current Public Surface
 

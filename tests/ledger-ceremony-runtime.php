@@ -52,6 +52,20 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT f.ceremony, f.category_slug, f.wi
 $last = Academy_Awards_Table::get_instance()->get_max_ceremony();
 $check($last >= 98 && count($rows) === $last, 'The ledger holds every ceremony');
 $ties = 0;
+// A row that is no nomination: an honor, a write-in candidate, a title that was withdrawn, a list from before the vote.
+$counted = "class NOT IN ('Special', 'SciTech') AND NOT (canonical_category = 'INTERNATIONAL FEATURE FILM' AND ceremony < 29) AND (winner = 1 OR note NOT LIKE '%NOT AN OFFICIAL NOMINATION%')";
+$tally = array();
+foreach ($GLOBALS['wpdb']->get_results("SELECT ceremony, film_id, winner FROM wp_academy_awards WHERE $counted") as $row) {
+    foreach (preg_split('/\s*[|,]\s*/', trim($row['film_id']), -1, PREG_SPLIT_NO_EMPTY) as $id) {
+        $count = $tally[(int) $row['ceremony']][$id] ?? array(0, 0);
+        $tally[(int) $row['ceremony']][$id] = array($count[0] + 1, $count[1] + (int) $row['winner']);
+    }
+}
+$facts = array();
+foreach ($GLOBALS['wpdb']->get_results("SELECT ceremony, detail, citation FROM wp_academy_awards WHERE class <> 'Acting' AND (detail <> '' OR citation <> '')") as $row) {
+    $facts[(int) $row['ceremony']][] = $row;
+}
+$flat = function ($text) { return preg_replace('/[^\p{L}\p{N}]+/u', '', html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8')); };
 foreach ($rows as $number => $records) {
     $queries = $GLOBALS['wpdb']->queries;
     list($html, $page) = $draw($number);
@@ -74,7 +88,25 @@ foreach ($rows as $number => $records) {
     // By film: the same nominations a second time.
     $films = array_sum(array_map(function ($film) use ($page, $has) { return $page->query(".//span[{$has('llv-film__marks')}]/i", $film)->length; }, iterator_to_array($page->query("//a[{$has('llv-film')}]"))));
     $films += $page->query("//ul[{$has('llv-singles')}]/li")->length;
-    $check($films > 0 && $films === array_sum(array_column(AAT_Ceremony_Page::night($number)['films'], 'nominations')), "Ceremony $number: the films hold all their nominations");
+    $night = AAT_Ceremony_Page::night($number);
+    $check($films > 0 && $films === array_sum(array_column($night['films'], 'nominations')), "Ceremony $number: the films hold all their nominations");
+    foreach ($tally[$number] as $id => $count) {
+        $film = $night['films'][$id] ?? null;
+        $check($film !== null && array($film['nominations'], $film['wins']) === $count, "Ceremony $number: $id has the nominations that the Academy counts");
+    }
+
+    // The record leaves out nothing that the ledger knows about a row, and every award leads to its page.
+    $record = $flat(implode(' ', $texts($page, $races)));
+    foreach ($facts[$number] ?? array() as $row) {
+        foreach (array_filter(array_merge(explode('|', $row['detail']), array($row['citation']))) as $fact) {
+            $check(strpos($record, $flat($fact)) !== false, "Ceremony $number: the record holds \"$fact\"");
+        }
+    }
+    foreach (array('ceremony-honorary', 'ceremony-science') as $line) {
+        foreach ($page->query("//details[@id='$line']//li") as $honor) {
+            $check($page->query('.//a[contains(@href, "/category/")]', $honor)->length === 1, "Ceremony $number: an honor leads to the page of its award: " . trim($honor->textContent));
+        }
+    }
 
     // The stage: one scene for each race, and one place for each picture.
     $steps = $page->query('//*[@data-llv-step]');
@@ -134,6 +166,38 @@ $nicholson = $say(70, 2);
 $check($nicholson['winner'] === 'Jack Nicholson' && $nicholson['second'] === 'As Good as It Gets, as Melvin Udall' && $nicholson['fact'] === '2 earlier wins from 10 earlier nominations.', json_encode($nicholson));
 $shared = array_values(array_filter(array_map(function ($race) use ($say) { return $say(41, $race); }, range(0, 6)), function ($scene) { return $scene['race'] === 'Best Actress'; }))[0];
 $check($shared['fact'] === 'A tie.' && strpos($shared['winner'], ' and ') !== false && $shared['others'] !== '', json_encode($shared));
+/** The scene of a race by its name. */
+$scene = function ($number, $name) use ($say) {
+    $names = array_column(AAT_Ceremony_Page::night($number)['races'], 'name');
+    $race = array_search(strtolower($name), array_map('strtolower', $names), true);
+    if ($race === false) {
+        throw new RuntimeException("Ceremony $number has no race $name, only " . implode(', ', $names));
+    }
+    return $say($number, $race);
+};
+// What the Academy counts. The Godfather lost its 11th nomination, and Bette Davis was a write-in candidate in 1934.
+$check($say(45)['dek'] === 'The films of 1972. Cabaret and The Godfather led with 10 nominations each. Cabaret won the most Oscars: 8.', $say(45)['dek']);
+$check($scene(8, 'Best Actress')['winner'] === 'Bette Davis' && $scene(8, 'Best Actress')['fact'] === 'Nominated for the first time.', json_encode($scene(8, 'Best Actress')));
+$check($scene(8, 'Cinematography')['fact'] === 'Won as a write-in candidate.', json_encode($scene(8, 'Cinematography')));
+$check($say(2)['fact'] === 'Only the winners were announced that year.' && strpos($say(2)['others'], 'Not official nominees: ') === 0, json_encode($say(2)));
+$check($say(2)['dek'] === 'The films of 1928/29. No film won more than 1 Oscar.', $say(2)['dek']);
+$check($scene(6, 'Best Director')['fact'] === '1 earlier win.', json_encode($scene(6, 'Best Director')));
+// A Special Achievement Award is an Oscar, and no nomination.
+$check(strpos($say(54)['dek'], 'Raiders of the Lost Ark won the most Oscars: 5.') !== false, $say(54)['dek']);
+$check(in_array('4 wins from 8 nominations, and a Special Achievement Award', $texts($draw(54)[1], "//span[{$has('llv-film__count')}]"), true), 'By film the special award stands beside the nominations');
+// The words name what the Oscar was for, and everybody who was nominated.
+$check($scene(73, 'Best Director')['second'] === 'Traffic', json_encode($scene(73, 'Best Director')));
+$check($scene(15, 'Music (Original Song)')['second'] === 'Irving Berlin, for Holiday Inn', json_encode($scene(15, 'Music (Original Song)')));
+$check(strpos($scene(51, 'Best Director')['others'], 'Buck Henry') !== false, json_encode($scene(51, 'Best Director')));
+// An honorary award had no nominees. A film that comes back a year later has another nomination, but not that night.
+$check($scene(24, 'International Feature Film')['fact'] === 'An honorary award, without nominees.', json_encode($scene(24, 'International Feature Film')));
+$check($scene(34, 'International Feature Film')['fact'] === 'Its only nomination that night.', json_encode($scene(34, 'International Feature Film')));
+$lines = $texts($draw(6)[1], "//details[@id='ceremony-category-assistant-director']/summary//span[{$has('llv-fold__second')}]");
+$check($lines === array('7 winners'), json_encode($lines));
+// In 1939 the Thalberg award had 7 nominees, and 1 of them holds it.
+$lines = $texts($draw(11)[1], "//details[@id='ceremony-honorary']/summary//span[{$has('llv-fold__lead')} or {$has('llv-fold__second')}]");
+$check($lines[0] === '7 awards' && strpos($lines[1], 'Hal B. Wallis') !== false && strpos($lines[1], 'Zanuck') === false, json_encode($lines));
+
 $first = $say(1);
 $check(strpos($first['dek'], 'The films of 1927/28.') === 0, $first['dek']);
 $check(strpos(implode(' ', $texts($draw(1)[1], "//span[{$has('llv-fold__lead')}]")), 'Paramount Famous Lasky') === false, 'A company has the name that the Academy printed');
@@ -170,6 +234,9 @@ foreach (array('0', (string) ($last + 1), '999', 'abc') as $unknown) {
 ob_start();
 AAT_Ceremony_Page::head();
 $check(ob_get_clean() === '', 'An unknown ceremony has no canonical address');
+Academy_Awards_Table::$last = 0;
+$check(strpos($draw(98)[0], 'llv-night') !== false && $GLOBALS['status'] === 200, 'A database that cannot name the last ceremony makes no page a 404');
+Academy_Awards_Table::$last = null;
 $tags = array('og:title' => 'x');
 $draw(97);
 $check(AAT_Ceremony_Page::share_tags($tags)['og:title'] === '97th Academy Awards (2024)', 'A shared link names the ceremony');
@@ -185,5 +252,16 @@ list($html, $page) = $draw(97);
 $check($texts($page, "//section[{$has('llv-guide')}]//p") === array('A short night.', 'One.', 'Two & three.') && strpos($html, 'The night of &lt;Anora&gt;') !== false, 'An approved text stands on the page');
 $check(strpos($html, 'SECRET') === false, 'The notes behind an approved text stay private');
 $check($texts($page, "//ul[{$has('llv-shelf')}]//a/@href") === array('https://example.test/reviews/4711/'), 'A film with a review leads to it');
+
+/* ---- The weeks before the night ------------------------------------------- */
+
+$next = aat_test_nominations();
+list($html, $page) = $draw($next);
+$check($page->query("//*[{$has('is-won')}]")->length === 0 && strpos($html, 'No winner yet') !== false, 'Before the night nobody has won');
+$check($texts($page, "//p[{$has('llv-dek')}]") === array('The films of 2026. Sinners led with 16 nominations.'), json_encode($texts($page, "//p[{$has('llv-dek')}]")));
+$check($page->query("//*[@data-llv-scene]/ol[{$has('is-open')}]/li")->length === 10, 'The nominees stand side by side, also without the script');
+$check(strpos($say($next)['others'], 'Nominated: ') === 0 && $say($next)['fact'] === '', json_encode($say($next)));
+$check($page->query('//*[@data-llv-step][contains(@title, ": no winner yet")]')->length === $page->query('//*[@data-llv-step]')->length, 'The row of pictures says it too');
+$check($page->query("//*[@data-llv-steps]/li/a//img")->length === 0, 'No nominee stands in the place of a winner');
 
 echo "Ceremony pages passed: $checks checks.\n";

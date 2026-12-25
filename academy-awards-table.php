@@ -1923,6 +1923,9 @@ class Academy_Awards_Table {
         // A full rebuild applies the current display-name rules itself.
         update_option('aat_label_rules_version', self::LABEL_RULES, true);
 
+        // An import can bring a new ceremony, and its page must not wait for the old answer to end.
+        delete_transient('aat_max_ceremony_v1');
+
         // Listeners keep derived layers in step, such as the entity graph's
         // post titles after a display name changes.
         do_action('aat_reporting_tables_rebuilt');
@@ -5929,7 +5932,9 @@ class Academy_Awards_Table {
         if ($max <= 0) {
             $max = intval($wpdb->get_var("SELECT MAX(ceremony) FROM $source_table"));
         }
-        set_transient('aat_max_ceremony_v1', $max, 6 * HOUR_IN_SECONDS);
+        if ($max > 0) { // A read that failed is no answer, so nothing keeps it.
+            set_transient('aat_max_ceremony_v1', $max, 6 * HOUR_IN_SECONDS);
+        }
         return $max;
     }
 
@@ -7612,6 +7617,7 @@ class Academy_Awards_Table {
                 return new WP_Error('aat_ceremony_writeups_save_failed', __('Could not save the ceremony write-up.', 'academy-awards-table'));
             }
 
+            AAT_Page_Store::bump('ceremony_writeup');
             return array('ceremony' => $ceremony);
         }
 
@@ -7627,6 +7633,7 @@ class Academy_Awards_Table {
             return new WP_Error('aat_ceremony_writeups_insert_failed', __('Could not create the ceremony write-up.', 'academy-awards-table'));
         }
 
+        AAT_Page_Store::bump('ceremony_writeup');
         return array('ceremony' => $ceremony);
     }
 

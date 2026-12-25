@@ -8,7 +8,7 @@
  *
  * A race has two moments. First its nominees stand side by side. Then the winner comes
  * forward. By itself the stage goes through the night once, while it is in view, and it
- * stops at the first use.
+ * stops at the first use. A race without a winner yet keeps its nominees side by side.
  */
 (function () {
     'use strict';
@@ -23,6 +23,7 @@
     const TRAVEL_MS = 780;
     const LEAVE_MS = 260;
     const LOAD_MS = 1600;     // The longest wait for the pictures of the next race.
+    const ASK_MS = 350;       // The same, when the visitor asked for it.
     const EASE = 'cubic-bezier(.22, .78, .2, 1)';
     const SWIPE_PX = 44;
 
@@ -40,7 +41,8 @@
         const controller = new AbortController();
         const on = { signal: controller.signal };
         const last = steps.length - 1;
-        let at = 0, playing = false, started = false, inView = false, timer = 0, ticket = 0, watch = null, sizes = null, swiped = false;
+        const waiting = new Map(); // Index => a race whose pictures load.
+        let at = 0, want = 0, playing = false, started = false, inView = false, timer = 0, ticket = 0, watch = null, sizes = null, swiped = false;
 
         /* ---- Pictures ------------------------------------------------- */
 
@@ -58,19 +60,29 @@
                 if (known[1] && !(parseFloat(img.sizes) >= wide)) img.sizes = wide + 'px';
                 if (img.hasAttribute('src')) return;
                 if (known[1]) img.srcset = known[1];
+                img.addEventListener('error', function () { img.remove(); }, { once: true });
                 img.src = known[0];
             });
         }
 
-        /** Resolves when the pictures of a race can stand on the screen at once, or after a short wait. */
-        function ready(index) {
-            const part = steps[index].parentNode.querySelector('template').content.cloneNode(true);
-            dress(part, reach());
-            const loads = Array.from(part.querySelectorAll('img[src]')).map(function (img) {
-                return img.decode ? img.decode().catch(function () {}) : null;
-            });
-            return Promise.race([Promise.all(loads), new Promise(function (resolve) { window.setTimeout(resolve, LOAD_MS); })]);
+        /** Takes a race out of its template and loads its pictures. importNode, because an element that still belongs to a template loads nothing. */
+        function prepare(index) {
+            if (!waiting.has(index)) {
+                const part = document.importNode(steps[index].parentNode.querySelector('template').content, true);
+                dress(part, reach());
+                waiting.set(index, { part: part, loads: Promise.all(Array.from(part.querySelectorAll('img[src]')).map(function (img) {
+                    return img.decode ? img.decode().catch(function () {}) : null;
+                })) });
+            }
+            return waiting.get(index);
         }
+
+        /** Resolves when the pictures of a race can stand on the screen at once, or after a short wait. */
+        function ready(index, longest) {
+            return Promise.race([prepare(index).loads, new Promise(function (resolve) { window.setTimeout(resolve, longest); })]);
+        }
+
+        const following = function () { return at === last ? 0 : at + 1; };
 
         /** The width a winner takes here, for the choice of the file. */
         function reach() {
@@ -198,10 +210,12 @@
         /** Puts race `index` on the stage. `open` shows its nominees first; without it the winner stands there at once. */
         function show(index, open, moves) {
             const before = places();
+            const held = scene.contains(document.activeElement); // The keyboard keeps its place on the stage.
             const width = reach();
             rest();
             scene.querySelectorAll('.llv-night__ghost').forEach(function (ghost) { ghost.remove(); });
-            const next = steps[index].parentNode.querySelector('template').content.cloneNode(true);
+            const next = prepare(index).part;
+            waiting.delete(index);
             const staying = new Set();
             next.querySelectorAll('.llv-cast__tile').forEach(function (tile) {
                 const key = tile.dataset.llvTile;
@@ -215,37 +229,48 @@
             const list = next.querySelector('.llv-cast');
             const words = next.querySelector('.llv-night__words');
             if (open) { list.classList.add('is-open'); words.classList.add('is-waiting'); }
+            const apart = list.classList.contains('is-open');
             scene.classList.toggle('is-moving', moves);
             const old = Array.from(scene.childNodes);
             if (moves) leave(before, staying);
             old.forEach(function (node) { if (node.parentNode === scene) node.remove(); });
             scene.insertBefore(next, scene.firstChild);
-            if (open) lineUp(list);
+            if (apart) lineUp(list);
             if (moves) travel(before);
-            at = index;
+            at = want = index;
             mark();
             links();
-            if (!open) light();
+            if (held) scene.querySelector('.llv-night__race-link').focus({ preventScroll: true });
+            if (!open) settled();
+        }
+
+        /** The winner stands. The light changes, and the next race loads while the visitor looks. */
+        function settled() {
+            light();
+            if (started) prepare(following());
         }
 
         /** The winner comes forward. */
         function reveal() {
             const list = cast();
             if (!list.classList.contains('is-open')) return;
-            const before = places();
-            rest();
-            list.classList.remove('is-open', 'is-named');
-            list.style.padding = '';
-            travel(before);
             scene.querySelector('.llv-night__words').classList.remove('is-waiting');
-            light();
+            if (list.querySelector('.is-won')) {
+                const before = places();
+                rest();
+                list.classList.remove('is-open', 'is-named');
+                list.style.padding = '';
+                if (!Atlas.reducedMotion()) travel(before);
+            }
+            settled();
         }
 
+        /** The small picture of the race that stands on the stage, or that the visitor asked for a moment ago. */
         function mark() {
             steps.forEach(function (step, index) {
-                if (index === at) step.setAttribute('aria-current', 'true'); else step.removeAttribute('aria-current');
+                if (index === want) step.setAttribute('aria-current', 'true'); else step.removeAttribute('aria-current');
             });
-            const now = steps[at].parentNode;
+            const now = steps[want].parentNode;
             strip.scrollTo({ left: now.offsetLeft - (strip.clientWidth - now.offsetWidth) / 2, behavior: Atlas.reducedMotion() ? 'instant' : 'smooth' });
         }
 
@@ -273,11 +298,11 @@
             if (!playing) return;
             if (waits()) { timer = window.setTimeout(next, 400); return; }
             const mine = ++ticket;
-            const index = at === last ? 0 : at + 1;
-            ready(index).then(function () {
+            const index = want === at ? following() : want;
+            ready(index, LOAD_MS).then(function () {
                 if (mine !== ticket || !playing) return;
                 if (waits()) { timer = window.setTimeout(next, 400); return; }
-                show(index, true, true);
+                show(index, true, !Atlas.reducedMotion());
                 timer = window.setTimeout(function () {
                     if (!playing) return;
                     reveal();
@@ -288,10 +313,19 @@
         }
 
         function start(wait) {
+            window.clearTimeout(timer);
+            ticket++;
             started = true;
             playing = true;
             links();
             play.textContent = 'Pause';
+            if (want === at && cast().querySelector('.is-won') && cast().classList.contains('is-open')) {
+                reveal(); // The visitor asked for this race a moment ago, so its winner comes first.
+                wait = WINNER_MS;
+            }
+            const early = function () { prepare(want === at ? following() : want); };
+            // The first pictures of the page come first.
+            if (document.readyState === 'complete') early(); else window.addEventListener('load', early, { once: true, signal: controller.signal });
             timer = window.setTimeout(next, wait);
         }
 
@@ -309,6 +343,8 @@
         /** The visitor asked for this race: its nominees for a moment, then the winner. */
         function ask(index) {
             stop();
+            want = index;
+            mark();
             const mine = ++ticket;
             const moves = !Atlas.reducedMotion();
             const go = function () {
@@ -317,10 +353,10 @@
                 if (moves) timer = window.setTimeout(reveal, BRIEF_MS);
                 spoken.textContent = steps[index].title;
             };
-            ready(index).then(go);
+            ready(index, ASK_MS).then(go);
         }
 
-        const turn = function (by) { ask((at + by + steps.length) % steps.length); };
+        const turn = function (by) { ask((want + by + steps.length) % steps.length); };
 
         /* ---- Room ----------------------------------------------------- */
 
@@ -331,7 +367,7 @@
             steps.forEach(function (step) {
                 sheet.appendChild(step.parentNode.querySelector('template').content.querySelector('.llv-night__words').cloneNode(true));
             });
-            root.appendChild(sheet);
+            scene.appendChild(sheet);
             const most = Math.max.apply(null, Array.from(sheet.children).map(function (words) { return words.offsetHeight; }));
             sheet.remove();
             root.style.setProperty('--words', Math.ceil(most) + 'px');
@@ -347,7 +383,10 @@
                 event.preventDefault();
                 ask(Number(step.dataset.llvStep));
             } else if (button === play) {
-                if (playing) stop(); else start(at === last || play.textContent !== 'Play' ? 0 : 200);
+                if (playing) { stop(); return; }
+                // On a phone that lies on its side the button and the stage do not fit on one screen.
+                if (!inView) scene.scrollIntoView({ block: 'center', behavior: Atlas.reducedMotion() ? 'instant' : 'smooth' });
+                start(at === last || play.textContent !== 'Play' ? 0 : 200);
             } else if (button && button.dataset.llvTurn) {
                 turn(Number(button.dataset.llvTurn));
             } else if (playing && scene.contains(event.target)) {
@@ -361,15 +400,16 @@
             event.preventDefault();
             const by = event.key === 'ArrowRight' ? 1 : -1;
             const onStep = event.target.closest('[data-llv-step]');
+            if (onStep) want = Number(onStep.dataset.llvStep); // From a small picture the way goes to the one beside it.
             turn(by);
-            if (onStep) steps[(Number(onStep.dataset.llvStep) + by + steps.length) % steps.length].focus({ preventScroll: true });
+            if (onStep) steps[want].focus({ preventScroll: true });
         }, on);
 
         // A finger that goes sideways turns to the next race. Up and down stays with the page.
         let from = null;
         scene.addEventListener('pointerdown', function (event) {
             swiped = false;
-            from = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY, id: event.pointerId };
+            from = event.pointerType === 'mouse' || !event.isPrimary ? null : { x: event.clientX, y: event.clientY, id: event.pointerId }; // 2 fingers zoom.
         }, on);
         scene.addEventListener('pointerup', function (event) {
             if (!from || from.id !== event.pointerId) return;
@@ -397,6 +437,7 @@
 
         player.hidden = false;
         room();
+        if (cast().classList.contains('is-open')) lineUp(cast());
         light();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!controller.signal.aborted) room(); });
         if (window.IntersectionObserver) {
@@ -448,6 +489,11 @@
             if (button) choose(button.dataset.llvView);
         }, on);
         window.addEventListener('hashchange', open, on);
+        // A second tap on the same address changes nothing in it, so no hashchange comes.
+        document.addEventListener('click', function (event) {
+            const link = event.target.closest('a[href^="#"]');
+            if (link && !event.defaultPrevented && link.hash === window.location.hash) open();
+        }, on);
         open();
         return function () { controller.abort(); };
     }

@@ -97,6 +97,8 @@ class Academy_Awards_Table {
     public static $portraits = array();
     public static $reviews = array();
     public static $guides = array();
+    /** Set to 0, it stands for a database that gives no answer. */
+    public static $last = null;
     public static function get_instance() { static $instance; return $instance ??= new self(); }
     public function get_dataset_stamp() { return get_option('aat_dataset_stamp', 'fixture00000'); }
     public function get_label_rules_state() { return 'l2'; }
@@ -104,7 +106,7 @@ class Academy_Awards_Table {
     public function get_entity_base_url() { return defined('AAT_TEST_BASE') ? AAT_TEST_BASE : 'https://example.test/oscars/'; }
     public function get_ceremony_url($n) { return $this->get_entity_base_url() . 'ceremony/' . (int) $n . '/'; }
     public function get_category_url($category) { return $this->get_entity_base_url() . 'category/' . sanitize_title($category) . '/'; }
-    public function get_max_ceremony() { global $wpdb; return (int) $wpdb->get_var('SELECT MAX(ceremony) FROM wp_aat_ceremonies'); }
+    public function get_max_ceremony() { global $wpdb; return self::$last ?? (int) $wpdb->get_var('SELECT MAX(ceremony) FROM wp_aat_ceremonies'); }
     public function get_ceremony_year($n) { global $wpdb; return (string) $wpdb->get_var('SELECT year_label FROM wp_aat_ceremonies WHERE ceremony = ' . (int) $n); }
     public function ordinal($n) {
         $suffix = array('th', 'st', 'nd', 'rd');
@@ -246,6 +248,19 @@ class AAT_SQLite_WPDB {
     $pdo->commit();
     $GLOBALS['wpdb'] = new AAT_SQLite_WPDB($pdo);
 })();
+
+/** The weeks before a night: the last ceremony once more as the next one, with nominees and without a winner. Returns its number. */
+function aat_test_nominations() {
+    global $wpdb;
+    $from = (int) $wpdb->get_var('SELECT MAX(ceremony) FROM wp_aat_ceremonies');
+    $next = $from + 1;
+    $races = "ceremony = $from AND source_award_id IN (SELECT id FROM wp_academy_awards WHERE class NOT IN ('Special', 'SciTech'))";
+    $wpdb->exec("INSERT INTO wp_aat_award_nominees (source_award_id, ceremony, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, winner) SELECT source_award_id + 1000000, $next, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, 0 FROM wp_aat_award_nominees WHERE $races");
+    $wpdb->exec("INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, film_entity_id, primary_entity_id, primary_label) SELECT source_award_id + 1000000, $next, '2026', category_slug, 0, film_entity_id, primary_entity_id, primary_label FROM wp_aat_award_facts WHERE $races");
+    $wpdb->exec("INSERT INTO wp_academy_awards SELECT id + 1000000, $next, '2026', class, canonical_category, category, film, film_id, name, nominees, nominee_ids, 0, detail, note, citation FROM wp_academy_awards WHERE ceremony = $from AND class NOT IN ('Special', 'SciTech')");
+    $wpdb->exec("INSERT INTO wp_aat_ceremonies VALUES ($next, '2026', '$next', 2026)");
+    return $next;
+}
 
 require_once dirname(__DIR__) . '/includes/class-aat-ledger-media.php';
 require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';

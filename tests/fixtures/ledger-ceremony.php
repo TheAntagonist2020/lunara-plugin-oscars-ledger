@@ -2,6 +2,7 @@
 /**
  * Ceremony pages over the bundled dataset, as JSON for the browser test: {number: html}.
  * Most films and people have a picture. Some have none, and stand as a plate with their initials.
+ * The number after the last ceremony gives a night that is still to come: nominees without a winner.
  *
  * Usage: php tests/fixtures/ledger-ceremony.php 98,41,6
  */
@@ -18,6 +19,9 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT entity_id, entity_type FROM wp_aa
 }
 $pages = array();
 foreach (explode(',', (string) ($argv[1] ?? '')) as $number) {
+    if ((int) $number > Academy_Awards_Table::get_instance()->get_max_ceremony()) {
+        aat_test_nominations();
+    }
     $GLOBALS['query_vars'] = array('aat_hub' => 'ceremony', 'aat_hub_id' => $number);
     $pages[$number] = AAT_Ceremony_Page::render();
 }

@@ -12,8 +12,8 @@ const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
-// 98: a wide field of 10. 41: two winners. 15: 4 winners of 25. 6: 7 winners of 18. 70: the usual shape. 1: 2 or 3 nominees.
-const pages = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-ceremony.php'), '98,70,41,15,6,1'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+// 98: a wide field of 10. 41: two winners. 15: 4 winners of 25. 6: 7 winners of 18. 70: the usual shape. 1: 2 or 3 nominees. 99: a night that is still to come.
+const pages = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-ceremony.php'), '98,70,41,15,6,1,99'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
 const css = read('css/ledger-live.css') + read('css/ledger-ceremony.css');
 const scripts = ['atlas', 'ceremony'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
@@ -27,7 +27,7 @@ before(async () => { browser = await engine.launch({ headless: true, ...(process
 after(() => browser.close());
 
 /** Opens a ceremony with the clock stopped. `still` asks for reduced motion: then the stage changes at once and never by itself. */
-async function open(number, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, javaScript = true, hash = '' } = {}) {
+async function open(number, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, javaScript = true, hash = '', slow = 0 } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     const errors = [], loaded = [];
@@ -36,23 +36,28 @@ async function open(number, { phone = false, width = phone ? 390 : 1280, height 
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${number}</title><style>${base}${css}${themeLinks}</style></head><body><main>${pages[number]}</main>${scripts}</body></html>`;
-    await page.route('**/*', route => {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${number}</title><style>${base}${css}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[number]}</main>${scripts}</body></html>`;
+    await page.route('**/*', async route => {
         const url = route.request().url();
-        if (new URL(url).pathname.startsWith('/media/')) { loaded.push(url); return route.fulfill({ contentType: 'image/svg+xml', body: pixel }); }
+        if (new URL(url).pathname.startsWith('/media/')) {
+            loaded.push(url);
+            if (slow) await new Promise(resolve => setTimeout(resolve, slow));
+            return route.fulfill({ contentType: 'image/svg+xml', body: pixel }).catch(() => {});
+        }
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort();
     });
     await page.goto(`${site}/oscars/ceremony/${number}/${hash}`);
     const race = () => page.locator('.llv-night__scene > .llv-night__race').innerText();
+    /** Waits until a race stands on the stage, and is marked in the row of pictures. */
+    const stands = index => page.waitForFunction(i => {
+        const step = document.querySelectorAll('[data-llv-step]')[i];
+        return step.getAttribute('aria-current') === 'true' && step.title.startsWith(`${document.querySelector('.llv-night__scene > .llv-night__race').textContent}: `);
+    }, index);
     return {
-        page, errors, loaded, race,
+        page, errors, loaded, race, stands,
         races: await page.locator('[data-llv-step]').count(),
         winner: () => page.locator('.llv-night__scene > .llv-night__words .llv-night__winner').innerText(),
-        /** Goes to a race and waits until it stands there. */
-        go: async index => {
-            await page.locator('[data-llv-step]').nth(index).evaluate(step => step.click());
-            await page.waitForFunction(i => document.querySelectorAll('[data-llv-step]')[i].getAttribute('aria-current') === 'true', index);
-        },
+        go: async index => { await page.locator('[data-llv-step]').nth(index).evaluate(step => step.click()); await stands(index); },
         pass: ms => page.clock.runFor(ms),
         done: async () => { assert.deepEqual(errors, []); await session.close(); }
     };
@@ -79,6 +84,20 @@ const stage = page => page.evaluate(() => {
         tiles.slice(i + 1).forEach(other => { if (cross(tile, other) && (innerWidth >= 760 || (tile.won && other.won))) wrong.push(`${tile.name} covers ${other.name}`); });
     });
     if (words.bottom > scene.bottom + 1) wrong.push(`the words end ${Math.round(words.bottom - scene.bottom)}px below the stage`);
+    // The lines of text: the names below the others meet neither the winner's name nor each other nor another picture.
+    const lines = (node, text) => {
+        const range = document.createRange(), box = node.getBoundingClientRect(), cut = getComputedStyle(node).overflowY === 'hidden';
+        range.selectNodeContents(node);
+        return Array.from(range.getClientRects()).filter(line => line.width > 1 && !(cut && line.top > box.bottom - 4)).map(line => ({ text, left: line.left, right: line.right, top: line.top + 2, bottom: line.bottom - 2 }));
+    };
+    const names = Array.from(document.querySelectorAll('.llv-night__scene > .llv-cast .llv-cast__tile')).filter(tile => seen(tile.querySelector('.llv-cast__name')))
+        .map(tile => Array.from(tile.querySelectorAll('.llv-cast__name, .llv-cast__film')).flatMap(node => lines(node, node.textContent)));
+    const below = Array.from(document.querySelectorAll('.llv-night__scene > .llv-night__words > p')).filter(seen).flatMap(node => lines(node, node.textContent));
+    names.forEach((mine, i) => mine.forEach(line => {
+        below.filter(other => cross(line, other)).forEach(other => wrong.push(`the name ${line.text} runs into ${other.text}`));
+        names.slice(i + 1).flat().filter(other => cross(line, other)).forEach(other => wrong.push(`the name ${line.text} runs into ${other.text}`));
+        tiles.filter(tile => tile.name !== line.text && cross(line, tile) && innerWidth >= 760).forEach(tile => { if (!mine.some(own => own.text === tile.name)) wrong.push(`the name ${line.text} lies on the picture of ${tile.name}`); });
+    }));
     return { tiles, wrong, height: Math.round(scene.height) };
 });
 
@@ -98,8 +117,22 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('the winner and the name stand on the first screen', async () => {
+        for (const [width, height] of [[390, 664], [393, 659], [430, 739], [1280, 680], [1366, 650], [1440, 900]]) {
+            const { page, done } = await open(98, { phone: width < 760, width, height });
+            const end = await page.evaluate(() => document.querySelector('.llv-night__scene .llv-night__winner').getBoundingClientRect().bottom);
+            assert.ok(end <= height, `${width}x${height}: the name ends at ${Math.round(end)}`);
+            await done();
+        }
+        // On its side a phone shows the race, the picture and the name together, below the header of the site.
+        const { page, done } = await open(98, { phone: true, width: 844, height: 340 });
+        const tall = await page.evaluate(() => document.querySelector('.llv-night__scene .llv-night__winner').getBoundingClientRect().bottom - document.querySelector('.llv-night__scene .llv-night__race').getBoundingClientRect().top);
+        assert.ok(tall <= 340 - 66, `The race and its winner take ${Math.round(tall)}px`);
+        await done();
+    });
+
     test('next, previous, a picture in the row and the arrow keys change the race', async () => {
-        const { page, race, races, done } = await open(70);
+        const { page, race, races, stands, done } = await open(70);
         const names = await page.locator('[data-llv-step] .llv-sr').allTextContents();
         await page.click('[data-llv-turn="1"]');
         await page.waitForFunction(() => document.querySelector('[data-llv-spoken]').textContent !== '');
@@ -107,35 +140,114 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         assert.ok(names[1].startsWith(await race()));
         await page.click('[data-llv-turn="-1"]');
         await page.click('[data-llv-turn="-1"]');
-        await page.waitForFunction(last => document.querySelectorAll('[data-llv-step]')[last].getAttribute('aria-current') === 'true', races - 1);
+        await stands(races - 1);
         await page.locator('[data-llv-step]').nth(5).click();
-        await page.waitForFunction(() => document.querySelectorAll('[data-llv-step]')[5].getAttribute('aria-current') === 'true');
+        await stands(5);
         assert.equal(await page.locator('[data-llv-step][aria-current]').count(), 1);
         assert.ok(!page.url().includes('#'), 'A step stays on the stage when the script is there');
         await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(() => document.querySelectorAll('[data-llv-step]')[6].getAttribute('aria-current') === 'true');
+        await stands(6);
         assert.equal(await page.evaluate(() => document.activeElement.dataset.llvStep), '6', 'The focus goes with the race');
+        // From the small picture of another race the way goes to the one beside it, and on the stage the keys work again and again.
+        await page.locator('[data-llv-step]').nth(9).focus();
+        await page.keyboard.press('ArrowLeft');
+        await stands(8);
+        await page.locator('.llv-night__scene .llv-night__race-link').focus();
+        for (const index of [9, 10]) {
+            await page.keyboard.press('ArrowRight');
+            await stands(index);
+            assert.ok(await page.evaluate(() => document.activeElement.matches('.llv-night__scene > .llv-night__race a')), 'The focus stays on the stage');
+        }
+        await done();
+    });
+
+    test('quick taps count, also while the pictures of the next race still load', async () => {
+        const { page, race, stands, pass, done } = await open(70, { slow: 250 });
+        const first = await race();
+        await page.evaluate(() => { for (let i = 0; i < 3; i++) document.querySelector('[data-llv-turn="1"]').click(); });
+        assert.equal(await page.locator('[data-llv-step]').nth(3).getAttribute('aria-current'), 'true', 'The row of pictures answers at once');
+        assert.equal(await race(), first);
+        await pass(400);
+        await stands(3);
+        await done();
+    });
+
+    test('the pictures of a race are there when it begins', async () => {
+        const { page, pass, done } = await open(70, { still: false, slow: 200 });
+        await page.waitForFunction(() => document.querySelector('[data-ledger-night]').classList.contains('is-playing'));
+        for (let index = 1; index < 4; index++) {
+            await pass(3750);
+            await page.waitForSelector('.llv-cast.is-open');
+            const empty = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-night__scene > .llv-cast .llv-cast__picture > .llv-plate img')).filter(img => !img.complete || !img.naturalWidth).length);
+            assert.equal(empty, 0, `Race ${index} begins with ${empty} empty pictures`);
+            await pass(1550);
+        }
+        await done();
+    });
+
+    test('Play goes on from the race that the visitor asked for, and its winner comes first', async () => {
+        const { page, race, go, stands, pass, done } = await open(70, { still: false });
+        await go(4);
+        await pass(300);
+        await page.click('[data-llv-play]');
+        assert.equal(await page.locator('.llv-cast.is-open').count(), 0, 'The winner stands');
+        const now = await race();
+        await pass(3000);
+        assert.equal(await race(), now, 'The winner has its time');
+        await pass(800);
+        await stands(5);
+        await done();
+    });
+
+    test('with reduced motion Play changes the race, and nothing flies', async () => {
+        const { page, stands, pass, done } = await open(70);
+        await page.click('[data-llv-play]');
+        await pass(250);
+        await stands(1);
+        const moves = () => page.evaluate(() => document.querySelector('[data-llv-scene]').getAnimations({ subtree: true }).filter(move => !move.animationName && !move.transitionProperty).length);
+        assert.equal(await moves(), 0);
+        await pass(1550);
+        assert.equal(await page.locator('.llv-cast.is-open').count(), 0);
+        assert.equal(await moves(), 0);
+        await done();
+    });
+
+    test('before the night every race shows its nominees side by side, and no winner', async () => {
+        const { page, race, races, winner, go, pass, done } = await open(99, { still: false, phone: true });
+        await page.click('[data-llv-play]');
+        assert.equal(await winner(), 'No winner yet');
+        for (const index of [0, 1, 5, races - 1]) {
+            await go(index);
+            await pass(1000);
+            assert.equal(await page.locator('.llv-night__scene .is-won').count(), 0);
+            const { tiles, wrong } = await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish())).then(() => stage(page));
+            assert.deepEqual(wrong, [], await race());
+            assert.ok(Math.max(...tiles.map(tile => tile.right - tile.left)) - Math.min(...tiles.map(tile => tile.right - tile.left)) < 1, 'Nobody is larger');
+            assert.ok(await page.locator('.llv-night__scene > .llv-night__words .llv-night__others').isVisible(), 'The names stand below');
+        }
         await done();
     });
 
     test('a finger that goes sideways turns to the next race, and the page still scrolls up and down', async () => {
-        const { page, race, done } = await open(70, { phone: true });
-        const first = await race();
-        const swipe = (dx, dy) => page.evaluate(([dx, dy]) => {
+        const { page, stands, done } = await open(70, { phone: true });
+        const marked = index => page.locator('[data-llv-step]').nth(index).getAttribute('aria-current');
+        const swipe = (dx, dy, fingers = 1) => page.evaluate(([dx, dy, fingers]) => {
             const target = document.querySelector('.llv-night__scene .is-won .llv-cast__picture');
-            const send = (type, x, y) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y }));
-            send('pointerdown', 200, 300); send('pointerup', 200 + dx, 300 + dy);
-        }, [dx, dy]);
+            const send = (type, finger, x, y) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: finger === 0, pointerId: 7 + finger, pointerType: 'touch', clientX: x, clientY: y }));
+            for (let finger = 0; finger < fingers; finger++) send('pointerdown', finger, 200, 300);
+            for (let finger = 0; finger < fingers; finger++) send('pointerup', finger, 200 + (finger ? -dx : dx), 300 + dy);
+        }, [dx, dy, fingers]);
         await swipe(-20, 0);
         await swipe(-60, 200);
-        assert.equal(await race(), first, 'A short or a steep way is not a swipe');
+        assert.equal(await marked(0), 'true', 'A short or a steep way is not a swipe');
+        await swipe(-120, 10, 2);
+        assert.equal(await marked(0), 'true', '2 fingers zoom');
         await swipe(-120, 10);
-        await page.waitForFunction(() => document.querySelectorAll('[data-llv-step]')[1].getAttribute('aria-current') === 'true');
-        assert.notEqual(await race(), first);
+        await stands(1);
         await swipe(120, -10);
-        await page.waitForFunction(() => document.querySelectorAll('[data-llv-step]')[0].getAttribute('aria-current') === 'true');
+        await stands(0);
         const action = await page.evaluate(() => getComputedStyle(document.querySelector('.llv-night__scene')).touchAction);
-        assert.ok(['pan-y', 'pan-y pinch-zoom', 'manipulation', 'auto'].includes(action), `The stage must leave up and down to the page: ${action}`);
+        assert.ok(['pan-y pinch-zoom', 'manipulation', 'auto'].includes(action), `The stage must leave up, down and the zoom to the page: ${action}`);
         await done();
     });
 

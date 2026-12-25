@@ -61,10 +61,11 @@
     position: relative;
     display: flex;
     margin: 0;
-    padding: 0 50%;
+    padding: 0 calc(50% - 30px); /* The first and the last year reach the middle. With 50% the row has no room of its own, and Safari reads no text in it. */
     overflow-x: auto;
     list-style: none;
     overscroll-behavior-x: contain;
+    scroll-padding-inline: 24%; /* The keyboard never stops in the shade of the mask. */
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
@@ -85,6 +86,10 @@
     font-size: 1rem;
     font-variant-numeric: lining-nums tabular-nums;
     text-decoration: none;
+}
+
+.llv .llv-time__year:focus-visible {
+    outline-offset: -2px;
 }
 
 .llv-time__year span {
@@ -109,8 +114,9 @@
 /* The stage. --tall is the height of the winner, and everything else follows from it. */
 
 .llv.llv-night {
-    --tall: clamp(290px, 43vh, 900px);
-    --tall: clamp(290px, 43svh, 900px);
+    --cq: 1vw;
+    --sv: 1vh;
+    --tall: clamp(290px, 43 * var(--sv), 900px);
     --gap: clamp(8px, 0.4rem + 0.5vw, 22px);
     --space: clamp(18px, 2.4vw, 72px);
     container-type: inline-size;
@@ -120,6 +126,14 @@
     padding-top: clamp(18px, 2.2vw, 40px);
     padding-bottom: clamp(20px, 2.4vw, 44px);
     text-align: center;
+}
+
+/* A second declaration is no fallback for a property like --sv, because a browser keeps the last one also when it cannot read it. */
+@supports (height: 1svh) and (width: 1cqw) {
+    .llv.llv-night {
+        --cq: 1cqw;
+        --sv: 1svh;
+    }
 }
 
 .llv-night__light {
@@ -143,7 +157,7 @@
 
 .llv-night__scene {
     position: relative;
-    touch-action: pan-y; /* A finger that goes sideways turns to the next race. */
+    touch-action: pan-y pinch-zoom; /* A finger that goes sideways turns to the next race. */
 }
 
 .llv .llv-night__race {
@@ -166,6 +180,7 @@
 
 .llv-night__race-link span {
     color: var(--llv-ink);
+    font-family: var(--llv-display); /* The theme gives every span the type of a text. */
 }
 
 @media (hover: hover) {
@@ -177,8 +192,8 @@
 .llv .llv-cast {
     --won: min((var(--tall) - (var(--lines) - 1) * var(--gap)) / var(--lines) * 2 / 3, (var(--reach) - (var(--across) - 1) * var(--gap)) / var(--across));
     --zone: calc(var(--across) * var(--won) + (var(--across) - 1) * var(--gap));
-    --reach: 50cqw; /* The most that the winners take of the width. */
-    --room: calc((50cqw - var(--zone) / 2 - var(--space) - (var(--columns) - 1) * var(--gap)) / var(--columns));
+    --reach: calc(50 * var(--cq)); /* The most that the winners take of the width. */
+    --room: calc((50 * var(--cq) - var(--zone) / 2 - var(--space) - (var(--columns) - 1) * var(--gap)) / var(--columns));
     --other: min(var(--tall) * 0.6 * 2 / 3, var(--room));
     position: relative;
     height: var(--tall);
@@ -260,11 +275,11 @@
     box-shadow: none;
 }
 
-/* The film of a person who won. */
+/* The film of a person who won. It stays inside the gap beside the winner and above the name. */
 .llv-cast__inset {
     position: absolute;
-    right: -7%;
-    bottom: -4%;
+    right: max(-7%, 8px - var(--space));
+    bottom: max(-4%, -8px);
     width: 32%;
     box-shadow: 0 0 0 3px var(--llv-ground);
     transition: opacity 0.4s ease;
@@ -287,6 +302,8 @@
     left: -4px;
     display: grid;
     padding-top: 10px;
+    hyphens: auto;
+    overflow-wrap: anywhere;
 }
 
 .llv-cast__name {
@@ -302,6 +319,30 @@
     font-size: 0.9rem;
     line-height: 1.25;
     text-wrap: balance;
+}
+
+/* The names of the others end above the name of the winner, also on a low screen. The line "Also nominated" and the record hold them in full. */
+@media (min-width: 760px) and (orientation: landscape) {
+    .llv-cast:not(.is-open) :is(.llv-cast__name, .llv-cast__film) {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .llv-cast:not(.is-open) .llv-cast__name:last-child {
+        -webkit-line-clamp: 3;
+    }
+}
+
+@media (min-width: 760px) and (orientation: landscape) and (max-height: 54em) {
+    .llv-cast:not(.is-open) :is(.llv-cast__name, .llv-cast__film) {
+        -webkit-line-clamp: 1;
+    }
+
+    .llv-cast:not(.is-open) .llv-cast__name:last-child {
+        -webkit-line-clamp: 2;
+    }
 }
 
 .llv .llv-cast__tile.is-won .llv-cast__words,
@@ -327,7 +368,7 @@
 }
 
 .llv .llv-cast.is-open .llv-cast__tile {
-    --wide: var(--open);
+    --wide: var(--open, calc(var(--tall) * 0.3)); /* The script knows a better size. */
     position: relative;
     top: auto;
     left: auto;
@@ -355,8 +396,14 @@
 /* The words below. The script measures the tallest race, so the page under them never moves. */
 
 .llv-night__words {
+    position: relative;
+    z-index: 6; /* The shadow of the winner never lies on the name. */
     min-height: var(--words, 128px);
     padding-top: clamp(14px, 1.4vw, 24px);
+}
+
+.llv-night__words a {
+    padding-block: 4px; /* More room for a finger. The lines stay where they are. */
 }
 
 .llv-night__room {
@@ -439,10 +486,6 @@
     display: block;
 }
 
-.llv-night__room .llv-night__others {
-    display: block;
-}
-
 @media (hover: hover) {
     .llv :is(.llv-night__winner, .llv-night__second, .llv-night__others) a:hover {
         text-decoration: underline;
@@ -504,7 +547,7 @@
     gap: 6px;
     max-width: 1360px;
     margin: 18px auto 0;
-    padding: 4px 0 12px;
+    padding: 4px 5px 12px;
     overflow-x: auto;
     list-style: none;
     overscroll-behavior-x: contain;
@@ -601,6 +644,11 @@
     color: var(--llv-ink);
     cursor: pointer;
     list-style: none;
+}
+
+.llv .llv-fold__line:focus-visible {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: 3px;
 }
 
 .llv .llv-fold__line::-webkit-details-marker {
@@ -723,6 +771,10 @@
     text-decoration: none;
 }
 
+.llv .llv-entry a {
+    padding-block: 4px;
+}
+
 @media (hover: hover) {
     .llv .llv-entry a:hover,
     .llv .llv-singles a:hover {
@@ -822,8 +874,12 @@
 
 .llv .llv-singles li {
     margin: 0;
-    padding: 7px 0;
     break-inside: avoid;
+}
+
+.llv .llv-singles a {
+    display: inline-block;
+    padding: 10px 0;
 }
 
 @media (min-width: 640px) {
@@ -861,13 +917,18 @@
     line-height: 1.65;
 }
 
+.llv .llv-guide__body p {
+    font-size: inherit;
+    line-height: inherit;
+}
+
 /* Reviews of these films */
 
 .llv .llv-shelf {
     display: flex;
     gap: 14px;
-    margin: 18px calc(var(--llv-gutter) * -1) 0;
-    padding: 0 var(--llv-gutter) 10px;
+    margin: 12px calc(var(--llv-gutter) * -1) 0;
+    padding: 6px var(--llv-gutter) 10px;
     overflow-x: auto;
     list-style: none;
     overscroll-behavior-x: contain;
@@ -937,6 +998,11 @@
     text-decoration: none;
 }
 
+/* The first ceremony and the last one have 1 neighbor, and it stands in the middle. */
+.llv .llv-exit:only-child {
+    flex: 0 1 auto;
+}
+
 .llv .llv-exit:first-child:not(:last-child) {
     flex-direction: row-reverse;
     text-align: right;
@@ -985,9 +1051,13 @@
  */
 
 @media (max-width: 759px) {
+    /* The row of years and the links at the end lead to the same places, and the first screen needs the room. */
+    .llv-ceremony .llv-trail {
+        display: none;
+    }
+
     .llv.llv-night {
-        --tall: clamp(270px, 42vh, 420px);
-        --tall: clamp(270px, 42svh, 420px);
+        --tall: clamp(230px, min(42 * var(--sv), 100 * var(--sv) - 372px), 420px);
         padding-right: 0;
         padding-left: 0;
         overflow: hidden;
@@ -996,14 +1066,14 @@
 
     .llv .llv-cast,
     .llv .llv-cast.is-deep {
-        --reach: 78cqw;
+        --reach: calc(78 * var(--cq));
         --other: max(var(--won) * 0.78, 110px);
-        --step: calc((50cqw - var(--zone) / 2 - 6px) / 2);
+        --step: calc((50 * var(--cq) - var(--zone) / 2 - 6px) / 2);
         margin-top: 4px;
     }
 
     .llv .llv-cast__tile:not(.is-won) {
-        z-index: calc(4 - var(--place));
+        z-index: max(0, 4 - var(--place));
         top: calc(50% - var(--other) * 0.75);
         left: calc(50% + var(--side) * (var(--zone) / 2 + var(--place) * var(--step) - var(--other) / 2) - var(--other) / 2);
     }
@@ -1014,7 +1084,9 @@
     }
 
     .llv .llv-cast:not(.is-open) .llv-cast__tile.is-far {
+        opacity: 0;
         visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0s 0.3s;
     }
 
     .llv .llv-cast__words {
@@ -1050,6 +1122,11 @@
         flex-basis: 46px;
     }
 
+    /* A cut poster at the edge says that the row goes on. */
+    .llv .llv-shelf__item {
+        width: clamp(104px, 34vw, 148px);
+    }
+
     .llv .llv-exit,
     .llv .llv-exit:first-child:not(:last-child) {
         flex: 1 1 0;
@@ -1063,9 +1140,71 @@
     }
 }
 
+/* A low screen gives the head less room, so the name below the winner stands on the first screen too. */
+@media (min-width: 760px) and (max-height: 800px) {
+    .llv-ceremony .llv-ceremony__head .llv-title {
+        font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem);
+    }
+
+    .llv.llv-time {
+        margin-top: 6px;
+    }
+
+    .llv.llv-night {
+        --tall: clamp(230px, min(43 * var(--sv), 100 * var(--sv) - 380px), 900px);
+        padding-top: 10px;
+    }
+}
+
+@media (min-width: 1000px) and (max-height: 800px) {
+    .llv-ceremony {
+        margin-top: -54px;
+    }
+}
+
+/* A phone on its side: the race, the winner and the name fit on one screen, below the header of the site. */
+@media (min-width: 560px) and (max-height: 500px) and (orientation: landscape) {
+    .llv.llv-night {
+        --tall: clamp(150px, 100 * var(--sv) - 176px, 290px);
+    }
+
+    .llv .llv-cast:not(.is-open) .llv-cast__words {
+        visibility: hidden;
+    }
+
+    .llv .llv-night__others {
+        display: block;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .llv-night__light {
         transition: none !important;
+    }
+}
+
+/* Colors that the visitor chose: a transparent line gets a color there, and a square loses its own. */
+@media (forced-colors: active) {
+    .llv .llv-tab:not([aria-pressed="true"]),
+    .llv .llv-time__year:not([aria-current]) {
+        border-bottom-color: Canvas;
+    }
+
+    .llv-film__marks i,
+    .llv-night__jump::after {
+        forced-color-adjust: none;
+    }
+}
+
+@media print {
+    .llv-ceremony,
+    .llv-ceremony .llv {
+        --llv-ink: #111;
+        --llv-muted: #444;
+    }
+
+    .llv-night__light {
+        display: none;
     }
 }
 
