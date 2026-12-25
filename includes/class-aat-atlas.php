@@ -359,6 +359,25 @@ final class AAT_Atlas {
         return $list;
     }
 
+    /**
+     * Where one race stands in that order: its group, and a number that sorts it. A
+     * race that GROUPS does not name goes to the end of the group of its award class.
+     *
+     * @return array array(group key, int)
+     */
+    public static function place($slug, $award_class) {
+        $number = 0;
+        foreach (self::GROUPS as $group => $definition) {
+            $at = array_search((string) $slug, $definition[1], true);
+            if ($at !== false) {
+                return array($group, $number + $at);
+            }
+            $number += 100;
+        }
+        $group = self::CLASS_GROUPS[(string) $award_class] ?? 'honorary';
+        return array($group, 100 * (int) array_search($group, array_keys(self::GROUPS), true) + 99);
+    }
+
     /** Groups and races in the order the Wall stacks them. */
     private static function races($categories) {
         $by_slug = array();

@@ -1,3 +1,4 @@
+/* Not for new pages. Only a ceremony page of 2.12.1 that a cache still holds after the deployment of 2.13.0 asks for this file. Delete it in the release after 2.13.0. */
 (function () {
 	'use strict';
 	var KEY = 'LunaraCeremonyDossier';

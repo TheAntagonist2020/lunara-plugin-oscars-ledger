@@ -39,13 +39,15 @@ function has_block($name, $post) { return strpos($post->post_content, '<!-- wp:'
 function parse_blocks($content) { return $GLOBALS['blocks']; }
 function apply_filters($hook, $value, ...$args) { return $hook === 'aat_force_enqueue_assets' ? $GLOBALS['force'] : $value; }
 function wp_enqueue_style($handle, $url = '', $deps = array(), $version = '') { $GLOBALS['styles'][$handle] = $deps; }
+function wp_dequeue_style($handle) { unset($GLOBALS['styles'][$handle]); }
+class AAT_Ceremony_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-ceremony'); } }
 function wp_enqueue_script($handle, $url = '', $deps = array(), $version = '', $footer = false) { $GLOBALS['scripts'][$handle] = $deps; }
 function wp_localize_script($handle, $name, $data) { $GLOBALS['localized'][] = $handle; }
 function admin_url($path) { return 'https://example.test/wp-admin/' . $path; }
 function wp_create_nonce($action) { return 'fixture'; }
 function __($text, $domain = '') { return $text; }
 $methods = '';
-foreach (array('enqueue_scripts', 'route_stylesheets', 'enqueue_route_stylesheets', 'shortcode_requests_autoload', 'block_requests_autoload', 'is_entity_request', 'is_hub_request', 'render_shortcode', 'render_tracker_shortcode') as $name) {
+foreach (array('enqueue_scripts', 'route_stylesheets', 'enqueue_route_stylesheets', 'shortcode_requests_autoload', 'block_requests_autoload', 'is_entity_request', 'is_hub_request', 'dequeue_virtual_page_bloat', 'render_shortcode', 'render_tracker_shortcode') as $name) {
     $methods .= routing_method($source, $name);
 }
 eval('class AssetRoutingFixture {' . $methods . '
@@ -73,7 +75,7 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     $GLOBALS['theme_deps'] = null;
     $_GET = $get;
     $GLOBALS['plugin']->enqueue_scripts();
-    foreach (array('aat-styles', 'aat-hub-styles', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
+    foreach (array('aat-styles', 'aat-hub-styles', 'aat-hub-polish', 'aat-ledger-ceremony', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
         $exists = isset($GLOBALS['styles'][$handle]) || isset($GLOBALS['scripts'][$handle]);
         verify($exists === in_array($handle, $expected, true), "$name: wrong asset presence for $handle");
     }
@@ -94,10 +96,10 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     verify(isset($GLOBALS['styles']['aat-ballot-styles']) === in_array('aat-ballot', $expected, true), "$name: ballot styling must follow its script");
 }
 $base = array('aat-styles');
-$hub = array('aat-styles', 'aat-hub-styles');
+$hub = array('aat-styles', 'aat-hub-styles', 'aat-hub-polish');
 $profile = array('aat-styles', 'aat-profile-styles');
 $table = array('aat-styles', 'aat-table-styles', 'aat-script');
-$hub_table = array('aat-styles', 'aat-hub-styles', 'aat-table-styles', 'aat-script');
+$hub_table = array('aat-styles', 'aat-hub-styles', 'aat-hub-polish', 'aat-table-styles', 'aat-script');
 $tracker = array('aat-styles', 'aat-table-styles');
 run_route('ordinary page', '', array(), array(), array());
 run_route('unrelated query', '', array(), array('view'=>'table'), array());
@@ -107,10 +109,13 @@ run_route('assigned portal', '', array('template'=>'page-oscars.php'), array('vi
 foreach (array('title', 'name', 'company') as $entity) {
     run_route("$entity ignores table query", '', array('aat_entity'=>$entity,'aat_entity_id'=>'record'), array('view'=>'table'), $profile);
 }
-foreach (array('category', 'ceremony', 'categories', 'ceremonies', 'about') as $hub_route) {
+foreach (array('category', 'categories', 'ceremonies', 'about') as $hub_route) {
     run_route("$hub_route landing", '', array('aat_hub'=>$hub_route), array(), $hub);
-    run_route("$hub_route query", '', array('aat_hub'=>$hub_route), array('view'=>'table'), in_array($hub_route,array('category','ceremony')) ? $hub_table : $hub);
+    run_route("$hub_route query", '', array('aat_hub'=>$hub_route), array('view'=>'table'), $hub_route === 'category' ? $hub_table : $hub);
 }
+// The page of one ceremony has a sheet of its own (2.13.0). The Ledger sheets come only with its sortable table.
+run_route('ceremony landing', '', array('aat_hub'=>'ceremony'), array(), array('aat-ledger-ceremony'));
+run_route('ceremony query', '', array('aat_hub'=>'ceremony'), array('view'=>'table'), array_merge(array('aat-ledger-ceremony'), $hub_table));
 run_route('shortcode landing', '[academy_awards]', array(), array(), $base);
 run_route('shortcode explorer', '[academy_awards]', array(), array('view'=>'table'), $table);
 run_route('embedded shortcode', '[academy_awards layout="embedded"]', array(), array(), $table);
@@ -130,6 +135,13 @@ foreach (array('academy-awards/database', 'academy-awards/tracker') as $block) {
         $idle = $block === 'academy-awards/tracker' ? $tracker : $base;
         run_route('nested '.$block.' '.json_encode($attrs), '<!-- wp:'.$block.' -->', array(), array(), $immediate ? $table : $idle, array(array('blockName'=>'core/group','innerBlocks'=>array(array('blockName'=>$block,'attrs'=>$attrs)))));
     }
+}
+// A page of the Ledger has no blocks and no likes, so it drops their sheets. Other pages keep them.
+foreach (array('ceremony'=>array('aat_hub'=>'ceremony'), 'title'=>array('aat_entity'=>'title','aat_entity_id'=>'record'), 'ordinary'=>array()) as $name => $route) {
+    $GLOBALS['route'] = $route;
+    $GLOBALS['styles'] = array_fill_keys(array('wp-block-library', 'global-styles', 'jetpack_likes', 'lunara-theme'), array());
+    $plugin->dequeue_virtual_page_bloat();
+    verify(array_keys($GLOBALS['styles']) === ($name === 'ordinary' ? array('wp-block-library', 'global-styles', 'jetpack_likes', 'lunara-theme') : array('lunara-theme')), "$name: wrong sheets of the platform");
 }
 run_route('force compatibility', '', array(), array(), $table, array(), true);
 foreach (array('render_shortcode','render_tracker_shortcode') as $method) {

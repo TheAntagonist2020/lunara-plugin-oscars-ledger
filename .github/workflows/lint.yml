@@ -89,7 +89,7 @@ jobs:
       - name: Live ledger pages in the engine of Safari
         run: |
           npx playwright-core install --with-deps webkit
-          LEDGER_ENGINE=webkit node --test tests/ledger-live-browser.js
+          LEDGER_ENGINE=webkit node --test tests/ledger-live-browser.js tests/ledger-ceremony-browser.js
 
       - name: JS syntax
         run: |

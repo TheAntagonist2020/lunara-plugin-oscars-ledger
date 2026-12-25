@@ -28,23 +28,15 @@ $verifier = file_get_contents($root . '/tools/verify-live-dataset.php');
 $assert(is_string($verifier) && $verifier !== '', 'Live dataset verifier should be readable.');
 
 $assert(strpos($plugin, 'public function get_hub_page_stats()') !== false, 'Plugin should expose a public hub stats helper.');
-$assert(strpos($plugin, 'public function get_ceremony_summary($ceremony)') !== false, 'Plugin should expose a public ceremony summary helper.');
 $assert(strpos($plugin, 'public function get_latest_year_label()') !== false, 'Plugin should expose the latest year label helper.');
 $assert(strpos($hub_template, 'get_hub_page_stats') !== false, 'Hub template should use the public hub stats helper.');
-$assert(strpos($hub_template, 'get_ceremony_summary') !== false, 'Ceremony template should use the public ceremony summary helper.');
 
 $hub_stats_method = '';
 if (preg_match('/public function get_hub_page_stats\(\) \{(?P<body>.*?)\n    \}\n\n    \/\*\*/s', $plugin, $match)) {
     $hub_stats_method = $match['body'];
 }
 
-$ceremony_summary_method = '';
-if (preg_match('/public function get_ceremony_summary\(\$ceremony\) \{(?P<body>.*?)\n    \}\n\n    \/\*\*/s', $plugin, $match)) {
-    $ceremony_summary_method = $match['body'];
-}
-
 $assert($hub_stats_method !== '', 'Hub stats helper body should be discoverable.');
-$assert($ceremony_summary_method !== '', 'Ceremony summary helper body should be discoverable.');
 $latest_year_method = '';
 if (preg_match('/public function get_latest_year_label\(\) \{(?P<body>.*?)\n    \}\n\n    \/\*\*/s', $plugin, $match)) {
     $latest_year_method = $match['body'];
@@ -59,16 +51,6 @@ foreach (array(
     'hub legacy fallback table' => 'get_table_name',
 ) as $label => $needle) {
     $assert(strpos($hub_stats_method, $needle) !== false, "Hub stats helper should reference {$label}.");
-}
-
-foreach (array(
-    'ceremony stats projection table' => 'get_ceremony_stats_table_name',
-    'award facts projection table' => 'get_award_facts_table_name',
-    'categories dimension table' => 'get_categories_table_name',
-    'ceremonies dimension table' => 'get_ceremonies_table_name',
-    'legacy fallback table' => 'get_table_name',
-) as $label => $needle) {
-    $assert(strpos($ceremony_summary_method, $needle) !== false, "Ceremony summary helper should reference {$label}.");
 }
 
 $assert(strpos($latest_year_method, 'get_ceremonies_table_name') !== false, 'Latest year helper should prefer the ceremonies dimension table.');
@@ -115,7 +97,6 @@ $assert($bundled_csv_uses === $bundled_import_uses + 1, 'Bundled CSV should only
 
 foreach (array(
     'hub stats' => $hub_stats_method,
-    'ceremony summary' => $ceremony_summary_method,
     'DataTables endpoint' => $datatable_method,
     'entity rows' => $entity_rows_method,
 ) as $label => $method_body) {

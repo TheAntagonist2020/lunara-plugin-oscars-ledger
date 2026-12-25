@@ -112,11 +112,11 @@ lm_assert( 0 === substr_count( $crowded, 'aat-motion-win-title' ), 'More than ei
 
 // ---- Links (2.8.9) ----------------------------------------------------------------
 $race = static function ( $ceremony, $category ) {
-	return 'https://example.test/oscars/ceremony/' . $ceremony . '/?ledger=full#ceremony-category-' . strtolower( str_replace( ' ', '-', $category ) );
+	return 'https://example.test/oscars/ceremony/' . $ceremony . '/#ceremony-category-' . strtolower( str_replace( ' ', '-', $category ) );
 };
 $linked = AAT_Ledger_Motion::render( 'title', $film_rows, array( 'label' => 'Titanic', 'image_url' => '', 'format_category' => $fmt, 'race_url' => $race ) );
 lm_assert( 4 === substr_count( $linked, '<a class="aat-motion-link"' ) && 4 === substr_count( $linked, '</a></g>' ), 'Every ring spoke is a link, closed inside its spoke.' );
-lm_assert( false !== strpos( $linked, 'href="https://example.test/oscars/ceremony/70/?ledger=full#ceremony-category-best-picture"' ), 'A spoke opens its race on the ceremony\'s full ballot.' );
+lm_assert( false !== strpos( $linked, 'href="https://example.test/oscars/ceremony/70/#ceremony-category-best-picture"' ), 'A spoke opens its race on the page of the ceremony.' );
 lm_assert( false !== strpos( $linked, 'aria-label="1997: Best Picture — won. Open the full race."' ), 'Each link names its race and result.' );
 lm_assert( 4 === substr_count( $linked, 'class="aat-motion-hit"' ) && false !== strpos( $linked, 'role="group"' ), 'Linked spokes get a hit target and the drawing becomes a group.' );
 lm_assert( false !== strpos( $linked, 'Select any nomination to open its full race.' ) && false === strpos( $ring, 'Select any' ), 'The description invites the click only when there is one.' );

@@ -52,7 +52,10 @@ function esc_url_raw($url) { return (string) $url; }
 function number_format_i18n($number, $decimals = 0) { return number_format((float) $number, (int) $decimals); }
 function home_url($path = '') { return 'https://example.test' . $path; }
 function rest_url($path = '') { return 'https://example.test/wp-json/' . ltrim((string) $path, '/'); }
-function add_query_arg($args, $url = '') { return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query((array) $args); }
+function add_query_arg($args, $value = '', $url = '') { // As in WordPress: a list and an address, or a name, its value and an address.
+    list($list, $url) = is_array($args) ? array($args, (string) $value) : array(array($args => $value), $url);
+    return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query($list);
+}
 function trailingslashit($text) { return rtrim((string) $text, '/') . '/'; }
 function get_query_var($name, $default = '') { return $GLOBALS['query_vars'][$name] ?? $default; }
 function get_bloginfo($show = '') { return 'Lunara Film'; }
@@ -66,8 +69,13 @@ function flush_rewrite_rules($hard = true) { $GLOBALS['flushes'] = ($GLOBALS['fl
 function register_rest_route($namespace, $route, $args) { $GLOBALS['rest'][$namespace . $route] = $args; }
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function rest_ensure_response($data) { return new WP_REST_Response($data); }
-function wp_get_attachment_image_url($id, $size) { return $id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false; }
+function wp_get_attachment_image_url($id, $size) { return $GLOBALS['attachments'][$id] ?? ($id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false); }
 function wp_attachment_is_image($id) { return $id > 0; }
+function remove_accents($text) { return strtr((string) $text, array('À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Å' => 'A', 'Ä' => 'A', 'Ç' => 'C', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ö' => 'O', 'Ø' => 'O', 'Ü' => 'U', 'Š' => 'S', 'Ž' => 'Z', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'å' => 'a', 'ä' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ñ' => 'n', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'ø' => 'o', 'ü' => 'u', 'š' => 's', 'ž' => 'z')); }
+function get_permalink($id) { return 'https://example.test/reviews/' . (int) $id . '/'; }
+function wpautop($text) { return '<p>' . preg_replace('/\n\s*\n/', "</p>\n<p>", trim((string) $text)) . '</p>'; }
+function wp_kses_post($html) { return (string) $html; }
+function nocache_headers() { $GLOBALS['nocache'] = true; }
 
 class WP_Error {
     public $code; public $message; public $data;
@@ -90,6 +98,10 @@ class WP_REST_Response {
 class Academy_Awards_Table {
     public static $posters = array();
     public static $portraits = array();
+    public static $reviews = array();
+    public static $guides = array();
+    /** Set to 0, it stands for a database that gives no answer. */
+    public static $last = null;
     public static function get_instance() { static $instance; return $instance ??= new self(); }
     public function get_dataset_stamp() { return get_option('aat_dataset_stamp', 'fixture00000'); }
     public function get_label_rules_state() { return 'l2'; }
@@ -97,7 +109,7 @@ class Academy_Awards_Table {
     public function get_entity_base_url() { return defined('AAT_TEST_BASE') ? AAT_TEST_BASE : 'https://example.test/oscars/'; }
     public function get_ceremony_url($n) { return $this->get_entity_base_url() . 'ceremony/' . (int) $n . '/'; }
     public function get_category_url($category) { return $this->get_entity_base_url() . 'category/' . sanitize_title($category) . '/'; }
-    public function get_max_ceremony() { global $wpdb; return (int) $wpdb->get_var('SELECT MAX(ceremony) FROM wp_aat_ceremonies'); }
+    public function get_max_ceremony() { global $wpdb; return self::$last ?? (int) $wpdb->get_var('SELECT MAX(ceremony) FROM wp_aat_ceremonies'); }
     public function get_ceremony_year($n) { global $wpdb; return (string) $wpdb->get_var('SELECT year_label FROM wp_aat_ceremonies WHERE ceremony = ' . (int) $n); }
     public function ordinal($n) {
         $suffix = array('th', 'st', 'nd', 'rd');
@@ -111,6 +123,18 @@ class Academy_Awards_Table {
     public function get_poster_attachment_id_for_title($id) { return self::$posters[$id] ?? 0; }
     public function get_person_visual_package($id, $size = 'medium', $remote = false) {
         return isset(self::$portraits[$id]) ? array('portrait_attachment_id' => self::$portraits[$id], 'visual_source' => 'local-media-library') : array();
+    }
+    public function get_database_url() { return $this->get_entity_base_url(); }
+    public function get_ceremonies_index_url() { return $this->get_entity_base_url() . 'ceremonies/'; }
+    public function get_route_context() { return array('kind' => 'ceremony', 'id' => (int) get_query_var('aat_hub_id')); }
+    public function get_review_ids_for_title_id($id, $limit = 5) { return isset(self::$reviews[$id]) ? array(self::$reviews[$id]) : array(); }
+    public function get_approved_ceremony_writeup($n) { return self::$guides[(int) $n] ?? array(); }
+    public function render_shortcode($attributes) { return '<table data-ceremony="' . (int) $attributes['ceremony'] . '"></table>'; }
+    /** The image CDN gives every width of a picture. */
+    public function get_attachment_crop_srcset($id, $frame_width, $frame_height, $widths = array(), $fallback = 0) {
+        $url = strtok((string) wp_get_attachment_image_url($id, 'full'), '?');
+        $at = function ($width) use ($url, $frame_width, $frame_height) { return $url . '?resize=' . $width . '%2C' . (int) round($width * $frame_height / $frame_width); };
+        return array('src' => $at($fallback), 'srcset' => implode(', ', array_map(function ($width) use ($at) { return $at($width) . ' ' . $width . 'w'; }, $widths)));
     }
     public function format_category_display($category, $ceremony = 0) {
         $category = (string) $category;
@@ -227,6 +251,19 @@ class AAT_SQLite_WPDB {
     $pdo->commit();
     $GLOBALS['wpdb'] = new AAT_SQLite_WPDB($pdo);
 })();
+
+/** The weeks before a night: the last ceremony once more as the next one, with nominees and without a winner. Returns its number. */
+function aat_test_nominations() {
+    global $wpdb;
+    $from = (int) $wpdb->get_var('SELECT MAX(ceremony) FROM wp_aat_ceremonies');
+    $next = $from + 1;
+    $races = "ceremony = $from AND source_award_id IN (SELECT id FROM wp_academy_awards WHERE class NOT IN ('Special', 'SciTech'))";
+    $wpdb->exec("INSERT INTO wp_aat_award_nominees (source_award_id, ceremony, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, winner) SELECT source_award_id + 1000000, $next, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, 0 FROM wp_aat_award_nominees WHERE $races");
+    $wpdb->exec("INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, film_entity_id, primary_entity_id, primary_label) SELECT source_award_id + 1000000, $next, '2026', category_slug, 0, film_entity_id, primary_entity_id, primary_label FROM wp_aat_award_facts WHERE $races");
+    $wpdb->exec("INSERT INTO wp_academy_awards SELECT id + 1000000, $next, '2026', class, canonical_category, category, film, film_id, name, nominees, nominee_ids, 0, detail, note, citation FROM wp_academy_awards WHERE ceremony = $from AND class NOT IN ('Special', 'SciTech')");
+    $wpdb->exec("INSERT INTO wp_aat_ceremonies VALUES ($next, '2026', '$next', 2026)");
+    return $next;
+}
 
 require_once dirname(__DIR__) . '/includes/class-aat-ledger-media.php';
 require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';

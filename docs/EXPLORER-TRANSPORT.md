@@ -63,14 +63,12 @@ underlying awards data unavailable.
 
 ## Lifecycle and history
 
-`aat-ledger-explorer`, `aat-ledger-motion` and `aat-ceremony-dossier` mount through
+`aat-ledger-explorer` and `aat-ledger-motion` mount through
 `window.LunaraApp.register()` when the theme provides it, and otherwise work on
 initial load plus `lunara:page:mount`/`lunara:page:teardown` window events.
 `detail.root` scopes each lifecycle. Repeated mounts are idempotent. Cleanup removes
 listeners/captions, aborts requests and cancels timers, animation frames and
 observers. Motion teardown restores final counts and visible server content.
-Ceremony reveals share one observer across mounted sections, retaining the existing
-under-2,000-byte source budget rather than widening the delivery allowance.
 
 Explorer history merges existing state and updates both top-level `url` and
 `lle:{base,url}`. It only owns a popstate when an attached Explorer root matches

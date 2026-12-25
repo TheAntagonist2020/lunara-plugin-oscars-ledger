@@ -11,7 +11,6 @@
 require __DIR__ . '/ledger-sqlite-fixture.php';
 require dirname(__DIR__) . '/includes/class-aat-ledger-live.php';
 
-function nocache_headers() { $GLOBALS['nocache'] = true; }
 class AAT_Test_Query {
     public $is_404 = true; public $is_home = true; public $is_page = false;
     public function set_404() { $this->is_404 = true; $this->is_page = false; }

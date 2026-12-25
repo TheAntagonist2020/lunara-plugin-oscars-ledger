@@ -589,8 +589,8 @@ final class AAT_Ledger_Live {
         return (string) ob_get_clean();
     }
 
-    /** The row that leads from one live view to the others. */
-    private static function links($current) {
+    /** The row that leads from one live view to the others, or from another page to all of them. */
+    public static function links($current = '') {
         $html = '<nav class="llv-links" aria-label="Live ledger views">';
         foreach (self::views() as $view => $words) {
             $html .= '<a class="llv-links__item" href="' . esc_url(self::url($view)) . '"' . ($view === $current ? ' aria-current="page"' : '') . '>' . esc_html($words['label']) . '</a>';

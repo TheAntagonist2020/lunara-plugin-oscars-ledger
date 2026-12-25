@@ -1206,10 +1206,10 @@ if (class_exists('AAT_Ledger_Motion') && !empty($rows)) {
         // 2.8.28: the disc paints at most 170px wide, so it asks for a 400px file, not the 768px one the hero already holds at 400w.
         'image_url' => ($entity === 'title' && !empty($visual['poster_url'])) ? $aat->get_card_backdrop_image_url((string) $visual['poster_url'], 400) : '',
         'format_category' => $format_category,
-        // 2.8.9: each spoke opens its race on the ceremony's full ballot.
+        // 2.8.9: each spoke opens its race on the page of the ceremony.
         'race_url' => function($ceremony, $category) use ($build_ceremony_url) {
             $url = $build_ceremony_url($ceremony);
-            return $url !== '' ? add_query_arg('ledger', 'full', $url) . '#ceremony-category-' . sanitize_title((string) $category) : '';
+            return $url !== '' ? $url . '#ceremony-category-' . sanitize_title((string) $category) : '';
         },
     ));
 }

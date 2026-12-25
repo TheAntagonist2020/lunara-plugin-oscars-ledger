@@ -1,3 +1,178 @@
+/*
+ * Not for new pages. A cache can hold a ceremony page of 2.12.1 for some minutes after the
+ * deployment of 2.13.0, and that page asks for this file: its own sheet, and the rules that
+ * left ledger-base.css, ledger-hub.css and hub-polish.css with it. Delete this file and
+ * js/ceremony-dossier.js in the release after 2.13.0.
+ */
+
+.aat-winner-circle-action.is-kind-category{border-color: rgba(201, 169, 97, 0.28);}
+.aat-winner-circle-media.is-plaque{display: flex; min-width: 0px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; background: none; border-color: rgba(201, 169, 97, 0.16);}
+.aat-winner-circle-plaque-label{font-size: 14px; letter-spacing: normal; text-transform: none; color: rgba(255, 255, 255, 0.74); max-width: 100%; overflow-wrap: anywhere;}
+.aat-major-race-grid > *{flex: 0 1 calc(50% - 16px); max-width: 100%; box-sizing: border-box;}
+.aat-hub-page .aat-best-picture-grid{grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 14px; display: flex; flex-wrap: wrap; justify-content: center;}
+@media (max-width: 720px){.aat-hub-page .aat-best-picture-grid{grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 12px; display: flex; flex-wrap: wrap; justify-content: center;}}
+@media (max-width: 430px){.aat-hub-page .aat-best-picture-grid{grid-template-columns: repeat(2, minmax(0px, 1fr)); display: flex; flex-wrap: wrap; justify-content: center;}}
+.aat-ceremony-dossier{display: grid; gap: 28px; min-width: 0px; max-width: 100%;}
+.aat-ceremony-dossier-hero > *{position: relative; z-index: 1; min-width: 0px;}
+.aat-ceremony-dossier-lead{display: grid; gap: clamp(16px, 2.4vw, 28px); align-content: start; min-width: 0px;}
+.aat-ceremony-dossier-poster{display: grid; gap: 8px; min-width: 0px; width: min(100%, 182px); margin-inline: auto;}
+.aat-ceremony-dossier-copy{display: grid; align-content: start; gap: 14px; min-width: 0px; justify-items: center; width: 100%;}
+.aat-ceremony-command-band{display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 0px 20px; align-self: start; min-width: 0px; padding-top: 6px; border-top: 1px solid rgba(201, 169, 97, 0.2); width: min(100%, 720px); text-align: center;}
+.aat-ceremony-command-card{display: grid; align-content: start; gap: 4px; min-width: 0px; min-height: 0px; padding: 12px 0px; border: 0px; border-radius: 0px; background: none; transition: none;}
+.aat-ceremony-neighbor-slot{display: flex; min-width: 0px;}
+.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index{display: grid; gap: 3px; min-width: 0px; padding: 10px 0px; border: 0px; border-radius: 0px; background: none; color: inherit; text-decoration: none; box-shadow: none; transition: color 0.18s;}
+.aat-ceremony-neighbor-index{min-width: 0px; padding: 10px 16px; place-items: center; text-align: center;}
+.aat-ceremony-editorial-heading{display: grid; gap: 10px; align-content: start; min-width: 0px; max-width: 76ch; padding-bottom: 14px; border-bottom: 1px solid rgba(201, 169, 97, 0.2);}
+.aat-ceremony-guide-meta{margin: 0px; max-width: 62ch; color: var(--aat-light-gray); opacity: 0.84; font-size: clamp(1rem, 0.96rem + 0.3vw, 1.125rem); font-weight: 400; line-height: 1.55; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-editorial-body{min-width: 0px; max-width: 76ch; padding: 0px; border: 0px; border-radius: 0px; background: none; box-shadow: none;}
+.aat-major-race-card{position: relative; display: grid; gap: 14px; align-content: start; min-width: 0px; padding: 20px 0px; border-width: 1px 0px 0px; border-style: solid none none; border-color: rgba(201, 169, 97, 0.18) currentcolor currentcolor; border-image: none; border-radius: 0px; background: none; box-shadow: none; overflow: visible;}
+.aat-major-race-copy{min-width: 0px;}
+.aat-major-race-meta{margin: 6px 0px 0px; color: var(--aat-light-gray); opacity: 0.84; font-size: 1rem; line-height: 1.55;}
+.aat-major-race-nominees{display: grid; gap: 8px; min-width: 0px; padding-top: 12px; border-top: 1px solid rgba(201, 169, 97, 0.13);}
+.aat-ceremony-ballot-status{min-width: 0px;}
+.aat-ceremony-ballot-copy{display: grid; gap: 4px; min-width: 0px;}
+.aat-ceremony-ballot-actions{display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0px;}
+@media (max-width: 640px){.aat-ceremony-dossier{padding-inline: 8px; box-sizing: border-box;}}
+@media (max-width: 640px){.aat-ceremony-dossier,.aat-ceremony-dossier *,.aat-ceremony-dossier-hero,.aat-ceremony-command-band,.aat-ceremony-command-card,.aat-ceremony-editorial-writeup,.aat-ceremony-editorial-heading,.aat-ceremony-editorial-body,.aat-ceremony-ballot-row,.aat-ceremony-ballot-copy{min-width: 0px; max-width: 100%; box-sizing: border-box;}}
+.aat-container :is(.aat-filmography-title, .aat-winner-circle-title, .aat-winner-circle-meta, .aat-major-race-nominee-primary, .aat-major-race-nominee-secondary, .aat-related-review-title, .aat-related-review-meta, .aat-ceremony-nominee-summary, .aat-ceremony-ballot-row h4, .aat-ceremony-ballot-group-head, .aat-category-history-title, .aat-category-history-meta, .aat-breadcrumbs, .aat-footer-line) a:not(.aat-hub-inline-link){padding-block: 4px;}
+.aat-winner-circle-plaque-mark{font-size: 30px; line-height: 1; color: rgba(201, 169, 97, 0.74);}
+.aat-best-picture-nominees-section{gap: 14px;}
+.aat-best-picture-nominees-section .aat-hub-copy{max-width: 76ch;}
+.aat-best-picture-grid{grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 20px; display: flex; flex-wrap: wrap; justify-content: center;}
+.aat-best-picture-card .aat-filmography-meta{color: rgba(232, 223, 198, 0.84);}
+.aat-best-picture-card.is-winner .aat-filmography-poster-wrap{box-shadow: none;}
+.aat-best-picture-grid > *{flex-basis: 168px;}
+@media (max-width: 700px){.aat-major-race-grid > *{flex-basis: 100%;}}
+.aat-category-dossier .aat-winner-circle-action.is-kind-category{display: inline-flex; align-items: center; justify-content: center; min-height: 44px; width: auto; padding: 6px 12px; border: 1px solid rgba(201, 169, 97, 0.22); border-radius: 0px; background: none; color: var(--aat-gold-light); font-family: inherit; font-size: 0.9375rem; line-height: 1.3; letter-spacing: normal; text-transform: none; text-decoration: none; box-shadow: none; transition: border-color 0.18s, color 0.18s;}
+@media (max-width: 720px){.aat-hub-page .aat-winner-circle-media.is-plaque{padding: 10px; gap: 6px;}}
+@media (max-width: 720px){.aat-hub-page .aat-winner-circle-plaque-mark{font-size: 20px;}}
+@media (max-width: 720px){.aat-hub-page .aat-winner-circle-plaque-label{font-size: 14px; letter-spacing: normal;}}
+.aat-ceremony-dossier > *{margin-top: 0px;}
+.aat-ceremony-dossier-hero{position: relative; display: grid; grid-template-columns: minmax(0px, 1fr); gap: clamp(22px, 4vw, 48px); place-items: start center; padding: 8px 0px 0px; border: 0px; border-radius: 0px; background: none; overflow: visible; text-align: center;}
+.aat-ceremony-dossier-hero.has-dossier-poster .aat-ceremony-dossier-lead{grid-template-columns: minmax(0px, 1fr); place-items: start center; gap: clamp(18px, 2.4vw, 30px); width: 100%;}
+.aat-ceremony-dossier-poster-frame{position: relative; aspect-ratio: 2 / 3; overflow: hidden; border: 1px solid rgba(201, 169, 97, 0.3); border-radius: 0px; background: rgba(6, 15, 26, 0.72); box-shadow: none; transition: none;}
+.aat-ceremony-dossier-poster-frame img,.aat-ceremony-dossier-poster-frame .aat-entity-poster{display: block; width: 100%; height: 100%; object-fit: cover; transition: none;}
+.aat-ceremony-dossier-poster-frame .aat-entity-poster-fallback{border: 0px; border-radius: 0px;}
+.aat-ceremony-dossier-poster-tag{display: flex; flex-wrap: wrap; gap: 2px 6px; color: var(--aat-light-gray); opacity: 0.84; font-size: 0.875rem; line-height: 1.4; letter-spacing: normal; text-transform: none; text-align: center; justify-content: center;}
+.aat-ceremony-dossier .aat-ceremony-dossier-hero .aat-hub-title{margin: 0px; max-width: 100%; color: var(--aat-light-gray); font-size: clamp(2.1rem, 4.2vw, 3.6rem); line-height: 1.08; letter-spacing: normal; text-align: center; text-transform: none; text-wrap: balance; overflow-wrap: anywhere;}
+.aat-ceremony-dossier .aat-ceremony-dossier-hero .aat-hub-subtitle{margin: 0px auto; max-width: 58ch; color: var(--aat-light-gray); opacity: 0.84; font-size: clamp(1rem, 0.96rem + 0.3vw, 1.125rem); line-height: 1.6;}
+.aat-ceremony-command-card.is-primary{grid-row: auto; min-height: 0px;}
+.aat-ceremony-command-card span{color: var(--aat-light-gray); opacity: 0.72; font-size: 0.875rem; font-weight: 400; line-height: 1.4; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-command-card strong{color: var(--aat-white); max-width: 100%; font-family: var(--lunara-font-display, inherit); font-weight: 400; font-size: clamp(1.15rem, 1.8vw, 1.5rem); line-height: 1.15; letter-spacing: normal; overflow-wrap: anywhere; white-space: normal;}
+.aat-ceremony-command-card.is-primary strong{color: var(--aat-white); font-size: clamp(1.3rem, 2.4vw, 1.9rem); line-height: 1.1;}
+.aat-ceremony-dossier-actions{grid-column: 1 / -1; justify-content: center; margin-top: 4px;}
+.aat-ceremony-dossier .aat-ceremony-neighbor-nav{display: grid; grid-template-columns: minmax(0px, 1fr) auto minmax(0px, 1fr); gap: 12px; align-items: stretch; margin: 0px; min-width: 0px; max-width: 100%; padding: 0px 0px 14px; border-bottom: 1px solid rgba(201, 169, 97, 0.16);}
+.aat-ceremony-dossier .aat-ceremony-neighbor-nav.has-no-older{grid-template-columns: auto minmax(0px, 1fr);}
+.aat-ceremony-dossier .aat-ceremony-neighbor-nav.has-no-newer{grid-template-columns: minmax(0px, 1fr) auto;}
+.aat-ceremony-dossier .aat-ceremony-neighbor-nav.has-no-older .aat-ceremony-neighbor-slot.is-older,.aat-ceremony-dossier .aat-ceremony-neighbor-nav.has-no-newer .aat-ceremony-neighbor-slot.is-newer{display: none;}
+.aat-ceremony-neighbor-slot.is-older{justify-content: flex-start; text-align: left;}
+.aat-ceremony-neighbor-slot.is-newer{justify-content: flex-end; text-align: right;}
+.aat-ceremony-neighbor-kicker,.aat-ceremony-neighbor-index span{color: var(--aat-light-gray); opacity: 0.72; font-size: 0.875rem; font-weight: 400; line-height: 1.4; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-neighbor-card strong,.aat-ceremony-neighbor-index strong{color: var(--aat-white); font-size: 1rem; font-weight: 400; line-height: 1.3; text-decoration: underline rgba(224, 196, 129, 0.45); text-underline-offset: 4px; transition: text-decoration-color 0.18s;}
+.aat-ceremony-neighbor-card:hover strong,.aat-ceremony-neighbor-card:focus-visible strong,.aat-ceremony-neighbor-index:hover strong,.aat-ceremony-neighbor-index:focus-visible strong{color: var(--aat-gold-light); text-decoration-color: currentcolor;}
+.aat-ceremony-neighbor-card span:last-child{color: var(--aat-light-gray); opacity: 0.72; font-size: 0.9375rem;}
+.aat-ceremony-editorial-writeup{position: relative; display: grid; grid-template-columns: minmax(0px, 1fr); gap: 18px; align-items: start; padding: 0px; border: 0px; border-radius: 0px; background: none; box-shadow: none; overflow: visible;}
+.aat-ceremony-editorial-writeup h2{margin: 0px; max-width: 24ch; color: var(--aat-white); font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.08; text-wrap: balance;}
+.aat-ceremony-editorial-body p{margin: 0px; color: var(--aat-light-gray); opacity: 0.9; font-size: clamp(1.0625rem, 1.1vw, 1.125rem); line-height: 1.7;}
+.aat-ceremony-editorial-body p + p{margin-top: 1em;}
+.aat-ceremony-dossier .aat-ceremony-marquee{display: grid; grid-template-columns: minmax(0px, 1fr); gap: 20px; align-items: start; padding: 0px; border: 0px; border-radius: 0px; background: none; overflow: visible;}
+.aat-ceremony-dossier .aat-ceremony-marquee-copy{display: grid; align-content: start; gap: 10px;}
+.aat-ceremony-dossier .aat-ceremony-marquee h2{margin: 0px; max-width: 24ch; color: var(--aat-white); font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.08;}
+.aat-ceremony-dossier .aat-ceremony-marquee .aat-hub-copy{margin: 0px; max-width: 58ch; font-size: 1rem; line-height: 1.7;}
+.aat-ceremony-dossier .aat-ceremony-marquee-stack{display: grid; gap: 8px; align-content: start;}
+.aat-ceremony-leaders-title{margin: 0px; color: var(--aat-light-gray); opacity: 0.72; font-family: inherit; font-size: 0.875rem; font-weight: 400; line-height: 1.4;}
+.aat-ceremony-dossier .aat-ceremony-leaders{display: grid; gap: 0px; margin: 0px; padding: 0px; list-style: none; counter-reset: leaders 0;}
+.aat-ceremony-dossier .aat-ceremony-leaders .aat-hub-chip-rich{display: grid; grid-template-columns: 2.5ch minmax(0px, 1fr); grid-template-rows: auto auto; gap: 2px 12px; min-height: 0px; padding: 10px 0px; border-width: 1px 0px 0px; border-style: solid none none; border-color: rgba(201, 169, 97, 0.14) currentcolor currentcolor; border-image: none; border-radius: 0px; background: none; backdrop-filter: none; color: var(--aat-light-gray); counter-increment: leaders 1;}
+.aat-ceremony-dossier .aat-ceremony-leaders .aat-hub-chip-rich::before{content: counter(leaders); grid-row: 1 / span 2; align-self: start; color: var(--aat-light-gray); opacity: 0.6; font-size: 1rem; line-height: 1.4; font-variant-numeric: tabular-nums;}
+.aat-ceremony-dossier .aat-ceremony-leaders .aat-hub-chip-rich strong{color: var(--aat-white); font-size: 1.05rem; font-weight: 400; line-height: 1.3;}
+.aat-ceremony-dossier .aat-ceremony-leaders .aat-hub-chip-rich span{color: var(--aat-light-gray); opacity: 0.78; font-size: 0.9375rem; line-height: 1.4;}
+.aat-ceremony-dossier .aat-best-picture-nominees-section{display: grid; gap: 16px;}
+.aat-ceremony-dossier .aat-hub-section > h2,.aat-ceremony-dossier .aat-section-title{margin: 0px; max-width: 24ch; color: var(--aat-white); font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.08; letter-spacing: normal; text-wrap: balance;}
+.aat-ceremony-dossier .aat-section-description{margin: 0px; max-width: 62ch; color: var(--aat-light-gray); opacity: 0.84; font-size: 1rem; line-height: 1.65;}
+.aat-ceremony-dossier .aat-best-picture-grid{grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 16px; display: flex; flex-wrap: wrap; justify-content: center;}
+.aat-ceremony-major-races{display: grid; gap: 18px; padding: 0px; border: 0px; border-radius: 0px; background: none; overflow: visible;}
+.aat-ceremony-major-races .aat-section-head{display: grid; grid-template-columns: minmax(0px, 1fr); gap: 10px; place-items: start center; margin: 0px; text-align: center;}
+.aat-major-race-grid{display: flex; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 0px 32px; flex-wrap: wrap; justify-content: center;}
+.aat-major-race-card > *{position: relative; z-index: 1;}
+.aat-major-race-card.is-best-picture{grid-column: span 2; flex-basis: 100%;}
+.aat-major-race-top,.aat-major-race-actions{display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px 12px;}
+.aat-major-race-category{color: var(--aat-light-gray); opacity: 0.84; font-size: 0.9375rem; font-weight: 400; line-height: 1.4; letter-spacing: normal; text-transform: none;}
+.aat-major-race-feature{display: grid; grid-template-columns: minmax(92px, 126px) minmax(0px, 1fr); gap: 16px; align-items: start;}
+.aat-major-race-card.is-best-picture .aat-major-race-feature{grid-template-columns: minmax(132px, 180px) minmax(0px, 1fr);}
+.aat-major-race-feature.is-text-only,.aat-major-race-card.is-best-picture .aat-major-race-feature.is-text-only{grid-template-columns: minmax(0px, 1fr);}
+.aat-major-race-media{display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 0px; overflow: hidden; border: 1px solid rgba(201, 169, 97, 0.22); background: rgba(255, 255, 255, 0.03);}
+.aat-major-race-media img,.aat-major-race-poster{display: block; width: 100%; height: 100%; object-fit: cover;}
+.aat-major-race-title{margin: 0px; color: var(--aat-white); font-size: clamp(1.2rem, 1.8vw, 1.6rem); line-height: 1.12; text-wrap: balance; word-break: normal; overflow-wrap: break-word; hyphens: manual;}
+.aat-major-race-nominee-list{display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 0px 20px; margin: 0px; padding: 0px; list-style: none;}
+.aat-major-race-card.is-best-picture .aat-major-race-nominee-list{grid-template-columns: repeat(3, minmax(0px, 1fr));}
+.aat-major-race-nominee-list li{display: grid; gap: 2px; min-width: 0px; padding: 8px 0px; border-width: 1px 0px 0px; border-style: solid none none; border-color: rgba(201, 169, 97, 0.1) currentcolor currentcolor; border-image: none; border-radius: 0px; background: none;}
+.aat-major-race-nominee-primary{color: var(--aat-white); font-size: 1rem; line-height: 1.45;}
+.aat-major-race-nominee-secondary{color: var(--aat-light-gray); opacity: 0.78; font-size: 0.875rem; line-height: 1.4;}
+.aat-ceremony-ballot-ledger{display: grid; gap: 16px;}
+.aat-ceremony-ballot-ledger .aat-section-head{display: grid; grid-template-columns: minmax(0px, 1fr); gap: 10px; place-items: start center; margin: 0px; text-align: center;}
+.aat-ceremony-ledger-mode{display: flex; flex-wrap: wrap; justify-content: flex-start; margin: 0px;}
+.aat-ceremony-ballot-summary{display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0px; color: var(--aat-light-gray); opacity: 0.78; font-size: 1rem; line-height: 1.5;}
+.aat-ceremony-ballot-summary span{display: inline; min-height: 0px; padding: 0px; border: 0px; background: none; color: inherit; font-size: inherit; font-weight: 400; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-ballot-groups{display: grid; gap: 8px;}
+.aat-ceremony-ballot-group{display: grid; gap: 6px; padding-top: 20px; border-top: 1px solid rgba(201, 169, 97, 0.18);}
+.aat-ceremony-ballot-group-head{display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px;}
+.aat-ceremony-ballot-group-head h3{margin: 0px; color: var(--aat-white); font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.18;}
+.aat-ceremony-ballot-group-count{flex: 0 0 auto; margin: 0px; color: var(--aat-light-gray); opacity: 0.72; font-size: 0.9375rem; font-weight: 400; line-height: 1.4; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-ballot-rows{display: grid; gap: 0px;}
+.aat-ceremony-nominee-summary{margin: 0px; padding: 2px 0px 6px; border: 0px; background: none; color: var(--aat-light-gray); opacity: 0.84; font-size: 1rem; font-weight: 400; line-height: 1.5; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-ballot-row{display: grid; grid-template-columns: minmax(84px, 0.14fr) minmax(0px, 1fr) auto; gap: 8px 20px; align-items: start; padding: 12px 0px; border-width: 1px 0px 0px; border-style: solid none none; border-color: rgba(201, 169, 97, 0.1) currentcolor currentcolor; border-image: none; border-radius: 0px; background: none; box-shadow: none;}
+.aat-ceremony-ballot-rows > .aat-ceremony-ballot-row:first-child{border-top: 0px;}
+.aat-ceremony-ballot-status .aat-winner-badge,.aat-ceremony-ballot-status .aat-nominee-badge{display: inline-flex; width: fit-content; max-width: 100%; justify-content: center;}
+.aat-ceremony-ballot-copy h4{margin: 0px; color: var(--aat-white); font-size: 1.05rem; line-height: 1.3;}
+.aat-ballot-main-link{font-weight: 400;}
+.aat-ballot-credit,.aat-ballot-detail,.aat-ballot-note{margin: 0px; color: var(--aat-light-gray); opacity: 0.8; font-size: 1rem; line-height: 1.5;}
+.aat-ballot-credit strong{color: var(--aat-light-gray); opacity: 0.72; font-size: 0.875rem; font-weight: 400; letter-spacing: normal; text-transform: none;}
+.aat-ballot-note{font-size: 0.9375rem;}
+.aat-ceremony-dossier .aat-winner-badge,.aat-ceremony-dossier .aat-nominee-badge{display: inline-flex; align-items: center; gap: 0px; width: fit-content; padding: 4px 9px; border: 1px solid rgba(201, 169, 97, 0.32); border-radius: 0px; background: none; color: var(--aat-gold); font-family: inherit; font-size: 0.875rem; font-weight: 700; line-height: 1.4; letter-spacing: normal; text-transform: none;}
+.aat-ceremony-dossier .aat-nominee-badge{border-color: rgba(201, 169, 97, 0.18); color: var(--aat-light-gray); opacity: 0.78; font-weight: 400;}
+.aat-ceremony-dossier .aat-winner-badge::before{content: none;}
+.aat-ceremony-dossier .aat-winner-circle-action,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-ceremony,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-category,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-review,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-film-history,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-person-history,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-producer-history,.aat-ceremony-dossier .aat-winner-circle-action.is-kind-company-history{display: inline-flex; align-items: center; justify-content: center; min-height: 44px; width: auto; padding: 6px 12px; border: 1px solid rgba(201, 169, 97, 0.22); border-radius: 0px; background: none; color: var(--aat-gold-light); font-family: inherit; font-size: 0.9375rem; line-height: 1.3; letter-spacing: normal; text-transform: none; text-decoration: none; box-shadow: none; transition: border-color 0.18s, color 0.18s;}
+.aat-ceremony-dossier .aat-winner-circle-action:hover,.aat-ceremony-dossier .aat-winner-circle-action:focus-visible{border-color: var(--aat-gold); background: none; color: var(--aat-white); transform: none;}
+.aat-ceremony-dossier .aat-hub-inline-link{display: inline; min-height: 0px; padding: 0.2em 0px; border: 0px; line-height: inherit; color: inherit; text-decoration: underline rgba(224, 196, 129, 0.45); text-underline-offset: 4px;}
+.aat-ceremony-dossier .aat-hub-inline-link:hover,.aat-ceremony-dossier .aat-hub-inline-link:focus-visible{color: var(--aat-gold-light); text-decoration-color: currentcolor;}
+.aat-ceremony-dossier .aat-hub-inline-link-title{text-decoration: none;}
+.aat-ceremony-dossier .aat-winner-circle-section{display: grid; gap: 16px;}
+.aat-ceremony-dossier .aat-winner-circle-card{border-width: 1px 0px 0px; border-style: solid none none; border-color: rgba(201, 169, 97, 0.14) currentcolor currentcolor; border-image: none; border-radius: 0px; background: none; box-shadow: none; transition: none;}
+.aat-ceremony-dossier .aat-winner-circle-category{color: var(--aat-light-gray); opacity: 0.84; font-size: 0.9375rem; font-weight: 400; line-height: 1.4;}
+.aat-ceremony-dossier .aat-winner-circle-title{margin: 0px; color: var(--aat-white); font-size: 1.1rem; line-height: 1.3;}
+.aat-ceremony-dossier .aat-winner-circle-meta{margin: 0px; color: var(--aat-light-gray); opacity: 0.84; font-size: 1rem; line-height: 1.5;}
+.aat-ceremony-dossier .aat-winner-circle-actions{margin-top: 4px; padding-top: 0px; border-top: 0px; gap: 8px;}
+.aat-ceremony-dossier .aat-explorer-callout{padding: 22px 0px 0px; border-width: 1px 0px 0px; border-style: solid none none; border-color: rgba(201, 169, 97, 0.2) currentcolor currentcolor; border-image: none; border-radius: 0px; background: none; box-shadow: none; overflow: visible; backdrop-filter: none;}
+.aat-ceremony-dossier .aat-explorer-shell{display: grid; grid-template-columns: minmax(0px, 1fr); gap: 16px; align-items: center; padding: 0px;}
+.aat-ceremony-dossier .aat-explorer-copy{display: grid; gap: 8px; max-width: 62ch;}
+.aat-ceremony-dossier .aat-explorer-copy h2{margin: 0px; max-width: 24ch; color: var(--aat-white); font-size: clamp(1.3rem, 2.2vw, 1.7rem); line-height: 1.12; letter-spacing: normal;}
+.aat-ceremony-dossier .aat-table-shell{padding: 8px 0px 0px; animation: auto ease 0s 1 normal none running none;}
+@media (min-width: 840px){.aat-ceremony-dossier .aat-explorer-shell{grid-template-columns: minmax(0px, 1.25fr) auto; gap: 18px 22px;}}
+@media (min-width: 900px){.aat-ceremony-dossier .aat-ceremony-marquee{grid-template-columns: minmax(0px, 1.2fr) minmax(300px, 0.9fr); gap: clamp(22px, 4vw, 48px);}}
+@media (min-width: 900px){.aat-ceremony-major-races .aat-section-head,.aat-ceremony-ballot-ledger .aat-section-head{grid-template-columns: minmax(0px, 1fr) auto; place-items: end center; column-gap: 24px; text-align: center;}}
+@media (min-width: 900px){.aat-ceremony-ballot-ledger .aat-section-head .aat-section-title,.aat-ceremony-ballot-ledger .aat-section-head .aat-section-description{grid-column: 1;}}
+@media (min-width: 900px){.aat-ceremony-ballot-ledger .aat-ceremony-ledger-mode{grid-area: 1 / 2 / span 2; align-self: end;}}
+@media (max-width: 980px){.aat-ceremony-dossier-hero{grid-template-columns: minmax(0px, 1fr); justify-items: center; text-align: center;}}
+@media (max-width: 980px){.aat-ceremony-dossier-hero.has-dossier-poster .aat-ceremony-dossier-lead{grid-template-columns: minmax(0px, 1fr); justify-items: center; width: 100%;}}
+@media (max-width: 980px){.aat-major-race-grid,.aat-major-race-card.is-best-picture{grid-template-columns: minmax(0px, 1fr); grid-column: auto; flex-basis: 100%;}}
+@media (max-width: 980px){.aat-major-race-card.is-best-picture .aat-major-race-nominee-list{grid-template-columns: repeat(2, minmax(0px, 1fr));}}
+@media (max-width: 980px){.aat-ceremony-ballot-row{grid-template-columns: minmax(72px, 0.2fr) minmax(0px, 1fr);}}
+@media (max-width: 980px){.aat-ceremony-ballot-actions{grid-column: 2; justify-content: flex-start;}}
+@media (max-width: 640px){.aat-ceremony-dossier-hero{padding: 0px; grid-template-columns: minmax(0px, 1fr); justify-items: center; text-align: center;}}
+@media (max-width: 640px){.aat-ceremony-dossier-hero.has-dossier-poster .aat-ceremony-dossier-lead{grid-template-columns: minmax(0px, 1fr); justify-items: center; gap: 16px; width: 100%;}}
+@media (max-width: 640px){.aat-ceremony-dossier-poster{max-width: 150px; width: min(100%, 182px); margin-inline: auto;}}
+@media (max-width: 640px){.aat-ceremony-dossier .aat-ceremony-neighbor-nav,.aat-ceremony-dossier .aat-ceremony-neighbor-nav.has-no-older,.aat-ceremony-dossier .aat-ceremony-neighbor-nav.has-no-newer{grid-template-columns: minmax(0px, 1fr); gap: 4px;}}
+@media (max-width: 640px){.aat-ceremony-neighbor-slot,.aat-ceremony-neighbor-slot.is-older,.aat-ceremony-neighbor-slot.is-newer{justify-content: stretch; text-align: left;}}
+@media (max-width: 640px){.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index{width: 100%; padding: 10px 0px; place-items: start; text-align: left;}}
+@media (max-width: 640px){.aat-ceremony-command-band{gap: 0px 16px; width: min(100%, 720px); text-align: center;}}
+@media (max-width: 640px){.aat-ceremony-dossier-actions{display: grid; grid-template-columns: minmax(0px, 1fr); width: 100%; justify-content: center;}}
+@media (max-width: 640px){.aat-ceremony-dossier-actions .aat-btn{width: 100%; justify-content: center;}}
+@media (max-width: 640px){.aat-major-race-feature,.aat-major-race-card.is-best-picture .aat-major-race-feature{grid-template-columns: minmax(0px, 1fr);}}
+@media (max-width: 640px){.aat-major-race-media{width: min(148px, 100%);}}
+@media (max-width: 640px){.aat-major-race-nominee-list,.aat-major-race-card.is-best-picture .aat-major-race-nominee-list{grid-template-columns: minmax(0px, 1fr);}}
+@media (max-width: 640px){.aat-ceremony-ballot-row{grid-template-columns: minmax(0px, 1fr); gap: 6px;}}
+@media (max-width: 640px){.aat-ceremony-ballot-actions{grid-column: auto;}}
+@media (prefers-reduced-motion: reduce){.aat-ceremony-neighbor-card,.aat-ceremony-neighbor-index,.aat-ceremony-neighbor-card strong,.aat-ceremony-neighbor-index strong,.aat-ceremony-dossier .aat-winner-circle-action{transition: none;}}
 /* Ceremony dossier layer (2.10.1) */
 .aat-ceremony-dossier{display:grid;gap:var(--lunara-oscars-dossier-section-gap,28px);min-width:0}
 body .aat-container .aat-ceremony-dossier>*{margin-top:0!important;margin-bottom:0!important}

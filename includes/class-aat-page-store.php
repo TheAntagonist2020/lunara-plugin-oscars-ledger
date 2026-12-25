@@ -617,7 +617,7 @@ class AAT_Page_Store {
 
     /**
      * The pages worth having before anyone asks: the index hubs, every
-     * ceremony (both views) and every category.
+     * ceremony and every category.
      *
      * @return string[] Site-relative paths.
      */
@@ -629,9 +629,7 @@ class AAT_Page_Store {
         }
         $urls = array($plugin->get_ceremonies_index_url(), $plugin->get_categories_index_url());
         for ($n = intval($plugin->get_max_ceremony()); $n >= 1; $n--) {
-            $url = $plugin->get_ceremony_url($n);
-            $urls[] = $url;
-            $urls[] = add_query_arg('ledger', 'full', $url);
+            $urls[] = $plugin->get_ceremony_url($n);
         }
         $table = $plugin->get_table_name();
         $categories = (array) $wpdb->get_col("SELECT DISTINCT canonical_category FROM $table WHERE canonical_category <> ''"); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

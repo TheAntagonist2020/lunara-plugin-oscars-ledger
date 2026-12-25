@@ -55,10 +55,22 @@ Public, read-only JSON at `/wp-json/lunara-ledger/v1/` over the live Oscars tabl
 
 The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `category` (a slug), `winner=1` and `entity` (up to four IMDb IDs, comma-separated; all of them must appear on a record). An invalid value returns 400, naming the parameter.
 
+## The page of one ceremony (2.13.0)
+
+`/oscars/ceremony/{n}/` (`includes/class-aat-ceremony-page.php`, `templates/ceremony-page.php`, `assets/css/ledger-ceremony.css`, `assets/js/ledger-ceremony.js`) goes through the night race by race.
+
+- The stage shows one race at a time. The nominees stand side by side, then the winner comes forward. It plays once by itself, and stops at the first use. Arrow keys, a swipe and the row of pictures go to a race.
+- Every race is a `<template>` that the server printed, so PHP is the only renderer. The script moves the pictures (transform and opacity only) and loads the pictures of the next race while the winner stands.
+- Between the nominations and the night a race has no winner. Then its nominees stay side by side, and the page says "No winner yet".
+- The full record stands below: one line for each race and for the honors, which opens in place, and the same nominations by film. `#ceremony-category-{slug}` opens a race or an honor; film and person pages link there. `?ledger=full` opens all, `?view=table` adds the sortable table.
+- On the way back from another page, this page shows the race, the view and the open lines that the visitor left (`sessionStorage`). No browser keeps the page of a person who is logged in, so without this the night starts again after each visit to a film or a person.
+- The rows come from `AAT_Read_API::ceremony_records()`, with the names that the Academy printed in that year. A write-in candidate, or a nomination that was taken back, is named as not official, and no count holds it. (The pages of films and people still count these 90 rows.) A Special Achievement Award counts as an Oscar of its film, and not as a nomination.
+- `tests/ledger-ceremony-runtime.php` checks all ceremonies against the ledger, and `tests/ledger-ceremony-browser.js` checks the stage in Chrome and WebKit.
+- `ceremony-dossier.css` and `ceremony-dossier.js` stay for one release. No page loads them, but a page of 2.12.1 that a cache still holds after the deployment asks for them. Delete them in the next release.
+
 ## Current Public Surface
 
-- Stylesheets (2.8.29): every public route loads `assets/css/ledger-base.css`; hub routes add `ledger-hub.css`, title/name/company routes add `ledger-profile.css`, and the sortable ledger, the Awards Trackers and embedded tables add `ledger-table.css` (`route_stylesheets()` in `academy-awards-table.php`). A rule lives outside the base sheet only when every selector carries a class that its own template prints and no other template prints; `tests/stylesheet-split-runtime.php` measures that. `academy-awards-table.css` is superseded and ships for one release only, for pages the edge cached before the deploy.
-- Ceremony pages include a data-derived Ceremony Thesis layer with critical-path navigation and compact major-race briefing cards.
+- Stylesheets (2.8.29): every public route loads `assets/css/ledger-base.css`; hub routes add `ledger-hub.css`, title/name/company routes add `ledger-profile.css`, and the sortable ledger, the Awards Trackers and embedded tables add `ledger-table.css` (`route_stylesheets()` in `academy-awards-table.php`). A rule lives outside the base sheet only when every selector carries a class that its own template prints and no other template prints; `tests/stylesheet-split-runtime.php` measures that. The page of one ceremony loads `ledger-live.css` and `ledger-ceremony.css` instead, and these sheets only with its sortable table.
 - Generic Oscar category pages now use dossier-grade route framing with command-band summaries, denser ledger-card rows, and linked craft/person credit chips where the person entity can be resolved.
 - Oscar reporting-table rebuilds now recover missing person-link projections from unique, single-person `PERSON_PROFILE` media labels with embedded IMDb `nm` IDs, giving craft/category credits a real route-backed fallback when source rows lack `nominee_ids`.
 - Person profile route queries now hydrate joined nominee-projection rows with fully qualified source columns, so recovered person links render real profile pages instead of falling through to 404.
@@ -83,16 +95,14 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - The Existing PEOPLE lane now includes a duplicate-review view with competing attachment thumbnails for duplicate `nm...` filename matches, plus a one-by-one typed-confirmation resolver for choosing the correct attachment without enabling bulk duplicate adoption.
 - The Existing PEOPLE lane now includes a grouped duplicate-review view so duplicate candidates can be judged one person at a time while keeping typed-confirmation resolver writes per attachment.
 - The Existing PEOPLE lane includes a read-only Manual review lane for `needs_manual_review` rows so unresolved PEOPLE images can be inspected without rendering adoption or duplicate resolver actions.
-- Ceremony pages include a Major Races proof module for Best Picture, Directing, Actor, and Actress before the complete ceremony ledger.
-- `Academy Awards > Ceremony Write-Ups` privately previews Dalton-authored DOCX ceremony guides, stages 98 draft rows, reviews one ceremony at a time, and renders only approved write-ups near the top of ceremony dossiers.
+- `Academy Awards > Ceremony Write-Ups` privately previews Dalton-authored DOCX ceremony guides, stages 98 draft rows, reviews one ceremony at a time, and renders only approved write-ups, below the record of that ceremony.
 - Ceremony Write-Ups includes private status filters, text search across staged copy/notes, and status counts so the 98-row editorial queue can be reviewed efficiently.
 - Approved ceremony write-up fields are normalized to valid UTF-8 before public escaping so WordPress DB charset conversions cannot blank smart punctuation in public modules.
-- Approved Ceremony Guide modules now include a stronger public guide-file presentation with metadata, ballot/ceremony actions, and refined responsive typography.
 - Oscars related-review cards collapse label-only visual fallbacks into intentional text-led cards instead of public empty media chambers.
 - Oscars related-review lanes now obey Theme Studio count and visual-treatment controls, including profile image focus support from the active theme.
 - Oscars reporting tables now declare route-oriented composite indexes for category, ceremony, winner, and entity lookups.
 - The private source validator distinguishes the raw SQL/workbook dimension delta from the header-adjusted data-row delta, reports ID-shape and duplicate-key checks, previews mojibake repair, and documents the safe external-SQL-to-`wp_aat_*` mapping path.
-- Public Oscars hub and ceremony dossier summary reads now use projection-aware helpers before falling back to the legacy awards table.
+- Public Oscars hub summary reads now use projection-aware helpers before falling back to the legacy awards table.
 
 ## Verification
 
@@ -102,6 +112,6 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - Run `php tests\public-query-path-contract.php` after public hub/category/ceremony query-path changes.
 - Confirm representative Oscars routes return `200`.
 - Confirm `/oscars/category/best-picture/` and `?history=full` preserve expected Ledger data and links.
-- Confirm `/oscars/ceremony/{N}/` and `?ledger=full` preserve the major-races module and full ballot links.
+- Confirm `/oscars/ceremony/{N}/` shows the stage and the full record, and `?ledger=full` opens every race.
 - Confirm public ceremony HTML never exposes write-up source notes, source hashes, statuses, source paths, or reviewer user IDs.
 - Flush WordPress cache after deploys and capture visual evidence only under the Desktop `10_VISUAL_EVIDENCE` folder.

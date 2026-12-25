@@ -135,7 +135,7 @@ ps_assert($out === 'FELL-THROUGH', 'A row from a retired generation is not serve
 // ---- Warming survives a killed run (2.8.15) -----------------------------------
 AAT_Page_Store::schedule(); // First request after a deploy: notices the generation and queues warming.
 $paths = AAT_Page_Store::warm_paths();
-ps_assert(count($paths) === 10 && in_array('/oscars/ceremony/3/?ledger=full', $paths, true) && in_array('/oscars/category/best-picture/', $paths, true), 'The warm list covers the indexes, every ceremony in both views and every category.');
+ps_assert(count($paths) === 10 && in_array('/oscars/ceremony/6/', $paths, true) && in_array('/oscars/ceremony/1/', $paths, true) && in_array('/oscars/category/best-picture/', $paths, true), 'The warm list covers the indexes, every ceremony once and every category.');
 unset($GLOBALS['scheduled']['aat_page_store_warm']);
 $GLOBALS['warm_kill_after'] = 3;
 try { AAT_Page_Store::warm_batch(); } catch (RuntimeException $e) {}
@@ -147,7 +147,7 @@ AAT_Page_Store::schedule();
 ps_assert(!empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A stalled queue with nothing scheduled is picked up again on the next request.');
 $GLOBALS['warm_kill_after'] = 0;
 AAT_Page_Store::warm_batch();
-ps_assert(count($GLOBALS['warm_requests']) === 10 && $GLOBALS['warm_requests'][3] === 'https://lunarafilm.test/oscars/ceremony/3/?ledger=full' && count(array_unique($GLOBALS['warm_requests'])) === 10, 'The next run carries on from where the killed one stopped, without repeating pages.');
+ps_assert(count($GLOBALS['warm_requests']) === 10 && $GLOBALS['warm_requests'][3] === 'https://lunarafilm.test/oscars/ceremony/5/' && count(array_unique($GLOBALS['warm_requests'])) === 10, 'The next run carries on from where the killed one stopped, without repeating pages.');
 ps_assert(!isset($GLOBALS['options']['aat_page_store_warm_queue']) && empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A finished queue is removed and stops scheduling.');
 $report = AAT_Page_Store::report();
 ps_assert($report['warm_queue'] === null && $report['last_warm_run']['to'] === 10 && $report['last_warm_run']['total'] === 10, '/status can report the warm state.');

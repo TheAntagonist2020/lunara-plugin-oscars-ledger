@@ -81,7 +81,7 @@ if (!class_exists('Academy_Awards_Table')) { class Academy_Awards_Table {
         return home_url('/oscars/ceremonies/');
     }
     public function get_categories_index_url() { return home_url('/oscars/categories/'); }
-    public function get_max_ceremony() { return 3; }
+    public function get_max_ceremony() { return 6; }
     public function get_ceremony_url($n) { return home_url('/oscars/ceremony/' . $n . '/'); }
     public function get_table_name() { return 'awards'; }
     public function get_category_url($c) { return home_url('/oscars/category/' . strtolower(str_replace(' ', '-', $c)) . '/'); }
