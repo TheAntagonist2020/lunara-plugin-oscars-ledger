@@ -7,6 +7,9 @@
  * update to 2.15.3 a scheduled event asks TMDB for each film of the ledger, by its IMDb ID, the
  * most Oscars first. It keeps the address and the size of the still, not a file, and it works
  * for 25 seconds in each minute. The request of a visitor asks nobody.
+ *
+ * 2.15.5: where that still is weak, or the art of the poster that stands beside it, the page
+ * shows one that was chosen by eye (data/film-stills.php). It comes before every other still.
  */
 
 if (!defined('ABSPATH')) {
@@ -39,8 +42,9 @@ final class AAT_Film_Stills {
         if (!preg_match('/^(tt|nm|co)\d{6,10}$/', $id)) {
             return array();
         }
-        $stills = (array) get_option(self::STILLS, array());
-        $library = self::library();
+        $chosen = (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
+        $stills = $chosen + (array) get_option(self::STILLS, array());
+        $library = array_diff_key(self::library(), $chosen);
         foreach (strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array()) as $film) {
             list($path, $width, $height) = array_pad(explode(' ', $stills[$film] ?? ''), 3, 0);
             $picture = $library[$film] ?? 0;

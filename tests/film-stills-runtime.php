@@ -2,6 +2,7 @@
 /**
  * A wide still for the top of the film pages and the talent pages: the one that TMDB names,
  * asked one time by the IMDb ID, or the file of the library (includes/class-aat-film-stills.php).
+ * A still that was chosen by eye (data/film-stills.php) comes before both.
  * The complete plugin works here over a small ledger and a stand-in for TMDB.
  */
 
@@ -30,6 +31,7 @@ $tmdb = array(
     'tv/77' => array('backdrop_path' => '/series.jpg', 'images' => array('backdrops' => array($still('/series.jpg', 1920)))),
     'find/tt0000006' => array('movie_results' => array(), 'tv_results' => array()), // Nobody knows this film.
     'movie/tt0000007' => array('backdrop_path' => '/no-larger.jpg', 'images' => array('backdrops' => array($still('/no-larger.jpg', 1280)))),
+    'movie/' . array_key_first(require $root . '/data/film-stills.php') => array('backdrop_path' => '/weak.jpg', 'images' => array('backdrops' => array($still('/weak.jpg', 3840)))),
     'movie/tt0000008' => array('backdrop_path' => '/larger.jpg', 'images' => array('backdrops' => array($still('/larger.jpg', 3840)))),
 );
 $silent = false;
@@ -56,9 +58,12 @@ require $root . '/academy-awards-table.php';
 $row = function ($film_id, $id, $won = 0, $ceremony = 97) use ($wpdb) {
     $wpdb->insert('wp_academy_awards', array('ceremony' => $ceremony, 'year' => (string) (1927 + $ceremony), 'class' => 'Production', 'canonical_category' => 'CINEMATOGRAPHY', 'category' => 'CINEMATOGRAPHY', 'film' => 'Film ' . $film_id, 'film_id' => $film_id, 'name' => 'Person ' . $id, 'nominees' => 'Person ' . $id, 'nominee_ids' => $id, 'winner' => $won));
 };
+$chosen = require $root . '/data/film-stills.php';
+$picked = array_key_first($chosen); // A film whose still was chosen by eye.
 foreach (range(1, 9) as $number) {
     $row('tt000000' . $number, 'nm0000009');
 }
+$row($picked, 'nm0000004');
 $row('tt0000006', 'nm0000001', 1, 98); // The newest win is a film without a still.
 $row('tt0000007', 'nm0000001', 1, 90);
 $row('tt0000001', 'nm0000001', 0, 98);
@@ -67,7 +72,7 @@ $build = new ReflectionMethod('Academy_Awards_Table', 'rebuild_reporting_tables'
 $build->setAccessible(true);
 $build->invoke(Academy_Awards_Table::get_instance());
 update_option('aat_tmdb_api_key', 'secret');
-foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg') as $id => $file) {
+foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg") as $id => $file) {
     $wpdb->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => '_wp_attached_file', 'meta_value' => $file));
 }
 $file = function ($film, $picture) { return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0); };
@@ -75,6 +80,16 @@ $at_tmdb = function ($film, $path, $width) { return array('film' => $film, 'atta
 
 same(AAT_Film_Stills::of('tt0000007'), $file('tt0000007', 602), 'The library has a still before anybody asks, and its newest file counts');
 same(AAT_Film_Stills::of('tt0000001'), array(), 'A film without a still says so');
+
+list($path, $width, $height) = explode(' ', $chosen[$picked]);
+$by_eye = array('film' => $picked, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height);
+same(AAT_Film_Stills::of($picked), $by_eye, 'A still that was chosen by eye comes before the file of the library');
+foreach ($chosen as $film => $choice) {
+    $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)$~', $choice, $size) ? array_map('intval', array_slice($size, 1)) : array(0, 0);
+    if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
+        same($film . ' ' . $choice, 'an IMDb ID, a path and the size of a wide still', 'Each chosen still can stand at the top of a page');
+    }
+}
 
 /* ---- One question for each film -------------------------------------------- */
 
@@ -91,7 +106,7 @@ function next_run() {
 }
 
 $silent = true;
-same(next_run(), 9, 'TMDB does not answer');
+same(next_run(), 10, 'TMDB does not answer');
 same($asked, array('movie/tt0000006', 'movie/tt0000007', 'movie/tt0000001'), 'The most Oscars come first, and 3 questions without an answer end the run');
 $silent = false;
 same(next_run(), 0, 'The next run asks for all of them');
@@ -110,6 +125,8 @@ same(AAT_Film_Stills::of('TT0000008 '), $at_tmdb('tt0000008', '/larger.jpg', 384
 same(AAT_Film_Stills::of('nm0000001'), $file('tt0000007', 602), 'A person stands beside a film that won for them. The newest one has no still, so the next win counts, not a newer nomination');
 same(array(AAT_Film_Stills::of('nm0000002'), AAT_Film_Stills::of('nm0000003'), AAT_Film_Stills::of('')), array(array(), array(), array()), 'A person whose films have no still, one whom the ledger does not know, and no ID');
 
-same(count(AAT_Film_Stills::route()->get_data()['stills']), 6, 'The route names each still that came');
+same(array(AAT_Film_Stills::of($picked), AAT_Film_Stills::of('nm0000004')), array($by_eye, $by_eye), 'And before the main still of TMDB, also beside a person who worked on that film');
+
+same(count(AAT_Film_Stills::route()->get_data()['stills']), 7, 'The route names each still that came');
 
 echo "Film stills: $checks checks passed.\n";
