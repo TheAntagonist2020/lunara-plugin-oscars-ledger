@@ -1,0 +1,115 @@
+<?php
+/**
+ * A wide still for the top of the film pages and the talent pages: the one that TMDB names,
+ * asked one time by the IMDb ID, or the file of the library (includes/class-aat-film-stills.php).
+ * The complete plugin works here over a small ledger and a stand-in for TMDB.
+ */
+
+$root = dirname(__DIR__);
+require __DIR__ . '/fixtures/ledger-plugin.php';
+
+$checks = 0;
+function same($actual, $wanted, $message) {
+    global $checks;
+    $checks++;
+    if ($actual !== $wanted) {
+        fwrite(STDERR, "FAIL: $message\n  wanted " . json_encode($wanted) . "\n  got    " . json_encode($actual) . "\n");
+        exit(1);
+    }
+}
+
+/* ---- TMDB ------------------------------------------------------------------ */
+
+$still = function ($path, $width) { return array('file_path' => $path, 'width' => $width, 'height' => (int) round($width * 9 / 16)); };
+$tmdb = array(
+    'movie/tt0000001' => array('backdrop_path' => '/main.jpg', 'images' => array('backdrops' => array($still('/most-votes.jpg', 1920), $still('/main.jpg', 3840)))),
+    'movie/tt0000002' => array('backdrop_path' => '/with-its-title.jpg', 'images' => array('backdrops' => array($still('/small.jpg', 900), $still('/no-words.jpg', 1920)))),
+    'movie/tt0000003' => array('backdrop_path' => '/with-its-title.jpg', 'images' => array('backdrops' => array())),
+    'movie/tt0000004' => array('backdrop_path' => null, 'images' => array('backdrops' => array())),
+    'find/tt0000005' => array('movie_results' => array(), 'tv_results' => array(array('id' => 77))), // A series.
+    'tv/77' => array('backdrop_path' => '/series.jpg', 'images' => array('backdrops' => array($still('/series.jpg', 1920)))),
+    'find/tt0000006' => array('movie_results' => array(), 'tv_results' => array()), // Nobody knows this film.
+    'movie/tt0000007' => array('backdrop_path' => '/no-larger.jpg', 'images' => array('backdrops' => array($still('/no-larger.jpg', 1280)))),
+    'movie/tt0000008' => array('backdrop_path' => '/larger.jpg', 'images' => array('backdrops' => array($still('/larger.jpg', 3840)))),
+);
+$silent = false;
+$late = 'movie/tt0000009'; // The last one, and its first answer does not come.
+function wp_remote_get($url, $args = array()) {
+    global $tmdb, $asked, $silent, $late;
+    preg_match('~^https://api\.themoviedb\.org/3/([\w/]+)\?(.+)&api_key=secret$~', $url, $question);
+    $asked[] = $question[1];
+    if ($question[2] !== (strpos($question[1], 'find/') === 0 ? 'external_source=imdb_id' : 'append_to_response=images&include_image_language=null')) {
+        throw new Exception('A question that nobody expects: ' . $url);
+    }
+    if ($silent || $question[1] === $late) {
+        $late = $silent ? $late : '';
+        return array('code' => 429, 'body' => '{"status_code":25}');
+    }
+    return isset($tmdb[$question[1]]) ? array('code' => 200, 'body' => json_encode($tmdb[$question[1]])) : array('code' => 404, 'body' => '{"success":false,"status_code":34}');
+}
+function wp_remote_retrieve_body($response) { return $response['body']; }
+function wp_remote_retrieve_response_code($response) { return $response['code']; }
+
+/* ---- The ledger and the library -------------------------------------------- */
+
+require $root . '/academy-awards-table.php';
+$row = function ($film_id, $id, $won = 0, $ceremony = 97) use ($wpdb) {
+    $wpdb->insert('wp_academy_awards', array('ceremony' => $ceremony, 'year' => (string) (1927 + $ceremony), 'class' => 'Production', 'canonical_category' => 'CINEMATOGRAPHY', 'category' => 'CINEMATOGRAPHY', 'film' => 'Film ' . $film_id, 'film_id' => $film_id, 'name' => 'Person ' . $id, 'nominees' => 'Person ' . $id, 'nominee_ids' => $id, 'winner' => $won));
+};
+foreach (range(1, 9) as $number) {
+    $row('tt000000' . $number, 'nm0000009');
+}
+$row('tt0000006', 'nm0000001', 1, 98); // The newest win is a film without a still.
+$row('tt0000007', 'nm0000001', 1, 90);
+$row('tt0000001', 'nm0000001', 0, 98);
+$row('tt0000004', 'nm0000002');
+$build = new ReflectionMethod('Academy_Awards_Table', 'rebuild_reporting_tables');
+$build->setAccessible(true);
+$build->invoke(Academy_Awards_Table::get_instance());
+update_option('aat_tmdb_api_key', 'secret');
+foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg') as $id => $file) {
+    $wpdb->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => '_wp_attached_file', 'meta_value' => $file));
+}
+$file = function ($film, $picture) { return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0); };
+$at_tmdb = function ($film, $path, $width) { return array('film' => $film, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => $width, 'height' => (int) ($width * 9 / 16)); };
+
+same(AAT_Film_Stills::of('tt0000007'), $file('tt0000007', 602), 'The library has a still before anybody asks, and its newest file counts');
+same(AAT_Film_Stills::of('tt0000001'), array(), 'A film without a still says so');
+
+/* ---- One question for each film -------------------------------------------- */
+
+/** One visit to the site plans the work, then the event runs. */
+function next_run() {
+    AAT_Film_Stills::plan();
+    if (!wp_next_scheduled(AAT_Film_Stills::HOOK)) {
+        return false;
+    }
+    unset($GLOBALS['planned'][AAT_Film_Stills::HOOK]);
+    $GLOBALS['asked'] = array();
+    do_action(AAT_Film_Stills::HOOK);
+    return AAT_Film_Stills::route()->get_data()['left'];
+}
+
+$silent = true;
+same(next_run(), 9, 'TMDB does not answer');
+same($asked, array('movie/tt0000006', 'movie/tt0000007', 'movie/tt0000001'), 'The most Oscars come first, and 3 questions without an answer end the run');
+$silent = false;
+same(next_run(), 0, 'The next run asks for all of them');
+$often = array_count_values($asked);
+same(array($often['movie/tt0000001'], $often['movie/tt0000009']), array(1, 2), 'One question for each film, and a second one where the answer did not come');
+same(next_run(), false, 'Then nothing is planned');
+
+same(AAT_Film_Stills::of('tt0000001'), $at_tmdb('tt0000001', '/main.jpg', 3840), 'The main still of the film');
+same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', '/no-words.jpg', 1920), 'It has words on it, so the first large one without words takes its place');
+same(AAT_Film_Stills::of('tt0000003'), $at_tmdb('tt0000003', '/with-its-title.jpg', 1280), 'With nothing else the still with the title is better than none');
+same(array(AAT_Film_Stills::of('tt0000004'), AAT_Film_Stills::of('tt0000006'), AAT_Film_Stills::of('tt0000009')), array(array(), array(), array()), 'No still, and 2 films that TMDB does not know');
+same(AAT_Film_Stills::of('tt0000005'), $at_tmdb('tt0000005', '/series.jpg', 1920), 'For TMDB this one is a series');
+same(AAT_Film_Stills::of('tt0000007'), $file('tt0000007', 602), 'The file of the library stays when TMDB has none that is larger');
+same(AAT_Film_Stills::of('TT0000008 '), $at_tmdb('tt0000008', '/larger.jpg', 3840), 'A larger one takes its place');
+
+same(AAT_Film_Stills::of('nm0000001'), $file('tt0000007', 602), 'A person stands beside a film that won for them. The newest one has no still, so the next win counts, not a newer nomination');
+same(array(AAT_Film_Stills::of('nm0000002'), AAT_Film_Stills::of('nm0000003'), AAT_Film_Stills::of('')), array(array(), array(), array()), 'A person whose films have no still, one whom the ledger does not know, and no ID');
+
+same(count(AAT_Film_Stills::route()->get_data()['stills']), 6, 'The route names each still that came');
+
+echo "Film stills: $checks checks passed.\n";

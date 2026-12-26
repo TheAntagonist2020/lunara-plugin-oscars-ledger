@@ -20,7 +20,7 @@ function same($actual, $wanted, $message) {
 
 /* ---- TMDB and OMDb, and the media library ---------------------------------- */
 
-$tmdb = array('find' => array(), 'credits' => array(), 'silent' => array(), 'breaks' => '');
+$tmdb = array('find' => array(), 'credits' => array(), 'images' => array(), 'silent' => array(), 'breaks' => '');
 $omdb = array();
 /** Both answer to an ID. A search by name is an error here, because it can find another person. */
 function wp_remote_get($url, $args = array()) {
@@ -36,6 +36,9 @@ function wp_remote_get($url, $args = array()) {
     if (preg_match('~^https://api\.themoviedb\.org/3/person/(\d+)/combined_credits\?language=en-US&api_key=secret$~', $url, $asked)) {
         return array('code' => 200, 'body' => json_encode($tmdb['credits'][$asked[1]] ?? array('cast' => array(), 'crew' => array())));
     }
+    if (preg_match('~^https://api\.themoviedb\.org/3/(\w+/\d+)/images\?include_image_language=en&api_key=secret$~', $url, $asked)) {
+        return array('code' => 200, 'body' => json_encode(array('id' => 1) + ($tmdb['images'][$asked[1]] ?? array())));
+    }
     if (preg_match('~^https://www\.omdbapi\.com/\?apikey=other&i=(tt\d+)&r=json&plot=short$~', $url, $asked)) {
         return array('code' => 200, 'body' => json_encode(isset($omdb[$asked[1]]) ? array('Response' => 'True', 'Title' => 'A film', 'Poster' => $omdb[$asked[1]]) : array('Response' => 'False', 'Error' => 'Not found')));
     }
@@ -48,10 +51,17 @@ function download_url($url, $seconds = 300) {
         throw new Exception('The server ended this run.');
     }
     $GLOBALS['downloads'][] = $url;
+    if (isset($GLOBALS['widths'][$url])) { // The start of a PNG says how large it is.
+        file_put_contents($file = tempnam(sys_get_temp_dir(), 'aat'), "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('N2', $GLOBALS['widths'][$url], 1000) . "\x08\x02\0\0\0");
+        return $file;
+    }
     return in_array($url, $GLOBALS['gone'], true) ? new WP_Error('http_404', 'Not Found') : '/tmp/picture';
 }
 function media_handle_sideload($file, $post, $title) {
     global $wpdb;
+    if (is_file($file['tmp_name'] ?? '')) {
+        unlink($file['tmp_name']); // WordPress moves it to the library.
+    }
     $id = 501 + (int) $wpdb->get_var('SELECT COUNT(*) FROM wp_posts');
     $wpdb->insert('wp_posts', array('ID' => $id, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image/jpeg', 'post_title' => $title, 'post_date' => '2026-12-26 00:00:00'));
     update_post_meta($id, '_wp_attached_file', '2026/12/' . $file['name']);
@@ -63,6 +73,8 @@ function media_handle_sideload($file, $post, $title) {
 function wp_get_attachment_metadata($id, $raw = false) { return $GLOBALS['metadata'][$id] ?? false; }
 function wp_update_attachment_metadata($id, $data) { $GLOBALS['metadata'][$id] = $data; return true; }
 function get_post_mime_type($id) { return 'image/jpeg'; }
+function get_post_thumbnail_id($id) { return $GLOBALS['thumbnails'][$id] ?? 0; }
+function delete_post_meta($id, $key) { $GLOBALS['wpdb']->query("DELETE FROM wp_postmeta WHERE post_id = $id AND meta_key = '$key'"); }
 function wp_update_post($post) { $GLOBALS['wpdb']->query("UPDATE wp_posts SET post_title = '" . str_replace("'", "''", $post['post_title']) . "' WHERE ID = " . $post['ID']); }
 function update_post_meta($id, $key, $value) {
     $GLOBALS['wpdb']->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => $key, 'meta_value' => $value));
@@ -223,6 +235,84 @@ $again = get_option(AAT_Picture_Import::RESULTS);
 ksort($again);
 same(array_diff_assoc($again, $results), array('tt0000008' => $again['tt0000008']), 'The other answers stay');
 same(get_post_meta($again['tt0000008'], '_wp_attached_file'), '2026/12/tt0000008-Gone-poster.jpg', 'What came this time is in its place');
+same(next_run(), false, 'Nothing is planned after it');
+
+/* ---- A larger picture in place of a soft one ------------------------------------- */
+
+/** A picture of this width, for the film or the person that the name of the file says. */
+$small = function ($file, $width, $source = '') use ($plugin, $wpdb) {
+    $picture = media_handle_sideload(array('name' => $file), 0, 'An older picture');
+    wp_update_attachment_metadata($picture, array('width' => $width) + $GLOBALS['metadata'][$picture]);
+    update_post_meta($picture, '_wp_attachment_metadata', serialize($GLOBALS['metadata'][$picture]));
+    $id = strtok($file, '-');
+    if ($id[0] === 't') {
+        $plugin->set_poster_attachment_id($id, $picture, 'older');
+    } elseif ($source !== '') {
+        update_post_meta($picture, '_aat_person_imdb_id', $id);
+        update_post_meta($picture, '_aat_person_portrait_source', $source);
+        update_post_meta($picture, '_aat_tmdb_profile_path', '/same.jpg');
+    }
+    AAT_Ledger_Media::forget($id);
+    return $picture;
+};
+$offer = function ($id, $kind, $number, $main, $pictures) use (&$tmdb) { // The main picture of TMDB, and all of them with their widths.
+    $of = $kind === 'person' ? 'profile' : 'poster';
+    $tmdb['find'][$id] = array($kind . '_results' => array(array('id' => $number, 'name' => 'The Person', $of . '_path' => $main)));
+    $tmdb['images']["$kind/$number"] = array($of . 's' => array_map(function ($path, $width) { return array('file_path' => $path, 'width' => $width); }, array_keys($pictures), $pictures));
+};
+foreach (array('tt0000011' => 'Main', 'tt0000012' => 'Next', 'tt0000013' => 'Little', 'tt0000014' => 'Named', 'tt0000015' => 'Small', 'tt0000016' => 'Reviewed', 'tt0035493' => 'In a Box', 'tt0040813' => 'In Another Box') as $id => $film) {
+    $row($film, $id, 'The Person', 'nm0000011');
+}
+foreach (array('nm0000012', 'nm0000013', 'nm0000014') as $id) {
+    $row('Main', 'tt0000011', 'The Person', $id);
+}
+$build->invoke($plugin);
+
+$had = array(
+    'tt0000011' => $small('tt0000011-poster.jpg', 200),
+    'tt0000012' => $small('tt0000012-poster.jpg', 300),
+    'tt0000013' => $small('tt0000013-poster.jpg', 444),
+    'tt0000014' => $small('tt0000014-poster.jpg', 200),
+    'tt0000015' => $small('tt0000015-poster.jpg', 200),
+    'tt0000016' => $small('tt0000016-poster.jpg', 200),
+    'tt0035493' => $small('tt0035493-poster.jpg', 206),
+    'tt0040813' => $small('tt0040813-poster.jpg', 215),
+    'nm0000011' => $small('nm0000011-profile.jpg', 421, 'tmdb-person-profile'),
+    'nm0000012' => $small('nm0000012-manual-profile.jpg', 300, 'manual-batch-upload'),
+    'nm0000013' => $small('nm0000013-profile.jpg', 133),
+    'nm0000014' => $small('nm0000014-profile.jpg', 500),
+);
+$offer('tt0000011', 'movie', 11, '/main.jpg', array('/first.jpg' => 1000, '/main.jpg' => 2000));
+$offer('tt0000012', 'movie', 12, '/little.jpg', array('/little.jpg' => 500, '/wide.jpg' => 1000)); // The main one is little.
+$offer('tt0000013', 'movie', 13, '/hardly.jpg', array('/hardly.jpg' => 600));                      // Not much larger than ours.
+$offer('nm0000011', 'person', 21, '/same.jpg', array('/other.jpg' => 1000, '/same.jpg' => 1200));  // The same photo that we have, larger.
+$offer('nm0000013', 'person', 23, '/tiny.jpg', array('/tiny.jpg' => 320));
+$GLOBALS['widths'] = array();
+$tmdb['find']['tt0035493'] = array('movie_results' => array(array('id' => 35, 'poster_path' => null, 'backdrop_path' => '/band.jpg')));
+foreach (array('tt0000014' => 780, 'tt0000015' => 300, 'tt0035493' => 780, 'tt0040813' => 780) as $id => $width) {
+    $omdb[$id] = "https://m.media-amazon.com/images/M/$id._V1_SX300.jpg";
+    $GLOBALS['widths']["https://m.media-amazon.com/images/M/$id._V1_SX780.jpg"] = $width;
+}
+$GLOBALS['thumbnails'][9016] = 503;
+set_transient('aat_review_ids_tt0000016_1', array(9016));
+
+update_option(AAT_Picture_Import::STATE, array('round' => 2, 'done' => 1));
+next_run();
+sort($GLOBALS['asked']);
+same($GLOBALS['asked'], array('nm0000007', 'nm0000011', 'nm0000013', 'nm0196536', 'tt0000011', 'tt0000012', 'tt0000013', 'tt0000014', 'tt0000015', 'tt0035493', 'tt0040813'), 'It asks for each soft picture that a page shows. A portrait that an editor supplied stays');
+same($GLOBALS['downloads'], array(
+    'https://image.tmdb.org/t/p/w780/main.jpg',
+    'https://image.tmdb.org/t/p/w780/wide.jpg',
+    'https://m.media-amazon.com/images/M/tt0000014._V1_SX780.jpg', 'https://m.media-amazon.com/images/M/tt0000014._V1_SX780.jpg', // One time to see its width.
+    'https://m.media-amazon.com/images/M/tt0000015._V1_SX780.jpg',
+    'https://image.tmdb.org/t/p/w780/band.jpg', // OMDb has only the wrong picture of this film.
+    'https://image.tmdb.org/t/p/w780/same.jpg',
+), 'The main picture of TMDB comes when it is large, else the next one that is, else the one that OMDb names');
+$now = array_map(function ($id) { return AAT_Ledger_Media::for_id($id)['attachment'] ?? 0; }, array_combine(array_keys($had), array_keys($had)));
+same(array_keys(array_diff_assoc($now, $had)), array('tt0000011', 'tt0000012', 'tt0000014', 'tt0000016', 'tt0035493', 'tt0040813', 'nm0000011'), 'Each of them shows at once, and a picture without a larger one stays');
+same($now['tt0000016'], 503, 'The picture of a review stays first');
+same($now['tt0040813'], 0, 'A wrong picture goes, also when nothing comes in its place');
+same(array_intersect_key(get_option(AAT_Picture_Import::RESULTS), $had), array('tt0000011' => $now['tt0000011'], 'tt0000012' => $now['tt0000012'], 'tt0000013' => 'none larger', 'tt0000014' => $now['tt0000014'], 'tt0000015' => 'none larger', 'tt0000016' => 'has one', 'tt0035493' => $now['tt0035493'], 'tt0040813' => 'none', 'nm0000011' => $now['nm0000011'], 'nm0000013' => 'none larger'), 'The report says what came');
 same(next_run(), false, 'Nothing is planned after it');
 
 /* ---- What the pages show ------------------------------------------------------ */
