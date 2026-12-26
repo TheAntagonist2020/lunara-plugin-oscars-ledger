@@ -424,6 +424,20 @@ $aat_build_person_link_items = function($entry) use ($aat, $aat_clean_nominee_la
     return $items;
 };
 
+/** "3 other nominees, 1 not official": a name that the Academy only considered stands in the list, and no count holds it. */
+$aat_nominee_trail_label = function($nominee_rows) {
+    $official = count(array_filter($nominee_rows, array('AAT_Read_API', 'is_nomination')));
+    $others = count($nominee_rows) - $official;
+    if ($official === 0) {
+        /* translators: %d: number of names in this ceremony for this category, when the Academy named no nominees */
+        return sprintf(_n('%d name, not an official nominee', '%d names, no official nominees', $others, 'academy-awards-table'), $others);
+    }
+    /* translators: %d: number of other nominees in this ceremony for this category */
+    $label = sprintf(_n('%d other nominee', '%d other nominees', $official, 'academy-awards-table'), $official);
+    /* translators: %d: number of names that were not official nominees */
+    return $others > 0 ? $label . sprintf(__(', %d not official', 'academy-awards-table'), $others) : $label;
+};
+
 $aat_render_hub_text_link = function($label, $url = '', $class = '') use ($aat_is_department_credit_label) {
     $label = trim((string) $label);
     if ($label === '') {
@@ -1656,11 +1670,7 @@ get_header();
                                         <?php if (!empty($nominee_rows) && $render_full_nominee_trail) : ?>
                                             <details class="aat-nominee-trail">
                                                 <summary class="aat-nominee-trail-summary">
-                                                    <?php echo esc_html(sprintf(
-                                                        /* translators: %d: number of other nominees in this ceremony for this category */
-                                                        _n('%d other nominee', '%d other nominees', count($nominee_rows), 'academy-awards-table'),
-                                                        count($nominee_rows)
-                                                    )); ?>
+                                                    <?php echo esc_html($aat_nominee_trail_label($nominee_rows)); ?>
                                                 </summary>
                                                 <ul class="aat-nominee-trail-list">
                                                     <?php foreach ($nominee_rows as $nominee_row) :
@@ -1688,12 +1698,17 @@ get_header();
                                                         }
                                                     ?>
                                                         <li class="aat-nominee-trail-item">
-                                                            <span class="aat-nominee-badge"><?php esc_html_e('Nominee', 'academy-awards-table'); ?></span>
+                                                            <?php if (AAT_Read_API::is_nomination($nominee_row)) : ?>
+                                                                <span class="aat-nominee-badge"><?php esc_html_e('Nominee', 'academy-awards-table'); ?></span>
+                                                            <?php endif; ?>
                                                             <?php if ($nominee_primary !== '') : ?>
                                                                 <span class="aat-nominee-primary"><?php echo $aat_render_hub_text_link($nominee_primary, !empty($nominee_row['primary_url']) ? (string) $nominee_row['primary_url'] : '', 'aat-hub-inline-link'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                                                             <?php endif; ?>
                                                             <?php if ($nominee_secondary !== '') : ?>
                                                                 <span class="aat-nominee-secondary"><?php echo $aat_render_hub_text_link($nominee_secondary, !empty($nominee_row['secondary_url']) ? (string) $nominee_row['secondary_url'] : '', 'aat-hub-inline-link'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+                                                            <?php endif; ?>
+                                                            <?php if (!AAT_Read_API::is_nomination($nominee_row)) : ?>
+                                                                <span class="aat-nominee-detail"><?php esc_html_e('Not an official nominee', 'academy-awards-table'); ?></span>
                                                             <?php endif; ?>
                                                             <?php if (!empty($nominee_row['detail'])) : ?>
                                                                 <span class="aat-nominee-detail"><?php echo esc_html($aat_film_display($nominee_row['detail'])); ?></span>
@@ -1720,11 +1735,7 @@ get_header();
                                         <?php elseif (!empty($nominee_rows)) : ?>
                                             <div class="aat-nominee-trail aat-nominee-trail-compact">
                                                 <span class="aat-nominee-trail-count">
-                                                    <?php echo esc_html(sprintf(
-                                                        /* translators: %d: number of other nominees in this ceremony for this category */
-                                                        _n('%d other nominee', '%d other nominees', count($nominee_rows), 'academy-awards-table'),
-                                                        count($nominee_rows)
-                                                    )); ?>
+                                                    <?php echo esc_html($aat_nominee_trail_label($nominee_rows)); ?>
                                                 </span>
                                                 <?php if ($cer_url !== '' && !$render_compact_actions) : ?>
                                                     <a class="aat-winner-circle-action is-kind-ceremony" href="<?php echo esc_url($cer_url); ?>"><?php echo esc_html__('Open Ceremony Ledger', 'academy-awards-table'); ?></a>

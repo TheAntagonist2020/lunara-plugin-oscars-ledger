@@ -232,6 +232,16 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
           const fallback = await tab.evaluate(() => { const el = document.querySelector('.aat-entity-poster-wrap .aat-entity-poster-fallback'); return el ? el.getBoundingClientRect().height : null; });
           check(page.name, width, 'artwork fallback', fallback !== null && fallback >= 100, fallback === null ? 'no .aat-entity-poster-fallback in the hero' : `fallback is ${fallback.toFixed(1)}px tall`);
         }
+        if (page.name === 'category-premium-full') {
+          // The same on the page of a category: the list names everybody, and its number holds the nominees.
+          const told = await tab.evaluate(() => [...document.querySelectorAll('.aat-nominee-trail')].map(trail => {
+            trail.open = true;
+            const marked = [...trail.querySelectorAll('.aat-nominee-detail')].filter(el => el.textContent.trim() === 'Not an official nominee' && el.getBoundingClientRect().height > 10);
+            return [trail.querySelector('summary').textContent.trim(), trail.querySelectorAll('.aat-nominee-badge').length, marked.length];
+          }).filter(([, , others]) => others));
+          const wanted = [['3 other nominees, 1 not official', 3, 1], ['4 names, no official nominees', 0, 4]];
+          check(page.name, width, 'official nominees', JSON.stringify(told) === JSON.stringify(wanted), `the page says ${JSON.stringify(told)}; expected ${JSON.stringify(wanted)}`);
+        }
         if (page.variant === 'unofficial') {
           // A write-in candidate stands in the history with a mark, and no count holds it.
           const told = await tab.evaluate(() => {

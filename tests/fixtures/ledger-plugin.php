@@ -39,6 +39,8 @@ function __($text, $domain = '') { return $text; }
 function _n($one, $many, $count, $domain = '') { return $count === 1 ? $one : $many; }
 function wp_check_invalid_utf8($text, $strip = false) { return $text; }
 function sanitize_textarea_field($text) { return trim(strip_tags((string) $text)); }
+function get_posts($args) { return array(); } // No reviews.
+function wp_send_json($data) { $GLOBALS['sent'] = $data; }
 
 /** What dbDelta does with a new table: the columns and the keys that the plugin asks for. */
 function dbDelta($sql) {

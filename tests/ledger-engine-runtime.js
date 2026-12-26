@@ -171,6 +171,18 @@ test('every ceremony has a ballot, and every race on it can be won and lost', ()
     });
 });
 
+test('a write-in candidate is no choice beside the real nominees', () => {
+    const ballot = number => { const { main, rest } = Engine.ballot(atlas, atlas.ceremonies.find(one => one.number === number)); return main.concat(rest); };
+    const names = (number, group) => ballot(number).find(race => race.group === group).cards.map(card => card.title);
+    assert.deepEqual(plain(names(7, 'actress')), ['Claudette Colbert', 'Grace Moore', 'Norma Shearer']); // Bette Davis was a write-in.
+    // The 2nd ceremony named only its winners. The names that the Academy considered are the choice there.
+    assert.equal(names(2, 'actress').length, 6);
+    atlas.ceremonies.forEach(ceremony => ballot(ceremony.number).forEach(race => {
+        const official = race.cards.map(card => card.rows.some(row => atlas.official[row]));
+        assert.ok(official.every(Boolean) || ceremony.number === 2, `${ceremony.year} ${race.name}`);
+    }));
+});
+
 test('a tie counts for every winner', () => {
     const actress = Engine.ballot(atlas, atlas.ceremonies.find(one => one.number === 41)).main.find(race => race.group === 'actress');
     assert.deepEqual(plain(actress.cards.filter(card => card.won).map(card => card.title)).sort(), ['Barbra Streisand', 'Katharine Hepburn']);
