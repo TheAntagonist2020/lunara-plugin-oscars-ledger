@@ -435,10 +435,6 @@
     height: 72px;
 }
 
-.llv-story .llv-plate.is-bare {
-    display: none;
-}
-
 .llv-story__words:first-child {
     text-align: center;
 }
@@ -476,16 +472,16 @@
 
 .llv-plate {
     position: relative;
-    display: grid;
+    display: block;
     width: 60px;
     height: 90px;
     overflow: hidden;
-    place-items: center;
     background: var(--llv-raised);
-    color: var(--llv-gold-light);
-    font-family: var(--llv-display);
-    font-size: 1.15rem;
-    line-height: 1;
+}
+
+/* Without a picture there is no box, and the words stand alone. */
+.llv .llv-plate.is-bare {
+    display: none;
 }
 
 .llv .llv-plate__img {
@@ -802,7 +798,23 @@
 .llv-chain .llv-plate {
     width: 84px;
     height: 126px;
-    font-size: 1.5rem;
+}
+
+/* On the chain the gold line goes on, with a square of the Wall where the picture would be. */
+.llv .llv-chain .llv-plate.is-bare {
+    display: block;
+    height: 44px;
+    background: none;
+}
+
+.llv-chain .llv-plate.is-bare::before {
+    position: absolute;
+    top: calc(50% - 6px);
+    left: calc(50% - 6px);
+    width: 12px;
+    height: 12px;
+    background: var(--llv-won);
+    content: "";
 }
 
 .llv-chain__film {
@@ -814,7 +826,6 @@
     justify-self: center;
     width: 56px;
     height: 84px;
-    font-size: 1.05rem;
 }
 
 /* The gold line runs from picture to picture. */
@@ -826,6 +837,10 @@
     height: 22px;
     background: var(--llv-gold);
     content: "";
+}
+
+.llv-chain__film:has(.is-bare)::before {
+    height: 100%;
 }
 
 .llv-chain__film::before {
@@ -924,6 +939,10 @@
 
 .llv-chain.is-wide .llv-chain__film::before {
     left: 0;
+}
+
+.llv-chain.is-wide .llv-chain__film:has(.is-bare)::before {
+    width: 100%;
 }
 
 .llv-chain.is-wide .llv-chain__film::after {
@@ -1083,7 +1102,12 @@
 .llv-bar .llv-plate {
     width: 32px;
     height: 40px;
-    font-size: 0.875rem;
+}
+
+/* The names stay below each other. */
+.llv .llv-bar .llv-plate.is-bare {
+    display: block;
+    visibility: hidden;
 }
 
 .llv-bar .llv-plate__img {
@@ -1306,6 +1330,7 @@ a.llv-bar__name::after {
     gap: 16px;
     width: 100%;
     height: 100%;
+    min-height: 44px;
     margin: 0;
     padding: 8px;
     border: 1px solid rgba(183, 192, 204, 0.24);
@@ -1344,6 +1369,10 @@ a.llv-bar__name::after {
 .llv-nominee__words {
     display: grid;
     gap: 3px;
+}
+
+.llv-plate.is-bare + .llv-nominee__words {
+    grid-column: 1 / -1;
 }
 
 .llv-nominee__name {
@@ -1415,13 +1444,15 @@ a.llv-bar__name::after {
     .llv-nominee .llv-plate {
         width: 124px;
         height: 186px;
-        font-size: 1.9rem;
     }
 
     .llv-nominees.is-many .llv-plate {
         width: 96px;
         height: 144px;
-        font-size: 1.5rem;
+    }
+
+    .llv .llv-nominee:has(.is-bare) {
+        align-content: center;
     }
 }
 

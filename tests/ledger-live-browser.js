@@ -66,6 +66,15 @@ const paint = page => page.evaluate(() => {
     for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 40) { if (pixels[i] > pixels[i + 2] + 40) gold++; else other++; }
     return { gold, other };
 });
+/** Where a picture does not come: how many such places there are, and how many show a box or letters. */
+const bare = page => page.evaluate(() => {
+    const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
+    const seen = places.filter(place => {
+        const look = getComputedStyle(place);
+        return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
+    });
+    return { places: places.length, seen: seen.length };
+});
 const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
 const inWords = n => n.toLocaleString('en-US');
 const nominations = data.atlas.race.length - data.atlas.unofficial.length;
@@ -205,6 +214,8 @@ describe('live ledger', { concurrency: 4 }, () => {
         assert.deepEqual([names[0], names[names.length - 1]], ['Meryl Streep', 'Martin Scorsese']);
         assert.equal(await chain.locator('.llv-chain__film').count(), names.length - 1);
         assert.match(await text('.llv-subtitle.is-answer'), /connects? Meryl Streep and Martin Scorsese/);
+        await page.locator('.llv-chain .is-bare').first().waitFor();
+        assert.equal((await bare(page)).seen, 0, 'A person without a picture has no empty box');
         const titles = await chain.locator('.llv-chain__title').allInnerTexts();
         await page.click('[data-llv-another]');
         assert.notDeepEqual(await chain.locator('.llv-chain__title').allInnerTexts(), titles);
@@ -261,6 +272,8 @@ describe('live ledger', { concurrency: 4 }, () => {
         const bars = await page.$$eval('.llv-bar:not(.is-away)', nodes => nodes.map(node => [Number(node.style.getPropertyValue('--place')), node.querySelector('.llv-bar__words').textContent, Number(node.querySelector('.llv-bar__value').textContent)]).sort((a, b) => a[0] - b[0]).map(bar => bar.slice(1)));
         assert.deepEqual(bars, data.atlas.leaders.map(leader => [leader[1], leader[2]]));
         assert.match(await text('[data-llv-lead]'), new RegExp(`^${data.atlas.leaders[0][1]} leads with ${data.atlas.leaders[0][2]} wins`));
+        const empty = await bare(page);
+        assert.ok(empty.places > 0 && empty.seen === 0, `A bar without a picture has no empty box: ${JSON.stringify(empty)}`);
         await done();
     });
 
@@ -285,6 +298,8 @@ describe('live ledger', { concurrency: 4 }, () => {
         await page.waitForSelector('[data-llv-card]');
         const races = await page.locator('.llv-marks__mark').count();
         assert.match(await text('.llv-subtitle.is-answer'), /Best Picture for 2024/);
+        await page.locator('.llv-nominee .is-bare').first().waitFor({ state: 'attached' });
+        assert.equal((await bare(page)).seen, 0, 'A nominee without a picture has no empty box');
         const winner = await page.$$eval('[data-llv-card]', cards => cards.findIndex(card => /Anora/.test(card.textContent)));
         await page.evaluate(() => document.activeElement.blur());
         if (winner < 9) await page.keyboard.press(String(winner + 1)); else await page.locator('[data-llv-card]').nth(winner).click();

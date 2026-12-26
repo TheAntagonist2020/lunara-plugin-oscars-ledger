@@ -48,7 +48,7 @@ function download_url($url, $seconds = 300) {
         throw new Exception('The server ended this run.');
     }
     $GLOBALS['downloads'][] = $url;
-    return '/tmp/picture';
+    return in_array($url, $GLOBALS['gone'], true) ? new WP_Error('http_404', 'Not Found') : '/tmp/picture';
 }
 function media_handle_sideload($file, $post, $title) {
     global $wpdb;
@@ -103,6 +103,10 @@ $tmdb['credits'][66] = array('cast' => array(), 'crew' => array(array('title' =>
 $row('Has One', 'tt0000001', 'John Smith', 'nm0000007');                    // Another name, and no film is the same.
 $tmdb['find'] += $face('nm0000007', 'Jane Doe', '/jane.jpg', 77);
 $tmdb['credits'][77] = array('cast' => array(array('title' => 'Another Film')), 'crew' => array());
+$row('Has One', 'tt0000001', 'Bill Butler', 'nm0124832');                   // Another name, and we know the number of this person.
+$tmdb['find'] += $face('nm0124832', 'Wilmer Butler', '/butler.jpg', 2287);
+$row('Has One', 'tt0000001', 'Morton Da Costa', 'nm0196536');               // Here TMDB has another number.
+$tmdb['find'] += $face('nm0196536', 'Morton DaCosta', '/other.jpg', 5);
 $row('Has One', 'tt0000001', 'By Hand', 'nm0000008');                       // An editor was faster.
 $row('Has One', 'tt0000001', 'Old File', 'nm0000009');                      // The file says who it is.
 $tmdb['find']['tt0000002'] = array('movie_results' => array(array('poster_path' => '/brave.jpg', 'backdrop_path' => '/still.jpg')));
@@ -112,6 +116,14 @@ $omdb['tt0000003'] = 'https://m.media-amazon.com/images/M/poster.jpg';
 $row('Only a Still', 'tt0000004', 'By Hand', 'nm0000008');
 $tmdb['find']['tt0000004'] = array('tv_episode_results' => array(array('still_path' => '/scene.jpg')));
 $row('Nothing', 'tt0000005', 'By Hand', 'nm0000008');
+$GLOBALS['gone'] = array();
+foreach (array('tt0000006' => 'Named', 'tt0000007' => 'Lost', 'tt0000008' => 'Gone') as $id => $name) { // OMDb names their posters, and its poster service does not have them.
+    $row($name, $id, 'By Hand', 'nm0000008');
+    $omdb[$id] = "https://m.media-amazon.com/images/M/$name._V1_SX300.jpg";
+    $GLOBALS['gone'][] = "https://img.omdbapi.com/?apikey=other&i=$id";
+}
+$tmdb['find']['tt0000007'] = array('movie_results' => array(array('poster_path' => null, 'backdrop_path' => '/instead.jpg')));
+array_push($GLOBALS['gone'], 'https://m.media-amazon.com/images/M/Lost._V1_SX780.jpg', 'https://m.media-amazon.com/images/M/Gone._V1_SX780.jpg');
 $row('', '', 'A Studio', 'co0000001');
 
 $build = new ReflectionMethod($plugin, 'rebuild_reporting_tables');
@@ -161,7 +173,17 @@ same(get_option('aat_explorer_snapshot_revision'), $lists, 'One picture does not
 $pages = AAT_Page_Store::generation();
 same(array(next_run(), next_run(), next_run()), array_fill(0, 3, 'The server ended this run.'), 'One picture ends 3 runs');
 next_run();
-same($GLOBALS['downloads'], array('https://img.omdbapi.com/?apikey=other&i=tt0000003', 'https://image.tmdb.org/t/p/w780/scene.jpg'), 'Then the import goes on without it. For a film without a poster at TMDB it takes the one of OMDb, else a still');
+same($GLOBALS['downloads'], array(
+    'https://image.tmdb.org/t/p/w780/butler.jpg',
+    'https://img.omdbapi.com/?apikey=other&i=tt0000003',
+    'https://image.tmdb.org/t/p/w780/scene.jpg',
+    'https://img.omdbapi.com/?apikey=other&i=tt0000006', 'https://m.media-amazon.com/images/M/Named._V1_SX780.jpg',
+    'https://img.omdbapi.com/?apikey=other&i=tt0000007', 'https://m.media-amazon.com/images/M/Lost._V1_SX780.jpg', 'https://image.tmdb.org/t/p/w780/instead.jpg',
+    'https://img.omdbapi.com/?apikey=other&i=tt0000008', 'https://m.media-amazon.com/images/M/Gone._V1_SX780.jpg',
+), 'Then the import goes on without it. For a film without a poster at TMDB it takes the one of the poster service of OMDb, else the one that OMDb names, else a still');
+next_run();
+next_run();
+same($GLOBALS['asked'], array('tt0000008'), 'A film whose poster does not come has 3 tries');
 same(AAT_Page_Store::generation() !== $pages, true, 'At the end the stored pages are built again');
 same($refreshed, 1, 'At the end everything that keeps a copy reads the pictures again, one time');
 same(next_run(), false, 'Nothing is planned after it');
@@ -178,13 +200,30 @@ same(array_map(function ($result) { return is_int($result) ? get_post_meta($resu
     'nm0000005' => 'none',
     'nm0000006' => '2026/12/nm0000006-profile.jpg, Robert Rich portrait',
     'nm0000007' => 'doubt: Jane Doe (77)',
+    'nm0124832' => '2026/12/nm0124832-profile.jpg, Bill Butler portrait',
+    'nm0196536' => 'doubt: Morton DaCosta (5)',
     'tt0000002' => '2026/12/tt0000002-The-Brave-One-poster.jpg, The Brave One poster',
     'tt0000003' => '2026/12/tt0000003-Only-OMDb-poster.jpg, Only OMDb poster',
     'tt0000004' => '2026/12/tt0000004-Only-a-Still-poster.jpg, Only a Still poster',
     'tt0000005' => 'none',
+    'tt0000006' => '2026/12/tt0000006-Named-poster.jpg, Named poster',
+    'tt0000007' => '2026/12/tt0000007-Lost-poster.jpg, Lost poster',
+    'tt0000008' => 'problem: http_404',
 ), 'Each person and film has the picture of its own ID, and nobody has a doubtful one');
-same((int) $wpdb->get_var("SELECT COUNT(*) FROM wp_posts WHERE post_type = 'attachment'"), 9, 'Nobody has 2 pictures');
+same((int) $wpdb->get_var("SELECT COUNT(*) FROM wp_posts WHERE post_type = 'attachment'"), 12, 'Nobody has 2 pictures');
 same($GLOBALS['metadata'][$results['nm0000001']]['sizes']['medium'], array('file' => 'nm0000001-profile-200x300.jpg', 'width' => 200, 'height' => 300, 'mime-type' => 'image/jpeg', 'virtual' => true), 'The image CDN makes the small sizes, as for the older pictures');
+
+/* ---- The next round ------------------------------------------------------------- */
+
+update_option(AAT_Picture_Import::STATE, array('done' => 1, 'silent' => 0)); // As the first round left it on the live site.
+$GLOBALS['gone'] = array();
+next_run();
+same($GLOBALS['asked'], array('nm0000007', 'nm0196536', 'tt0000008'), 'A new round asks again where there was a doubt or a problem, and only there');
+$again = get_option(AAT_Picture_Import::RESULTS);
+ksort($again);
+same(array_diff_assoc($again, $results), array('tt0000008' => $again['tt0000008']), 'The other answers stay');
+same(get_post_meta($again['tt0000008'], '_wp_attached_file'), '2026/12/tt0000008-Gone-poster.jpg', 'What came this time is in its place');
+same(next_run(), false, 'Nothing is planned after it');
 
 /* ---- What the pages show ------------------------------------------------------ */
 

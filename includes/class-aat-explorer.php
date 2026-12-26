@@ -1170,8 +1170,8 @@ final class AAT_Explorer {
                 return array($media, $id);
             }
         }
-        // Then the poster of another film of that person stands there.
-        $media = AAT_Ledger_Media::stand_ins($person_ids);
+        // An award that names no film has the poster of a film of that person. Beside the name of a film, another poster would be wrong.
+        $media = $film_ids ? array() : AAT_Ledger_Media::stand_ins($person_ids);
         return $media ? array(reset($media), key($media)) : array(array(), '');
     }
 

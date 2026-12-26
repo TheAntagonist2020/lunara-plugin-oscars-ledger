@@ -1,8 +1,8 @@
 <?php
 /**
  * The page of one ceremony, for all of them, over the bundled dataset: the page holds
- * every nomination of the ledger once, the stage holds every race, no two pictures share
- * a place, and what the sentences say agrees with the rows.
+ * every nomination of the ledger once, the stage holds every race that has a picture, no two
+ * pictures share a place, no frame is empty, and what the sentences say agrees with the rows.
  *
  * Run: php tests/ledger-ceremony-runtime.php
  */
@@ -45,6 +45,14 @@ $style = function ($node, $name) { return preg_match('/--' . $name . ':(-?[\d.]+
 
 /* ---- Every ceremony ------------------------------------------------------- */
 
+// Every film has a poster, but Swan Song (1992) and these of 1998: a nominee, a winner, and all the animated short films.
+$bare = array('tt0105506', 'tt0189186', 'tt0176018', 'tt0179011', 'tt0188478', 'tt0188723', 'tt0188913', 'tt0189205');
+foreach ($GLOBALS['wpdb']->get_results("SELECT entity_id FROM wp_aat_entities WHERE entity_type = 'title'") as $index => $film) {
+    Academy_Awards_Table::$posters += in_array($film['entity_id'], $bare, true) ? array() : array($film['entity_id'] => $index + 1);
+}
+// These people have a portrait: the first 3 were nominated for no film, and the last one directed Swan Song, which has no poster.
+Academy_Awards_Table::$portraits = array('nm0267868' => 1, 'nm0547938' => 2, 'nm0059106' => 3, 'nm0000110' => 4);
+
 // On the site the first awards for a film in another language name the film in the row of names too.
 $GLOBALS['wpdb']->exec("UPDATE wp_academy_awards SET name = film, nominees = film, nominee_ids = film_id WHERE ceremony < 29 AND film <> '' AND canonical_category IN ('INTERNATIONAL FEATURE FILM', 'SPECIAL FOREIGN LANGUAGE FILM AWARD')");
 $rows = array();
@@ -53,7 +61,7 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT f.ceremony, f.category_slug, f.wi
 }
 $last = Academy_Awards_Table::get_instance()->get_max_ceremony();
 $check($last >= 98 && count($rows) === $last, 'The ledger holds every ceremony');
-$ties = 0;
+$ties = $open = 0;
 // A row that is no nomination: an honor, a write-in candidate, a title that was withdrawn, a list from before the vote.
 $counted = "class NOT IN ('Special', 'SciTech') AND NOT (canonical_category = 'INTERNATIONAL FEATURE FILM' AND ceremony < 29) AND (winner = 1 OR note NOT LIKE '%NOT AN OFFICIAL NOMINATION%')";
 $tally = array();
@@ -116,16 +124,19 @@ foreach ($rows as $number => $records) {
         }
     }
 
-    // The stage: one scene for each race, and one place for each picture.
+    // The stage: one scene for each race that has a picture, and one place for each picture.
     $steps = $page->query('//*[@data-llv-step]');
     $folds = array_filter($ids, function ($id) use ($page, $has) { return strpos($id, 'ceremony-category-') === 0 && $page->query("//details[@id=\"$id\"]")->length === 1; });
-    $check($steps->length === count($folds) && $page->query('//template')->length === $steps->length, "Ceremony $number: every race of the record is on the stage");
+    $check($steps->length === count($folds) - ($number === 71 ? 1 : 0) && $page->query('//template')->length === $steps->length, "Ceremony $number: every race of the record is on the stage");
+    $check($page->query("//span[{$has('llv-plate')} and not(img)] | //li[{$has('llv-cast__tile')} and not(.//img)]")->length === 0, "Ceremony $number: no frame is empty");
     foreach ($steps as $index => $step) {
         $scene = $page->query('../template', $step)->item(0);
         $where = "Ceremony $number, " . $step->getAttribute('title');
         $tiles = iterator_to_array($page->query(".//li[{$has('llv-cast__tile')}]", $scene));
         $winners = array_filter($tiles, function ($tile) use ($has, $page) { return strpos($tile->getAttribute('class'), 'is-won') !== false; });
-        $check(count($winners) >= 1 && array_keys($winners) === range(0, count($winners) - 1), "$where: the winner comes first");
+        $check(array_keys($winners) === array_keys(array_values($winners)), "$where: the winner comes first");
+        $check($page->query("./ol[{$has('is-open')}]", $scene)->length === ($winners ? 0 : 1), "$where: the nominees stay side by side when no picture can come forward");
+        $open += $winners ? 0 : 1;
         $ties += count($winners) > 1 ? 1 : 0;
         $places = array_map(function ($tile) use ($style) {
             return $style($tile, 'side') === null ? 'middle ' . $style($tile, 'at') . ' ' . $style($tile, 'line') : implode(' ', array($style($tile, 'side'), $style($tile, 'column'), $style($tile, 'row')));
@@ -150,12 +161,16 @@ foreach ($rows as $number => $records) {
     }
 }
 $check($ties === 9, "The ledger holds 9 shared wins, the stage shows $ties");
+$check($open === 1, "1 winner has no picture, but $open races stay without a winner in the middle");
 
 /* ---- What it says --------------------------------------------------------- */
 
 $say = function ($number, $race = 0) use ($draw, $texts, $has) {
     list(, $page) = $draw($number);
     $scene = $page->query('//template')->item($race);
+    if (!$scene) {
+        return null;
+    }
     return array(
         'dek' => $texts($page, "//p[{$has('llv-dek')}]")[0],
         'race' => $texts($page, ".//h2[{$has('llv-night__race')}]", $scene)[0],
@@ -164,6 +179,8 @@ $say = function ($number, $race = 0) use ($draw, $texts, $has) {
         'fact' => $texts($page, ".//p[{$has('llv-night__fact')}]", $scene)[0] ?? '',
         'others' => $texts($page, ".//p[{$has('llv-night__others')}]", $scene)[0] ?? '',
         'tiles' => $page->query(".//li[{$has('llv-cast__tile')}]", $scene)->length,
+        'pictures' => array_map(function ($img) { return $img->getAttribute('data-llv-picture'); }, iterator_to_array($page->query('.//img', $scene))),
+        'below' => $texts($page, ".//span[{$has('llv-cast__film')}]", $scene),
     );
 };
 $titanic = $say(70);
@@ -174,15 +191,23 @@ $nicholson = $say(70, 2);
 $check($nicholson['winner'] === 'Jack Nicholson' && $nicholson['second'] === 'As Good as It Gets, as Melvin Udall' && $nicholson['fact'] === '2 earlier wins from 10 earlier nominations.', json_encode($nicholson));
 $shared = array_values(array_filter(array_map(function ($race) use ($say) { return $say(41, $race); }, range(0, 6)), function ($scene) { return $scene['race'] === 'Best Actress'; }))[0];
 $check($shared['fact'] === 'A tie.' && strpos($shared['winner'], ' and ') !== false && $shared['others'] !== '', json_encode($shared));
-/** The scene of a race by its name. */
+/** The scene of a race by its name, or null when the stage does not hold it. */
 $scene = function ($number, $name) use ($say) {
-    $names = array_column(AAT_Ceremony_Page::night($number)['races'], 'name');
-    $race = array_search(strtolower($name), array_map('strtolower', $names), true);
-    if ($race === false) {
-        throw new RuntimeException("Ceremony $number has no race $name, only " . implode(', ', $names));
-    }
-    return $say($number, $race);
+    for ($race = 0; ($found = $say($number, $race)) !== null && strcasecmp($found['race'], $name) !== 0; $race++);
+    return $found;
 };
+// Without a picture there is no frame: the words hold the name. Without any picture the race stands in the record only.
+$victor = $scene(71, 'Short Film (Live Action)');
+$check($victor['tiles'] === 4 && strpos($victor['others'], 'Also nominated: Victor, ') === 0, json_encode($victor));
+$swan = $scene(65, 'Short Film (Live Action)');
+$check(in_array('nm0000110', $swan['pictures'], true) && $swan['below'] === array('Kenneth Branagh'), 'A film without a poster has the portrait of its nominee, with the name, and never the poster of another film: ' . json_encode($swan));
+$personals = $scene(71, 'Documentary (Short Subject)');
+$check($personals['tiles'] === 2 && strpos($personals['winner'], 'The Personals') === 0, json_encode($personals));
+$check($scene(71, 'Short Film (Animated)') === null && strpos(implode(' ', $texts($draw(71)[1], '//details[@id="ceremony-category-short-film-animated"]')), 'Bunny') !== false, 'A race without pictures stands in the record');
+// 14 nominees of the first years were nominated for no film. A film that they worked on stands there, and W. J. Reiter made none that the ledger knows.
+$assistants = $scene(6, 'Assistant Director');
+$check($assistants['tiles'] === 17 && in_array('tt0034248', $assistants['pictures'], true) && strpos($assistants['others'], 'Also nominated: W. J. Reiter, ') === 0, json_encode($assistants));
+$check(in_array('tt0021549', $scene(4, 'Sound Recording')['pictures'], true) && in_array('tt0018037', $scene(1, 'Visual Effects')['pictures'], true), 'Nugent Slaughter has The Jazz Singer, and a company without a number Whoopee!');
 // What the Academy counts. The Godfather lost its 11th nomination, and Bette Davis was a write-in candidate in 1934.
 $check($say(45)['dek'] === 'The films of 1972. Cabaret and The Godfather led with 10 nominations each. Cabaret won the most Oscars: 8.', $say(45)['dek']);
 $check($scene(8, 'Best Actress')['winner'] === 'Bette Davis' && $scene(8, 'Best Actress')['fact'] === 'Nominated for the first time.', json_encode($scene(8, 'Best Actress')));
@@ -273,6 +298,17 @@ $check($texts($page, "//p[{$has('llv-dek')}]") === array('The films of 2026. Sin
 $check($page->query("//*[@data-llv-scene]/ol[{$has('is-open')}]/li")->length === 10, 'The nominees stand side by side, also without the script');
 $check(strpos($say($next)['others'], 'Nominated: ') === 0 && $say($next)['fact'] === '', json_encode($say($next)));
 $check($page->query('//*[@data-llv-step][contains(@title, ": no winner yet")]')->length === $page->query('//*[@data-llv-step]')->length, 'The row of pictures says it too');
-$check($page->query("//*[@data-llv-steps]/li/a//img")->length === 0, 'No nominee stands in the place of a winner');
+$check($page->query('//*[@data-llv-steps]/li/a//img')->length === $page->query('//*[@data-llv-step]')->length, 'Each race has the picture of a nominee there');
+$night = AAT_Ceremony_Page::night($next);
+foreach ($night['races'] as &$race) {
+    foreach ($race['nominees'] as &$nominee) {
+        $nominee['picture'] = '';
+    }
+    unset($nominee);
+}
+unset($race);
+$stage = new ReflectionMethod('AAT_Ceremony_Page', 'stage');
+$stage->setAccessible(true);
+$check($stage->invoke(null, $night) === '', 'While nobody has a picture there is no stage');
 
 echo "Ceremony pages passed: $checks checks.\n";

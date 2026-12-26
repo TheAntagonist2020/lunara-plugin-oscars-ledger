@@ -1,7 +1,7 @@
 <?php
 /**
  * Ceremony pages over the bundled dataset, as JSON for the browser test: {number: html}.
- * Most films and people have a picture. Some have none, and stand as a plate with their initials.
+ * Most films and people have a picture. Some have none, so the stage holds them in words only.
  * The number after the last ceremony gives a night that is still to come: nominees without a winner.
  *
  * Usage: php tests/fixtures/ledger-ceremony.php 98,41,6

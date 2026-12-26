@@ -170,12 +170,13 @@ final class AAT_Atlas {
 
     /**
      * Image URLs the site already holds, keyed by ID. An ID without one is left
-     * out, and the page shows its monogram.
+     * out: the page then asks for a film of that person. Where the ledger names
+     * no film, the poster of the known one is the answer.
      */
     public static function faces($ids) {
         $faces = array();
         foreach (array_slice(array_values(array_unique((array) $ids)), 0, self::FACES_MAX) as $id) {
-            $url = AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($id));
+            $url = AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($id) ?: AAT_Ledger_Media::for_id(AAT_Ledger_Media::KNOWN_FILMS[$id] ?? ''));
             if ($url !== '') {
                 $faces[$id] = $url;
             }

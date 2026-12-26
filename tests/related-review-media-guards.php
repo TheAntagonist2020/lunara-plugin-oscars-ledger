@@ -23,14 +23,6 @@ foreach ($files as $relative_path) {
     $assert(strpos($source, 'has-media') !== false, "{$relative_path} should mark related-review cards that have media.");
     $assert(strpos($source, 'has-no-media') !== false, "{$relative_path} should mark related-review cards without media.");
     $assert(strpos($source, 'aat_related_review_has_media') !== false, "{$relative_path} should compute a related-review media guard before rendering media.");
-
-    preg_match_all('/<a class="aat-related-review-media".*?<\/a>/s', $source, $media_blocks);
-    foreach ($media_blocks[0] as $index => $media_block) {
-        $assert(
-            strpos($media_block, 'aat-filmography-poster-placeholder') === false,
-            "{$relative_path} media block {$index} should not render a label-only poster placeholder."
-        );
-    }
 }
 
 $css = implode("\n", array_map(static function ($sheet) use ($root) { return (string) file_get_contents($root . '/assets/css/' . $sheet); }, array('ledger-base.css', 'ledger-hub.css', 'ledger-profile.css', 'ledger-table.css'))); // 2.8.29: the four route sheets in cascade order

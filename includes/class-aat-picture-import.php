@@ -9,7 +9,9 @@
  * also agree with the ledger in the name, or in a film: a wrong face is worse than none.
  *
  * The option RESULTS says for each ID what came: the number of the picture, "none", the
- * doubt or the problem. The file can go when STATE is done on the live site.
+ * doubt or the problem. ROUND 2 came with 2.15.2 and asks again where the first one met a
+ * doubt (2 people) or a problem: OMDb names a poster of 36 short films, but its poster
+ * service does not have them. The file can go when STATE is done on the live site.
  */
 
 if (!defined('ABSPATH')) {
@@ -21,6 +23,7 @@ final class AAT_Picture_Import {
     const HOOK = 'aat_picture_import';
     const STATE = 'aat_picture_import';
     const RESULTS = 'aat_picture_import_results';
+    const ROUND = 2;
     const SECONDS = 25;           // Of work in each run.
     const LOCK = 300;             // A run that broke holds the next one back for this long.
     const SHOW = 1800;            // The stored pages are built again at most this often while pictures arrive.
@@ -29,6 +32,8 @@ final class AAT_Picture_Import {
     const TMDB = 'https://api.themoviedb.org/3/';
     const PICTURES = 'https://image.tmdb.org/t/p/w780'; // As large as the pictures of the library.
     const SIZES = array('medium' => 200, 'large' => 683, 'medium_large' => 768); // Their widths there.
+    /** Their numbers at TMDB, which writes the names in another way: Wilmer Butler and Morton DaCosta. */
+    const PROVEN = array('nm0124832' => 2287, 'nm0196536' => 87521);
 
     public static function init() {
         add_action('init', array(__CLASS__, 'plan'), 20);
@@ -48,7 +53,14 @@ final class AAT_Picture_Import {
             return;
         }
         $results = (array) get_option(self::RESULTS, array());
-        $state += array('tries' => array(), 'came' => array(), 'new' => 0); // What came stays here until a run ends well.
+        if (!$state) {
+            $results = array_filter($results, function ($result) {
+                return !preg_match('/^(problem|doubt)/', $result);
+            });
+            update_option(self::RESULTS, $results, false);
+        }
+        // What came stays in the state until a run ends well.
+        $state += array('round' => self::ROUND, 'tries' => array(), 'came' => array(), 'new' => 0);
         $left = array_values(array_diff(self::queue(), array_keys($results + $state['came'])));
         $stop = microtime(true) + self::SECONDS;
         $state['until'] = time() + self::LOCK;
@@ -88,7 +100,7 @@ final class AAT_Picture_Import {
         if ($done) {
             do_action('aat_after_data_import', 'pictures', 0); // The film pages, the Wall and the Theme read the posters again.
         }
-        update_option(self::STATE, $done ? array('done' => time(), 'silent' => $state['silent']) : $state, $done);
+        update_option(self::STATE, $done ? array('round' => self::ROUND, 'done' => time(), 'silent' => $state['silent']) : $state, $done);
         self::plan();
     }
 
@@ -115,7 +127,7 @@ final class AAT_Picture_Import {
         }
         $plugin = Academy_Awards_Table::get_instance();
         $known = $plugin->get_person_context_for_imdb_id($id);
-        if (!self::same_person($known['name'], $person['name'] ?? '')) {
+        if (!self::same_person($known['name'], $person['name'] ?? '') && (self::PROVEN[$id] ?? 0) !== (int) $person['id']) {
             // "Robert Rich" won for The Brave One, and he is Dalton Trumbo: then a film must be the same.
             $credits = self::ask('person/' . (int) $person['id'] . '/combined_credits', array('language' => 'en-US'));
             if (is_wp_error($credits)) {
@@ -134,31 +146,34 @@ final class AAT_Picture_Import {
         });
     }
 
-    /** The poster, else a still of the film. OMDb also answers by the IMDb ID. */
+    /** The poster of TMDB. Without one: the poster of OMDb, which also answers by the IMDb ID, else a still. */
     private static function poster($id, $found) {
         $plugin = Academy_Awards_Table::get_instance();
         $film = ($found['movie_results'][0] ?? array()) ?: ($found['tv_results'][0] ?? array()) ?: ($found['tv_episode_results'][0] ?? array());
-        $path = (string) ($film['poster_path'] ?? '');
-        $url = $path !== '' ? self::PICTURES . $path : '';
-        $source = 'tmdb-poster-by-id';
-        if ($url === '') {
-            $omdb = $plugin->get_omdb_data_for_imdb_id($id, true);
-            if (!in_array(strtoupper(trim((string) ($omdb['poster'] ?? ''))), array('', 'N/A'), true)) {
-                $url = $plugin->get_omdb_poster_api_url($id);
-                $source = 'omdb-poster-by-id';
+        $urls = array();
+        if (!empty($film['poster_path'])) {
+            $urls['tmdb-poster-by-id'] = self::PICTURES . $film['poster_path'];
+        } else {
+            $named = (string) ($plugin->get_omdb_data_for_imdb_id($id, true)['poster'] ?? ''); // "N/A" without a poster.
+            if (strpos($named, 'https://') === 0) {
+                $urls['omdb-poster-by-id'] = $plugin->get_omdb_poster_api_url($id);
+                $urls['omdb-poster-address'] = str_replace('_SX300', '_SX780', $named);
+            }
+            $still = (string) ($film['backdrop_path'] ?? $film['still_path'] ?? '');
+            if ($still !== '') {
+                $urls['tmdb-still-by-id'] = self::PICTURES . $still;
             }
         }
-        $path = (string) ($film['backdrop_path'] ?? $film['still_path'] ?? '');
-        if ($url === '' && $path !== '') {
-            $url = self::PICTURES . $path;
-            $source = 'tmdb-still-by-id';
+        $imported = 'none';
+        foreach ($urls as $source => $url) {
+            $imported = self::without_small_files(function () use ($plugin, $id, $url, $source) {
+                return $plugin->import_poster_of($id, $url, $source);
+            });
+            if (!is_wp_error($imported)) {
+                break;
+            }
         }
-        if ($url === '') {
-            return 'none';
-        }
-        return self::without_small_files(function () use ($plugin, $id, $url, $source) {
-            return $plugin->import_poster_of($id, $url, $source);
-        });
+        return $imported;
     }
 
     /**
@@ -247,8 +262,9 @@ final class AAT_Picture_Import {
         return array('done' => (int) ($state['done'] ?? 0), 'pictures' => count($new), 'others' => array_diff_key($results, $new));
     }
 
+    /** Nothing until the first run of this round. */
     private static function state() {
         $state = get_option(self::STATE, array());
-        return is_array($state) ? $state : array();
+        return is_array($state) && ($state['round'] ?? 1) === self::ROUND ? $state : array();
     }
 }

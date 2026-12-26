@@ -121,7 +121,6 @@ class AAT_Ledger_Media {
     public static function first($ids) { return array(); }
     public static function img($media, $class = '', $sizes = '') { return ''; }
     public static function url($media) { return ''; }
-    public static function initials($label) { return strtoupper(substr(trim((string) $label), 0, 2)); }
 }
 
 class SQLite_Supercharge_WPDB {

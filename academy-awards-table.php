@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.15.1
+ * Version: 2.15.2
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.15.1');
+define('AAT_VERSION', '2.15.2');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -95,7 +95,7 @@ AAT_Ceremony_Page::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
 AAT_Share::init();
 
-// 2.15.0 a real picture for every person and film without one, one time.
+// 2.15.0 a real picture for every person and film without one, one time. 2.15.2 asks again where there was a problem.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-picture-import.php';
 AAT_Picture_Import::init();
 
@@ -9844,7 +9844,6 @@ public function get_title_visual_package($tt, $size = 'large', $allow_remote = f
         'overview'           => '',
         'director'           => '',
         'tmdb'               => array(),
-        'card_fallback_html' => '',
     );
 
     $poster_attrs = is_array($poster_attrs) ? $poster_attrs : array();
@@ -9889,18 +9888,6 @@ public function get_title_visual_package($tt, $size = 'large', $allow_remote = f
             }
         }
     }
-
-    $display_title = $out['title'] !== '' ? $out['title'] : strtoupper($tt);
-    $display_year  = $out['release_year'] !== '' ? $out['release_year'] : '';
-    $meta_bits = array();
-    if ($display_year !== '') $meta_bits[] = esc_html($display_year);
-    if ($out['director'] !== '') $meta_bits[] = esc_html($out['director']);
-    $meta_line = !empty($meta_bits) ? '<div class="aat-fallback-meta">' . implode('<span class="aat-fallback-dot">•</span>', $meta_bits) . '</div>' : '';
-    // 2.8.28: the plates are typographic (DESIGN.md: a film with no art is a
-    // plate on the surface colour). The inline TMDB w780 backdrop they carried
-    // was a CSS background, so every browser downloaded a 780px file no card
-    // could use, before the stylesheet could say otherwise.
-    $out['card_fallback_html'] = '<div class="aat-filmography-poster-placeholder"><div class="aat-fallback-inner"><div class="aat-fallback-kicker">Oscar Profile</div><div class="aat-fallback-title small">' . esc_html($display_title) . '</div>' . $meta_line . '</div></div>';
 
     return $out;
 }

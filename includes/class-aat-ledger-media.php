@@ -10,7 +10,8 @@
  * shows the same image in the Explorer as on its own page.
  *
  * A person without a portrait and a company show the poster of one of their
- * films. The initials stay only for a name that has no film in the ledger.
+ * films. Where no picture exists, no page draws a box for one: the words stand
+ * alone, and no initials take the place of a picture.
  */
 
 if (!defined('ABSPATH')) {
@@ -21,9 +22,31 @@ class AAT_Ledger_Media {
 
     const CACHE_GROUP = 'aat_ledger_media';
     const CACHE_TTL = 21600; // 6 hours, so a new upload shows up the same day.
-    const VERSION = 1;
+    const VERSION = 2; // 2.15.2: KNOWN_FILMS.
     const LARGE_WIDTHS = array(240, 400, 600, 780); // A poster in the library is 780 pixels wide.
     const SMALL_WIDTHS = array(80, 120, 200, 320, 400);
+
+    /**
+     * Some awards of the first years name no film, and nobody has a portrait of these nominees.
+     * So a film of the ledger that they worked on stands there, as the catalog of the AFI names
+     * it (Wikipedia where it says so). A credit without a number has its name as the key.
+     */
+    const KNOWN_FILMS = array(
+        'nm0020168' => 'tt0029843', // Al Alborn: The Adventures of Robin Hood (Wikipedia)
+        'nm0110762' => 'tt0036988', // Sidney S. Brod: Knickerbocker Holiday
+        'nm0233648' => 'tt0021885', // Charles Dorian: A Free Soul
+        'nm0288995' => 'tt0025272', // Fred Fox: The House of Rothschild
+        'nm0407503' => 'tt0044706', // Percy Ikerd: High Noon
+        'nm0414797' => 'tt0022879', // Arthur Jacobson: A Farewell to Arms
+        'nm0453245' => 'tt0024264', // Eddie Killey: Little Women (Wikipedia)
+        'nm0568156' => 'tt0026138', // Joe McDonough: Bride of Frankenstein (Wikipedia)
+        'nm0789719' => 'tt0039335', // Frank X. Shaw: A Double Life
+        'nm0799185' => 'tt0037017', // Benjamin Silvey: Lifeboat (Wikipedia)
+        'nm0805521' => 'tt0018037', // Nugent Slaughter: The Jazz Singer (the note of the Academy)
+        'nm0823315' => 'tt0034248', // Dewey Starkey: Suspicion
+        'nm0876537' => 'tt0023876', // William Tummel: Cavalcade
+        'Samuel Goldwyn - United Artists' => 'tt0021549', // Whoopee!, nominated that same year (Wikipedia)
+    );
 
     /** @var array Request-local answers, keyed by entity ID. */
     private static $memo = array();
@@ -166,7 +189,7 @@ class AAT_Ledger_Media {
         return self::stand_ins(array($id))[strtolower((string) $id)] ?? array();
     }
 
-    /** @return array ID => the films that the ledger credits to it, the best one first. */
+    /** @return array ID => the films that the ledger credits to it, the best one first, else the known one. */
     private static function films_of($ids) {
         global $wpdb;
         $films = array();
@@ -178,7 +201,7 @@ class AAT_Ledger_Media {
         ), ARRAY_A) as $row) {
             $films[strtolower($row['id'])][] = $row['film'];
         }
-        return $films;
+        return $films + array_map(function ($film) { return array($film); }, array_intersect_key(self::KNOWN_FILMS, array_flip($ids)));
     }
 
     /** What a list shows for a film, a person or a company: its own picture, else the poster that stands for it. */
@@ -263,32 +286,6 @@ class AAT_Ledger_Media {
             }
         }
         return array('src' => $url, 'srcset' => implode(', ', $candidates));
-    }
-
-    /**
-     * Up to two initials for a monogram plate: "Industrial Light & Magic"
-     * gives "IM", "The Godfather" gives "G". Leading articles are skipped. A
-     * ceremony number ("98") is kept whole.
-     */
-    public static function initials($label) {
-        $label = trim(wp_strip_all_tags((string) $label));
-        if (preg_match('/^\d{1,3}$/', $label)) {
-            return $label;
-        }
-        $words = preg_split('/[^\p{L}\p{N}]+/u', $label, -1, PREG_SPLIT_NO_EMPTY);
-        if (!is_array($words) || empty($words)) {
-            return '';
-        }
-        if (count($words) > 1 && in_array(strtolower($words[0]), array('the', 'a', 'an'), true)) {
-            array_shift($words);
-        }
-        $first = self::letter($words[0]);
-        $last = count($words) > 1 ? self::letter($words[count($words) - 1]) : '';
-        return $first . $last;
-    }
-
-    private static function letter($word) {
-        return function_exists('mb_substr') ? mb_strtoupper(mb_substr($word, 0, 1)) : strtoupper(substr($word, 0, 1));
     }
 
     private static function film($tt) {

@@ -423,22 +423,22 @@ if (!empty($aat_winner_rows)) {
                         $visual = $aat_get_visual_package($fid, 'medium_large');
                         $film_label = !empty($entry['film']) ? (string) $entry['film'] : $aat_instance->lookup_title_label($fid);
                         $film_url = $aat_instance->get_entity_url($fid);
+                        $poster_html = (string) ($visual['poster_html'] ?? '');
+                        if ($poster_html === '' && !empty($visual['poster_url'])) {
+                            $poster_html = '<img class="aat-filmography-poster" src="' . esc_url($aat_instance->get_card_backdrop_image_url((string) $visual['poster_url'], 680)) . '" alt="' . esc_attr($film_label) . ' poster" loading="lazy" decoding="async" />';
+                        }
                     ?>
                         <article class="aat-filmography-card aat-hub-film-card<?php echo !empty($entry['winner']) ? ' is-winner' : ''; ?>">
-                            <a class="aat-filmography-link" href="<?php echo esc_url($film_url ? $film_url : $aat_table_view_url); ?>" aria-label="<?php echo esc_attr($film_label); ?>">
-                                <div class="aat-filmography-poster-wrap">
-                                    <?php if (!empty($visual['poster_html'])) : ?>
-                                        <?php echo $visual['poster_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                    <?php elseif (!empty($visual['poster_url'])) : ?>
-                                        <img class="aat-filmography-poster" src="<?php echo esc_url($aat_instance->get_card_backdrop_image_url((string) $visual['poster_url'], 680)); ?>" alt="<?php echo esc_attr($film_label); ?> poster" loading="lazy" decoding="async" />
-                                    <?php elseif (!empty($visual['card_fallback_html'])) : ?>
-                                        <?php echo $visual['card_fallback_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                    <?php else : ?>
-                                        <div class="aat-filmography-poster-placeholder"><span><?php echo esc_html($film_label); ?></span></div>
-                                    <?php endif; ?>
-                                    <?php if (!empty($entry['winner'])) : ?><span class="aat-winner-badge aat-card-badge"><?php esc_html_e('Winner', 'academy-awards-table'); ?></span><?php endif; ?>
-                                </div>
-                            </a>
+                            <?php if ($poster_html !== '') : ?>
+                                <a class="aat-filmography-link" href="<?php echo esc_url($film_url ? $film_url : $aat_table_view_url); ?>" aria-label="<?php echo esc_attr($film_label); ?>">
+                                    <div class="aat-filmography-poster-wrap">
+                                        <?php echo $poster_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                                        <?php if (!empty($entry['winner'])) : ?><span class="aat-winner-badge aat-card-badge"><?php esc_html_e('Winner', 'academy-awards-table'); ?></span><?php endif; ?>
+                                    </div>
+                                </a>
+                            <?php elseif (!empty($entry['winner'])) : ?>
+                                <span class="aat-winner-badge"><?php esc_html_e('Winner', 'academy-awards-table'); ?></span>
+                            <?php endif; ?>
                             <h3 class="aat-filmography-title"><?php echo wp_kses_post($aat_render_text_link($film_label, $film_url ? $film_url : $aat_table_view_url, 'aat-hub-inline-link aat-hub-inline-link-title')); ?></h3>
                             <?php if (!empty($entry['year'])) : ?><p class="aat-filmography-meta"><?php echo esc_html($entry['year']); ?></p><?php endif; ?>
                         </article>

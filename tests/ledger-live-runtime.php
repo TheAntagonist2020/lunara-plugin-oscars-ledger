@@ -104,10 +104,10 @@ $check(strpos($old->headers['Cache-Control'], 'immutable') === false && $old->ge
 
 /* ---- Pictures in batches ------------------------------------------------ */
 
-Academy_Awards_Table::$posters = array('tt0120338' => 7);
+Academy_Awards_Table::$posters = array('tt0120338' => 7, 'tt0034248' => 9);
 Academy_Awards_Table::$portraits = array('nm0000658' => 8);
-$faces = AAT_Atlas::route_faces(new WP_REST_Request(array('ids' => 'tt0120338, NM0000658,nm0000031')));
-$check(array_keys((array) $faces->get_data()['faces']) === array('tt0120338', 'nm0000658'), 'The pictures the site holds come back; the others are left out.');
+$faces = AAT_Atlas::route_faces(new WP_REST_Request(array('ids' => 'tt0120338, NM0000658,nm0000031,nm0823315')));
+$check(array_keys((array) $faces->get_data()['faces']) === array('tt0120338', 'nm0000658', 'nm0823315'), 'The pictures the site holds come back, and for Dewey Starkey a film that the ledger does not name. The others are left out.');
 foreach (array('', 'tt12', 'co0000001', 'tt0120338,<b>', implode(',', array_map(function ($n) { return 'nm00000' . (10 + $n); }, range(1, 25)))) as $bad) {
     $answer = AAT_Atlas::route_faces(new WP_REST_Request(array('ids' => $bad)));
     $check(is_wp_error($answer) && $answer->data['status'] === 400, 'A bad list of IDs must be refused: ' . substr($bad, 0, 20));
