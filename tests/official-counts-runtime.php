@@ -52,12 +52,16 @@ fclose($file);
 /* ---- The same counts, taken directly from the source ------------------ */
 
 $wanted = array('entity' => array(), 'category' => array(), 'ceremony' => array());
+$proven = array('89 Mark Rappaport' => 'nm0710902', '91 John Knoll' => 'nm0461306'); // Proven people whose credit has no number in the source.
 $total = 0;
 foreach ($source as $row) {
     $official = $row['winner'] || strpos($row['note'], 'THIS IS NOT AN OFFICIAL NOMINATION') === false ? 1 : 0;
     $total += $official;
     preg_match('/tt\d+/', $row['film_id'], $film);
     preg_match_all('/(?:tt|nm|co)\d+/', strtolower($row['nominee_ids']), $people);
+    foreach (explode('|', $row['nominees']) as $name) {
+        $people[0] = array_merge($people[0], array_filter(array($proven[$row['ceremony'] . ' ' . $name] ?? '')));
+    }
     $keys = array('entity' => array_unique(array_merge($film, $people[0])), 'category' => array(sanitize_title($row['canonical_category'])), 'ceremony' => array($row['ceremony']));
     foreach ($keys as $kind => $ids) {
         foreach ($ids as $id) {
