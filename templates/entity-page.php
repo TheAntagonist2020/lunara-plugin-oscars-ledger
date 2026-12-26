@@ -478,6 +478,21 @@ if ($entity === 'company') {
     $aat_poster_film = $aat_poster_film_id === '' ? array() : $aat->get_title_visual_package($aat_poster_film_id, 'medium_large', false, $aat_hero_poster_attrs);
     $aat_poster_film_html = (string) ($aat_poster_film['poster_html'] ?? '');
 }
+// 2.16.0: a film without a poster stands beside the portrait of a nominee, and the page names that person.
+$aat_nominee_id = '';
+if ($entity === 'title' && empty($visual['poster_url']) && empty($visual['poster_html']) && class_exists('AAT_Ledger_Media')) {
+    $aat_nominee = AAT_Ledger_Media::nominee($id);
+    if (!empty($aat_nominee['attachment'])) {
+        $aat_nominee_id = $aat_nominee['person'];
+        $aat_poster_film_html = $aat->get_attachment_img_html($aat_nominee['attachment'], 'medium_large', array(
+            'class' => 'aat-entity-portrait',
+            'alt' => $aat->get_entity_display_name('name', $aat_nominee_id),
+            'loading' => 'eager',
+            'fetchpriority' => 'high',
+            'sizes' => $aat->poster_sizes_for('hero'),
+        ));
+    }
+}
 if ($aat_poster_film_html === '' && empty($visual[$entity === 'name' ? 'portrait_url' : 'poster_url']) && empty($visual['poster_html'])) {
     $hero_classes[] = 'is-no-poster';
 }
@@ -702,6 +717,11 @@ get_header();
                 <?php $company_anchor_url = $company_film_id !== '' ? $build_entity_url($company_film_id) : ''; ?>
                 <div class="aat-entity-meta-line">
                     <span><?php echo esc_html(intval($entity_anchor_stats['wins'] ?? 0) > 0 ? __('Most awarded film:', 'academy-awards-table') : __('Most nominated film:', 'academy-awards-table')); ?> <?php if ($company_anchor_url) : ?><a class="aat-entity-link" href="<?php echo esc_url($company_anchor_url); ?>"><?php echo esc_html($entity_anchor_title); ?></a><?php else : ?><?php echo esc_html($entity_anchor_title); ?><?php endif; ?><?php if (!empty($visual['release_year'])) : ?> (<?php echo esc_html($visual['release_year']); ?>)<?php endif; ?></span>
+                </div>
+            <?php endif; ?>
+            <?php if ($aat_nominee_id !== '') : ?>
+                <div class="aat-entity-meta-line">
+                    <span><?php esc_html_e('In the picture:', 'academy-awards-table'); ?> <a class="aat-entity-link" href="<?php echo esc_url($build_entity_url($aat_nominee_id)); ?>"><?php echo esc_html($aat->get_entity_display_name('name', $aat_nominee_id)); ?></a></span>
                 </div>
             <?php endif; ?>
             <?php if ($entity === 'name' && $aat_poster_film_html !== '') : ?>

@@ -42,7 +42,8 @@ async function open(view, { phone = false, width = phone ? 390 : 1280, height = 
         if (url.pathname.endsWith('/atlas')) return route.fulfill({ status, contentType: 'application/json', body: atlasFile });
         if (url.pathname.endsWith('/faces')) {
             const ids = url.searchParams.get('ids').split(',');
-            return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ faces: Object.fromEntries(ids.filter((id, i) => i % 3).map(id => [id, `${site}/media/${id}.svg`])) }) });
+            const pictures = address => Object.fromEntries(ids.filter((id, i) => i % 3).map(id => [id, address(`${site}/media/${id}.svg`)]));
+            return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ faces: pictures(url => url), sets: pictures(url => `${url}?w=200 200w, ${url}?w=400 400w`) }) });
         }
         if (url.pathname.startsWith('/media/')) return route.fulfill({ contentType: 'image/svg+xml', body: pixel });
         if (route.request().isNavigationRequest()) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
@@ -346,12 +347,19 @@ describe('live ledger', { concurrency: 4 }, () => {
         await page.waitForSelector('.llv-quick__card');
         for (const door of ['connect', 'race']) await page.waitForSelector(`[data-llv-door="${door}"].is-ready`);
         const question = await text('.llv-door__line.is-question');
+        await page.waitForFunction(() => document.querySelectorAll('.llv-quick .llv-plate:is(.has-image, .is-bare)').length === document.querySelectorAll('.llv-quick__card').length);
+        const posters = await page.$$eval('.llv-quick .llv-plate img', nodes => nodes.map(node => ({ room: Math.round(node.parentNode.getBoundingClientRect().width), sizes: parseInt(node.sizes, 10), file: node.currentSrc })));
+        assert.ok(posters.length > 0 && posters.every(({ room, sizes, file }) => room > 150 && Math.abs(sizes - room) < 2 && /\?w=\d+$/.test(file)), JSON.stringify(posters));
+        assert.ok(await page.locator('[data-llv-door="race"] .llv-bar .llv-plate').count() >= 5, 'the small race shows who runs');
         const pair = await page.getAttribute('[data-llv-door="connect"] [data-llv-open]', 'href');
         assert.match(pair, /\/connect\/\?from=nm\d+&to=nm\d+$/);
         await page.click('[data-llv-door="connect"] [data-llv-again]');
         assert.notEqual(await page.getAttribute('[data-llv-door="connect"] [data-llv-open]', 'href'), pair);
+        const tall = () => page.$eval('[data-llv-door="play"]', node => node.offsetHeight);
+        const before = await tall();
         await page.locator('.llv-quick__card').first().click();
         assert.equal(await page.locator('.llv-quick__card.is-won').count() > 0, true);
+        assert.equal(await tall(), before, 'the answer moves nothing below it');
         assert.match(await text('[data-llv-door="play"] [data-llv-open]'), /the other 6 races/);
         const today = await open('play', { context: session });
         await today.page.waitForSelector('[data-llv-card]');

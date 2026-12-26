@@ -1579,9 +1579,23 @@ a.llv-bar__name::after {
     margin-top: clamp(20px, 2.4vw, 32px);
 }
 
+/* Room for the posters and for the answer, so the doors never change height. */
+.llv-door.is-play .llv-door__live {
+    min-height: 330px;
+}
+
+/* The question with its posters has the whole width, and the two other doors share the next row. */
 @media (min-width: 900px) {
     .llv-doors__row {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .llv-door.is-play {
+        grid-column: 1 / -1;
+    }
+
+    .llv-door.is-play .llv-door__live {
+        min-height: 436px;
     }
 }
 
@@ -1621,7 +1635,7 @@ a.llv-bar__name::after {
 }
 
 .llv .llv-quick + .llv-door__line {
-    min-height: 2.8em; /* Room for the answer, so the doors never change height. */
+    min-height: 1.4em;
 }
 
 .llv .llv-door__line.is-question {
@@ -1650,7 +1664,7 @@ a.llv-bar__name::after {
 }
 
 .llv .llv-door .llv-race__bars.is-live {
-    --row: 38px;
+    --row: 62px;
     width: 100%;
     height: calc(var(--row) * 5);
     margin: 0;
@@ -1658,9 +1672,15 @@ a.llv-bar__name::after {
 
 .llv .llv-door .llv-bar {
     grid-template-rows: auto;
-    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-columns: 44px 124px minmax(0, 1fr);
     align-content: center;
     gap: 12px;
+}
+
+.llv-door .llv-bar .llv-plate {
+    grid-row: auto;
+    width: 44px;
+    height: 56px;
 }
 
 .llv .llv-door .llv-bar__name {
@@ -1688,7 +1708,7 @@ a.llv-bar__name::after {
 
 .llv .llv-mini__item {
     position: relative;
-    flex: 0 1 84px;
+    flex: 0 1 132px;
     margin: 0 0 0 14px;
     animation: llv-arrive 0.45s ease both;
     animation-delay: calc(var(--turn) * 170ms);
@@ -1709,7 +1729,7 @@ a.llv-bar__name::after {
 }
 
 .llv .llv-mini__item.is-film {
-    flex-basis: 60px;
+    flex-basis: 96px;
 }
 
 .llv-mini__item .llv-plate {
@@ -1718,52 +1738,77 @@ a.llv-bar__name::after {
     aspect-ratio: 2 / 3;
 }
 
+/* One row of posters: five stand large, ten stand smaller. A phone takes three or four in a row. */
 .llv .llv-quick {
-    display: grid;
-    gap: 6px;
-    margin: 0 0 12px;
+    --row: 5;
+    --gap: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gap);
+    margin: 4px 0 14px;
     padding: 0;
     list-style: none;
 }
 
 .llv .llv-quick.is-many {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --row: 10;
+    --gap: 12px;
 }
 
 .llv .llv-quick__item {
-    min-width: 0;
+    width: min(200px, (100% - (var(--row) - 1) * var(--gap)) / var(--row));
     margin: 0;
 }
 
 .llv .llv-quick__card {
-    display: block;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
     width: 100%;
+    height: 100%;
     min-height: 44px;
     margin: 0;
-    padding: 4px 12px;
-    overflow: hidden;
-    border: 1px solid rgba(183, 192, 204, 0.24);
+    padding: 0;
+    border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
     color: var(--llv-ink);
     font-family: var(--llv-text);
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 400;
     letter-spacing: normal;
     line-height: 1.25;
     text-align: center;
-    text-overflow: ellipsis;
     text-transform: none;
-    white-space: nowrap;
+    text-wrap: balance;
+    white-space: normal;
     cursor: pointer;
+    transition: opacity 0.35s ease;
+}
+
+.llv-quick__card .llv-plate {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    transition: outline-color 0.2s ease;
+}
+
+.llv .llv-quick.is-many .llv-quick__card {
+    font-size: 0.95rem;
 }
 
 @media (hover: hover) {
     .llv .llv-quick__card:hover:not([disabled]) {
-        border-color: var(--llv-gold);
-        background: var(--llv-raised);
+        background: transparent;
         color: var(--llv-ink);
+    }
+
+    .llv-quick__card:hover:not([disabled]) .llv-plate {
+        outline-color: var(--llv-gold);
     }
 }
 
@@ -1772,17 +1817,31 @@ a.llv-bar__name::after {
 }
 
 .llv .is-open .llv-quick__card:not(.is-won, .is-picked) {
-    opacity: 0.45;
+    opacity: 0.4;
 }
 
-.llv .llv-quick__card.is-picked {
-    border-color: var(--llv-ink);
+.llv-quick__card.is-picked .llv-plate {
+    outline-color: var(--llv-ink);
 }
 
 .llv .llv-quick__card.is-won {
-    border-color: var(--llv-won);
-    background: var(--llv-raised);
     color: var(--llv-lit-won);
+}
+
+.llv-quick__card.is-won .llv-plate {
+    outline-color: var(--llv-won);
+}
+
+/* Without a picture the name stands in the middle of the place, with a line around it. */
+.llv .llv-quick__card:has(.is-bare) {
+    grid-template-rows: 1fr;
+    align-items: center;
+    padding: 8px;
+    border: 1px solid rgba(183, 192, 204, 0.24);
+}
+
+.llv .llv-quick__card.is-won:has(.is-bare) {
+    border-color: var(--llv-won);
 }
 
 @media (max-width: 639px) {
@@ -1873,6 +1932,57 @@ a.llv-bar__name::after {
 
     .llv-bar__value {
         line-height: 12px;
+    }
+
+    /* The name stands above its bar, so the bar has the whole width. */
+    .llv .llv-door .llv-bar {
+        grid-template-rows: auto auto;
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 6px 12px;
+    }
+
+    .llv-door .llv-bar .llv-plate {
+        grid-row: 1 / 3;
+    }
+
+    .llv-door.is-play .llv-door__live {
+        min-height: 510px;
+    }
+
+    .llv-door.is-connect .llv-door__live {
+        min-height: 184px;
+    }
+
+    .llv .llv-quick + .llv-door__line {
+        min-height: 2.8em;
+    }
+
+    .llv .llv-quick {
+        --row: 3;
+        --gap: 10px;
+    }
+
+    .llv .llv-quick.is-many {
+        --row: 4;
+        --gap: 10px;
+    }
+
+    .llv-quick.is-many .llv-plate {
+        outline-offset: 1px;
+    }
+
+    .llv .llv-quick__card {
+        gap: 6px;
+        font-size: 0.95rem;
+    }
+
+    /* Ten posters on a phone name their film themselves. */
+    .llv-quick.is-many .llv-plate:not(.is-bare) + .llv-quick__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
     .llv-race__player {
