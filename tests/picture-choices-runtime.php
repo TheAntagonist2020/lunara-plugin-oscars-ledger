@@ -75,6 +75,7 @@ same($data['pictures']['movie/1437981 Coward (2026)'], array(
     'number' => '1437981', 'name' => 'Film movie/1437981', 'date' => '2026-05-20', 'about' => 'What it is about.',
     'wide' => array('/still.jpg 1920 1080 3 -', '/words.jpg 3840 2160 9 en'), 'tall' => array('/poster.jpg 2000 3000 1 en'), 'face' => array(), 'seen' => array(),
 ), 'A film: its stills without words come first');
+same($data['pictures']['movie/tt0060086 Alfie (1966)']['wide'], array('/still.jpg 1920 1080 3 -', '/words.jpg 3840 2160 9 en'), 'And a film that the list names by its IMDb ID');
 same($data['pictures']['person/20657 Cristian Mungiu'], array(
     'number' => '20657', 'name' => 'A Person', 'date' => '1968-04-27', 'about' => 'Directing',
     'wide' => array(), 'tall' => array(), 'face' => array('/face.jpg 1000 1500 7 -'), 'seen' => array('/in-a-film.jpg 1920 1080 0 - A Film'),
@@ -83,5 +84,14 @@ same(array(in_array('search/movie Heat 1995', $asked, true), in_array('search/tv
 same($data['pictures']['movie/? Heat (1995)']['number'], 949, 'And it takes the film with the same title');
 same($data['pictures']['movie/? Locke (2014)'], array(), 'TMDB does not know this film');
 same($data['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
+
+/* A site that has the answers for the first list asks only for the films with an IMDb ID, the second list. */
+$second = preg_grep('~^movie/tt\d+ ~', $lines);
+update_option(AAT_Picture_Choices::ANSWERS, array_diff_key(get_option(AAT_Picture_Choices::ANSWERS), array_flip($second)));
+update_option(AAT_Picture_Choices::RUNS, 60);
+$asked = array();
+same(next_run(), 0, 'One run');
+same($asked, array_values(array_map(function ($line) { return strtok($line, ' '); }, $second)), 'It asks for each film of the second list by its IMDb ID, and for nothing else');
+same(next_run(), false, 'Then that work ends too');
 
 echo "Picture choices: $checks checks passed.\n";
