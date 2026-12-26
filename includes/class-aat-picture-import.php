@@ -9,9 +9,11 @@
  * also agree with the ledger in the name, or in a film: a wrong face is worse than none.
  *
  * The option RESULTS says for each ID what came: the number of the picture, "none", the
- * doubt or the problem. ROUND 2 came with 2.15.2 and asks again where the first one met a
+ * doubt or the problem. ROUND 2 came with 2.15.2 and asked again where the first one met a
  * doubt (2 people) or a problem: OMDb names a poster of 36 short films, but its poster
- * service does not have them. The file can go when STATE is done on the live site.
+ * service does not have them. ROUND 3 came with 2.15.3: a larger picture in place of each
+ * soft one, 137 posters and 53 portraits on December 26, 2026. A portrait that an editor
+ * supplied stays. The file can go when STATE is done on the live site.
  */
 
 if (!defined('ABSPATH')) {
@@ -23,7 +25,8 @@ final class AAT_Picture_Import {
     const HOOK = 'aat_picture_import';
     const STATE = 'aat_picture_import';
     const RESULTS = 'aat_picture_import_results';
-    const ROUND = 2;
+    const ROUND = 3;
+    const SOFT = 500;             // A picture that is less wide looks soft on a phone.
     const SECONDS = 25;           // Of work in each run.
     const LOCK = 300;             // A run that broke holds the next one back for this long.
     const SHOW = 1800;            // The stored pages are built again at most this often while pictures arrive.
@@ -34,6 +37,8 @@ final class AAT_Picture_Import {
     const SIZES = array('medium' => 200, 'large' => 683, 'medium_large' => 768); // Their widths there.
     /** Their numbers at TMDB, which writes the names in another way: Wilmer Butler and Morton DaCosta. */
     const PROVEN = array('nm0124832' => 2287, 'nm0196536' => 87521);
+    /** OMDb shows a box of DVDs for these 3 short films, with the face of Ronald Reagan or of Errol Flynn. */
+    const BOXES = array('tt0035493', 'tt0039843', 'tt0040813');
 
     public static function init() {
         add_action('init', array(__CLASS__, 'plan'), 20);
@@ -53,6 +58,7 @@ final class AAT_Picture_Import {
             return;
         }
         $results = (array) get_option(self::RESULTS, array());
+        $soft = self::soft();
         if (!$state) {
             $results = array_filter($results, function ($result) {
                 return !preg_match('/^(problem|doubt)/', $result);
@@ -61,7 +67,7 @@ final class AAT_Picture_Import {
         }
         // What came stays in the state until a run ends well.
         $state += array('round' => self::ROUND, 'tries' => array(), 'came' => array(), 'new' => 0);
-        $left = array_values(array_diff(self::queue(), array_keys($results + $state['came'])));
+        $left = array_values(array_diff(self::queue($soft), array_keys($results + $state['came'])));
         $stop = microtime(true) + self::SECONDS;
         $state['until'] = time() + self::LOCK;
         $silent = false;
@@ -71,7 +77,7 @@ final class AAT_Picture_Import {
             // The try counts before the work, so one bad picture cannot stop the others.
             $state['tries'][$id] = ($state['tries'][$id] ?? 0) + 1;
             update_option(self::STATE, $state, false);
-            $answer = $state['tries'][$id] > self::TRIES ? 'broke' : self::bring($id);
+            $answer = $state['tries'][$id] > self::TRIES ? 'broke' : self::bring($id, $soft[$id] ?? 0);
             $silent = is_wp_error($answer) && $answer->get_error_code() === 'aat_silent';
             if (is_wp_error($answer)) {
                 $state['tries'][$id] -= $silent ? 1 : 0; // Not the fault of this picture.
@@ -91,7 +97,7 @@ final class AAT_Picture_Import {
         $state['came'] = array();
         $state['until'] = 0;
         $state['silent'] = $silent ? ($state['silent'] ?? 0) + 1 : 0;
-        $done = $state['silent'] >= self::SILENT_RUNS || !array_diff(self::queue(), array_keys($results));
+        $done = $state['silent'] >= self::SILENT_RUNS || !array_diff(self::queue(self::soft()), array_keys($results));
         if ($state['new'] && ($done || time() - ($state['shown'] ?? 0) >= self::SHOW)) {
             $state['new'] = 0;
             $state['shown'] = time();
@@ -109,19 +115,67 @@ final class AAT_Picture_Import {
      * ------------------------------------------------------------------ */
 
     /** @return int|string|WP_Error The picture, or in words why there is none, or a problem that can pass. */
-    private static function bring($id) {
-        if (strpos($id, 'tt') === 0 && !empty(AAT_Ledger_Media::for_id($id)['attachment'])) {
+    private static function bring($id, $soft) {
+        if (strpos($id, 'tt') === 0 && (AAT_Ledger_Media::for_id($id)['attachment'] ?? 0) !== $soft) {
             return 'has one'; // The picture of its review.
+        }
+        if ($soft && in_array($id, self::BOXES, true)) { // Then the film has no picture, and a still of it can come.
+            Academy_Awards_Table::get_instance()->set_poster_attachment_id($id, 0, 'none');
+            $soft = 0;
         }
         $found = self::ask('find/' . $id, array('external_source' => 'imdb_id', 'language' => 'en-US'));
         if (is_wp_error($found)) {
             return $found;
         }
-        $imported = strpos($id, 'nm') === 0 ? self::portrait($id, $found['person_results'][0] ?? array()) : self::poster($id, $found);
+        $bring = $soft ? 'larger' : (strpos($id, 'nm') === 0 ? 'portrait' : 'poster');
+        $imported = self::$bring($id, $found, $soft);
         return is_array($imported) ? (int) $imported['attachment_id'] : $imported;
     }
 
-    private static function portrait($id, $person) {
+    /**
+     * The main poster or portrait of TMDB when its original is large enough, else the next one
+     * that is. The width counts that TMDB says, because it also gives a small one in 780 pixels.
+     */
+    private static function larger($id, $found, $soft) {
+        $kind = strpos($id, 'nm') === 0 ? 'person' : (empty($found['movie_results']) ? 'tv' : 'movie');
+        $of = $found[$kind . '_results'][0] ?? array();
+        $pictures = $of ? self::ask($kind . '/' . (int) $of['id'] . '/images', array('include_image_language' => 'en')) : array();
+        if (is_wp_error($pictures)) {
+            return $pictures;
+        }
+        $main = $kind === 'person' ? 'profile_path' : 'poster_path';
+        $least = max(self::SOFT, 1.4 * (int) (wp_get_attachment_metadata($soft)['width'] ?? 0));
+        foreach (array(780, $least) as $width) {
+            $wide = array_column(array_filter($pictures[$kind === 'person' ? 'profiles' : 'posters'] ?? array(), function ($picture) use ($width) {
+                return $picture['width'] >= $width;
+            }), null, 'file_path');
+            $path = isset($wide[$of[$main] ?? '']) ? $of[$main] : key($wide);
+            if ($path) {
+                break;
+            }
+        }
+        if ($kind === 'person') {
+            if (!$path) {
+                return 'none larger';
+            }
+            delete_post_meta($soft, '_aat_tmdb_profile_path'); // Else the small copy of the same photo counts as this one.
+            return self::portrait($id, array('person_results' => array(array($main => $path) + $of)));
+        }
+        if ($path) {
+            return self::poster_from($id, array('tmdb-poster-by-id' => self::PICTURES . $path));
+        }
+        $address = self::omdb_address($id);
+        $file = $address === '' ? '' : download_url($address, 30);
+        $width = 0;
+        if (is_string($file) && is_file($file)) {
+            $width = (int) (getimagesize($file)[0] ?? 0);
+            unlink($file);
+        }
+        return $width >= $least ? self::poster_from($id, array('omdb-poster-address' => $address)) : 'none larger';
+    }
+
+    private static function portrait($id, $found) {
+        $person = $found['person_results'][0] ?? array();
         if (empty($person['profile_path'])) {
             return 'none';
         }
@@ -154,20 +208,31 @@ final class AAT_Picture_Import {
         if (!empty($film['poster_path'])) {
             $urls['tmdb-poster-by-id'] = self::PICTURES . $film['poster_path'];
         } else {
-            $named = (string) ($plugin->get_omdb_data_for_imdb_id($id, true)['poster'] ?? ''); // "N/A" without a poster.
-            if (strpos($named, 'https://') === 0) {
+            $address = self::omdb_address($id);
+            if ($address !== '') {
                 $urls['omdb-poster-by-id'] = $plugin->get_omdb_poster_api_url($id);
-                $urls['omdb-poster-address'] = str_replace('_SX300', '_SX780', $named);
+                $urls['omdb-poster-address'] = $address;
             }
             $still = (string) ($film['backdrop_path'] ?? $film['still_path'] ?? '');
             if ($still !== '') {
                 $urls['tmdb-still-by-id'] = self::PICTURES . $still;
             }
         }
+        return self::poster_from($id, $urls);
+    }
+
+    /** The poster that OMDb names, larger than the 300 pixels of its own address. */
+    private static function omdb_address($id) {
+        $named = (string) (Academy_Awards_Table::get_instance()->get_omdb_data_for_imdb_id($id, true)['poster'] ?? ''); // "N/A" without a poster.
+        return strpos($named, 'https://') === 0 && !in_array($id, self::BOXES, true) ? str_replace('_SX300', '_SX780', $named) : '';
+    }
+
+    /** The first of these addresses that answers. */
+    private static function poster_from($id, $urls) {
         $imported = 'none';
         foreach ($urls as $source => $url) {
-            $imported = self::without_small_files(function () use ($plugin, $id, $url, $source) {
-                return $plugin->import_poster_of($id, $url, $source);
+            $imported = self::without_small_files(function () use ($id, $url, $source) {
+                return Academy_Awards_Table::get_instance()->import_poster_of($id, $url, $source);
             });
             if (!is_wp_error($imported)) {
                 break;
@@ -214,8 +279,22 @@ final class AAT_Picture_Import {
      * The questions
      * ------------------------------------------------------------------ */
 
-    /** The people and films without a picture of their own ID in the library, the most Oscars first. */
-    private static function queue() {
+    /** The pictures of the ledger that are less than SOFT pixels wide, without the portraits that an editor supplied: ID => picture. */
+    private static function soft() {
+        global $wpdb;
+        $widths = array();
+        foreach ((array) $wpdb->get_results("SELECT post_id, SUBSTR(meta_value, 1, 40) AS start FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attachment_metadata'", ARRAY_A) as $row) {
+            $widths[(int) $row['post_id']] = preg_match('/^a:\d+:\{s:5:"width";i:(\d+);/', $row['start'], $found) ? (int) $found[1] : self::SOFT;
+        }
+        $posters = array_column((array) $wpdb->get_results("SELECT imdb_id, attachment_id FROM {$wpdb->prefix}aat_posters", ARRAY_A), 'attachment_id', 'imdb_id');
+        return array_filter(array_map('intval', $posters) + AAT_Ledger_Media::portraits(), function ($picture, $id) use ($widths) {
+            return ($widths[$picture] ?? self::SOFT) < self::SOFT
+                && ($id[0] === 't' || preg_match('~/nm\d+-profile\.~', (string) get_post_meta($picture, '_wp_attached_file', true)));
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** The people and films without a picture of their own ID in the library, the most Oscars first, then those with a soft one. */
+    private static function queue($soft) {
         global $wpdb;
         $entities = $wpdb->prefix . 'aat_entities';
         $stats = $wpdb->prefix . 'aat_entity_stats';
@@ -227,7 +306,7 @@ final class AAT_Picture_Import {
             (array) $wpdb->get_col("SELECT p.imdb_id FROM $posters p INNER JOIN {$wpdb->posts} a ON a.ID = p.attachment_id AND a.post_mime_type LIKE 'image/%'"),
             array_keys(AAT_Ledger_Media::portraits())
         );
-        return array_values(array_filter(array_diff(array_map('strtolower', $ids), $have), function ($id) {
+        return array_values(array_filter(array_merge(array_diff(array_map('strtolower', $ids), $have), array_keys($soft)), function ($id) {
             return (bool) preg_match('/^(tt|nm)\d{7,9}$/', $id);
         }));
     }

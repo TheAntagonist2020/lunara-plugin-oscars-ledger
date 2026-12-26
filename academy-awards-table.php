@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.15.2
+ * Version: 2.15.3
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.15.2');
+define('AAT_VERSION', '2.15.3');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -95,7 +95,7 @@ AAT_Ceremony_Page::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
 AAT_Share::init();
 
-// 2.15.0 a real picture for every person and film without one, one time. 2.15.2 asks again where there was a problem.
+// 2.15.0 a real picture for every person and film without one, one time. 2.15.2 asks again where there was a problem, 2.15.3 asks for a larger one in place of a soft one.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-picture-import.php';
 AAT_Picture_Import::init();
 
