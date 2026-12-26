@@ -358,7 +358,7 @@ final class AAT_Ledger_Live {
         $args = array_merge(array('heading' => $view['title'], 'dek' => $view['dek'], 'level' => 1), (array) $args);
         $tag = (int) $args['level'] === 2 ? 'h2' : 'h1';
         $spotlights = self::names_of(self::SPOTLIGHTS);
-        $total = strlen((string) $grid['race']);
+        $total = strlen((string) $grid['race']) - count((array) ($grid['unofficial'] ?? array()));
         $families = array('all' => 'Everything', 'picture' => 'Best Picture', 'directing' => 'Directing', 'acting' => 'Acting', 'writing' => 'Writing', 'music' => 'Music', 'craft' => 'Craft', 'international' => 'International');
         ob_start();
         ?>

@@ -42,7 +42,7 @@ final class AAT_Read_API {
     // Bump when an answer's shape or content rules change. Cache keys used
     // AAT_VERSION, so every deploy (even CSS-only) threw away every cached answer
     // and the first Explorer visit after it took about 8s.
-    const RESPONSE_SCHEMA = 4;
+    const RESPONSE_SCHEMA = 5;
     const PER_PAGE_DEFAULT = 25;
     const PER_PAGE_MAX = 50;
     const MAX_ENTITIES = 4;
@@ -50,6 +50,9 @@ final class AAT_Read_API {
     /** The columns serialize_records() reads, over from_sql(). */
     const RECORD_FIELDS = 'f.source_award_id AS id, f.ceremony, f.winner, f.category_slug, ce.year_label, c.canonical_category, c.award_class,'
         . ' a.category AS category_as_given, a.film, a.film_id, a.name, a.nominees, a.nominee_ids, a.detail, a.note, a.citation';
+    // The Academy's own words in the note of a name that it only considered, of a write-in
+    // candidate and of a nomination that it took back.
+    const UNOFFICIAL = 'THIS IS NOT AN OFFICIAL NOMINATION';
     const HOME_STRIP_SIZES = '(max-width: 759px) min(31vw, 180px), (max-width: 999px) min(19vw, 180px), 168px';
 
     /** Allowlisted Records & Milestones preset keys (all SQL-computed, zero hardcoded entity IDs). */
@@ -301,6 +304,15 @@ final class AAT_Read_API {
         return $data;
     }
 
+    /**
+     * Whether one row of the ledger counts as a nomination. Such a row stays in the record,
+     * and no count holds it. A winner always counts: at the 2nd ceremony the Academy named
+     * its winners and no nominees. The rebuild keeps the answer as `official` on each fact.
+     */
+    public static function is_nomination($row): bool {
+        return !empty($row['winner']) || strpos((string) ($row['note'] ?? ''), self::UNOFFICIAL) === false;
+    }
+
     public static function register_routes() {
         $routes = array(
             '/status' => 'route_status',
@@ -334,11 +346,11 @@ final class AAT_Read_API {
         $data = self::cached(array('status'), true, function () {
             global $wpdb;
             $facts = self::table('aat_award_facts');
-            $totals = $wpdb->get_row("SELECT COUNT(*) AS nominations, COALESCE(SUM(winner), 0) AS wins FROM $facts", ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $totals = $wpdb->get_row("SELECT COALESCE(SUM(official), 0) AS nominations, COALESCE(SUM(winner), 0) AS wins FROM $facts", ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             if (!is_array($totals)) {
                 return self::unavailable();
             }
-            $by_type = $wpdb->get_results('SELECT entity_type, COUNT(*) AS n FROM ' . self::table('aat_entity_stats') . ' WHERE nominations > 0 GROUP BY entity_type', ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $by_type = $wpdb->get_results('SELECT entity_type, COUNT(*) AS n FROM ' . self::table('aat_entity_stats') . ' WHERE ceremonies > 0 GROUP BY entity_type', ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $entities = array('films' => 0, 'people' => 0, 'companies' => 0);
             foreach ((array) $by_type as $row) {
                 $kind = self::kind_from_type($row['entity_type'] ?? '');
@@ -439,7 +451,7 @@ final class AAT_Read_API {
             list($where, $params) = self::where($filters);
             $from = self::from_sql();
 
-            $totals = self::get_row("SELECT COUNT(*) AS total, COALESCE(SUM(f.winner), 0) AS wins $from WHERE $where", $params);
+            $totals = self::get_row("SELECT COUNT(*) AS total, COALESCE(SUM(f.official), 0) AS nominations, COALESCE(SUM(f.winner), 0) AS wins $from WHERE $where", $params);
             if (!is_array($totals)) {
                 return self::unavailable();
             }
@@ -454,7 +466,8 @@ final class AAT_Read_API {
 
             $total = (int) $totals['total'];
             return array(
-                'total' => $total,
+                'total' => $total, // Every row of the list. The next number leaves out what is not official.
+                'nominations' => (int) $totals['nominations'],
                 'wins' => (int) $totals['wins'],
                 'page' => $paging['page'],
                 'per_page' => $paging['per_page'],
@@ -582,13 +595,15 @@ final class AAT_Read_API {
             $plugin = self::plugin();
             list($where, $params) = self::where($filters, array(), true);
             $limit = array($paging['per_page'], ($paging['page'] - 1) * $paging['per_page']);
-            $count_distinct = 'COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w';
+            $count_distinct = 'COUNT(DISTINCT CASE WHEN f.official = 1 THEN f.source_award_id END) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w';
             $having = '';
             if ($filters['preset'] === 'unwon' && !in_array($by, array('person', 'company'), true)) {
                 $stats_table = self::table('aat_entity_stats');
-                $where .= " AND f.film_entity_id <> '' AND EXISTS (SELECT 1 FROM $stats_table fes WHERE fes.entity_id = f.film_entity_id AND fes.wins = 0)";
+                $where .= " AND f.film_entity_id <> '' AND EXISTS (SELECT 1 FROM $stats_table fes WHERE fes.entity_id = f.film_entity_id AND fes.nominations > 0 AND fes.wins = 0)";
             } elseif ($filters['preset'] === 'most-wins-film' && $by === 'film') {
                 $having = ' HAVING COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) > 0';
+            } elseif ($filters['preset'] === 'most-nominated-people') {
+                $where .= ' AND f.official = 1';
             }
             $entity_order = $effective_sort === 'nominations'
                 ? 'n DESC, w DESC, e.label ASC'
@@ -618,7 +633,7 @@ final class AAT_Read_API {
                 $join = ' INNER JOIN ' . self::table('aat_award_nominees') . ' g ON g.source_award_id = f.source_award_id AND g.entity_type = %s';
                 if ($filters['preset'] === 'unwon') {
                     $stats_table = self::table('aat_entity_stats');
-                    $where .= " AND EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = g.entity_id AND es.wins = 0)";
+                    $where .= " AND EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = g.entity_id AND es.nominations > 0 AND es.wins = 0)";
                 }
                 $join_params = array_merge(array($type), $params);
                 $total_sql = $having !== ''
@@ -776,7 +791,7 @@ final class AAT_Read_API {
             $rows = self::get_results(
                 "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
                 . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
-                . " WHERE e.entity_id = %s AND COALESCE(s.nominations, 0) > 0",
+                . " WHERE e.entity_id = %s AND COALESCE(s.ceremonies, 0) > 0",
                 array($id)
             );
             if (!is_array($rows)) {
@@ -794,7 +809,7 @@ final class AAT_Read_API {
                     $rows = self::get_results(
                         "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
                         . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
-                        . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0 AND e.entity_type = %s"
+                        . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.ceremonies, 0) > 0 AND e.entity_type = %s"
                         . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
                         array($like_any, self::type_from_kind($kind), $like_prefix, $like_word, $limit)
                     );
@@ -807,7 +822,7 @@ final class AAT_Read_API {
                         $type_rows = self::get_results(
                             "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
                             . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
-                            . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0 AND e.entity_type = %s"
+                            . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.ceremonies, 0) > 0 AND e.entity_type = %s"
                             . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
                             array($like_any, $entity_type, $like_prefix, $like_word, $per_group)
                         );
@@ -822,7 +837,7 @@ final class AAT_Read_API {
                     $rows = self::get_results(
                         "SELECT e.entity_id, e.entity_type, e.label, e.sort_label, COALESCE(s.nominations, 0) AS nominations, COALESCE(s.wins, 0) AS wins"
                         . " FROM $entities e LEFT JOIN $stats s ON s.entity_id = e.entity_id"
-                        . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.nominations, 0) > 0"
+                        . " WHERE e.sort_label LIKE %s AND e.label <> '' AND COALESCE(s.ceremonies, 0) > 0"
                         . ' ORDER BY (e.sort_label LIKE %s) DESC, (e.sort_label LIKE %s) DESC, nominations DESC, e.label ASC LIMIT %d',
                         array($like_any, $like_prefix, $like_word, $limit)
                     );
@@ -1008,14 +1023,14 @@ final class AAT_Read_API {
                 . ' FROM ' . self::table('aat_entities') . ' e LEFT JOIN ' . self::table('aat_entity_stats') . ' s ON s.entity_id = e.entity_id WHERE e.entity_id = %s',
                 array($id)
             );
-            if (!is_array($row) || (int) $row['nominations'] <= 0) {
+            if (!is_array($row) || (int) $row['ceremonies'] <= 0) {
                 return new WP_Error('aat_not_found', 'No Oscar record for this ID.', array('status' => 404));
             }
 
             list($where, $params) = self::where(array('entities' => array($id)) + self::empty_filters());
             $category_rows = self::get_results(
                 'SELECT f.category_slug AS k, c.canonical_category AS canonical, COUNT(*) AS n, COALESCE(SUM(f.winner), 0) AS w ' . self::from_sql()
-                . " WHERE $where GROUP BY f.category_slug, c.canonical_category ORDER BY n DESC, f.category_slug ASC",
+                . " WHERE $where AND f.official = 1 GROUP BY f.category_slug, c.canonical_category ORDER BY n DESC, f.category_slug ASC",
                 $params
             );
             $categories = array();
@@ -1269,7 +1284,7 @@ final class AAT_Read_API {
                 $where[] = "c.award_class = 'Acting' AND f.film_entity_id <> '' AND f.film_entity_id IN ("
                     . "SELECT af.film_entity_id FROM $facts af"
                     . " INNER JOIN $cats ac ON ac.category_slug = af.category_slug"
-                    . " WHERE ac.award_class = 'Acting' AND af.film_entity_id <> ''"
+                    . " WHERE ac.award_class = 'Acting' AND af.official = 1 AND af.film_entity_id <> ''"
                     . " GROUP BY af.film_entity_id"
                     . " HAVING COUNT(DISTINCT af.category_slug) = 4 OR SUM(CASE WHEN af.winner = 1 THEN 1 ELSE 0 END) >= 3)";
             } elseif ($preset === 'international-milestones') {
@@ -1281,13 +1296,13 @@ final class AAT_Read_API {
                 $stats_table = self::table('aat_entity_stats');
                 if (!empty($entity_filters)) {
                     foreach ($entity_filters as $eid) {
-                        $where[] = "EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = %s AND es.wins = 0)";
+                        $where[] = "EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = %s AND es.nominations > 0 AND es.wins = 0)";
                         $params[] = $eid;
                     }
                 } else {
                     // For nomination/facet views, restrict to films with zero Oscar wins overall;
                     // grouped views enforce zero wins per grouped film or entity.
-                    $where[] = "f.film_entity_id <> '' AND EXISTS (SELECT 1 FROM $stats_table fes WHERE fes.entity_id = f.film_entity_id AND fes.wins = 0)";
+                    $where[] = "f.film_entity_id <> '' AND EXISTS (SELECT 1 FROM $stats_table fes WHERE fes.entity_id = f.film_entity_id AND fes.nominations > 0 AND fes.wins = 0)";
                 }
             }
         }
@@ -1334,6 +1349,7 @@ final class AAT_Read_API {
                     'url' => $plugin->get_category_url((string) $row['canonical_category']),
                 ),
                 'winner' => (bool) (int) $row['winner'],
+                'official' => self::is_nomination($row),
                 'films' => $films,
                 'credit' => (string) $row['name'],
                 'nominees' => $nominees,
@@ -1713,7 +1729,7 @@ final class AAT_Read_API {
             $ceremonies_table = self::table('aat_ceremonies');
             $categories_table = self::table('aat_categories');
 
-            $totals = self::get_row("SELECT COUNT(*) AS nominations, COALESCE(SUM(winner), 0) AS wins FROM $facts");
+            $totals = self::get_row("SELECT COALESCE(SUM(official), 0) AS nominations, COALESCE(SUM(winner), 0) AS wins FROM $facts");
             $cer_row = self::get_row("SELECT COUNT(*) AS ceremonies, COALESCE(MIN(ceremony), 0) AS min_ceremony, COALESCE(MAX(ceremony), 0) AS max_ceremony FROM $ceremonies_table");
             $cat_count = self::get_var("SELECT COUNT(*) FROM $categories_table");
             if (!is_array($totals) || !is_array($cer_row) || $cat_count === null) {
@@ -1856,11 +1872,11 @@ final class AAT_Read_API {
 
         $queries = array(
             'most-wins-film' => "SELECT COUNT(DISTINCT f.film_entity_id) FROM $facts f WHERE f.winner = 1 AND f.film_entity_id <> ''",
-            'most-nominated-people' => "SELECT COUNT(DISTINCT g.entity_id) FROM $noms g INNER JOIN $facts f ON f.source_award_id = g.source_award_id WHERE g.entity_type = 'name'",
+            'most-nominated-people' => "SELECT COUNT(DISTINCT g.entity_id) FROM $noms g INNER JOIN $facts f ON f.source_award_id = g.source_award_id WHERE g.entity_type = 'name' AND f.official = 1",
             'big-five' => "SELECT COUNT(*) FROM (SELECT bf.film_entity_id FROM $facts bf LEFT JOIN $cats bfc ON bfc.category_slug = bf.category_slug WHERE bf.winner = 1 AND bf.film_entity_id <> '' GROUP BY bf.film_entity_id HAVING COUNT(DISTINCT CASE WHEN bf.category_slug = 'best-picture' THEN 'picture' WHEN bf.category_slug IN ('directing', 'directing-comedy-picture', 'directing-dramatic-picture') THEN 'directing' WHEN bf.category_slug = 'actor-in-a-leading-role' THEN 'actor' WHEN bf.category_slug = 'actress-in-a-leading-role' THEN 'actress' WHEN bfc.award_class = 'Writing' THEN 'writing' END) = 5) AS aat_big_five",
-            'acting-sweeps' => "SELECT COUNT(*) FROM (SELECT af.film_entity_id FROM $facts af INNER JOIN $cats ac ON ac.category_slug = af.category_slug WHERE ac.award_class = 'Acting' AND af.film_entity_id <> '' GROUP BY af.film_entity_id HAVING COUNT(DISTINCT af.category_slug) = 4 OR SUM(CASE WHEN af.winner = 1 THEN 1 ELSE 0 END) >= 3) AS aat_acting_sweeps",
+            'acting-sweeps' => "SELECT COUNT(*) FROM (SELECT af.film_entity_id FROM $facts af INNER JOIN $cats ac ON ac.category_slug = af.category_slug WHERE ac.award_class = 'Acting' AND af.official = 1 AND af.film_entity_id <> '' GROUP BY af.film_entity_id HAVING COUNT(DISTINCT af.category_slug) = 4 OR SUM(CASE WHEN af.winner = 1 THEN 1 ELSE 0 END) >= 3) AS aat_acting_sweeps",
             'international-milestones' => "SELECT COUNT(*) FROM $facts f WHERE f.category_slug IN ('international-feature-film', 'special-foreign-language-film-award') AND f.winner = 1",
-            'unwon' => "SELECT COUNT(DISTINCT g.entity_id) FROM $noms g INNER JOIN $facts f ON f.source_award_id = g.source_award_id WHERE g.entity_type = 'name' AND EXISTS (SELECT 1 FROM $stats es WHERE es.entity_id = g.entity_id AND es.wins = 0)",
+            'unwon' => "SELECT COUNT(DISTINCT g.entity_id) FROM $noms g INNER JOIN $facts f ON f.source_award_id = g.source_award_id WHERE g.entity_type = 'name' AND EXISTS (SELECT 1 FROM $stats es WHERE es.entity_id = g.entity_id AND es.nominations > 0 AND es.wins = 0)",
         );
 
         $out = array();
@@ -1897,7 +1913,7 @@ final class AAT_Read_API {
         }
         $placeholders = implode(',', array_fill(0, count($curated_ids), '%s'));
         $found_rows = self::get_results(
-            "SELECT e.entity_id FROM $entities_table e INNER JOIN $stats_table s ON s.entity_id = e.entity_id WHERE e.entity_id IN ($placeholders) AND s.nominations > 0",
+            "SELECT e.entity_id FROM $entities_table e INNER JOIN $stats_table s ON s.entity_id = e.entity_id WHERE e.entity_id IN ($placeholders) AND s.ceremonies > 0",
             array_keys($curated_ids)
         );
         if (!is_array($found_rows)) {
@@ -2109,12 +2125,12 @@ final class AAT_Read_API {
         $from = self::from_sql();
         list($shared_where, $shared_params) = self::where(array('entities' => $ids, 'compare' => false) + self::empty_filters());
         $shared_row = self::get_row(
-            "SELECT COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w $from WHERE $shared_where",
+            "SELECT COUNT(DISTINCT CASE WHEN f.official = 1 THEN f.source_award_id END) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w $from WHERE $shared_where",
             $shared_params
         );
         list($comb_where, $comb_params) = self::where(array('entities' => $ids, 'compare' => true) + self::empty_filters());
         $comb_row = self::get_row(
-            "SELECT COUNT(DISTINCT f.source_award_id) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w $from WHERE $comb_where",
+            "SELECT COUNT(DISTINCT CASE WHEN f.official = 1 THEN f.source_award_id END) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w $from WHERE $comb_where",
             $comb_params
         );
         if (!is_array($shared_row) || !is_array($comb_row)) {
@@ -2206,7 +2222,7 @@ final class AAT_Read_API {
             }
             return null;
         }
-        if ((int) ($row['nominations'] ?? 0) <= 0) {
+        if ((int) ($row['ceremonies'] ?? 0) <= 0) {
             return null;
         }
 
@@ -2219,7 +2235,7 @@ final class AAT_Read_API {
         $from = self::from_sql();
         $category_rows = self::get_results(
             "SELECT f.category_slug AS k, c.canonical_category AS canonical, COUNT(*) AS n, COALESCE(SUM(f.winner), 0) AS w $from"
-            . " WHERE $where GROUP BY f.category_slug, c.canonical_category ORDER BY n DESC, f.category_slug ASC",
+            . " WHERE $where AND f.official = 1 GROUP BY f.category_slug, c.canonical_category ORDER BY n DESC, f.category_slug ASC",
             $params
         );
         $ceremony_rows = self::get_results(
@@ -3089,6 +3105,8 @@ final class AAT_Read_API {
                    AND b.source_award_id <> a.source_award_id
                    AND b.entity_type = a.entity_type
                    AND b.entity_id <> a.entity_id
+                 INNER JOIN $facts_t fa ON fa.source_award_id = a.source_award_id AND fa.official = 1
+                 INNER JOIN $facts_t fb ON fb.source_award_id = b.source_award_id AND fb.official = 1
                  LEFT JOIN $entities_t e ON e.entity_id = b.entity_id
                  LEFT JOIN $cats_t c ON c.category_slug = a.category_slug
                  WHERE a.entity_id = %s
@@ -3131,7 +3149,7 @@ final class AAT_Read_API {
                 $alum_rows = self::get_results(
                     "SELECT n.entity_id,
                             COALESCE(e.label, MAX(n.entity_label)) AS label,
-                            COUNT(DISTINCT n.source_award_id) AS film_noms,
+                            COUNT(DISTINCT CASE WHEN f.official = 1 THEN n.source_award_id END) AS film_noms,
                             MAX(n.winner) AS won_for_film,
                             COALESCE(s.nominations, 0) AS career_nominations,
                             COALESCE(s.wins, 0) AS career_wins,
@@ -3171,7 +3189,7 @@ final class AAT_Read_API {
                     "SELECT n2.entity_id,
                             COALESCE(e.label, MAX(n2.entity_label)) AS label,
                             COUNT(DISTINCT f.film_entity_id) AS shared_films,
-                            COUNT(DISTINCT n2.source_award_id) AS shared_nominations,
+                            COUNT(DISTINCT CASE WHEN f2.official = 1 THEN n2.source_award_id END) AS shared_nominations,
                             SUM(CASE WHEN n2.winner = 1 THEN 1 ELSE 0 END) AS shared_wins,
                             MAX(f.ceremony) AS last_ceremony,
                             COALESCE(s.nominations, 0) AS career_nominations,
@@ -3255,7 +3273,7 @@ final class AAT_Read_API {
             }
             $placeholders = implode(',', array_fill(0, count($all_ids), '%s'));
             $found_rows = self::get_results(
-                "SELECT e.entity_id FROM $entities_t e INNER JOIN $stats_t s ON s.entity_id = e.entity_id WHERE e.entity_id IN ($placeholders) AND s.nominations > 0",
+                "SELECT e.entity_id FROM $entities_t e INNER JOIN $stats_t s ON s.entity_id = e.entity_id WHERE e.entity_id IN ($placeholders) AND s.ceremonies > 0",
                 array_keys($all_ids)
             );
             if (!is_array($found_rows)) {

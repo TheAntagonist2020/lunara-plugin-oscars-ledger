@@ -935,8 +935,13 @@ final class AAT_Explorer {
             $text = $total ? sprintf('%s–%s of %s %s', number_format_i18n($first), number_format_i18n($last), number_format_i18n($total), $total === 1 ? $noun[$state['by']][0] : $noun[$state['by']][1]) : 'Nothing matches these filters.';
         } else {
             $wins = (int) ($list['wins'] ?? 0);
+            $nominations = (int) ($list['nominations'] ?? $total);
+            $counted = number_format_i18n($nominations) . ' ' . _n('nomination', 'nominations', $nominations);
+            if ($nominations !== $total) { // The list also holds names that were never official nominees.
+                $counted = number_format_i18n($total) . ' ' . _n('entry', 'entries', $total) . ' · ' . $counted;
+            }
             $text = $total
-                ? sprintf('%s–%s of %s %s · %s %s', number_format_i18n($first), number_format_i18n($last), number_format_i18n($total), _n('nomination', 'nominations', $total), number_format_i18n($wins), _n('win', 'wins', $wins))
+                ? sprintf('%s–%s of %s · %s %s', number_format_i18n($first), number_format_i18n($last), $counted, number_format_i18n($wins), _n('win', 'wins', $wins))
                 : 'No nominations match these filters.';
         }
         $context = '';
@@ -1001,7 +1006,7 @@ final class AAT_Explorer {
 
         $html = '<article class="lle-row' . ($record['winner'] ? ' is-won' : '') . '">';
         $html .= self::media_box($media, $plate_label, 'row', $media_url);
-        $html .= '<div class="lle-row__main"><p class="lle-row__result">' . ($record['winner'] ? '<span aria-hidden="true">★</span> Won' : 'Nominated') . '</p>';
+        $html .= '<div class="lle-row__main"><p class="lle-row__result">' . ($record['winner'] ? '<span aria-hidden="true">★</span> Won' : ($record['official'] ?? true ? 'Nominated' : 'Not an official nominee')) . '</p>';
         $html .= '<p class="lle-row__lead">' . $lead . '</p>';
         if (!empty($sub)) {
             $html .= '<p class="lle-row__sub">' . implode(' <span class="lle-dot" aria-hidden="true">·</span> ', $sub) . '</p>';

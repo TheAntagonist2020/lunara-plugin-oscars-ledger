@@ -350,7 +350,7 @@
             const lead = grid.groups[grid.races[grid.race[row]].group].key === 'picture' && film ? film : credit || film || race;
             return {
                 where: ceremony.year + ' · ' + race, lead: lead, second: lead === film ? credit : film,
-                result: grid.won[row] ? 'Won' : 'Nominated'
+                result: grid.result(row)
             };
         }
 
@@ -411,7 +411,7 @@
 
         function tallies() {
             let count = 0, wins = 0;
-            for (let i = 0; i < total; i++) if (shows(i)) { count++; wins += grid.won[i]; }
+            for (let i = 0; i < total; i++) if (shows(i)) { count += grid.official[i]; wins += grid.won[i]; }
             return { count: count, wins: wins };
         }
 
@@ -459,8 +459,9 @@
             } else if (spot) {
                 const ceremony = spot.ceremony;
                 const wins = spot.rows.filter(function (row) { return grid.won[row]; });
+                const nominations = spot.rows.filter(function (row) { return grid.official[row]; });
                 words.appendChild(el('p', 'llv-story__name', ceremony.label + ' Academy Awards, ' + ceremony.year));
-                words.appendChild(el('p', 'llv-story__line', Atlas.plural(spot.rows.length, 'nomination') + ', ' + Atlas.plural(wins.length, 'win') + '.'));
+                words.appendChild(el('p', 'llv-story__line', Atlas.plural(nominations.length, 'nomination') + ', ' + Atlas.plural(wins.length, 'win') + '.'));
                 actions.appendChild(action('Open the ceremony', atlas.ceremonyUrl(ceremony.number)));
                 if (root.dataset.play) actions.appendChild(action('Play this year', root.dataset.play + ceremony.number + '/'));
                 wins.slice(0, STRIP_MAX).forEach(winner, strip);

@@ -75,7 +75,8 @@ $assert(strpos($reviewed_ids, "set_transient(\$cache_key, \$pool, 12 * HOUR_IN_S
 
 // Title award context: prepared per-title query, transient cached ~12h.
 $assert(strpos($title_context, '$wpdb->prepare(') !== false, 'Title award context must go through $wpdb->prepare.');
-$assert(strpos($title_context, "aat_title_award_context_v1_") !== false, 'Title award context should use its versioned transient key.');
+preg_match('/aat_title_award_context_v\d+_/', $title_context, $context_key);
+$assert(!empty($context_key), 'Title award context should use a versioned transient key.');
 $assert(strpos($title_context, 'get_transient($cache_key)') !== false, 'Title award context should read from its transient.');
 $assert(strpos($title_context, 'set_transient($cache_key, $rows, 12 * HOUR_IN_SECONDS)') !== false, 'Title award context rows should be cached for ~12h.');
 $assert(strpos($title_context, "ORDER BY ceremony DESC, winner DESC, canonical_category ASC") !== false, 'Title award context should keep the theme ordering.');
@@ -105,7 +106,7 @@ $assert(strpos($route_context, '$wpdb') === false, 'Route context should not run
 // transient invalidation site.
 $assert(strpos($invalidator, "delete_transient('aat_reviewed_award_post_ids_v1')") !== false, 'Invalidator should drop the reviewed-posts pool.');
 $assert(strpos($invalidator, "delete_transient('aat_category_first_ceremony_v1')") !== false, 'Invalidator should drop the category debut map.');
-$assert(strpos($invalidator, "_transient_aat_title_award_context_v1_") !== false, 'Invalidator should sweep the per-title award context transients.');
+$assert(strpos($invalidator, '_transient_' . ($context_key[0] ?? 'missing')) !== false, 'Invalidator should sweep the transients that the title award context writes.');
 $hub_invalidation_sites = substr_count($plugin, "delete_transient('aat_hub_ceremony_grid_v2');");
 $paired_sites = substr_count($plugin, "delete_transient('aat_hub_category_grid_v2');\n            \$this->clear_oscars_read_api_caches();")
     + substr_count($plugin, "delete_transient('aat_hub_category_grid_v2');\n        \$this->clear_oscars_read_api_caches();");

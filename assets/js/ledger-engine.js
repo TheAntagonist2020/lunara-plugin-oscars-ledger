@@ -75,12 +75,12 @@
         return far;
     }
 
-    /** The rows that put a person in a hub: a win first, then the larger race. */
+    /** The rows that put a person in a hub: a win first, then a nomination, then the larger race. */
     function rowsIn(atlas, person, film, contest) {
         return atlas.names.rows[person].filter(function (row) {
             return contest ? atlas.cer[row] === contest.ceremony && atlas.race[row] === contest.race : atlas.film[row] === film;
         }).sort(function (a, b) {
-            return atlas.won[b] - atlas.won[a] || atlas.races[atlas.race[a]].group - atlas.races[atlas.race[b]].group || a - b;
+            return atlas.won[b] - atlas.won[a] || atlas.official[b] - atlas.official[a] || atlas.races[atlas.race[a]].group - atlas.races[atlas.race[b]].group || a - b;
         });
     }
 
@@ -223,7 +223,7 @@
         };
         atlas.ceremonies.forEach(function (ceremony) {
             for (let row = ceremony.start; row < ceremony.start + ceremony.count; row++) {
-                if (!wanted[atlas.race[row]] || (winsOnly && !atlas.won[row]) || !competes(atlas, row)) continue;
+                if (!wanted[atlas.race[row]] || !(winsOnly ? atlas.won : atlas.official)[row] || !competes(atlas, row)) continue;
                 if (who === 'people') {
                     atlas.people[row].forEach(function (person, at, all) {
                         if (!atlas.names.company[person] && all.indexOf(person) === at) score(person, ceremony.index);

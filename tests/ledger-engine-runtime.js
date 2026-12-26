@@ -51,6 +51,18 @@ test('a film and a person carry the record of the ledger', () => {
     assert.equal(atlas.find('tt9999999'), null);
 });
 
+test('a name that the Academy only considered stands in the record, and no count holds it', () => {
+    const wins = [...raw.won].filter(mark => mark === '1').length;
+    assert.ok(raw.unofficial.length > 50 && raw.unofficial.every(row => !atlas.won[row] && atlas.result(row) === 'Not an official nominee'));
+    assert.equal(atlas.official.reduce((sum, one) => sum + one, 0), atlas.total - raw.unofficial.length);
+    assert.equal([...atlas.official.keys()].filter(row => atlas.result(row) === 'Won').length, wins);
+    // The Academy took back the nomination of the score of The Godfather.
+    const godfather = atlas.find('tt0068646');
+    assert.deepEqual([godfather.rows.length, godfather.nominations, atlas.tally(godfather)], [11, 10, '10 nominations, 3 wins']);
+    const considered = atlas.names.ids.findIndex((id, index) => atlas.names.rows[index].every(row => raw.unofficial.includes(row)));
+    assert.equal(atlas.tally(atlas.find(atlas.names.ids[considered])), 'Not an official nominee');
+});
+
 test('search finds a name by its start, without its accents, with one wrong letter and by its initials', () => {
     const first = (query, options) => atlas.search(query, options)[0];
     assert.equal(first('streep').name, 'Meryl Streep');
@@ -125,12 +137,12 @@ test('every place in The Race is counted from the nominations', () => {
     for (const measure of ['wins', 'nominations']) {
         const table = Engine.standings(atlas, { who: 'films', measure });
         assert.equal(table.frames.length, atlas.ceremonies.length);
-        for (const index of [0, 12, 40, atlas.ceremonies.length - 1]) {
+        for (const index of [0, 1, 7, 12, 40, atlas.ceremonies.length - 1]) {
             const count = new Map();
             const end = atlas.ceremonies[index].start + atlas.ceremonies[index].count;
             for (let row = 0; row < end; row++) {
                 const country = atlas.groups[atlas.races[atlas.race[row]].group].key !== 'international' || Engine.country(atlas, row) !== '';
-                if (atlas.film[row] >= 0 && competes(row) && country && (measure === 'nominations' || atlas.won[row])) count.set(atlas.film[row], (count.get(atlas.film[row]) || 0) + 1);
+                if (atlas.film[row] >= 0 && competes(row) && country && (measure === 'nominations' ? !raw.unofficial.includes(row) : atlas.won[row])) count.set(atlas.film[row], (count.get(atlas.film[row]) || 0) + 1);
             }
             const best = [...count.values()].sort((a, b) => b - a).slice(0, 10);
             assert.deepEqual(plain(table.frames[index].map(entry => entry.value)), best);

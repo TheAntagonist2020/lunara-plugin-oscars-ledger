@@ -66,6 +66,7 @@ class AAT_Read_API {
     const MAX_ENTITIES = 4;
     const ID_PATTERN = '/^(tt|nm|co)\d{6,10}$/';
     const CLASS_LABELS = array('Title' => 'Films', 'Acting' => 'Acting');
+    public static function category_name($canonical, $ceremony = 0) { return ucwords(strtolower($canonical)); }
 }
 require dirname(__DIR__) . '/includes/class-aat-explorer.php';
 class WP_Error {}
@@ -115,7 +116,7 @@ function rest_do_request($request) {
         )));
     }
     if (substr($request->route, -12) === '/nominations') {
-        return new SSR_Test_Response(array('total' => 85, 'wins' => 29, 'page' => 1, 'pages' => 4, 'items' => array()));
+        return new SSR_Test_Response(($GLOBALS['ssr_list'] ?? array()) + array('total' => 85, 'nominations' => 85, 'wins' => 29, 'page' => 1, 'pages' => 4, 'items' => array()));
     }
     return new SSR_Test_Response(array('wins' => 29, 'decade' => array(), 'ceremony' => array(), 'class' => array(), 'category' => array()));
 }
@@ -192,6 +193,22 @@ $group_wins_req = array_values(array_filter($GLOBALS['ssr_last_requests'], funct
 $assert(($group_wins_req[0]['params']['sort'] ?? '') === 'wins', 'Explorer must forward sort=wins to /groups API.');
 $assert(strpos(AAT_Explorer::url(AAT_Explorer::state()), 'sort=wins') !== false, 'Explorer url() must preserve sort=wins on preset views.');
 $assert(strpos($unwon_wins_page['regions']['results'], 'data-lle-compare-start') !== false, 'Single-entity group + Compare link must carry data-lle-compare-start.');
+
+// 7. A list that also holds a name without an official nomination says how many of its entries count, and marks that name.
+$status_words = function () {
+    return preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(AAT_Explorer::page()['regions']['status']), ENT_QUOTES, 'UTF-8'));
+};
+reset_explorer(array('category' => 'best-picture'));
+$assert(strpos($status_words(), '1–25 of 85 nominations · 29 wins') !== false, 'A list of official nominations keeps one number: ' . $status_words());
+$slot = function ($id, $name) { return array('name' => $name, 'ids' => array($id), 'links' => array(array('id' => $id, 'name' => $name, 'url' => 'https://example.test/oscars/' . $id . '/')), 'joint' => false); };
+$row = array('id' => 1, 'ceremony' => 45, 'ceremony_label' => '45th', 'year_label' => '1972', 'ceremony_url' => 'https://example.test/oscars/ceremony/45/',
+    'category' => array('slug' => 'music-original-dramatic-score', 'name' => 'Original Score', 'as_given' => 'MUSIC (Original Dramatic Score)', 'class' => 'Music', 'class_label' => 'Music', 'url' => 'https://example.test/oscars/category/music/'),
+    'winner' => false, 'official' => false, 'films' => array($slot('tt0068646', 'The Godfather')), 'credit' => 'Nino Rota', 'nominees' => array($slot('nm0000065', 'Nino Rota')), 'detail' => array(), 'note' => '', 'citation' => '');
+$GLOBALS['ssr_list'] = array('total' => 11, 'nominations' => 10, 'wins' => 3, 'pages' => 1, 'items' => array($row, array('official' => true) + $row));
+reset_explorer(array('category' => 'best-picture'));
+$assert(strpos($status_words(), '1–11 of 11 entries · 10 nominations · 3 wins') !== false, 'A mixed list names both numbers: ' . $status_words());
+$results = strip_tags(AAT_Explorer::page()['regions']['results']);
+$assert(substr_count($results, 'Not an official nominee') === 1 && substr_count($results, 'Nominated') === 1, 'Only the entry that is not official carries the mark.');
 
 if (!empty($failures)) {
     fwrite(STDERR, "Explorer Phase 3 SSR runtime failed:\n- " . implode("\n- ", $failures) . "\n");

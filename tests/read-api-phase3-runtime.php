@@ -212,6 +212,7 @@ CREATE TABLE wp_aat_award_facts (
     year_label TEXT,
     category_slug TEXT,
     winner INTEGER,
+    official INTEGER NOT NULL DEFAULT 1,
     film_entity_id TEXT,
     primary_entity_id TEXT,
     primary_label TEXT
@@ -279,7 +280,7 @@ $header = fgetcsv($fh, 0, "\t", '"', '');
 
 $pdo->beginTransaction();
 $ins_master = $pdo->prepare('INSERT INTO wp_academy_awards VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-$ins_fact = $pdo->prepare('INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, film_entity_id, primary_entity_id, primary_label) VALUES (?,?,?,?,?,?,?,?)');
+$ins_fact = $pdo->prepare('INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, official, film_entity_id, primary_entity_id, primary_label) VALUES (?,?,?,?,?,?,?,?,?)');
 $ins_nom = $pdo->prepare('INSERT INTO wp_aat_award_nominees (source_award_id, ceremony, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, winner) VALUES (?,?,?,?,?,?,?,?,?)');
 
 $ceremonies = array();
@@ -307,6 +308,7 @@ while (($cols = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
     $detail = trim((string) ($cols[11] ?? ''));
     $note = trim((string) ($cols[12] ?? ''));
     $citation = trim((string) ($cols[13] ?? ''));
+    $official = $winner || strpos($note, 'THIS IS NOT AN OFFICIAL NOMINATION') === false ? 1 : 0;
 
     $slug = sanitize_title($canon !== '' ? $canon : $cat);
     $sort_year = preg_match('/(\d{4})/', $year, $ym) ? (int) $ym[1] : 0;
@@ -315,7 +317,7 @@ while (($cols = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
         $ceremonies[$ceremony] = array($ceremony, $year, $ceremony . 'th', $sort_year);
         $ceremony_stats[$ceremony] = array('year' => $year, 'n' => 0, 'w' => 0, 'cats' => array());
     }
-    $ceremony_stats[$ceremony]['n']++;
+    $ceremony_stats[$ceremony]['n'] += $official;
     $ceremony_stats[$ceremony]['w'] += $winner;
     $ceremony_stats[$ceremony]['cats'][$slug] = true;
 
@@ -323,7 +325,7 @@ while (($cols = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
         $categories[$slug] = array($slug, $canon, $canon, $class);
         $category_stats[$slug] = array('canon' => $canon, 'n' => 0, 'w' => 0, 'ceremonies' => array());
     }
-    $category_stats[$slug]['n']++;
+    $category_stats[$slug]['n'] += $official;
     $category_stats[$slug]['w'] += $winner;
     $category_stats[$slug]['ceremonies'][$ceremony] = true;
 
@@ -337,13 +339,13 @@ while (($cols = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
             if (!isset($entities[$fid]) && $flabel !== '') {
                 $entities[$fid] = array('type' => 'title', 'label' => $flabel);
             }
-            $entity_awards[$fid][$row_id] = array('w' => $winner, 'c' => $ceremony);
+            $entity_awards[$fid][$row_id] = array('n' => $official, 'w' => $winner, 'c' => $ceremony);
         }
     }
     $primary_film_id = $film_ids[0] ?? '';
 
     $ins_master->execute(array($row_id, $ceremony, $year, $class, $canon, $cat, $film, $film_id_raw, $name, $nominees, $nominee_ids, $winner, $detail, $note, $citation));
-    $ins_fact->execute(array($row_id, $ceremony, $year, $slug, $winner, $primary_film_id, $primary_film_id, $film));
+    $ins_fact->execute(array($row_id, $ceremony, $year, $slug, $winner, $official, $primary_film_id, $primary_film_id, $film));
 
     $nom_labels = $nominees !== '' ? array_map('trim', explode('|', $nominees)) : array();
     $nom_slots = $nominee_ids !== '' ? array_map('trim', explode('|', $nominee_ids)) : array();
@@ -361,7 +363,7 @@ while (($cols = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
             if (!isset($entities[$tok]) && $slot_label !== '') {
                 $entities[$tok] = array('type' => $etype, 'label' => $slot_label);
             }
-            $entity_awards[$tok][$row_id] = array('w' => $winner, 'c' => $ceremony);
+            $entity_awards[$tok][$row_id] = array('n' => $official, 'w' => $winner, 'c' => $ceremony);
             $ins_nom->execute(array($row_id, $ceremony, $slug, $tok, $etype, $entities[$tok]['label'] ?? $slot_label, $ord, $ord === 0 ? 1 : 0, $winner));
             $ord++;
         }
@@ -386,7 +388,7 @@ $ins_ent = $pdo->prepare('INSERT INTO wp_aat_entities VALUES (?,?,?,?)');
 $ins_estats = $pdo->prepare('INSERT INTO wp_aat_entity_stats VALUES (?,?,?,?,?,?,?,?)');
 foreach ($entities as $eid => $info) {
     $awards = $entity_awards[$eid] ?? array();
-    $n = count($awards);
+    $n = array_sum(array_column($awards, 'n'));
     $w = 0;
     $cset = array();
     foreach ($awards as $aw) {

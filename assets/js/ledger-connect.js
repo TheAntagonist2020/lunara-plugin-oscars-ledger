@@ -81,7 +81,7 @@
                 words.appendChild(el('span', 'llv-chain__title', film.name));
                 words.appendChild(el('span', 'llv-chain__meta', film.first.year));
                 said = step.together
-                    ? from + ' and ' + to + ' were nominated together: ' + role(step.rowFrom) + '.'
+                    ? from + ' and ' + to + (atlas.official[step.rowFrom] ? ' were nominated together: ' : ' share one entry: ') + role(step.rowFrom) + '.'
                     : from + ' for ' + role(step.rowFrom) + ', ' + to + ' for ' + role(step.rowTo) + '.';
             } else {
                 const ceremony = atlas.ceremonies[step.contest.ceremony];

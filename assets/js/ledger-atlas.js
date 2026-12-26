@@ -13,6 +13,7 @@
     if (window.LunaraLedgerAtlas) return;
 
     const RACE_BASE = 35;
+    const NOT_OFFICIAL = 'Not an official nominee';
     const FACES_PER_REQUEST = 24;
     const ROLES = {
         picture: 'Producer', artistic: 'Producer', directing: 'Director', actor: 'Actor', actress: 'Actress',
@@ -117,11 +118,16 @@
 
     /* ---- Decoding ----------------------------------------------------- */
 
+    /** What happened to one row. The Wall asks before the names load, so the grid answers too. */
+    function result(row) { return this.won[row] ? 'Won' : this.official[row] ? 'Nominated' : NOT_OFFICIAL; }
+
     function decodeGrid(raw) {
         const total = raw.race.length;
         const cer = new Uint8Array(total);
         const race = new Uint8Array(total);
         const won = new Uint8Array(total);
+        // What counts as a nomination. A name that the Academy only considered stands on the Wall, and no count holds it.
+        const official = new Uint8Array(total).fill(1);
         const ceremonies = [];
         let at = 0;
         raw.ceremonies.forEach(function (entry, index) {
@@ -134,8 +140,9 @@
             race[i] = raw.race.charCodeAt(i) - RACE_BASE;
             won[i] = raw.won.charCodeAt(i) === 49 ? 1 : 0;
         }
+        (raw.unofficial || []).forEach(function (row) { official[row] = 0; });
         return {
-            key: raw.key, total: total, cer: cer, race: race, won: won, ceremonies: ceremonies,
+            key: raw.key, total: total, cer: cer, race: race, won: won, official: official, result: result, ceremonies: ceremonies,
             groups: raw.groups.map(function (entry, index) { return { index: index, key: entry[0], name: entry[1] }; }),
             races: raw.races.map(function (entry, index) { return { index: index, slug: entry[0], name: entry[1], group: entry[2], detail: !!entry[3], eras: entry[4] || [] }; })
         };
@@ -193,11 +200,11 @@
             const film = kind === 'film';
             const book = film ? this.films : this.names;
             const rows = book.rows[index];
-            let wins = 0;
-            rows.forEach(function (row) { wins += this.won[row]; }, this);
+            let wins = 0, nominations = 0;
+            rows.forEach(function (row) { wins += this.won[row]; nominations += this.official[row]; }, this);
             return {
                 kind: film ? 'film' : (book.company[index] ? 'company' : 'person'), index: index, id: book.ids[index], name: book.names[index],
-                rows: rows, wins: wins, first: this.ceremonies[this.cer[rows[0]]], last: this.ceremonies[this.cer[rows[rows.length - 1]]]
+                rows: rows, nominations: nominations, wins: wins, first: this.ceremonies[this.cer[rows[0]]], last: this.ceremonies[this.cer[rows[rows.length - 1]]]
             };
         },
         url: function (entity) {
@@ -237,7 +244,8 @@
         },
         /** "21 nominations, 3 wins" */
         tally: function (entity) {
-            return plural(entity.rows.length, 'nomination') + ', ' + (entity.wins ? plural(entity.wins, 'win') : 'no wins');
+            if (!entity.nominations) return NOT_OFFICIAL;
+            return plural(entity.nominations, 'nomination') + ', ' + (entity.wins ? plural(entity.wins, 'win') : 'no wins');
         },
         years: function (entity) {
             return entity.first === entity.last ? entity.first.year : entity.first.year + ' to ' + entity.last.year;

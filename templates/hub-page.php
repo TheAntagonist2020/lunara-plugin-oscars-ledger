@@ -24,7 +24,7 @@ $table_name = $wpdb->prefix . 'academy_awards';
 
 // Common dynamic scope values are supplied by projection-aware helpers.
 $hub_stats = $aat->get_hub_page_stats();
-$total_records    = intval($hub_stats['total_records'] ?? 0);
+$total_nominations = intval($hub_stats['total_nominations'] ?? 0);
 $total_winners    = intval($hub_stats['total_winners'] ?? 0);
 $total_categories = intval($hub_stats['total_categories'] ?? 0);
 $total_ceremonies = intval($hub_stats['total_ceremonies'] ?? 0);
@@ -788,7 +788,10 @@ get_header();
         // CEREMONIES INDEX
         if ($hub === 'ceremonies') :
             $rows = $wpdb->get_results(
-                "SELECT ceremony, MIN(year) AS year_label, COUNT(*) AS nominations, SUM(winner) AS wins, COUNT(DISTINCT canonical_category) AS categories FROM $table_name GROUP BY ceremony ORDER BY ceremony DESC",
+                $wpdb->prepare(
+                    "SELECT ceremony, MIN(year) AS year_label, SUM(CASE WHEN winner = 1 OR note IS NULL OR note NOT LIKE %s THEN 1 ELSE 0 END) AS nominations, SUM(winner) AS wins, COUNT(DISTINCT canonical_category) AS categories FROM $table_name GROUP BY ceremony ORDER BY ceremony DESC",
+                    '%' . $wpdb->esc_like(AAT_Read_API::UNOFFICIAL) . '%'
+                ),
                 ARRAY_A
             );
 
@@ -1098,7 +1101,7 @@ get_header();
         </div>
 
         <div class="aat-stats-bar aat-entity-stats">
-            <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_records)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Nominations', 'academy-awards-table'); ?></span></div>
+            <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_nominations)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Nominations', 'academy-awards-table'); ?></span></div>
             <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_winners)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Wins', 'academy-awards-table'); ?></span></div>
             <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_categories)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Categories', 'academy-awards-table'); ?></span></div>
             <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_ceremonies)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Ceremonies', 'academy-awards-table'); ?></span></div>

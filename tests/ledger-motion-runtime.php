@@ -31,6 +31,7 @@ function esc_url( $s ) { return esc_html( $s ); }
 function number_format_i18n( $n ) { return number_format( (float) $n ); }
 function wp_list_pluck( $list, $field ) { return array_map( static function ( $r ) use ( $field ) { return $r[ $field ]; }, (array) $list ); }
 
+require AAT_PLUGIN_DIR . 'includes/class-aat-read-api.php';
 require AAT_PLUGIN_DIR . 'includes/class-aat-ledger-motion.php';
 
 $fmt = static function ( $cat ) {
@@ -49,6 +50,8 @@ $records = AAT_Ledger_Motion::records(
 	$fmt
 );
 lm_assert( 2 === count( $records ), 'Rows without a ceremony or category are skipped.' );
+$write_in = array( 'note' => 'came in 3rd|NOTE: THIS IS NOT AN OFFICIAL NOMINATION. Write-in candidate.' ) + lm_row( 8, '1935', 'CINEMATOGRAPHY', false );
+lm_assert( array() === AAT_Ledger_Motion::records( array( $write_in ), $fmt ) && 1 === count( AAT_Ledger_Motion::records( array( array( 'winner' => 1 ) + $write_in ), $fmt ) ), 'A write-in candidate is no nomination, and a write-in winner is a win.' );
 lm_assert( 1933 !== $records[1]['year'] && 1932 === $records[1]['year'] && '1932/33' === $records[1]['year_label'], 'A split year keeps its printed label and sorts by its first year.' );
 lm_assert( 'Film One / Film Two' === $records[1]['film'], 'Pipe-joined films read as one title line.' );
 lm_assert( $records[1]['picture'] && ! $records[0]['picture'], 'Best Picture is recognised.' );

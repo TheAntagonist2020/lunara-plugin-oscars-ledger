@@ -68,6 +68,7 @@ const paint = page => page.evaluate(() => {
 });
 const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
 const inWords = n => n.toLocaleString('en-US');
+const nominations = data.atlas.race.length - data.atlas.unofficial.length;
 
 describe('live ledger', { concurrency: 4 }, () => {
     test('the Wall paints every nomination and says what it shows', async () => {
@@ -75,7 +76,7 @@ describe('live ledger', { concurrency: 4 }, () => {
         await page.waitForSelector('.llv-wall.is-ready');
         const all = await paint(page);
         assert.ok(all.gold > 1000 && all.other > all.gold, JSON.stringify(all));
-        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(data.atlas.race.length)} nominations, ${inWords(winsIn(null))} wins`));
+        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(nominations)} nominations, ${inWords(winsIn(null))} wins`));
         await page.click('[data-llv-winners]');
         assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(winsIn(null))} wins`));
         const won = await paint(page);
@@ -177,7 +178,7 @@ describe('live ledger', { concurrency: 4 }, () => {
             return start + JSON.stringify({ ...grid, key: 'older', race: grid.race.slice(0, -gone), won: grid.won.slice(0, -gone) }) + end;
         }) });
         await page.waitForSelector('.llv-wall.is-ready');
-        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(data.atlas.race.length)} nominations`));
+        assert.match(await text('.llv-story__line'), new RegExp(`^${inWords(nominations)} nominations`));
         await page.fill('[data-llv-find]', 'sinners');
         await page.waitForSelector('.llv-menu__item');
         assert.equal(await page.locator('.llv-menu').count(), 1);

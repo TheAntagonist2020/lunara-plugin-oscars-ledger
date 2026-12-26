@@ -6,8 +6,8 @@
  *
  *   ceremonies | categories | about     templates/hub-page.php index routes
  *   category premium|generic [full]     hub-page.php for best-picture or sound; "full" sets ?history=full
- *   title poster|noposter               templates/entity-page.php
- *   name portrait|noportrait            templates/entity-page.php
+ *   title poster|noposter|unofficial    templates/entity-page.php; "unofficial" has a win, a nomination and a write-in
+ *   name portrait|noportrait|unofficial templates/entity-page.php; "unofficial" was only considered
  *   company                             templates/entity-page.php
  *   explorer                            tests/fixtures/editorial-surfaces.php explorer, unchanged
  *   stylesheets hub|entity|landing|table   prints the plugin stylesheets that route kind loads, in cascade
@@ -214,7 +214,9 @@ class Ledger_Routes_WPDB {
         if (!array_key_exists($sql, $values)) { throw new RuntimeException('Unexpected scalar query: ' . $sql); }
         return $values[$sql];
     }
+    public function esc_like($text) { return $text; }
     public function prepare($sql, $value) {
+        if (strpos($sql, 'GROUP BY ceremony ORDER BY ceremony DESC') !== false) { return str_replace('%s', "'" . $value . "'", $sql); }
         if ($sql !== 'SELECT DISTINCT ceremony FROM wp_academy_awards WHERE year = %s ORDER BY ceremony ASC') {
             throw new RuntimeException('Unexpected prepared query: ' . $sql);
         }
@@ -560,6 +562,14 @@ $ledger['entities'] = array(
         ledger_row(90, 'WRITING (Adapted Screenplay)', array('tt0090002'), 'Ingrid Maximiliana Vasquez-Halloran de la Fuente', 'nm0098010', false, '', 'Screenplay by Ingrid Maximiliana Vasquez-Halloran de la Fuente'),
         ledger_row(80, 'SHORT FILM (Live Action)', array('tt0080003'), 'Ingrid Maximiliana Vasquez-Halloran de la Fuente|Benedict Marchetti', 'nm0098010|nm0098002', false),
     ),
+    'title:tt0007001' => array(
+        ledger_row(7, 'BEST PICTURE', array('tt0007001'), 'Benedict Marchetti', 'nm0098002', true),
+        ledger_row(7, 'DIRECTING', array('tt0007001'), 'Chiara Montefiore', 'nm0098012', false),
+        ledger_row(7, 'ACTRESS IN A LEADING ROLE', array('tt0007001'), 'Priya Montefiore', 'nm0098033', false, '', null, 'came in 3rd|NOTE: THIS IS NOT AN OFFICIAL NOMINATION. Write-in candidate.'),
+    ),
+    'name:nm0098033' => array(
+        ledger_row(7, 'ACTRESS IN A LEADING ROLE', array('tt0007001'), 'Priya Montefiore', 'nm0098033', false, '', null, 'came in 3rd|NOTE: THIS IS NOT AN OFFICIAL NOMINATION. Write-in candidate.'),
+    ),
     'name:nm0098040' => array(
         $ballots[98]['WRITING (Original Screenplay)'][0],
         ledger_row(94, 'WRITING (Original Screenplay)', array('tt0094001'), 'Theodore Anand-Lindqvist', 'nm0098040', false, '', 'Written by Theodore Anand-Lindqvist'),
@@ -623,7 +633,7 @@ eval('class Academy_Awards_Table {' . $methods . '
     public function get_hub_page_post($hub) { return null; }
     public function render_shortcode($atts) { return "<div class=\"aat-table-shell-fixture\"></div>"; }
     public function get_hub_page_stats() {
-        return array("total_records" => 12480, "total_winners" => 2914, "total_categories" => count($this->ledger()["category_classes"]), "total_ceremonies" => 98, "min_ceremony" => 1, "max_ceremony" => 98);
+        return array("total_records" => 12480, "total_nominations" => 12398, "total_winners" => 2914, "total_categories" => count($this->ledger()["category_classes"]), "total_ceremonies" => 98, "min_ceremony" => 1, "max_ceremony" => 98);
     }
     public function lookup_title_label($id) { $title = ledger_title($id); return (string) ($title["title"] ?? ""); }
     public function get_entity_display_name($entity, $id) {
@@ -770,11 +780,11 @@ switch ($route) {
         $template = 'hub-page.php';
         break;
     case 'title':
-        $GLOBALS['query'] = array('aat_entity' => 'title', 'aat_entity_id' => $variant === 'noposter' ? 'tt0001001' : 'tt0098000');
+        $GLOBALS['query'] = array('aat_entity' => 'title', 'aat_entity_id' => array('noposter' => 'tt0001001', 'unofficial' => 'tt0007001')[$variant] ?? 'tt0098000');
         $template = 'entity-page.php';
         break;
     case 'name':
-        $GLOBALS['query'] = array('aat_entity' => 'name', 'aat_entity_id' => $variant === 'noportrait' ? 'nm0098040' : 'nm0098010');
+        $GLOBALS['query'] = array('aat_entity' => 'name', 'aat_entity_id' => array('noportrait' => 'nm0098040', 'unofficial' => 'nm0098033')[$variant] ?? 'nm0098010');
         $template = 'entity-page.php';
         break;
     case 'company':
@@ -791,6 +801,8 @@ switch ($route) {
         fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <ceremonies|categories|about|category|title|name|company|explorer> [variant] [full]\n");
         exit(2);
 }
+require $root . '/includes/class-aat-read-api.php';
+require $root . '/includes/class-aat-ceremony-page.php';
 require $root . '/includes/class-aat-ledger-motion.php';
 require $root . '/includes/class-aat-ledger-live.php';
 $before = $GLOBALS['cache'];

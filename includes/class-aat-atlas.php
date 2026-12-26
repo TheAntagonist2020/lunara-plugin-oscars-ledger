@@ -21,6 +21,8 @@
  *   races       [slug, name, group, rows carry a detail (1|0), older names]
  *   race        one character per row: chr(RACE_BASE + race index)
  *   won         one character per row: "1" or "0"
+ *   unofficial  [row, row, …] in the record but not an official nomination, so
+ *               no count of nominations holds these rows
  *   films, names  {ids, names}; an ID is base 36 of its digits, "c" marks a
  *               company, "=" marks an ID that is kept as written
  *   credits     per row "film,nominee,nominee;" with base 36 list positions,
@@ -37,7 +39,7 @@ if (!defined('ABSPATH')) {
 
 final class AAT_Atlas {
 
-    const SCHEMA = 1;
+    const SCHEMA = 2;
     const CACHE_TTL = 604800; // One week; a new key retires the old answer sooner.
     const REVISION = 'aat_atlas_revision';
     const FACES_MAX = 24;
@@ -221,7 +223,7 @@ final class AAT_Atlas {
     }
 
     private static function grid_of($data) {
-        return array_intersect_key($data, array_flip(array('schema', 'key', 'ceremonies', 'groups', 'races', 'race', 'won', 'leaders')));
+        return array_intersect_key($data, array_flip(array('schema', 'key', 'ceremonies', 'groups', 'races', 'race', 'won', 'unofficial', 'leaders')));
     }
 
     private static function table($suffix) {
@@ -233,7 +235,7 @@ final class AAT_Atlas {
         global $wpdb;
         $unavailable = new WP_Error('aat_unavailable', 'The Oscars data is temporarily unavailable.', array('status' => 503));
         $facts = $wpdb->get_results(
-            'SELECT f.source_award_id AS id, f.ceremony, f.winner, f.category_slug, f.film_entity_id, a.name, a.nominees, a.detail'
+            'SELECT f.source_award_id AS id, f.ceremony, f.winner, f.official, f.category_slug, f.film_entity_id, a.name, a.nominees, a.detail'
             . ' FROM ' . self::table('aat_award_facts') . ' f INNER JOIN ' . self::table('academy_awards') . ' a ON a.id = f.source_award_id'
             . ' ORDER BY f.ceremony ASC, f.source_award_id ASC',
             ARRAY_A
@@ -283,6 +285,7 @@ final class AAT_Atlas {
 
         $race_line = '';
         $won_line = '';
+        $unofficial = array();
         $credits = array();
         $details = array();
         $plain = array();
@@ -294,6 +297,10 @@ final class AAT_Atlas {
             list($ceremony, $race, $won, $id, $fact) = $row;
             $race_line .= chr(self::RACE_BASE + $race);
             $won_line .= $won ? '1' : '0';
+            $official = (int) (bool) $fact['official'];
+            if (!$official) {
+                $unofficial[] = $index;
+            }
             $per_ceremony[$ceremony] = ($per_ceremony[$ceremony] ?? 0) + 1;
 
             $tokens = array(self::position($films, (string) $fact['film_entity_id']));
@@ -301,7 +308,7 @@ final class AAT_Atlas {
             foreach (array_unique($credited[$id] ?? array()) as $entity) {
                 $tokens[] = self::position($names, $entity);
                 if ($competes && strpos($entity, 'nm') === 0) {
-                    $tallies[$entity] = array(($tallies[$entity][0] ?? 0) + $won, ($tallies[$entity][1] ?? 0) + 1, $won ? $ceremony : ($tallies[$entity][2] ?? 0));
+                    $tallies[$entity] = array(($tallies[$entity][0] ?? 0) + $won, ($tallies[$entity][1] ?? 0) + $official, $won ? $ceremony : ($tallies[$entity][2] ?? 0));
                 }
             }
             $credits[] = implode(',', $tokens);
@@ -333,6 +340,7 @@ final class AAT_Atlas {
             'races' => self::era_names($races, $ceremony_races, $categories, $race_index),
             'race' => $race_line,
             'won' => $won_line,
+            'unofficial' => $unofficial,
             'films' => self::directory($films, $labels),
             'names' => self::directory($names, $labels),
             'credits' => implode(';', $credits),

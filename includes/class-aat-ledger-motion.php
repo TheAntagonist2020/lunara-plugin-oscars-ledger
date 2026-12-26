@@ -78,7 +78,7 @@ class AAT_Ledger_Motion {
 		foreach ( (array) $rows as $index => $row ) {
 			$ceremony = (int) ( $row['ceremony'] ?? 0 );
 			$category = trim( (string) ( $row['canonical_category'] ?? $row['category'] ?? '' ) );
-			if ( $ceremony <= 0 || '' === $category ) {
+			if ( $ceremony <= 0 || '' === $category || ! AAT_Read_API::is_nomination( $row ) ) {
 				continue;
 			}
 			$year_raw = trim( (string) ( $row['year'] ?? '' ) );
