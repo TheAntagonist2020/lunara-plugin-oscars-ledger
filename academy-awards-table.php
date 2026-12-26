@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.13.1
+ * Version: 2.14.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.13.1');
+define('AAT_VERSION', '2.14.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -9055,7 +9055,7 @@ class Academy_Awards_Table {
             $entity_id = strtolower(trim((string) $entity_id));
             if ($entity_id !== '') {
                 delete_transient($this->get_entity_label_cache_key('title', $entity_id));
-                delete_transient('aat_title_context_v1_' . $entity_id);
+                delete_transient('aat_title_context_v2_' . $entity_id);
             }
         }
 
@@ -9441,7 +9441,7 @@ public function get_title_context_for_imdb_id($imdb_id) {
         return array('title' => '', 'year' => '');
     }
 
-    $cache_key = 'aat_title_context_v1_' . $imdb_id;
+    $cache_key = 'aat_title_context_v2_' . $imdb_id;
     $cached = get_transient($cache_key);
     if (is_array($cached) && isset($cached['title'], $cached['year'])) {
         return $cached;
@@ -9450,7 +9450,7 @@ public function get_title_context_for_imdb_id($imdb_id) {
     $table_name = $this->get_table_name();
     $like = '%' . $wpdb->esc_like($imdb_id) . '%';
     $row = $wpdb->get_row($wpdb->prepare(
-        "SELECT film, year FROM $table_name WHERE film_id = %s OR film_id LIKE %s ORDER BY ceremony DESC, winner DESC, id DESC LIMIT 1",
+        "SELECT film, film_id, year FROM $table_name WHERE film_id = %s OR film_id LIKE %s ORDER BY ceremony DESC, winner DESC, id DESC LIMIT 1",
         $imdb_id,
         $like
     ), ARRAY_A);
@@ -9461,12 +9461,20 @@ public function get_title_context_for_imdb_id($imdb_id) {
         return $empty;
     }
 
+    // A row can name more than one film: the title stands in the same place as the ID.
+    $films = array_map('trim', explode('|', (string) ($row['film'] ?? '')));
+    $slot = array_search($imdb_id, array_map('trim', explode('|', strtolower((string) ($row['film_id'] ?? '')))), true);
     $context = array(
-        'title' => trim((string)($row['film'] ?? '')),
-        'year'  => preg_replace('/[^0-9]/', '', (string)($row['year'] ?? '')),
+        'title' => $films[(int) $slot] ?? $films[0],
+        'year'  => $this->first_year($row['year'] ?? ''),
     );
     set_transient($cache_key, $context, 12 * HOUR_IN_SECONDS);
     return $context;
+}
+
+/** The first year of a label: the first 6 ceremonies cover 2 years each ("1928/29"). */
+private function first_year($label) {
+    return preg_match('/\d{4}/', (string) $label, $year) ? $year[0] : '';
 }
 
 /**
@@ -9483,7 +9491,7 @@ public function get_person_context_for_imdb_id($imdb_id) {
         );
     }
 
-    $cache_key = 'aat_person_context_v1_' . $imdb_id;
+    $cache_key = 'aat_person_context_v2_' . $imdb_id;
     $cached = get_transient($cache_key);
     if (is_array($cached) && isset($cached['name'], $cached['latest_year'], $cached['film_ids'], $cached['known_titles'])) {
         return $cached;
@@ -9505,7 +9513,7 @@ public function get_person_context_for_imdb_id($imdb_id) {
     $known_titles = array();
 
     foreach ($rows as $row) {
-        $year = preg_replace('/[^0-9]/', '', (string) ($row['year'] ?? ''));
+        $year = $this->first_year($row['year'] ?? '');
         if ($year !== '' && ($latest_year === '' || intval($year) > intval($latest_year))) {
             $latest_year = $year;
         }

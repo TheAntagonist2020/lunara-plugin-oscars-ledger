@@ -268,7 +268,7 @@ if (is_array($rows)) {
             }
         }
         if ($cer > 0) {
-            $ceremony_year_map[$cer] = $year;
+            if ($counts) $ceremony_year_map[$cer] = $year;
             if (!isset($timeline[$cer])) {
                 $timeline[$cer] = array(
                     'year' => $year,
@@ -312,6 +312,9 @@ if (is_array($rows)) {
 }
 
 krsort($timeline, SORT_NUMERIC);
+if (empty($ceremony_year_map)) {
+    $ceremony_year_map = array_column($timeline, 'year');
+}
 
 $category_rollups = array_values($category_rollups);
 usort($category_rollups, function($left, $right) {

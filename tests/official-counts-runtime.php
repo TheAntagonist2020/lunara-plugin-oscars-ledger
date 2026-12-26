@@ -215,6 +215,11 @@ $GLOBALS['transients']['aat_title_award_context_v1_' . $godfather] = $list['item
 same($plugin->get_title_award_context($godfather)['nominations'], 10, 'The Godfather beside its review');
 same($numbers($plugin->get_category_summary('ACTRESS IN A LEADING ROLE')), $count('category', 'actress-in-a-leading-role'), 'The summary of Best Actress');
 
+// The first 6 ceremonies cover 2 years each, and one of their rows can name 2 films.
+same($plugin->get_title_context_for_imdb_id('tt0019257'), array('title' => 'The Patriot', 'year' => '1928'), 'The film of a ceremony of 2 years');
+same($plugin->get_title_context_for_imdb_id('tt0019429')['title'], 'Street Angel', 'The second film of a row');
+same($plugin->get_person_context_for_imdb_id('nm0580017')['latest_year'], (string) max(array_map('intval', array_column(array_filter($source, function ($row) { return strpos($row['nominee_ids'], 'nm0580017') !== false; }), 'year'))), 'The latest year of William Cameron Menzies');
+
 // The Wall and The Race read the map of the whole ledger.
 $atlas = AAT_Atlas::data();
 same(count($atlas['unofficial']), count($source) - $total, 'Seats that the Wall marks');
