@@ -85,13 +85,13 @@ same($data['pictures']['movie/? Heat (1995)']['number'], 949, 'And it takes the 
 same($data['pictures']['movie/? Locke (2014)'], array(), 'TMDB does not know this film');
 same($data['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
 
-/* A site that has the answers for the first list asks only for the films with an IMDb ID, the second list. */
-$second = preg_grep('~^movie/tt\d+ ~', $lines);
-update_option(AAT_Picture_Choices::ANSWERS, array_diff_key(get_option(AAT_Picture_Choices::ANSWERS), array_flip($second)));
-update_option(AAT_Picture_Choices::RUNS, 60);
+/* A site that has the answers for the first 2 lists asks only for the 2 films of the third one. */
+$third = array_slice($lines, -2);
+update_option(AAT_Picture_Choices::ANSWERS, array_diff_key(get_option(AAT_Picture_Choices::ANSWERS), array_flip($third)));
+update_option(AAT_Picture_Choices::RUNS, 120);
 $asked = array();
 same(next_run(), 0, 'One run');
-same($asked, array_values(array_map(function ($line) { return strtok($line, ' '); }, $second)), 'It asks for each film of the second list by its IMDb ID, and for nothing else');
+same($asked, array('movie/tt28479262', 'movie/tt6412452'), 'It asks for each film of the third list by its IMDb ID, and for nothing else');
 same(next_run(), false, 'Then that work ends too');
 
 echo "Picture choices: $checks checks passed.\n";
