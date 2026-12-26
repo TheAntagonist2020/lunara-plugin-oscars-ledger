@@ -46,6 +46,7 @@ function apply_filters($hook, $value, ...$args) {
     if ($hook === 'aat_entity_route_sections') $GLOBALS['rendered_sections'] = $value;
     return $value;
 }
+function get_option($key, $default = false) { return $default; }
 function get_transient($key) { return $GLOBALS['cache'][$key] ?? false; }
 function set_transient(...$args) { throw new RuntimeException('Rendering must not rewrite the warm cache'); }
 function delete_transient(...$args) { throw new RuntimeException('Rendering must not invalidate caches'); }

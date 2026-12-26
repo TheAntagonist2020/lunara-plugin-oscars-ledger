@@ -396,7 +396,7 @@ $aat_build_person_link_items = function($entry) use ($aat, $aat_clean_nominee_la
         }
 
         if ($url === '' && method_exists($aat, 'get_name_entity_link_by_label')) {
-            $resolved = $aat->get_name_entity_link_by_label($label);
+            $resolved = $aat->get_name_entity_link_by_label($label, (string) ($entry['class'] ?? ''));
             if (!empty($resolved['url'])) {
                 $url = (string) $resolved['url'];
                 if (!empty($resolved['label'])) {
