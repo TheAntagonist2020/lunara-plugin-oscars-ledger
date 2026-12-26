@@ -67,6 +67,7 @@ function nocache_headers() { $GLOBALS['nocache'] = true; }
 class WP_Error {
     public $code; public $message; public $data;
     public function __construct($code = '', $message = '', $data = array()) { $this->code = $code; $this->message = $message; $this->data = $data; }
+    public function get_error_code() { return $this->code; }
 }
 class WP_REST_Server { const READABLE = 'GET'; }
 class WP_REST_Request implements ArrayAccess {
