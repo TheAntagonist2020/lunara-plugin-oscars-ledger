@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.14.1
+ * Version: 2.14.2
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.14.1');
+define('AAT_VERSION', '2.14.2');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -104,6 +104,11 @@ class Academy_Awards_Table {
      * existing tables get one in-place repair (relabel_shouted_entities()).
      */
     const LABEL_RULES = 'l2';
+    /**
+     * The rules the rebuild uses to count. A change here means existing tables
+     * get one background rebuild (recount_reporting_tables()).
+     */
+    const COUNT_RULES = 'c1';
     // 2.8.12: seconds Batcache/edge keep an anonymous Oscars route. 2.8.28: 300,
     // the theme's lifetime since 3.2.151, so a plugin or theme deploy reaches
     // the edge within the same five minutes on every public route.
@@ -692,6 +697,7 @@ class Academy_Awards_Table {
         add_action('init', array($this, 'init'));
         add_action('plugins_loaded', array($this, 'maybe_upgrade_schema'));
         add_action('aat_relabel_entities', array($this, 'relabel_shouted_entities'));
+        add_action('aat_recount', array($this, 'recount_reporting_tables'));
         // Entity pages (Film / Person / Company)
         add_filter('query_vars', array($this, 'register_query_vars'));
         add_action('init', array($this, 'register_rewrite_rules'), 9);
@@ -894,6 +900,12 @@ class Academy_Awards_Table {
         // in-place repair; nothing is truncated (see relabel_shouted_entities()).
         if ($this->get_label_rules_state() !== self::LABEL_RULES && !wp_next_scheduled('aat_relabel_entities') && !get_transient('aat_relabel_lock')) {
             wp_schedule_single_event(time() + 5, 'aat_relabel_entities');
+        }
+
+        // Tables built under older count rules get one background rebuild. The check
+        // below cannot start it: the live site stores a db_version ahead of the plugin's.
+        if ((string) get_option('aat_count_rules_version', '') !== self::COUNT_RULES && !wp_next_scheduled('aat_recount') && !get_transient('aat_recount_lock')) {
+            wp_schedule_single_event(time() + 5, 'aat_recount');
         }
 
         $installed = get_option('aat_db_version', '0');
@@ -1392,6 +1404,23 @@ class Academy_Awards_Table {
         $this->rebuild_reporting_tables();
     }
 
+    /**
+     * One background rebuild for tables built under older count rules. The lock ends
+     * by itself, so a run that broke is planned again.
+     */
+    public function recount_reporting_tables() {
+        if ((string) get_option('aat_count_rules_version', '') === self::COUNT_RULES || get_transient('aat_recount_lock')) {
+            return;
+        }
+        set_transient('aat_recount_lock', 1, 10 * MINUTE_IN_SECONDS);
+        $this->rebuild_reporting_tables();
+        delete_transient('aat_recount_lock');
+    }
+
+    /**
+     * Derive every reporting table from the master table. Only a row that is new,
+     * different or gone is written, so no page ever reads an empty ledger.
+     */
     private function rebuild_reporting_tables() {
         global $wpdb;
 
@@ -1442,15 +1471,6 @@ class Academy_Awards_Table {
                 'preserved_existing_tables' => true,
             );
         }
-
-        $wpdb->query("TRUNCATE TABLE $ceremonies_table");
-        $wpdb->query("TRUNCATE TABLE $categories_table");
-        $wpdb->query("TRUNCATE TABLE $entities_table");
-        $wpdb->query("TRUNCATE TABLE $facts_table");
-        $wpdb->query("TRUNCATE TABLE $nominees_table");
-        $wpdb->query("TRUNCATE TABLE $ceremony_stats_table");
-        $wpdb->query("TRUNCATE TABLE $category_stats_table");
-        $wpdb->query("TRUNCATE TABLE $entity_stats_table");
 
         $ceremonies = array();
         $categories = array();
@@ -1786,27 +1806,17 @@ class Academy_Awards_Table {
             }
         }
 
-        // Guarded inserts: clamp every string to its column width, retry once
-        // with invalid-UTF8 stripped, and record anything that STILL fails so
-        // the Data Integrity audit can name the exact row and SQL error.
-        // Nothing is ever allowed to go silently missing from the derivation.
+        // Guarded writes: retry once with invalid UTF-8 stripped, and record
+        // anything that STILL fails so the Data Integrity audit can name the exact
+        // row and SQL error. Nothing is ever allowed to go silently missing from
+        // the derivation.
         $insert_failures = array();
         $insert_failures_total = 0;
-        $safe_insert = function($table, $data, $clamps = array()) use ($wpdb, &$insert_failures, &$insert_failures_total) {
-            foreach ($clamps as $field => $max_chars) {
-                if (!isset($data[$field]) || !is_string($data[$field])) {
-                    continue;
-                }
-
-                $length = function_exists('mb_strlen') ? mb_strlen($data[$field]) : strlen($data[$field]);
-                if ($length > $max_chars) {
-                    $data[$field] = function_exists('mb_substr')
-                        ? mb_substr($data[$field], 0, $max_chars)
-                        : substr($data[$field], 0, $max_chars);
-                }
-            }
-
-            if ($wpdb->insert($table, $data) !== false) {
+        $safe_write = function($table, $data, $where = array()) use ($wpdb, &$insert_failures, &$insert_failures_total) {
+            $write = function($data) use ($wpdb, $table, $where) {
+                return $where ? $wpdb->update($table, $data, $where) : $wpdb->insert($table, $data);
+            };
+            if ($write($data) !== false) {
                 return true;
             }
 
@@ -1816,7 +1826,7 @@ class Academy_Awards_Table {
                     $retry[$field] = wp_check_invalid_utf8($value, true);
                 }
             }
-            if ($wpdb->insert($table, $retry) !== false) {
+            if ($write($retry) !== false) {
                 return true;
             }
 
@@ -1838,28 +1848,43 @@ class Academy_Awards_Table {
             return false;
         };
 
-        foreach ($ceremonies as $ceremony_row) {
-            $safe_insert($ceremonies_table, $ceremony_row, array('year_label' => 20, 'ceremony_label' => 32));
-        }
+        // Gives a table exactly these rows. $key names one row, $clamps holds the
+        // width of the text columns.
+        $sync_table = function($table, $key, $rows, $clamps) use ($wpdb, $safe_write) {
+            if (empty($rows)) {
+                $wpdb->query("TRUNCATE TABLE $table");
+                return;
+            }
 
-        foreach ($categories as $category_row) {
-            $safe_insert($categories_table, $category_row, array('category_slug' => 191, 'canonical_category' => 255, 'display_category' => 255, 'award_class' => 50));
-        }
+            $key = array_flip($key);
+            $stored = array();
+            $fields = implode(', ', array_keys(reset($rows)));
+            foreach ((array) $wpdb->get_results("SELECT $fields FROM $table", ARRAY_A) as $row) {
+                $where = array_intersect_key($row, $key);
+                $stored[implode("\n", $where)] = array($where, implode("\n", $row));
+            }
 
-        foreach ($entities as $entity_row) {
-            $safe_insert($entities_table, $entity_row, array('entity_id' => 64, 'entity_type' => 20, 'label' => 500, 'sort_label' => 500));
-        }
+            foreach ($rows as $row) {
+                foreach ($clamps as $field => $max_chars) {
+                    $row[$field] = mb_substr((string) $row[$field], 0, $max_chars);
+                }
+                $where = array_intersect_key($row, $key);
+                $name = implode("\n", $where);
+                if (!isset($stored[$name])) {
+                    $safe_write($table, $row);
+                } elseif ($stored[$name][1] !== implode("\n", $row)) {
+                    $safe_write($table, $row, $where);
+                }
+                unset($stored[$name]);
+            }
 
-        foreach ($facts as $fact_row) {
-            $safe_insert($facts_table, $fact_row, array('year_label' => 20, 'category_slug' => 191, 'film_entity_id' => 64, 'primary_entity_id' => 64, 'primary_label' => 500));
-        }
-
-        foreach ($nominees as $nominee_row) {
-            $safe_insert($nominees_table, $nominee_row, array('category_slug' => 191, 'entity_id' => 64, 'entity_type' => 20, 'entity_label' => 500));
-        }
+            foreach ($stored as $gone) {
+                $wpdb->delete($table, $gone[0]);
+            }
+        };
 
         foreach ($category_stats as $category_slug => $stat_row) {
-            $safe_insert($category_stats_table, array(
+            $category_stats[$category_slug] = array(
                 'category_slug' => $category_slug,
                 'canonical_category' => $stat_row['canonical_category'],
                 'nominations' => intval($stat_row['nominations']),
@@ -1867,11 +1892,11 @@ class Academy_Awards_Table {
                 'ceremonies' => count($stat_row['ceremonies_map']),
                 'first_ceremony' => intval($stat_row['first_ceremony']),
                 'last_ceremony' => intval($stat_row['last_ceremony']),
-            ), array('category_slug' => 191, 'canonical_category' => 255));
+            );
         }
 
         foreach ($entity_stats as $entity_id => $stat_row) {
-            $safe_insert($entity_stats_table, array(
+            $entity_stats[$entity_id] = array(
                 'entity_id' => $entity_id,
                 'entity_type' => $stat_row['entity_type'],
                 'label' => $stat_row['label'],
@@ -1880,7 +1905,7 @@ class Academy_Awards_Table {
                 'ceremonies' => count($stat_row['ceremonies_map']),
                 'first_ceremony' => intval($stat_row['first_ceremony']),
                 'last_ceremony' => intval($stat_row['last_ceremony']),
-            ), array('entity_id' => 64, 'entity_type' => 20, 'label' => 500));
+            );
         }
 
         foreach ($ceremony_stats as $ceremony_key => $stat_row) {
@@ -1908,7 +1933,7 @@ class Academy_Awards_Table {
                 }
             }
 
-            $safe_insert($ceremony_stats_table, array(
+            $ceremony_stats[$ceremony_key] = array(
                 'ceremony' => intval($ceremony_key),
                 'year_label' => $stat_row['year_label'],
                 'nominations' => intval($stat_row['nominations']),
@@ -1920,8 +1945,17 @@ class Academy_Awards_Table {
                 'top_title_label' => $top_title_label,
                 'top_title_mentions' => $top_title_mentions,
                 'top_title_wins' => $top_title_wins,
-            ), array('year_label' => 20, 'top_title_entity_id' => 64, 'top_title_label' => 500));
+            );
         }
+
+        $sync_table($ceremonies_table, array('ceremony'), $ceremonies, array('year_label' => 20, 'ceremony_label' => 32));
+        $sync_table($categories_table, array('category_slug'), $categories, array('category_slug' => 191, 'canonical_category' => 255, 'display_category' => 255, 'award_class' => 50));
+        $sync_table($entities_table, array('entity_id'), $entities, array('entity_id' => 64, 'entity_type' => 20, 'label' => 500, 'sort_label' => 500));
+        $sync_table($facts_table, array('source_award_id'), $facts, array('year_label' => 20, 'category_slug' => 191, 'film_entity_id' => 64, 'primary_entity_id' => 64, 'primary_label' => 500));
+        $sync_table($nominees_table, array('source_award_id', 'entity_id', 'nominee_ordinal'), $nominees, array('category_slug' => 191, 'entity_id' => 64, 'entity_type' => 20, 'entity_label' => 500));
+        $sync_table($category_stats_table, array('category_slug'), $category_stats, array('category_slug' => 191, 'canonical_category' => 255));
+        $sync_table($entity_stats_table, array('entity_id'), $entity_stats, array('entity_id' => 64, 'entity_type' => 20, 'label' => 500));
+        $sync_table($ceremony_stats_table, array('ceremony'), $ceremony_stats, array('year_label' => 20, 'top_title_entity_id' => 64, 'top_title_label' => 500));
 
         // Persist the failure log for the Data Integrity audit; a clean run
         // clears it so stale errors never linger.
@@ -1935,11 +1969,17 @@ class Academy_Awards_Table {
             delete_option('aat_reporting_insert_failures');
         }
 
-        // A full rebuild applies the current display-name rules itself.
+        // A full rebuild applies the current display-name and count rules itself.
         update_option('aat_label_rules_version', self::LABEL_RULES, true);
+        update_option('aat_count_rules_version', self::COUNT_RULES, true);
 
         // An import can bring a new ceremony, and its page must not wait for the old answer to end.
+        // The totals and the summary of each category hold counts of these tables, too.
         delete_transient('aat_max_ceremony_v1');
+        delete_transient('aat_hub_page_stats_v3');
+        foreach ($categories as $category_row) {
+            delete_transient('aat_category_summary_v2_' . md5($category_row['canonical_category']));
+        }
 
         // Listeners keep derived layers in step, such as the entity graph's
         // post titles after a display name changes.

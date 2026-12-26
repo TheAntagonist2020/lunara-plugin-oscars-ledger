@@ -141,4 +141,8 @@ class AAT_SQLite_WPDB {
         $this->inserts[$key]->execute(array_values($data));
         return 1;
     }
+    public function update($table, $data, $where) { return $this->write("UPDATE $table SET " . $this->named($data, ', '), $where); }
+    public function delete($table, $where) { return $this->write("DELETE FROM $table", $where); }
+    private function write($sql, $where) { return $this->pdo->exec($sql . ' WHERE ' . $this->named($where, ' AND ')); }
+    private function named($data, $between) { return implode($between, array_map(function ($field) use ($data) { return $field . ' = ' . $this->pdo->quote((string) $data[$field]); }, array_keys($data))); }
 }

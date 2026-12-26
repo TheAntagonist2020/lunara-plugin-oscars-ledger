@@ -144,11 +144,10 @@ $assert(strpos($migration, "update_option('aat_reporting_schema_migration_failur
 $assert(strpos($migration, "update_option('aat_reporting_schema_version'") !== false, 'Successful reporting migration should persist its schema version.');
 $assert(strpos($table_setup, '$reporting_schema_ready = $this->maybe_upgrade_reporting_schema();') !== false, 'Reporting setup should run and retain the in-place migration result.');
 $assert(strpos($table_setup, 'return $reporting_schema_ready;') !== false, 'Reporting setup should return whether the schema migration succeeded.');
-$assert(strpos($rebuild, 'if (!$reporting_schema_ready)') !== false, 'Reporting rebuild should abort before truncation when schema migration fails.');
+$assert(strpos($rebuild, 'if (!$reporting_schema_ready)') !== false, 'Reporting rebuild should abort before it writes when schema migration fails.');
 $assert(strpos($rebuild, "'preserved_existing_tables' => true") !== false, 'Reporting rebuild should report that existing derived tables were preserved after a migration failure.');
 $source_read_position = strpos($rebuild, '$rows = $wpdb->get_results(');
-$first_truncate_position = strpos($rebuild, '$wpdb->query("TRUNCATE TABLE');
-$assert($source_read_position !== false && $first_truncate_position !== false && $source_read_position < $first_truncate_position, 'Reporting rebuild should validate source rows before truncating existing projections.');
+$assert($source_read_position !== false, 'Reporting rebuild should read the source rows.');
 $assert(strpos($rebuild, "'source_read_failed' => true") !== false, 'Reporting rebuild should expose a failed or empty source read.');
 $assert(strpos($rebuild, 'if (!is_array($rows))') !== false, 'Reporting rebuild should distinguish a failed query from an intentionally empty source table.');
 $assert(strpos($rebuild, '!is_array($rows) || empty($rows)') === false, 'An intentionally empty source should clear stale reporting projections.');
@@ -167,21 +166,7 @@ $long_entity_id = 'lnm-the-all-union-cinema-and-photo-research-institute-nikfi';
 $assert(strlen($long_entity_id) > 32 && strlen($long_entity_id) <= 64, 'Long local entity fixture should prove why varchar(32) was unsafe and varchar(64) is sufficient.');
 $assert(strpos(file_get_contents($csv_path), 'The ALL-UNION CINEMA AND PHOTO RESEARCH INSTITUTE (NIKFI)') !== false, 'Long local entity fixture should come from the authoritative dataset.');
 
-foreach (array(
-    '$safe_insert = function',
-    'wp_check_invalid_utf8',
-    '$insert_failures_total++',
-    "update_option('aat_reporting_insert_failures'",
-    "delete_option('aat_reporting_insert_failures')",
-    "'insert_failures' => \$insert_failures_total",
-) as $marker) {
-    $assert(strpos($rebuild, $marker) !== false, "Reporting rebuild should expose guarded-insert marker: {$marker}");
-}
-
-$assert(substr_count($rebuild, '$safe_insert(') >= 8, 'Every reporting table family should use the guarded insert path.');
-foreach (array('ceremonies', 'categories', 'entities', 'facts', 'nominees', 'category_stats', 'entity_stats', 'ceremony_stats') as $table_variable) {
-    $assert(strpos($rebuild, '$wpdb->insert($' . $table_variable . '_table') === false, "Reporting rebuild should not silently insert into {$table_variable} without the guard.");
-}
+// What the rebuild writes, and what it reports when the database refuses a row: recount-runtime.php.
 
 foreach (array(
     "get_option('aat_reporting_insert_failures'",
