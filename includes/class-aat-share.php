@@ -18,23 +18,32 @@ class AAT_Share {
     }
 
     /**
-     * The picture of a film, a person or a company, 1200 by 630 pixels. It stands whole on
-     * black, so a poster keeps its title and a portrait the whole face.
+     * The picture of a film, a person or a company, 1200 by 630 pixels. A film has its wide
+     * still. Without one its poster stands whole on black, and so does a portrait: a poster
+     * keeps its title and a portrait the whole face.
      *
      * @return array array('src' => string, 'alt' => string, 'width' => int, 'height' => int), or array() without one.
      */
     public static function card($id) {
         $plugin = self::plugin();
         $media = AAT_Ledger_Media::shown($id);
-        $url = empty($media['attachment']) ? preg_replace('#/t/p/[^/]+/#', '/t/p/w780/', $media['url'] ?? '') : (string) wp_get_attachment_url($media['attachment']);
-        $src = $url !== '' ? $plugin->image_cdn_url($url, array('lb' => '1200,630')) : '';
+        $film = $media['film'] ?? (($media['kind'] ?? '') === 'poster' ? $id : '');
+        /* translators: %s: film title. */
+        $alt = __('Poster of %s', 'academy-awards-table');
+        $still = AAT_Film_Stills::of(strpos($id, 'tt') === 0 ? $id : $film);
+        if ($still) {
+            list($media, $film) = array($still, $still['film']);
+            /* translators: %s: film title. */
+            $alt = __('Still from %s', 'academy-awards-table');
+        }
+        $url = empty($media['attachment']) ? preg_replace('#/t/p/[^/]+/#', $still ? '/t/p/w1280/' : '/t/p/w780/', $media['url'] ?? '') : (string) wp_get_attachment_url($media['attachment']);
+        $src = $url !== '' ? $plugin->image_cdn_url($url, array($still ? 'resize' : 'lb' => '1200,630')) : '';
         if ($src === '') {
             return array();
         }
-        $film = $media['film'] ?? (($media['kind'] ?? '') === 'poster' ? $id : '');
         return array(
             'src' => $src,
-            'alt' => $film !== '' ? sprintf(/* translators: %s: film title. */ __('Poster of %s', 'academy-awards-table'), $plugin->lookup_title_label($film)) : $plugin->get_entity_display_name('name', $id),
+            'alt' => $film !== '' ? sprintf($alt, $plugin->lookup_title_label($film)) : $plugin->get_entity_display_name('name', $id),
             'width' => 1200,
             'height' => 630,
         );

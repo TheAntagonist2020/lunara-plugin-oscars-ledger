@@ -87,6 +87,15 @@ same(shared(array('aat_hub' => 'ceremonies')), array_merge(array('Oscar Ceremoni
 same(shared(array(AAT_Explorer::QUERY_VAR => 1), array('by' => 'film')), array_merge(array(AAT_Explorer::document_title(''), $site . 'explore/?by=film'), $latest), 'A list of the Explorer keeps its own address');
 same(array_slice(shared(array(AAT_Ledger_Live::QUERY_VAR => 'wall')), 2), $latest, 'The Wall');
 
+/* ---- A film with a wide still ----------------------------------------------------- */
+
+update_option(AAT_Film_Stills::STILLS, array('tt0000001' => '/last-year.jpg 1920 1080', 'tt0000002' => '/light.jpg 3840 2160'));
+$light = array('https://image.tmdb.org/t/p/w1280/light.jpg?resize=1200,630', 'Still from The Light');
+same(array_slice(shared(array('aat_entity' => 'title', 'aat_entity_id' => 'tt0000002')), 2), $light, 'The still fills the picture of its film');
+same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000002')), 2), $light, 'A person without a portrait has the still of that film');
+same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000001')), 2), array($cdn . '201' . $whole, 'Anna One'), 'A portrait comes before the still of a film');
+same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '97')), 2), $latest, 'A film without a still keeps its poster');
+
 /* ---- The rest of the site ------------------------------------------------------- */
 
 same(shared(array()), array('Lunara Film', 'https://example.test/', 'logo.png', ''), 'Another page of the site keeps what it has');
