@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.14.2
+ * Version: 2.14.3
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.14.2');
+define('AAT_VERSION', '2.14.3');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -108,7 +108,17 @@ class Academy_Awards_Table {
      * The rules the rebuild uses to count. A change here means existing tables
      * get one background rebuild (recount_reporting_tables()).
      */
-    const COUNT_RULES = 'c1';
+    const COUNT_RULES = 'c2';
+    /**
+     * Credits that the source leaves without an IMDb number although the person is
+     * proven: ceremony, name, number. A credit gets no number from anywhere else,
+     * because two people can share a name. Until 2.14.2 it took the number of any
+     * portrait with its name, and the actor James Dean had the award of James Deas.
+     */
+    const PROVEN_CREDITS = array(
+        89 => array('Mark Rappaport' => 'nm0710902'), // The founder of Creature Effects: the award is for its horse puppet.
+        91 => array('John Knoll' => 'nm0461306'), // He wrote Photoshop with his brother, and won for visual effects before.
+    );
     // 2.8.12: seconds Batcache/edge keep an anonymous Oscars route. 2.8.28: 300,
     // the theme's lifetime since 3.2.151, so a plugin or theme deploy reaches
     // the edge within the same five minutes on every public route.
@@ -1074,68 +1084,6 @@ class Academy_Awards_Table {
         return array_values(array_filter(array_map(array($this, 'clean_visible_person_credit_label'), (array) $parts), 'strlen'));
     }
 
-    private function build_profile_media_person_label_id_index() {
-        $folder_data = $this->get_profile_image_existing_media_attachment_ids(array(
-            'folder' => 'PEOPLE',
-            'all_media' => 0,
-        ));
-        if (is_wp_error($folder_data)) {
-            return array();
-        }
-
-        $attachment_ids = is_array($folder_data['attachment_ids'] ?? null) ? $folder_data['attachment_ids'] : array();
-        $attachment_rows = $this->get_profile_image_existing_media_attachment_rows($attachment_ids);
-        $index = array();
-        $conflicts = array();
-
-        foreach ((array) $attachment_rows as $attachment) {
-            $attached_file = (string) ($attachment['attached_file'] ?? '');
-            $post_title = trim((string) ($attachment['post_title'] ?? ''));
-            $post_name = (string) ($attachment['post_name'] ?? '');
-            $alt_text = (string) ($attachment['alt_text'] ?? '');
-
-            if (stripos($post_title, 'PERSON_BACKDROP') !== false || stripos($attached_file, 'backdrop') !== false) {
-                continue;
-            }
-            if (stripos($post_title, 'PERSON_PROFILE') === false && stripos($attached_file, 'profile') === false) {
-                continue;
-            }
-
-            $person_id = $this->extract_imdb_name_id_from_profile_media_text(array($attached_file, $post_title, $post_name, $alt_text));
-            if (!$this->is_imdb_name_entity_id($person_id)) {
-                continue;
-            }
-
-            $label = $post_title !== '' ? $post_title : preg_replace('/\.[A-Za-z0-9]+$/', '', wp_basename($attached_file));
-            $label = preg_replace('/\s+PERSON_(?:PROFILE|BACKDROP)\s*$/i', '', (string) $label);
-            $label = preg_replace('/[-_\s]+profile\s*$/i', '', (string) $label);
-            $label = $this->clean_visible_person_credit_label($label);
-            if ($label === '' || preg_match('/[,|]|\s+and\s+/i', $label)) {
-                continue;
-            }
-            if (preg_match('/\b(?:inc|llc|ltd|company|companies|studio|studios|team|department|crew)\b/i', $label)) {
-                continue;
-            }
-
-            $key = $this->normalize_entity_name_key($label);
-            if ($key === '' || isset($conflicts[$key])) {
-                continue;
-            }
-            if (isset($index[$key]) && $index[$key]['id'] !== $person_id) {
-                unset($index[$key]);
-                $conflicts[$key] = true;
-                continue;
-            }
-
-            $index[$key] = array(
-                'id' => $person_id,
-                'label' => $label,
-            );
-        }
-
-        return $index;
-    }
-
     private function extract_entity_reference_ids($raw_ids) {
         $raw_ids = (string) $raw_ids;
         if ($raw_ids === '') {
@@ -1480,7 +1428,6 @@ class Academy_Awards_Table {
         $ceremony_stats = array();
         $category_stats = array();
         $entity_stats = array();
-        $profile_media_person_index = null;
 
         $register_entity = function($entity_id, $entity_type, $label) use (&$entities) {
             $entity_id = strtolower(trim((string) $entity_id));
@@ -1549,41 +1496,6 @@ class Academy_Awards_Table {
                     $entity_stats[$entity_id]['last_ceremony'] = $ceremony;
                 }
             }
-        };
-
-        $recover_nominee_ids_from_profile_media = function($labels) use (&$profile_media_person_index) {
-            $labels = array_values(array_filter(array_map('trim', (array) $labels), 'strlen'));
-            if (empty($labels)) {
-                return array(
-                    'ids' => array(),
-                    'labels' => array(),
-                );
-            }
-            if ($profile_media_person_index === null) {
-                $profile_media_person_index = $this->build_profile_media_person_label_id_index();
-            }
-            if (empty($profile_media_person_index)) {
-                return array(
-                    'ids' => array(),
-                    'labels' => array(),
-                );
-            }
-
-            $ids = array();
-            $resolved_labels = array();
-            foreach ($labels as $label) {
-                $key = $this->normalize_entity_name_key($label);
-                if ($key === '' || empty($profile_media_person_index[$key]['id'])) {
-                    continue;
-                }
-                $ids[] = (string) $profile_media_person_index[$key]['id'];
-                $resolved_labels[] = !empty($profile_media_person_index[$key]['label']) ? (string) $profile_media_person_index[$key]['label'] : (string) $label;
-            }
-
-            return array(
-                'ids' => $ids,
-                'labels' => $resolved_labels,
-            );
         };
 
         $joint_credit_labels = array();
@@ -1710,18 +1622,12 @@ class Academy_Awards_Table {
             if (empty($nominee_labels) && !empty($visible_nominee_labels)) {
                 $nominee_labels = $visible_nominee_labels;
             }
-            if (empty($nominee_ids) && !empty($visible_nominee_labels)) {
-                $recovered_nominees = $recover_nominee_ids_from_profile_media($visible_nominee_labels);
-                if (!empty($recovered_nominees['ids'])) {
-                    $nominee_ids = $recovered_nominees['ids'];
-                    $nominee_labels = $recovered_nominees['labels'];
-                    $nominee_pairs = array();
-                    foreach ($nominee_ids as $recovered_index => $recovered_id) {
-                        $nominee_pairs[] = array(
-                            'id' => $recovered_id,
-                            'label' => (string) ($nominee_labels[$recovered_index] ?? ''),
-                            'shared' => false,
-                        );
+            if (empty($nominee_ids)) {
+                foreach ($visible_nominee_labels as $label) {
+                    $proven_id = self::PROVEN_CREDITS[$ceremony][$label] ?? '';
+                    if ($proven_id !== '') {
+                        $nominee_ids[] = $proven_id;
+                        $nominee_pairs[] = array('id' => $proven_id, 'label' => $label, 'shared' => false);
                     }
                 }
             }
@@ -6115,7 +6021,8 @@ class Academy_Awards_Table {
             return array();
         }
 
-        $cache_key = 'aat_entity_rows_v2_' . md5($entity . ':' . $id);
+        // The count rules of the tables are part of the key, so no stored rows outlive a rebuild with new rules.
+        $cache_key = 'aat_entity_rows_v2_' . md5((string) get_option('aat_count_rules_version', '') . $entity . ':' . $id);
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return $cached;
@@ -8258,8 +8165,12 @@ class Academy_Awards_Table {
 
     /**
      * Resolve a visible person label to an internal name entity link.
+     *
+     * With the class of an award, only a person who has an award of that kind fits: the
+     * John Anderson of a technical award is not the one who designed Witness. A page needs
+     * this for a credit without an IMDb number, because two people can share a name.
      */
-    public function get_name_entity_link_by_label($label) {
+    public function get_name_entity_link_by_label($label, $class = '') {
         global $wpdb;
 
         $label = trim((string) wp_strip_all_tags($label));
@@ -8273,8 +8184,9 @@ class Academy_Awards_Table {
             return $empty;
         }
 
-        $stamp = $this->get_dataset_stamp();
-        $cache_key = 'aat_name_entity_link_by_label_' . md5(($stamp !== '' ? $stamp . '|' : '') . $label);
+        // Honorary awards for technical work and technical awards are one kind.
+        $kind = in_array($class, array('SciTech', 'Special'), true) ? array('SciTech', 'Special') : array($class, $class);
+        $cache_key = 'aat_name_entity_link_by_label_' . md5(implode('|', array($this->get_dataset_stamp(), (string) get_option('aat_count_rules_version', ''), $kind[0], $label)));
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return $cached;
@@ -8303,6 +8215,8 @@ class Academy_Awards_Table {
 
         $entities_table = $this->get_entities_table_name();
         $entity_stats_table = $this->get_entity_stats_table_name();
+        $nominees_table = $this->get_award_nominees_table_name();
+        $table_name = $this->get_table_name();
 
         $row = $wpdb->get_row(
             $wpdb->prepare(
@@ -8311,10 +8225,14 @@ class Academy_Awards_Table {
                  LEFT JOIN $entity_stats_table s ON s.entity_id = e.entity_id
                  WHERE e.entity_type = %s
                    AND e.sort_label = %s
+                   AND (%s = '' OR EXISTS (SELECT 1 FROM $nominees_table n INNER JOIN $table_name a ON a.id = n.source_award_id WHERE n.entity_id = e.entity_id AND a.class IN (%s, %s)))
                  ORDER BY CASE WHEN e.entity_id REGEXP %s THEN 0 ELSE 1 END, COALESCE(s.nominations, 0) DESC, e.entity_id ASC
                  LIMIT 1",
                 'name',
                 $normalized_label,
+                $class,
+                $kind[0],
+                $kind[1],
                 '^nm[0-9]{7,9}$'
             ),
             ARRAY_A
@@ -8330,16 +8248,19 @@ class Academy_Awards_Table {
             return $result;
         }
 
-        $table_name = $this->get_table_name();
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT name, nominees, nominee_ids
                  FROM $table_name
                  WHERE TRIM(COALESCE(nominee_ids, '')) <> ''
                    AND (nominees LIKE %s OR name = %s)
+                   AND (%s = '' OR class IN (%s, %s))
                  LIMIT 60",
                 '%' . $wpdb->esc_like($label) . '%',
-                $label
+                $label,
+                $class,
+                $kind[0],
+                $kind[1]
             ),
             ARRAY_A
         );
