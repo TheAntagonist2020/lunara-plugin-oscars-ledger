@@ -9,8 +9,8 @@
  * through the same plugin lookups as the profile pages, so a film or a person
  * shows the same image in the Explorer as on its own page.
  *
- * A title or person with no artwork gets a monogram plate instead, so every
- * row keeps the same media box.
+ * A person without a portrait and a company show the poster of one of their
+ * films. The initials stay only for a name that has no film in the ledger.
  */
 
 if (!defined('ABSPATH')) {
@@ -23,9 +23,71 @@ class AAT_Ledger_Media {
     const CACHE_TTL = 21600; // 6 hours, so a new upload shows up the same day.
     const VERSION = 1;
     const LARGE_WIDTHS = array(240, 400, 600, 780); // A poster in the library is 780 pixels wide.
+    const SMALL_WIDTHS = array(80, 120, 200, 320, 400);
 
     /** @var array Request-local answers, keyed by entity ID. */
     private static $memo = array();
+    private static $portraits = null;
+
+    public static function init() {
+        add_filter('post_thumbnail_id', array(__CLASS__, 'thumbnail'), 10, 2);
+    }
+
+    /**
+     * A film page or a talent page without a featured image shows the poster or the portrait
+     * of the ledger to a reader: on the page, on its cards and in a shared link. An editor and
+     * the scheduled builders still see that the page has no image of its own.
+     */
+    public static function thumbnail($thumbnail, $post) {
+        if ($thumbnail || is_admin() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST)) {
+            return $thumbnail;
+        }
+        $post = get_post($post);
+        if (!$post || !in_array($post->post_type, array('movie', 'person'), true)) {
+            return $thumbnail;
+        }
+        $id = strtolower((string) get_post_meta($post->ID, '_lunara_entity_id', true));
+        $picture = $post->post_type === 'person' ? (self::portraits()[$id] ?? 0) : (int) (self::for_id($id)['attachment'] ?? 0);
+        return $picture ?: $thumbnail;
+    }
+
+    /**
+     * The person on each portrait of the library: ID => picture. Only a number counts, because two
+     * people can have one name. The library is read one time for all of them, because a page can
+     * ask for 50 people.
+     *
+     * @return array<string,int>
+     */
+    public static function portraits() {
+        if (self::$portraits === null) {
+            self::$portraits = wp_cache_get('portraits', self::CACHE_GROUP);
+        }
+        if (is_array(self::$portraits)) {
+            return self::$portraits;
+        }
+        global $wpdb;
+        $rows = $wpdb->get_results("SELECT p.ID AS id, p.post_title AS title, f.meta_value AS file, n.meta_value AS person, a.meta_value AS alt
+            FROM {$wpdb->posts} p
+            LEFT JOIN {$wpdb->postmeta} f ON f.post_id = p.ID AND f.meta_key = '_wp_attached_file'
+            LEFT JOIN {$wpdb->postmeta} n ON n.post_id = p.ID AND n.meta_key = '_aat_person_imdb_id'
+            LEFT JOIN {$wpdb->postmeta} a ON a.post_id = p.ID AND a.meta_key = '_wp_attachment_image_alt'
+            WHERE p.post_type = 'attachment' AND p.post_mime_type LIKE 'image/%' ORDER BY p.post_date ASC, p.ID ASC", ARRAY_A);
+        $marked = $by_file = $by_words = array(); // The first one that knows a person counts, and in each the newest picture.
+        foreach ((array) $rows as $row) {
+            $id = (int) $row['id'];
+            $file = strtolower(basename((string) $row['file']));
+            if ((string) $row['person'] !== '') {
+                $marked[strtolower($row['person'])] = $id;
+            } elseif (preg_match('/^(nm\d{7,9})-profile\./', $file, $found)) {
+                $by_file[$found[1]] = $id;
+            } elseif (strpos($file, 'backdrop') === false && preg_match('/nm\d{7,9}/', strtolower($file . ' ' . $row['title'] . ' ' . $row['alt']), $found)) {
+                $by_words[$found[0]] = $id;
+            }
+        }
+        self::$portraits = $marked + $by_file + $by_words;
+        wp_cache_set('portraits', self::$portraits, self::CACHE_GROUP, self::CACHE_TTL);
+        return self::$portraits;
+    }
 
     /**
      * Artwork for an IMDb title or person ID.
@@ -40,8 +102,7 @@ class AAT_Ledger_Media {
         if (array_key_exists($id, self::$memo)) {
             return self::$memo[$id];
         }
-        $revision = function_exists('get_option') ? (string) get_option('aat_explorer_snapshot_revision', '') : '';
-        $key = 'v' . self::VERSION . ':' . $revision . ':' . $id;
+        $key = self::key($id);
         $hit = wp_cache_get($key, self::CACHE_GROUP);
         if (is_array($hit)) {
             return self::$memo[$id] = $hit;
@@ -49,6 +110,80 @@ class AAT_Ledger_Media {
         $media = strpos($id, 'tt') === 0 ? self::film($id) : self::person($id);
         wp_cache_set($key, $media, self::CACHE_GROUP, self::CACHE_TTL);
         return self::$memo[$id] = $media;
+    }
+
+    /** An ID has a new picture, so the answer from before it goes. */
+    public static function forget($id) {
+        unset(self::$memo[$id]);
+        self::$portraits = null;
+        wp_cache_delete(self::key($id), self::CACHE_GROUP);
+        wp_cache_delete('portraits', self::CACHE_GROUP);
+    }
+
+    private static function key($id) {
+        $revision = function_exists('get_option') ? (string) get_option('aat_explorer_snapshot_revision', '') : '';
+        return 'v' . self::VERSION . ':' . $revision . ':' . $id;
+    }
+
+    /**
+     * The posters that stand for people without a portrait and for companies: a film that won
+     * for them, else one that was nominated, the newest first. The page always says the name
+     * beside it, so nobody takes it for a portrait. One question to the ledger for all of them.
+     *
+     * @return array For each ID with such a film: as for_id(), and the ID of the film under 'film'.
+     */
+    public static function stand_ins($ids) {
+        $found = $open = array();
+        foreach (array_unique(array_map('strtolower', (array) $ids)) as $id) {
+            $memo = 'film of ' . $id;
+            if (!isset(self::$memo[$memo])) {
+                $hit = preg_match('/^(nm|co)\d{6,10}$/', $id) ? wp_cache_get(self::key($memo), self::CACHE_GROUP) : array();
+                if (!is_array($hit)) {
+                    $open[] = $id;
+                    continue;
+                }
+                self::$memo[$memo] = $hit;
+            }
+            $found[$id] = self::$memo[$memo];
+        }
+        $films = $open ? self::films_of($open) : array();
+        foreach ($open as $id) {
+            $media = array();
+            foreach ($films[$id] ?? array() as $film) {
+                $poster = self::for_id($film);
+                if ($poster) {
+                    $media = $poster + array('film' => $film);
+                    break;
+                }
+            }
+            wp_cache_set(self::key('film of ' . $id), $media, self::CACHE_GROUP, self::CACHE_TTL);
+            $found[$id] = self::$memo['film of ' . $id] = $media;
+        }
+        return array_filter($found);
+    }
+
+    public static function stand_in($id) {
+        return self::stand_ins(array($id))[strtolower((string) $id)] ?? array();
+    }
+
+    /** @return array ID => the films that the ledger credits to it, the best one first. */
+    private static function films_of($ids) {
+        global $wpdb;
+        $films = array();
+        foreach ((array) $wpdb->get_results($wpdb->prepare(
+            "SELECT n.entity_id AS id, f.film_entity_id AS film FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
+            WHERE n.entity_id IN (" . implode(',', array_fill(0, count($ids), '%s')) . ") AND f.film_entity_id <> '' GROUP BY n.entity_id, f.film_entity_id
+            ORDER BY MAX(f.winner) DESC, MAX(f.official) DESC, MAX(f.ceremony) DESC, f.film_entity_id ASC",
+            $ids
+        ), ARRAY_A) as $row) {
+            $films[strtolower($row['id'])][] = $row['film'];
+        }
+        return $films;
+    }
+
+    /** What a list shows for a film, a person or a company: its own picture, else the poster that stands for it. */
+    public static function shown($id) {
+        return self::for_id($id) ?: self::stand_in($id);
     }
 
     /**
@@ -76,7 +211,7 @@ class AAT_Ledger_Media {
                 'loading' => 'lazy',
                 'decoding' => 'async',
                 'sizes' => $sizes,
-            ));
+            ) + array_filter(self::small($media)));
             if (is_string($html) && $html !== '') {
                 return $html;
             }
@@ -92,12 +227,18 @@ class AAT_Ledger_Media {
      */
     public static function url($media) {
         if (!empty($media['attachment'])) {
-            $url = wp_get_attachment_image_url((int) $media['attachment'], 'medium');
+            $url = self::small($media)['src'] ?: wp_get_attachment_image_url((int) $media['attachment'], 'medium');
             if (is_string($url) && $url !== '') {
                 return $url;
             }
         }
         return !empty($media['url']) ? (string) $media['url'] : '';
+    }
+
+    /** Crops for a small 2:3 frame. "medium" is no small picture here: the site keeps it at 2,000 pixels. */
+    private static function small($media) {
+        $plugin = Academy_Awards_Table::get_instance();
+        return method_exists($plugin, 'get_attachment_crop_srcset') ? $plugin->get_attachment_crop_srcset((int) $media['attachment'], 2, 3, self::SMALL_WIDTHS, 200) : array('src' => '', 'srcset' => '');
     }
 
     /**

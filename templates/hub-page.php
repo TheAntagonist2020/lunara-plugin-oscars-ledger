@@ -708,7 +708,6 @@ $aat_build_title_spotlight = function($film_id, $fallback_label = '', $meta_line
         'film_url' => $film_url ? $film_url : $db_url,
         'poster_html' => !empty($visual['poster_html']) ? $visual['poster_html'] : '',
         'poster_url' => !empty($visual['poster_url']) ? $visual['poster_url'] : '',
-        'fallback_html' => !empty($visual['fallback_html']) ? $visual['fallback_html'] : '',
         'backdrop_url' => !empty($visual['backdrop_url']) ? $visual['backdrop_url'] : '',
         'meta_lines' => $meta_lines,
         'badge_label' => trim((string) $badge_label),
@@ -1434,20 +1433,18 @@ get_header();
                     <?php if (!empty($category_spotlight)) : ?>
                         <?php // The poster is the artwork; no second copy of it washes the card behind it. ?>
                         <article class="aat-hub-spotlight-card">
+                            <?php if (!empty($category_spotlight['poster_html']) || !empty($category_spotlight['poster_url'])) : ?>
                             <a class="aat-hub-spotlight-media-link" href="<?php echo esc_url($category_spotlight['film_url']); ?>">
                                 <div class="aat-hub-spotlight-media">
                                     <?php if (!empty($category_spotlight['poster_html'])) : ?>
                                         <?php echo $category_spotlight['poster_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                                    <?php elseif (!empty($category_spotlight['poster_url'])) : ?>
-                                        <img class="aat-hub-spotlight-poster" src="<?php echo esc_url($aat->get_card_backdrop_image_url((string) $category_spotlight['poster_url'], 296)); ?>" alt="<?php echo esc_attr($category_spotlight['film_label']); ?> poster" loading="lazy" decoding="async" />
-                                    <?php elseif (!empty($category_spotlight['fallback_html'])) : ?>
-                                        <?php echo $category_spotlight['fallback_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                     <?php else : ?>
-                                        <div class="aat-filmography-poster-placeholder"><span><?php echo esc_html($category_spotlight['film_label']); ?></span></div>
+                                        <img class="aat-hub-spotlight-poster" src="<?php echo esc_url($aat->get_card_backdrop_image_url((string) $category_spotlight['poster_url'], 296)); ?>" alt="<?php echo esc_attr($category_spotlight['film_label']); ?> poster" loading="lazy" decoding="async" />
                                     <?php endif; ?>
                                     <?php if (!empty($category_spotlight['badge_label'])) : ?><span class="aat-winner-badge aat-card-badge"><?php echo esc_html($category_spotlight['badge_label']); ?></span><?php endif; ?>
                                 </div>
                             </a>
+                            <?php endif; ?>
                             <div class="aat-hub-spotlight-body">
                                 <?php // The section heading already names the film when it is the winner itself; the card then carries only the facts. ?>
                                 <?php if ((string) $category_spotlight['film_label'] !== $latest_winner_headline) : ?>

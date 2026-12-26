@@ -284,7 +284,9 @@
         if (named || song) second = film ? film.name : '';
         else if (group === 'international') second = country(atlas, row);
         else if (FILM_ONLY.indexOf(group) < 0 && film) second = credit;
-        return { rows: [row], won: !!atlas.won[row], title: title, second: second, face: named ? atlas.entity('name', people[0]) : film || (people.length ? atlas.entity('name', people[0]) : null), film: film };
+        // Without a portrait the film of this race stands there, not another film of that person.
+        const face = named && film ? Object.assign(atlas.entity('name', people[0]), { poster: film.id }) : (named ? null : film) || (people.length ? atlas.entity('name', people[0]) : null);
+        return { rows: [row], won: !!atlas.won[row], title: title, second: second, face: face, film: film };
     }
 
     /** One race of one ceremony, or null when there is nothing to guess. */

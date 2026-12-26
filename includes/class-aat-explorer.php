@@ -717,7 +717,7 @@ final class AAT_Explorer {
             return '';
         }
         $id = (string) $entity['id'];
-        $media = self::media_box(AAT_Ledger_Media::for_id($id), (string) $entity['name'], 'debrief', (string) $entity['url']);
+        $media = self::media_box(AAT_Ledger_Media::shown($id), 'debrief', (string) $entity['url']);
         $span = '';
         if (!empty($entity['first_ceremony']) && !empty($entity['last_ceremony'])) {
             $first = $entity['first_ceremony'];
@@ -727,7 +727,7 @@ final class AAT_Explorer {
                 : sprintf('%s (%s) to %s (%s)', $first['label'], $first['year_label'], $last['label'], $last['year_label']);
         }
         $html = '<aside class="lle-debrief" aria-label="' . esc_attr('About ' . $entity['name']) . '">';
-        $html .= '<div class="lle-debrief__media">' . $media . '</div>';
+        $html .= $media === '' ? '' : '<div class="lle-debrief__media">' . $media . '</div>';
         $html .= '<div class="lle-debrief__body">';
         $html .= '<h2 class="lle-debrief__name">' . esc_html($entity['name']) . '</h2>';
         $html .= '<p class="lle-debrief__stats"><strong>' . esc_html(number_format_i18n((int) $entity['nominations'])) . '</strong> ' . esc_html(_n('nomination', 'nominations', (int) $entity['nominations'])) . ' · <strong>'
@@ -869,7 +869,7 @@ final class AAT_Explorer {
             $wins = (int) ($entity['wins'] ?? 0);
             $ceremonies = (int) ($entity['ceremonies'] ?? 0);
             $rate = $noms > 0 ? round(($wins / $noms) * 100) . '%' : '0%';
-            $media = self::media_box(AAT_Ledger_Media::for_id($id), $name, 'group', $url);
+            $media = self::media_box(AAT_Ledger_Media::shown($id), 'group', $url);
             $span = '';
             if (!empty($entity['first_ceremony']) && !empty($entity['last_ceremony'])) {
                 $first = $entity['first_ceremony'];
@@ -959,6 +959,14 @@ final class AAT_Explorer {
         if (empty($items)) {
             return '<div class="lle-empty"><p><a rel="nofollow" data-lle-nav href="' . esc_url(self::base_url()) . '">Start over</a> or change a filter above.</p></div>';
         }
+        // An honorary award names no film. One question brings the films of all the people who need one.
+        $people = array();
+        foreach ($items as $record) {
+            $alone = !array_filter(array_merge(array(), ...array_column((array) $record['films'], 'ids')));
+            $people = $alone ? array_merge($people, ...array_column((array) $record['nominees'], 'ids')) : $people;
+        }
+        AAT_Ledger_Media::stand_ins(array_filter($people, function ($id) { return !AAT_Ledger_Media::for_id($id); }));
+
         $html = '';
         $current_ceremony = null;
         $current_category = null;
@@ -1001,11 +1009,11 @@ final class AAT_Explorer {
             $lead = esc_html($record['citation'] !== '' ? $record['citation'] : $record['credit']);
         }
 
-        list($media, $media_id, $plate_label) = self::record_media($record, $film_led, $focus);
+        list($media, $media_id) = self::record_media($record, $film_led, $focus);
         $media_url = $media_id !== '' ? (string) self::plugin()->build_entity_url_from_id($media_id) : '';
 
         $html = '<article class="lle-row' . ($record['winner'] ? ' is-won' : '') . '">';
-        $html .= self::media_box($media, $plate_label, 'row', $media_url);
+        $html .= self::media_box($media, 'row', $media_url);
         $html .= '<div class="lle-row__main"><p class="lle-row__result">' . ($record['winner'] ? '<span aria-hidden="true">★</span> Won' : ($record['official'] ?? true ? 'Nominated' : 'Not an official nominee')) . '</p>';
         $html .= '<p class="lle-row__lead">' . $lead . '</p>';
         if (!empty($sub)) {
@@ -1094,8 +1102,7 @@ final class AAT_Explorer {
                 $media_ids = array($lead_film);
             }
             $label = $item['label'] !== '' ? $item['label'] : strtoupper($item['value']);
-            $plate = $state['by'] === 'ceremony' ? (string) $item['value'] : $label;
-            $media = self::media_box(AAT_Ledger_Media::first(array_filter($media_ids)), $plate, 'group', (string) $item['url']);
+            $media = self::media_box(AAT_Ledger_Media::first(array_filter($media_ids)), 'group', (string) $item['url']);
             if (!empty($item['year_label'])) {
                 $label .= ' · ' . $item['year_label'];
             }
@@ -1129,20 +1136,17 @@ final class AAT_Explorer {
     }
 
     /**
-     * The artwork for one nomination, with the ID it shows and the label for
-     * a plate. A person award with one person shows their portrait, anything
-     * else the film's poster, each falling back to the other. IDs the page is
-     * already filtered to come last, so a person's own list shows their films.
+     * The artwork for one nomination, with the ID it shows. A person award with
+     * one person shows their portrait, anything else the film's poster, each
+     * falling back to the other. IDs the page is already filtered to come last,
+     * so a person's own list shows their films.
      *
-     * @return array array($media, $media_id, $plate_label)
+     * @return array array($media, $media_id)
      */
     private static function record_media($record, $film_led, $focus) {
         $film_ids = array();
         $person_ids = array();
-        $film_name = '';
-        $person_name = '';
         foreach ((array) $record['films'] as $slot) {
-            $film_name = $film_name !== '' ? $film_name : (string) (($slot['links'][0]['name'] ?? '') ?: $slot['name']);
             foreach ((array) $slot['ids'] as $id) {
                 if (strpos($id, 'tt') === 0) {
                     $film_ids[] = $id;
@@ -1150,7 +1154,6 @@ final class AAT_Explorer {
             }
         }
         foreach ((array) $record['nominees'] as $slot) {
-            $person_name = $person_name !== '' ? $person_name : (string) (($slot['links'][0]['name'] ?? '') ?: $slot['name']);
             foreach ((array) $slot['ids'] as $id) {
                 if (strpos($id, 'nm') === 0) {
                     $person_ids[] = $id;
@@ -1161,32 +1164,29 @@ final class AAT_Explorer {
         $order = (!$film_led && count($person_ids) === 1) ? array_merge($person_ids, $film_ids) : array_merge($film_ids, $person_ids);
         $focus = array_map('strval', (array) $focus);
         $order = array_merge(array_values(array_diff($order, $focus)), array_values(array_intersect($order, $focus)));
-        $plate_label = $film_led ? ($film_name !== '' ? $film_name : $person_name) : ($person_name !== '' ? $person_name : $film_name);
         foreach (array_unique($order) as $id) {
             $media = AAT_Ledger_Media::for_id($id);
             if (!empty($media)) {
-                return array($media, $id, $plate_label);
+                return array($media, $id);
             }
         }
-        return array(array(), '', $plate_label);
+        // Then the poster of another film of that person stands there.
+        $media = AAT_Ledger_Media::stand_ins($person_ids);
+        return $media ? array(reset($media), key($media)) : array(array(), '');
     }
 
     /**
-     * The media box every row, group and Debrief carries: the artwork when
-     * there is some, else a monogram plate, so the column never gaps. It is
+     * The media box of a row, a group or a Debrief. Without a picture there is
+     * no box, and the words take the whole width: no initials stand in for one. It is
      * decorative and out of the tab order; the name beside it is the link.
      */
-    private static function media_box($media, $label, $variant, $href = '') {
+    private static function media_box($media, $variant, $href = '') {
         $sizes = $variant === 'debrief' ? '(min-width: 700px) 120px, 96px' : '(min-width: 700px) 64px, 52px';
-        $class = 'lle-media lle-media--' . $variant;
         $inner = AAT_Ledger_Media::img($media, 'lle-media__img', $sizes);
-        if ($inner !== '') {
-            $class .= ($media['kind'] ?? '') === 'portrait' ? ' is-portrait' : ' is-poster';
-        } else {
-            $class .= ' is-plate';
-            $mark = AAT_Ledger_Media::initials($label);
-            $inner = '<span class="lle-media__mark">' . esc_html($mark !== '' ? $mark : '★') . '</span>';
+        if ($inner === '') {
+            return '';
         }
+        $class = 'lle-media lle-media--' . $variant . (($media['kind'] ?? '') === 'portrait' ? ' is-portrait' : ' is-poster');
         if ($href !== '') {
             return '<a class="' . esc_attr($class) . '" href="' . esc_url($href) . '" tabindex="-1" aria-hidden="true">' . $inner . '</a>';
         }

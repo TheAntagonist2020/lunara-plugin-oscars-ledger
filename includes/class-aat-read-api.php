@@ -864,7 +864,7 @@ final class AAT_Read_API {
                 'nominations' => (int) ($row['nominations'] ?? 0),
                 'wins' => (int) ($row['wins'] ?? 0),
                 'url' => $plugin->build_entity_url_from_id($entity_id),
-                'image' => $has_media ? (string) AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($entity_id)) : '',
+                'image' => $has_media ? (string) AAT_Ledger_Media::url(AAT_Ledger_Media::shown($entity_id)) : '',
                 'explore' => array('entity' => $entity_id),
             );
             $bucket = $entity_kind === 'film' ? 'films' : ($entity_kind === 'person' ? 'people' : 'studios');
@@ -964,11 +964,10 @@ final class AAT_Read_API {
                 'nominations' => (int) ($row['nominations'] ?? 0),
                 'wins' => (int) ($row['wins'] ?? 0),
                 'url' => $plugin->get_ceremony_url($n),
-                'image' => '',
                 'explore' => array('ceremony' => $n),
             );
         }
-        return $items;
+        return self::with_lead_pictures('ceremony', $items);
     }
 
     private static function match_search_categories($q, $plugin, $limit) {
@@ -991,7 +990,6 @@ final class AAT_Read_API {
                     'nominations' => (int) $category['nominations'],
                     'wins' => (int) $category['wins'],
                     'url' => $plugin->get_category_url($category['canonical']),
-                    'image' => '',
                     'explore' => array('category' => $slug),
                 ),
             );
@@ -1005,7 +1003,23 @@ final class AAT_Read_API {
             }
             return strcasecmp($a['item']['name'], $b['item']['name']);
         });
-        return array_slice(array_column($matched, 'item'), 0, max(1, (int) $limit));
+        return self::with_lead_pictures('category', array_slice(array_column($matched, 'item'), 0, max(1, (int) $limit)));
+    }
+
+    /** The film that stands for a ceremony or a category: its newest winner, Best Picture first, else a nominee. */
+    public static function lead_film($by, $key) {
+        return self::cached(array('lead', $by, (string) $key), false, function () use ($by, $key) {
+            return self::group_leads($by, array($key), self::from_sql(), '1 = 1', array())[$key] ?? '';
+        });
+    }
+
+    /** A ceremony or a race in the search shows the film that leads it, as in the lists of the Explorer. */
+    private static function with_lead_pictures($by, $items) {
+        $leads = class_exists('AAT_Ledger_Media') ? self::group_leads($by, array_column($items, 'id'), self::from_sql(), '1 = 1', array()) : array();
+        foreach ($items as $index => $item) {
+            $items[$index]['image'] = isset($leads[$item['id']]) ? (string) AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($leads[$item['id']])) : '';
+        }
+        return $items;
     }
 
     public static function route_entity(WP_REST_Request $request) {
@@ -2354,12 +2368,15 @@ final class AAT_Read_API {
             'sizes' => '',
             'alt' => '',
         );
-        if ($kind === 'company' || !class_exists('AAT_Ledger_Media') || !preg_match('/^(tt|nm)\d{6,10}$/', $id)) {
+        if (!class_exists('AAT_Ledger_Media') || !preg_match('/^(tt|nm|co)\d{6,10}$/', $id)) {
             return $empty;
         }
-        $media = AAT_Ledger_Media::for_id($id);
+        $media = AAT_Ledger_Media::shown($id);
         if (empty($media) || !is_array($media)) {
             return $empty;
+        }
+        if (!empty($media['film'])) { // The poster of one of their films. The text says which film.
+            $label = method_exists('Academy_Awards_Table', 'lookup_title_label') ? trim((string) self::plugin()->lookup_title_label($media['film'])) : '';
         }
         $media_kind = (string) ($media['kind'] ?? ($kind === 'person' ? 'portrait' : 'poster'));
         $alt = $label !== '' ? $label . ($media_kind === 'portrait' ? ' portrait' : ' poster') : '';

@@ -74,6 +74,9 @@ class AAT_Page_Store {
     private static $editorial_bump_pending = false;
     private static $bump_pending = false;
 
+    /** While an import brings many pictures, it retires the pages itself, once for all of them. */
+    public static $hold = false;
+
     /** Test seams: the command-line SAPI keeps no response headers or status. */
     public static $test_headers = null;
     public static $test_status = null;
@@ -252,7 +255,7 @@ class AAT_Page_Store {
 
     /** Bulk saves and imports fire many hooks in one request; retire once, at shutdown. */
     public static function bump_editorial_soon($reason = '') {
-        if (self::scope() !== 'site' || self::$editorial_bump_pending) {
+        if (self::$hold || self::scope() !== 'site' || self::$editorial_bump_pending) {
             return;
         }
         self::$editorial_bump_pending = true;
@@ -273,6 +276,9 @@ class AAT_Page_Store {
      * matching at once; the daily job deletes them later.
      */
     public static function bump($reason = '') {
+        if (self::$hold) {
+            return;
+        }
         update_option(self::GEN_OPTION, (string) (intval(get_option(self::GEN_OPTION, '0')) + 1), true);
         self::$generation_cache = null;
         self::$editorial_generation_cache = null;

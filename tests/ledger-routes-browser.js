@@ -229,8 +229,9 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
           check(page.name, width, 'artwork follows variables', changed && changed.fit === 'contain' && changed.focus === '25% 70%', `after setting the variables to contain / 25% 70% the image computes ${JSON.stringify(changed)}`);
         }
         if ((page.route === 'title' && page.variant === 'noposter') || (page.route === 'name' && page.variant === 'noportrait')) {
-          const fallback = await tab.evaluate(() => { const el = document.querySelector('.aat-entity-poster-wrap .aat-entity-poster-fallback'); return el ? el.getBoundingClientRect().height : null; });
-          check(page.name, width, 'artwork fallback', fallback !== null && fallback >= 100, fallback === null ? 'no .aat-entity-poster-fallback in the hero' : `fallback is ${fallback.toFixed(1)}px tall`);
+          // No picture exists: the words take the whole width, and no plate stands in for one.
+          const bare = await tab.evaluate(() => { const hero = document.querySelector('.aat-entity-hero'), copy = hero.querySelector('.aat-entity-hero-copy').getBoundingClientRect(); return { plates: hero.querySelectorAll('.aat-entity-poster-wrap').length, share: copy.width / hero.getBoundingClientRect().width }; });
+          check(page.name, width, 'no plate without a picture', bare.plates === 0 && bare.share > .85, `the hero holds ${bare.plates} picture frames and its words take ${Math.round(bare.share * 100)}% of the width`);
         }
         if (page.name === 'category-premium-full') {
           // The same on the page of a category: the list names everybody, and its number holds the nominees.

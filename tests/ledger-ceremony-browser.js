@@ -119,7 +119,7 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         const now = await page.locator('.llv-time [aria-current]').boundingBox();
         assert.ok(Math.abs(now.x + now.width / 2 - 640) < 4, `This year stands in the middle of the row, not at ${now.x}`);
         // Only this race and the small pictures near the screen load. The next races wait.
-        const large = loaded.filter(url => /[?&]resize=/.test(url));
+        const large = loaded.filter(url => Number((url.match(/[?&]resize=(\d+)/) || [])[1]) > 200); // The small ones are 200 pixels wide.
         assert.ok(large.length > 0 && large.length <= 6, `${large.length} large pictures load at the start`);
         await done();
     });
