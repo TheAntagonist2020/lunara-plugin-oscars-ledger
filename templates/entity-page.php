@@ -200,7 +200,7 @@ $resolve_title_nominee_display = function($row) use ($normalize_comparable_name,
     );
 };
 
-$total_nominations = is_array($rows) ? count($rows) : 0;
+$total_nominations = 0;
 $total_wins = 0;
 $categories_set = array();
 $ceremonies_set = array();
@@ -218,9 +218,12 @@ if (is_array($rows)) {
         $cer = intval($r['ceremony'] ?? 0);
         $winner = (!empty($r['winner']) && (int) $r['winner'] === 1);
         if ($winner) $total_wins++;
+        // A name that the Academy only considered stands in the history below, and no count holds it.
+        $counts = AAT_Read_API::is_nomination($r);
+        if ($counts) $total_nominations++;
 
         $cat = (string) ($r['canonical_category'] ?? $r['category'] ?? '');
-        if ($cat !== '') {
+        if ($cat !== '' && $counts) {
             $categories_set[$cat] = true;
             if (!isset($category_rollups[$cat])) {
                 $category_rollups[$cat] = array(
@@ -244,9 +247,8 @@ if (is_array($rows)) {
         }
 
         $year = (string) ($r['year'] ?? '');
-        if ($cer > 0) {
+        if ($cer > 0 && $counts) {
             $ceremonies_set[$cer] = true;
-            $ceremony_year_map[$cer] = $year;
             if (!isset($ceremony_rollups[$cer])) {
                 $ceremony_rollups[$cer] = array(
                     'ceremony' => $cer,
@@ -264,7 +266,9 @@ if (is_array($rows)) {
                 $latest_ceremony = $cer;
                 $latest_year = $year;
             }
-
+        }
+        if ($cer > 0) {
+            if ($counts) $ceremony_year_map[$cer] = $year;
             if (!isset($timeline[$cer])) {
                 $timeline[$cer] = array(
                     'year' => $year,
@@ -288,11 +292,11 @@ if (is_array($rows)) {
                     );
                 }
 
-                $distinct_films[$fid]['nominations']++;
+                $distinct_films[$fid]['nominations'] += $counts ? 1 : 0;
                 if ($winner) {
                     $distinct_films[$fid]['wins']++;
                 }
-                if ($cat !== '') {
+                if ($cat !== '' && $counts) {
                     $distinct_films[$fid]['categories'][$cat] = true;
                 }
                 if ($cer > 0) {
@@ -308,6 +312,9 @@ if (is_array($rows)) {
 }
 
 krsort($timeline, SORT_NUMERIC);
+if (empty($ceremony_year_map)) {
+    $ceremony_year_map = array_column($timeline, 'year');
+}
 
 $category_rollups = array_values($category_rollups);
 usort($category_rollups, function($left, $right) {
@@ -376,7 +383,7 @@ if (!empty($years)) {
 
 $latest_result = array();
 if ($latest_ceremony > 0 && !empty($timeline[$latest_ceremony]['rows'])) {
-    $latest_rows = $timeline[$latest_ceremony]['rows'];
+    $latest_rows = array_filter($timeline[$latest_ceremony]['rows'], array('AAT_Read_API', 'is_nomination'));
     $latest_wins = 0;
     $latest_categories = array();
     $latest_title_id = '';
@@ -500,6 +507,9 @@ if ($total_nominations > 0 && $latest_ceremony > 0) {
         /* translators: %s: linked ceremony label. */
         $summary = sprintf(__('Nominated at the %s.', 'academy-awards-table'), $aat_latest_link);
     }
+} elseif (!empty($timeline)) {
+    // Considered, a write-in candidate or a nomination that the Academy took back.
+    $summary = esc_html__('On the record of the Academy, without an official nomination.', 'academy-awards-table');
 }
 
 $aat_review_ids = array();
@@ -722,7 +732,7 @@ get_header();
             <div class="aat-entity-actions">
                 <a class="aat-btn aat-btn-primary" href="#oscar-history"><?php echo esc_html__('Oscar history', 'academy-awards-table'); ?></a>
                 <?php if ($entity !== 'title' && !empty($distinct_films)) : ?>
-                    <a class="aat-btn aat-btn-secondary" href="#nominated-films"><?php echo esc_html__('Nominated films', 'academy-awards-table'); ?></a>
+                    <a class="aat-btn aat-btn-secondary" href="#nominated-films"><?php echo $total_nominations > 0 ? esc_html__('Nominated films', 'academy-awards-table') : esc_html__('Films', 'academy-awards-table'); ?></a>
                 <?php endif; ?>
                 <?php if ($entity === 'name' && class_exists('AAT_Ledger_Live')) : ?>
                     <a class="aat-btn aat-btn-secondary" href="<?php echo esc_url(add_query_arg('from', $id, AAT_Ledger_Live::url('connect'))); ?>"><?php echo esc_html__('Connect to anyone', 'academy-awards-table'); ?></a>
@@ -946,7 +956,7 @@ get_header();
         <section id="oscar-history" class="aat-entity-section aat-entity-timeline">
         <div class="aat-section-head">
             <h2 class="aat-section-title">Oscar History</h2>
-            <p class="aat-section-description"><?php echo esc_html(sprintf(__('Every nomination and win on record for %s, by ceremony.', 'academy-awards-table'), $profile_subject_label)); ?></p>
+            <p class="aat-section-description"><?php echo esc_html(sprintf($total_nominations > 0 ? __('Every nomination and win on record for %s, by ceremony.', 'academy-awards-table') : __('What the record of the Academy says about %s, by ceremony.', 'academy-awards-table'), $profile_subject_label)); ?></p>
         </div>
 
         <?php if (empty($rows)) : ?>
@@ -977,6 +987,7 @@ get_header();
                                 $cat_url = $aat->get_category_url($cat);
                                 $cat_label = $format_category($cat, $cer);
                                 $is_winner = (!empty($r['winner']) && (int) $r['winner'] === 1);
+                                $is_nomination = AAT_Read_API::is_nomination($r);
                                 $row_title_id = $entity === 'title' ? $id : $get_primary_pipe_value($r['film_id'] ?? '');
                                 // People and companies see the film beside each credit; a title page is already the film.
                                 $row_poster_html = ($entity !== 'title' && $row_title_id !== '' && method_exists($aat, 'get_poster_img_html_for_title'))
@@ -1007,7 +1018,7 @@ get_header();
                                             <?php if ($entity === 'title') : ?>
                                                 <?php $nominee_display = $resolve_title_nominee_display($r); ?>
                                                 <?php if (!empty($nominee_display['label'])) : ?>
-                                                    <div class="aat-history-line"><strong>Nominee<?php echo !empty($nominee_display['is_plural']) ? 's' : ''; ?>:</strong> <?php echo $render_linked_pipe($nominee_display['label'], $nominee_display['ids']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+                                                    <div class="aat-history-line"><strong><?php echo $is_nomination ? 'Nominee' : 'Name'; ?><?php echo !empty($nominee_display['is_plural']) ? 's' : ''; ?>:</strong> <?php echo $render_linked_pipe($nominee_display['label'], $nominee_display['ids']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
                                                 <?php else : ?>
                                                     <div class="aat-history-line aat-history-line-muted">Nominee data is still being verified for this entry.</div>
                                                 <?php endif; ?>
@@ -1022,7 +1033,7 @@ get_header();
                                                 <div class="aat-history-line"><strong>Citation:</strong> <?php echo esc_html((string) $r['citation']); ?></div>
                                             <?php endif; ?>
                                             <?php if (!empty($r['note'])) : ?>
-                                                <div class="aat-history-line"><strong>Note:</strong> <?php echo esc_html((string) $r['note']); ?></div>
+                                                <div class="aat-history-line"><strong>Note:</strong> <?php echo esc_html(AAT_Ceremony_Page::note($r['note'])); ?></div>
                                             <?php endif; ?>
                                         </div>
                                     </div>
@@ -1030,8 +1041,10 @@ get_header();
                                     <div class="aat-history-status">
                                         <?php if ($is_winner) : ?>
                                             <span class="aat-winner-badge">Winner</span>
-                                        <?php else : ?>
+                                        <?php elseif ($is_nomination) : ?>
                                             <span class="aat-nominee-badge">Nominee</span>
+                                        <?php else : ?>
+                                            <span class="aat-nominee-badge">Not official</span>
                                         <?php endif; ?>
                                     </div>
                                 </article>
@@ -1056,15 +1069,17 @@ get_header();
             $filmography_hidden_count = max(0, $filmography_total - count($filmography_render_ids));
             $filmography_full_url = add_query_arg('filmography', 'full', $aat->get_entity_url($id));
             $filmography_fast_url = $aat->get_entity_url($id);
+            // A film can stand here for a name that the Academy only considered. Then not every film has a nomination.
+            $filmography_all_nominated = min(array_column($distinct_films, 'nominations')) > 0;
         ?>
         <section id="nominated-films" class="aat-entity-section aat-filmography-section">
             <div class="aat-section-head">
-                <h2 class="aat-section-title">Nominated Films</h2>
+                <h2 class="aat-section-title"><?php echo $total_nominations > 0 ? esc_html__('Nominated Films', 'academy-awards-table') : esc_html__('Films', 'academy-awards-table'); ?></h2>
                 <p class="aat-section-description">
                     <?php if ($filmography_hidden_count > 0) : ?>
                         <?php echo esc_html(sprintf(
                             /* translators: 1: profile name, 2: films shown, 3: films in total. */
-                            __('Films with nominations credited to %1$s, most awarded first. Showing %2$s of %3$s.', 'academy-awards-table'),
+                            $filmography_all_nominated ? __('Films with nominations credited to %1$s, most awarded first. Showing %2$s of %3$s.', 'academy-awards-table') : __('Films on record for %1$s, most awarded first. Showing %2$s of %3$s.', 'academy-awards-table'),
                             $profile_subject_label,
                             number_format_i18n(count($filmography_render_ids)),
                             number_format_i18n($filmography_total)
@@ -1072,7 +1087,9 @@ get_header();
                     <?php else : ?>
                         <?php echo esc_html(sprintf(
                             /* translators: 1: profile name, 2: number of films. */
-                            _n('%2$s film with nominations credited to %1$s.', '%2$s films with nominations credited to %1$s, most awarded first.', $filmography_total, 'academy-awards-table'),
+                            $filmography_all_nominated
+                                ? _n('%2$s film with nominations credited to %1$s.', '%2$s films with nominations credited to %1$s, most awarded first.', $filmography_total, 'academy-awards-table')
+                                : _n('%2$s film on record for %1$s.', '%2$s films on record for %1$s, most awarded first.', $filmography_total, 'academy-awards-table'),
                             $profile_subject_label,
                             number_format_i18n($filmography_total)
                         )); ?>
@@ -1136,6 +1153,8 @@ get_header();
                                         <span><?php echo esc_html(sprintf(_n('%s ceremony', '%s ceremonies', $film_ceremony_count, 'academy-awards-table'), number_format_i18n($film_ceremony_count))); ?></span>
                                     <?php endif; ?>
                                 </div>
+                            <?php else : ?>
+                                <div class="aat-filmography-trail"><span><?php echo esc_html__('Not an official nomination', 'academy-awards-table'); ?></span></div>
                             <?php endif; ?>
                     </article>
                 <?php endforeach; ?>

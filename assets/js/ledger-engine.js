@@ -75,12 +75,12 @@
         return far;
     }
 
-    /** The rows that put a person in a hub: a win first, then the larger race. */
+    /** The rows that put a person in a hub: a win first, then a nomination, then the larger race. */
     function rowsIn(atlas, person, film, contest) {
         return atlas.names.rows[person].filter(function (row) {
             return contest ? atlas.cer[row] === contest.ceremony && atlas.race[row] === contest.race : atlas.film[row] === film;
         }).sort(function (a, b) {
-            return atlas.won[b] - atlas.won[a] || atlas.races[atlas.race[a]].group - atlas.races[atlas.race[b]].group || a - b;
+            return atlas.won[b] - atlas.won[a] || atlas.official[b] - atlas.official[a] || atlas.races[atlas.race[a]].group - atlas.races[atlas.race[b]].group || a - b;
         });
     }
 
@@ -223,7 +223,7 @@
         };
         atlas.ceremonies.forEach(function (ceremony) {
             for (let row = ceremony.start; row < ceremony.start + ceremony.count; row++) {
-                if (!wanted[atlas.race[row]] || (winsOnly && !atlas.won[row]) || !competes(atlas, row)) continue;
+                if (!wanted[atlas.race[row]] || !(winsOnly ? atlas.won : atlas.official)[row] || !competes(atlas, row)) continue;
                 if (who === 'people') {
                     atlas.people[row].forEach(function (person, at, all) {
                         if (!atlas.names.company[person] && all.indexOf(person) === at) score(person, ceremony.index);
@@ -292,8 +292,13 @@
         const group = atlas.groups[atlas.races[race].group].key;
         if (group === 'honorary' || group === 'science') return null;
         const cards = [];
-        for (let row = ceremony.start; row < ceremony.start + ceremony.count; row++) {
-            if (atlas.race[row] !== race) continue;
+        const rows = [];
+        for (let row = ceremony.start; row < ceremony.start + ceremony.count; row++) if (atlas.race[row] === race) rows.push(row);
+        // A write-in candidate does not stand beside the real nominees. At the 2nd ceremony the Academy
+        // named its winners alone, and there the names that it considered are the choice.
+        const nominees = rows.filter(function (row) { return atlas.official[row]; });
+        const real = nominees.some(function (row) { return !atlas.won[row]; });
+        (real ? nominees : rows).forEach(function (row) {
             const next = card(atlas, group, row);
             // In 1930 one performance could stand in the race with two films: that is one choice, not two.
             const same = FACES.indexOf(group) >= 0 && cards.find(function (other) { return other.title === next.title; });
@@ -304,7 +309,7 @@
             } else {
                 cards.push(next);
             }
-        }
+        });
         const winners = cards.filter(function (one) { return one.won; }).length;
         if (cards.length < 2 || !winners || winners === cards.length) return null;
         cards.sort(function (a, b) { return Atlas.fold(a.title).localeCompare(Atlas.fold(b.title)) || a.rows[0] - b.rows[0]; });

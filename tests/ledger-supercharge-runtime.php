@@ -186,7 +186,7 @@ CREATE TABLE wp_aat_entity_stats (
 );
 CREATE TABLE wp_aat_award_facts (
     id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER UNIQUE, ceremony INTEGER,
-    year_label TEXT, category_slug TEXT, winner INTEGER,
+    year_label TEXT, category_slug TEXT, winner INTEGER, official INTEGER NOT NULL DEFAULT 1,
     film_entity_id TEXT, primary_entity_id TEXT, primary_label TEXT
 );
 CREATE TABLE wp_aat_award_nominees (
@@ -210,7 +210,7 @@ $hmap = array_flip(array_map(static function ($h) { return trim((string) preg_re
 
 $pdo->beginTransaction();
 $ins_award = $pdo->prepare("INSERT INTO wp_academy_awards (id, ceremony, year, class, canonical_category, category, film, film_id, name, nominees, nominee_ids, winner, detail, note, citation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-$ins_fact = $pdo->prepare("INSERT OR IGNORE INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, film_entity_id, primary_entity_id, primary_label) VALUES (?,?,?,?,?,?,?,?)");
+$ins_fact = $pdo->prepare("INSERT OR IGNORE INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, official, film_entity_id, primary_entity_id, primary_label) VALUES (?,?,?,?,?,?,?,?,?)");
 $ins_nom = $pdo->prepare("INSERT INTO wp_aat_award_nominees (source_award_id, ceremony, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, winner) VALUES (?,?,?,?,?,?,?,?,?)");
 
 $ceremonies = array();
@@ -239,13 +239,14 @@ while (($r = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
     $detail = trim((string) ($r[$hmap['Detail']] ?? ''));
     $note = trim((string) ($r[$hmap['Note']] ?? ''));
     $citation = trim((string) ($r[$hmap['Citation']] ?? ''));
+    $official = $winner || strpos($note, 'THIS IS NOT AN OFFICIAL NOMINATION') === false ? 1 : 0;
 
     $ins_award->execute(array($row_id, $cer, $year_str, $class, $canon, $cat, $film, $film_id_raw, $name, $nominees, $nominee_ids_raw, $winner, $detail, $note, $citation));
 
     if (!isset($ceremonies[$cer])) {
         $ceremonies[$cer] = array('year_label' => $year_str, 'sort_year' => $sort_year, 'noms' => 0, 'wins' => 0, 'cats' => array());
     }
-    $ceremonies[$cer]['noms']++;
+    $ceremonies[$cer]['noms'] += $official;
     if ($winner) { $ceremonies[$cer]['wins']++; }
     $ceremonies[$cer]['cats'][$cat_slug] = true;
 
@@ -258,7 +259,7 @@ while (($r = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
     $primary_film_id = $film_ids[0] ?? '';
     $primary_film_name = $film_names[0] ?? $film;
 
-    $ins_fact->execute(array($row_id, $cer, $year_str, $cat_slug, $winner, $primary_film_id, $primary_film_id, $primary_film_name));
+    $ins_fact->execute(array($row_id, $cer, $year_str, $cat_slug, $winner, $official, $primary_film_id, $primary_film_id, $primary_film_name));
 
     $ordinal = 0;
     foreach ($film_ids as $idx => $fid) {
@@ -269,14 +270,14 @@ while (($r = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
         if (!isset($entity_rollup[$fid])) {
             $entity_rollup[$fid] = array('type' => 'title', 'label' => $flabel, 'noms' => 0, 'wins' => 0, 'cers' => array());
         }
-        $entity_rollup[$fid]['noms']++;
+        $entity_rollup[$fid]['noms'] += $official;
         if ($winner) { $entity_rollup[$fid]['wins']++; }
         $entity_rollup[$fid]['cers'][$cer] = true;
 
         if (!isset($cer_films[$cer][$fid])) {
             $cer_films[$cer][$fid] = array('id' => $fid, 'label' => $flabel, 'noms' => 0, 'wins' => 0);
         }
-        $cer_films[$cer][$fid]['noms']++;
+        $cer_films[$cer][$fid]['noms'] += $official;
         if ($winner) { $cer_films[$cer][$fid]['wins']++; }
     }
 
@@ -291,7 +292,7 @@ while (($r = fgetcsv($fh, 0, "\t", '"', '')) !== false) {
         if (!isset($entity_rollup[$nid])) {
             $entity_rollup[$nid] = array('type' => $ntype, 'label' => $nlabel, 'noms' => 0, 'wins' => 0, 'cers' => array());
         }
-        $entity_rollup[$nid]['noms']++;
+        $entity_rollup[$nid]['noms'] += $official;
         if ($winner) { $entity_rollup[$nid]['wins']++; }
         $entity_rollup[$nid]['cers'][$cer] = true;
     }

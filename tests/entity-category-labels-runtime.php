@@ -72,6 +72,7 @@ eval('class Academy_Awards_Table {' . $methods . '
     public function get_card_backdrop_image_url($url, $width = 400) { return $url; }
     public function get_route_context() { return array("kind" => get_query_var("aat_entity"), "id" => get_query_var("aat_entity_id")); }
 }');
+require $root . '/includes/class-aat-read-api.php';
 set_error_handler(function($severity, $message, $file, $line) { throw new RuntimeException("$message at $file:$line"); });
 function entity_award($category, $ceremony, $winner = 1) {
     return array('canonical_category' => $category, 'ceremony' => $ceremony, 'year' => $ceremony + 1927,

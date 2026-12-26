@@ -29,7 +29,7 @@ global $wpdb;
 
 $atlas = AAT_Atlas::data();
 $rows = $wpdb->get_results(
-    'SELECT f.source_award_id AS id, f.ceremony, f.category_slug, f.winner, f.film_entity_id AS film FROM wp_aat_award_facts f ORDER BY f.source_award_id'
+    'SELECT f.source_award_id AS id, f.ceremony, f.category_slug, f.winner, f.official, f.film_entity_id AS film FROM wp_aat_award_facts f ORDER BY f.source_award_id'
 );
 $people = array();
 foreach ($wpdb->get_results('SELECT source_award_id AS id, entity_id FROM wp_aat_award_nominees ORDER BY source_award_id, nominee_ordinal') as $credit) {
@@ -38,7 +38,7 @@ foreach ($wpdb->get_results('SELECT source_award_id AS id, entity_id FROM wp_aat
 $written = array();
 foreach ($rows as $row) {
     $credits = array_values(array_unique($people[$row['id']] ?? array()));
-    $written[] = implode(' ', array($row['ceremony'], $row['category_slug'], (int) $row['winner'], $row['film'], implode(',', $credits)));
+    $written[] = implode(' ', array($row['ceremony'], $row['category_slug'], (int) $row['winner'], (int) $row['official'], $row['film'], implode(',', $credits)));
 }
 
 $unpack = function ($packed, $prefix) {
@@ -63,11 +63,11 @@ foreach (explode(';', $atlas['credits']) as $index => $line) {
     $credits = array();
     foreach ($tokens as $token) { $credits[] = $names[$token === '*' ? $next_name++ : (int) base_convert($token, 36, 10)]; }
     $race = $atlas['races'][ord($atlas['race'][$index]) - AAT_Atlas::RACE_BASE];
-    $read[] = implode(' ', array($ceremony_of[$index], $race[0], $atlas['won'][$index], $film, implode(',', $credits)));
+    $read[] = implode(' ', array($ceremony_of[$index], $race[0], $atlas['won'][$index], (int) !in_array($index, $atlas['unofficial'], true), $film, implode(',', $credits)));
 }
 sort($written);
 sort($read);
-$check(count($written) > 12000 && $read === $written, 'The atlas must decode to exactly the nominations of the ledger, each with its film, nominees and result.');
+$check(count($written) > 12000 && $read === $written, 'The atlas must decode to exactly the rows of the ledger, each with its film, its nominees, its result and whether it counts as a nomination.');
 $check(count($films) === count(explode('|', $atlas['films']['names'])) && count($names) === count(explode('|', $atlas['names']['names'])), 'Every ID in the atlas needs its name.');
 $details = 0;
 for ($i = 0; $i < strlen($atlas['race']); $i++) { $details += $atlas['races'][ord($atlas['race'][$i]) - AAT_Atlas::RACE_BASE][3]; }

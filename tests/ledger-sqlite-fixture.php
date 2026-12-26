@@ -20,79 +20,10 @@ defined('AAT_PLUGIN_URL') || define('AAT_PLUGIN_URL', 'https://example.test/plug
 defined('ARRAY_A') || define('ARRAY_A', 'ARRAY_A');
 defined('HOUR_IN_SECONDS') || define('HOUR_IN_SECONDS', 3600);
 
-$GLOBALS['transients'] = array();
-$GLOBALS['options'] = array();
-$GLOBALS['object_cache'] = array();
-$GLOBALS['hooks'] = array();
-$GLOBALS['query_vars'] = array();
-$GLOBALS['enqueued'] = array();
-
-function add_action($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
-function add_filter($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
-function do_action($hook, ...$args) { foreach ($GLOBALS['hooks'][$hook] ?? array() as $callback) { call_user_func_array($callback, $args); } }
-function apply_filters($hook, $value, ...$args) { return $value; }
-function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
-function set_transient($key, $value, $ttl = 0) { $GLOBALS['transients'][$key] = $value; return true; }
-function delete_transient($key) { unset($GLOBALS['transients'][$key]); return true; }
-function wp_cache_get($key, $group = '') { return $GLOBALS['object_cache'][$group . ':' . $key] ?? false; }
-function wp_cache_set($key, $value, $group = '', $ttl = 0) { $GLOBALS['object_cache'][$group . ':' . $key] = $value; return true; }
-function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
-function update_option($key, $value, $autoload = null) { $GLOBALS['options'][$key] = $value; return true; }
-function wp_generate_uuid4() { return bin2hex(random_bytes(16)); }
-function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
-function wp_strip_all_tags($text) { return trim(strip_tags((string) $text)); }
-function sanitize_title($title) { return trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower(trim((string) $title))), '-'); }
-function sanitize_text_field($text) { return trim(strip_tags((string) $text)); }
-function sanitize_key($key) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $key)); }
-function wp_unslash($value) { return is_string($value) ? stripslashes($value) : $value; }
-function esc_html($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
-function esc_attr($text) { return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8'); }
-function esc_url($url) { return htmlspecialchars((string) $url, ENT_QUOTES, 'UTF-8'); }
-function esc_url_raw($url) { return (string) $url; }
-function number_format_i18n($number, $decimals = 0) { return number_format((float) $number, (int) $decimals); }
-function home_url($path = '') { return 'https://example.test' . $path; }
-function rest_url($path = '') { return 'https://example.test/wp-json/' . ltrim((string) $path, '/'); }
-function add_query_arg($args, $value = '', $url = '') { // As in WordPress: a list and an address, or a name, its value and an address.
-    list($list, $url) = is_array($args) ? array($args, (string) $value) : array(array($args => $value), $url);
-    return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query($list);
-}
-function trailingslashit($text) { return rtrim((string) $text, '/') . '/'; }
-function get_query_var($name, $default = '') { return $GLOBALS['query_vars'][$name] ?? $default; }
-function get_bloginfo($show = '') { return 'Lunara Film'; }
-function status_header($code) { $GLOBALS['status'] = $code; }
-function is_admin() { return false; }
-function wp_enqueue_style($handle, $src = '', $deps = array(), $version = false) { $GLOBALS['enqueued'][$handle] = $src; }
-function wp_enqueue_script($handle, $src = '', $deps = array(), $version = false, $footer = false) { $GLOBALS['enqueued'][$handle] = $src; }
-function wp_script_add_data($handle, $key, $value) { return true; }
-function add_rewrite_rule($regex, $query, $after = 'bottom') { $GLOBALS['rewrites'][$regex] = $query; }
-function flush_rewrite_rules($hard = true) { $GLOBALS['flushes'] = ($GLOBALS['flushes'] ?? 0) + 1; }
-function register_rest_route($namespace, $route, $args) { $GLOBALS['rest'][$namespace . $route] = $args; }
-function is_wp_error($value) { return $value instanceof WP_Error; }
-function rest_ensure_response($data) { return new WP_REST_Response($data); }
-function wp_get_attachment_image_url($id, $size) { return $GLOBALS['attachments'][$id] ?? ($id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false); }
-function wp_attachment_is_image($id) { return $id > 0; }
-function remove_accents($text) { return strtr((string) $text, array('À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Å' => 'A', 'Ä' => 'A', 'Ç' => 'C', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ö' => 'O', 'Ø' => 'O', 'Ü' => 'U', 'Š' => 'S', 'Ž' => 'Z', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'å' => 'a', 'ä' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ñ' => 'n', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'ø' => 'o', 'ü' => 'u', 'š' => 's', 'ž' => 'z')); }
-function get_permalink($id) { return 'https://example.test/reviews/' . (int) $id . '/'; }
-function wpautop($text) { return '<p>' . preg_replace('/\n\s*\n/', "</p>\n<p>", trim((string) $text)) . '</p>'; }
-function wp_kses_post($html) { return (string) $html; }
-function nocache_headers() { $GLOBALS['nocache'] = true; }
-
-class WP_Error {
-    public $code; public $message; public $data;
-    public function __construct($code = '', $message = '', $data = array()) { $this->code = $code; $this->message = $message; $this->data = $data; }
-}
-class WP_REST_Server { const READABLE = 'GET'; }
-class WP_REST_Request {
-    private $params;
-    public function __construct($params = array()) { $this->params = $params; }
-    public function get_param($key) { return $this->params[$key] ?? null; }
-}
-class WP_REST_Response {
-    public $data; public $headers = array();
-    public function __construct($data) { $this->data = $data; }
-    public function header($name, $value) { $this->headers[$name] = $value; }
-    public function get_data() { return $this->data; }
-}
+require_once __DIR__ . '/fixtures/ledger-wordpress.php';
+require_once dirname(__DIR__) . '/includes/class-aat-ledger-media.php';
+require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';
+require_once dirname(__DIR__) . '/includes/class-aat-atlas.php';
 
 /** The public helpers of the main plugin class that the ledger classes call. */
 class Academy_Awards_Table {
@@ -149,30 +80,6 @@ class Academy_Awards_Table {
     }
 }
 
-class AAT_SQLite_WPDB {
-    public $prefix = 'wp_';
-    public $options = 'wp_options';
-    public $last_error = '';
-    public $queries = 0;
-    private $pdo;
-    public function __construct(PDO $pdo) { $this->pdo = $pdo; }
-    public function suppress_errors($suppress = true) { return false; }
-    public function esc_like($text) { return (string) $text; }
-    public function prepare($sql, ...$args) {
-        $args = count($args) === 1 && is_array($args[0]) ? array_values($args[0]) : $args;
-        $i = 0;
-        return preg_replace_callback('/%[sdf]/', function ($m) use ($args, &$i) {
-            $value = $args[$i++] ?? '';
-            return $m[0] === '%s' ? $this->pdo->quote((string) $value) : (string) ($m[0] === '%d' ? (int) $value : (float) $value);
-        }, $sql);
-    }
-    private function run($sql) { $this->queries++; return $this->pdo->query($sql); }
-    public function get_results($sql, $output = ARRAY_A) { return $this->run($sql)->fetchAll(PDO::FETCH_ASSOC); }
-    public function get_row($sql, $output = ARRAY_A) { $row = $this->run($sql)->fetch(PDO::FETCH_ASSOC); return is_array($row) ? $row : null; }
-    public function get_var($sql) { $value = $this->run($sql)->fetchColumn(); return $value === false ? null : $value; }
-    public function exec($sql) { return $this->pdo->exec($sql); }
-}
-
 (function () {
     $pdo = new PDO('sqlite::memory:');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -183,19 +90,19 @@ class AAT_SQLite_WPDB {
         CREATE TABLE wp_aat_categories (category_slug TEXT PRIMARY KEY, canonical_category TEXT, display_category TEXT, award_class TEXT);
         CREATE TABLE wp_aat_entities (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, sort_label TEXT);
         CREATE TABLE wp_aat_entity_stats (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, nominations INTEGER, wins INTEGER, ceremonies INTEGER, first_ceremony INTEGER, last_ceremony INTEGER);
-        CREATE TABLE wp_aat_award_facts (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER UNIQUE, ceremony INTEGER, year_label TEXT, category_slug TEXT, winner INTEGER, film_entity_id TEXT, primary_entity_id TEXT, primary_label TEXT);
+        CREATE TABLE wp_aat_award_facts (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER UNIQUE, ceremony INTEGER, year_label TEXT, category_slug TEXT, winner INTEGER, official INTEGER, film_entity_id TEXT, primary_entity_id TEXT, primary_label TEXT);
         CREATE TABLE wp_aat_award_nominees (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER, ceremony INTEGER, category_slug TEXT, entity_id TEXT, entity_type TEXT, entity_label TEXT, nominee_ordinal INTEGER, is_primary INTEGER, winner INTEGER);
     ');
     $handle = fopen(dirname(__DIR__) . '/data/oscars.csv', 'r');
     $header = array_map(function ($name) { return trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $name)); }, fgetcsv($handle, 0, "\t", '"', ''));
     $award = $pdo->prepare('INSERT INTO wp_academy_awards VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-    $fact = $pdo->prepare('INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, film_entity_id, primary_entity_id, primary_label) VALUES (?,?,?,?,?,?,?,?)');
+    $fact = $pdo->prepare('INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, official, film_entity_id, primary_entity_id, primary_label) VALUES (?,?,?,?,?,?,?,?,?)');
     $credit = $pdo->prepare('INSERT INTO wp_aat_award_nominees (source_award_id, ceremony, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, winner) VALUES (?,?,?,?,?,?,?,?,?)');
     $split = function ($text) { $text = trim((string) $text); return $text === '' ? array() : array_map('trim', explode('|', $text)); };
     $ceremonies = $categories = $entities = array();
-    $touch = function ($id, $type, $label, $ceremony, $winner) use (&$entities) {
+    $touch = function ($id, $type, $label, $ceremony, $winner, $official) use (&$entities) {
         $entities[$id] = $entities[$id] ?? array('type' => $type, 'label' => $label, 'noms' => 0, 'wins' => 0, 'years' => array());
-        $entities[$id]['noms']++;
+        $entities[$id]['noms'] += $official;
         $entities[$id]['wins'] += $winner;
         $entities[$id]['years'][$ceremony] = true;
     };
@@ -206,6 +113,7 @@ class AAT_SQLite_WPDB {
         $row = array_combine($header, array_pad($line, count($header), ''));
         $ceremony = (int) $row['Ceremony'];
         $winner = strtoupper(trim($row['Winner'])) === 'TRUE' ? 1 : 0;
+        $official = AAT_Read_API::is_nomination(array('winner' => $winner, 'note' => $row['Note'])) ? 1 : 0;
         $slug = sanitize_title($row['CanonicalCategory']);
         $award->execute(array($id, $ceremony, $row['Year'], $row['Class'], $row['CanonicalCategory'], $row['Category'], $row['Film'], $row['FilmId'], $row['Name'], $row['Nominees'], $row['NomineeIds'], $winner, $row['Detail'], $row['Note'], $row['Citation']));
         $ceremonies[$ceremony] = array($row['Year'], preg_match('/\d{4}/', $row['Year'], $year) ? (int) $year[0] : 0);
@@ -215,7 +123,7 @@ class AAT_SQLite_WPDB {
         foreach ($split($row['FilmId']) as $slot => $candidate) {
             if (preg_match('/^tt\d+$/', $candidate)) {
                 $film = $candidate;
-                $touch($film, 'title', $film_labels[$slot] ?? $row['Film'], $ceremony, $winner);
+                $touch($film, 'title', $film_labels[$slot] ?? $row['Film'], $ceremony, $winner, $official);
                 break;
             }
         }
@@ -231,10 +139,10 @@ class AAT_SQLite_WPDB {
                 $type = strpos($candidate, 'co') === 0 ? 'company' : 'name';
                 $label = $labels[$slot] ?? $row['Name'];
                 $credit->execute(array($id, $ceremony, $slug, $candidate, $type, $label, $ordinal, $ordinal === 1 ? 1 : 0, $winner));
-                $touch($candidate, $type, $label, $ceremony, $winner);
+                $touch($candidate, $type, $label, $ceremony, $winner, $official);
             }
         }
-        $fact->execute(array($id, $ceremony, $row['Year'], $slug, $winner, $film, $primary, $row['Name']));
+        $fact->execute(array($id, $ceremony, $row['Year'], $slug, $winner, $official, $film, $primary, $row['Name']));
     }
     fclose($handle);
     $plugin = Academy_Awards_Table::get_instance();
@@ -259,12 +167,8 @@ function aat_test_nominations() {
     $next = $from + 1;
     $races = "ceremony = $from AND source_award_id IN (SELECT id FROM wp_academy_awards WHERE class NOT IN ('Special', 'SciTech'))";
     $wpdb->exec("INSERT INTO wp_aat_award_nominees (source_award_id, ceremony, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, winner) SELECT source_award_id + 1000000, $next, category_slug, entity_id, entity_type, entity_label, nominee_ordinal, is_primary, 0 FROM wp_aat_award_nominees WHERE $races");
-    $wpdb->exec("INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, film_entity_id, primary_entity_id, primary_label) SELECT source_award_id + 1000000, $next, '2026', category_slug, 0, film_entity_id, primary_entity_id, primary_label FROM wp_aat_award_facts WHERE $races");
+    $wpdb->exec("INSERT INTO wp_aat_award_facts (source_award_id, ceremony, year_label, category_slug, winner, official, film_entity_id, primary_entity_id, primary_label) SELECT source_award_id + 1000000, $next, '2026', category_slug, 0, official, film_entity_id, primary_entity_id, primary_label FROM wp_aat_award_facts WHERE $races");
     $wpdb->exec("INSERT INTO wp_academy_awards SELECT id + 1000000, $next, '2026', class, canonical_category, category, film, film_id, name, nominees, nominee_ids, 0, detail, note, citation FROM wp_academy_awards WHERE ceremony = $from AND class NOT IN ('Special', 'SciTech')");
     $wpdb->exec("INSERT INTO wp_aat_ceremonies VALUES ($next, '2026', '$next', 2026)");
     return $next;
 }
-
-require_once dirname(__DIR__) . '/includes/class-aat-ledger-media.php';
-require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';
-require_once dirname(__DIR__) . '/includes/class-aat-atlas.php';

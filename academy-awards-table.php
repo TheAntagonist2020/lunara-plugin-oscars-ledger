@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.13.1
+ * Version: 2.14.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.13.1');
+define('AAT_VERSION', '2.14.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -371,6 +371,7 @@ class Academy_Awards_Table {
             year_label varchar(20) NOT NULL DEFAULT '',
             category_slug varchar(191) NOT NULL DEFAULT '',
             winner tinyint(1) NOT NULL DEFAULT 0,
+            official tinyint(1) NOT NULL DEFAULT 1,
             film_entity_id varchar(64) NOT NULL DEFAULT '',
             primary_entity_id varchar(64) NOT NULL DEFAULT '',
             primary_label varchar(500) NOT NULL DEFAULT '',
@@ -1482,7 +1483,8 @@ class Academy_Awards_Table {
             }
         };
 
-        $touch_entity_stats = function($entity_id, $entity_type, $label, $ceremony, $winner) use (&$entity_stats) {
+        $credited = array(); // The entities that the current row has counted.
+        $touch_entity_stats = function($entity_id, $entity_type, $label, $ceremony, $winner, $official) use (&$entity_stats, &$credited) {
             $entity_id = strtolower(trim((string) $entity_id));
             if ($entity_id === '') {
                 return;
@@ -1505,7 +1507,13 @@ class Academy_Awards_Table {
                 $entity_stats[$entity_id]['label'] = trim((string) $label);
             }
 
-            $entity_stats[$entity_id]['nominations']++;
+            // The rows of the first foreign language awards name the film as film and as nominee: still one award.
+            if (isset($credited[$entity_id])) {
+                return;
+            }
+            $credited[$entity_id] = true;
+
+            $entity_stats[$entity_id]['nominations'] += $official ? 1 : 0;
             $entity_stats[$entity_id]['wins'] += !empty($winner) ? 1 : 0;
 
             if ($ceremony > 0) {
@@ -1558,6 +1566,8 @@ class Academy_Awards_Table {
 
         foreach ($rows as $row) {
             $row = $this->normalize_awards_row($row);
+            $credited = array();
+            $official = AAT_Read_API::is_nomination($row);
             $source_award_id = intval($row['id'] ?? 0);
             $ceremony = intval($row['ceremony'] ?? 0);
             $year_label = trim((string) ($row['year'] ?? ''));
@@ -1608,7 +1618,7 @@ class Academy_Awards_Table {
                     );
                 }
 
-                $category_stats[$category_slug]['nominations']++;
+                $category_stats[$category_slug]['nominations'] += $official ? 1 : 0;
                 $category_stats[$category_slug]['wins'] += !empty($row['winner']) ? 1 : 0;
                 if ($ceremony > 0) {
                     $category_stats[$category_slug]['ceremonies_map'][$ceremony] = true;
@@ -1636,7 +1646,7 @@ class Academy_Awards_Table {
                     );
                 }
 
-                $ceremony_stats[$ceremony]['nominations']++;
+                $ceremony_stats[$ceremony]['nominations'] += $official ? 1 : 0;
                 $ceremony_stats[$ceremony]['wins'] += !empty($row['winner']) ? 1 : 0;
                 if ($category_slug !== '') {
                     $ceremony_stats[$ceremony]['categories_map'][$category_slug] = true;
@@ -1648,14 +1658,14 @@ class Academy_Awards_Table {
 
             if ($film_entity_id !== '') {
                 $register_entity($film_entity_id, 'title', $film_label);
-                $touch_entity_stats($film_entity_id, 'title', $film_label, $ceremony, !empty($row['winner']));
+                $touch_entity_stats($film_entity_id, 'title', $film_label, $ceremony, !empty($row['winner']), $official);
 
                 if ($ceremony > 0) {
                     if (!isset($ceremony_stats[$ceremony]['title_mentions'][$film_entity_id])) {
                         $ceremony_stats[$ceremony]['title_mentions'][$film_entity_id] = 0;
                         $ceremony_stats[$ceremony]['title_wins'][$film_entity_id] = 0;
                     }
-                    $ceremony_stats[$ceremony]['title_mentions'][$film_entity_id]++;
+                    $ceremony_stats[$ceremony]['title_mentions'][$film_entity_id] += $official ? 1 : 0;
                     if (!empty($row['winner'])) {
                         $ceremony_stats[$ceremony]['title_wins'][$film_entity_id]++;
                     }
@@ -1711,7 +1721,7 @@ class Academy_Awards_Table {
 
                 $entity_type = $this->infer_entity_type_from_id($entity_id);
                 $register_entity($entity_id, $entity_type, $entity_name);
-                $touch_entity_stats($entity_id, $entity_type, $entity_name, $ceremony, !empty($row['winner']));
+                $touch_entity_stats($entity_id, $entity_type, $entity_name, $ceremony, !empty($row['winner']), $official);
 
                 if ($source_award_id > 0) {
                     $nominees[] = array(
@@ -1735,6 +1745,7 @@ class Academy_Awards_Table {
                     'year_label' => $year_label,
                     'category_slug' => $category_slug,
                     'winner' => !empty($row['winner']) ? 1 : 0,
+                    'official' => $official ? 1 : 0,
                     'film_entity_id' => $film_entity_id,
                     'primary_entity_id' => !empty($nominee_ids) ? (string) $nominee_ids[0] : '',
                     'primary_label' => $fallback_name,
@@ -2614,7 +2625,8 @@ class Academy_Awards_Table {
         global $wpdb;
 
         $empty = array(
-            'total_records'    => 0,
+            'total_records'    => 0, // Every row, also a name that was never an official nominee.
+            'total_nominations' => 0,
             'total_winners'    => 0,
             'total_categories' => 0,
             'total_ceremonies' => 0,
@@ -2622,7 +2634,7 @@ class Academy_Awards_Table {
             'max_ceremony'     => 0,
         );
 
-        $cache_key = 'aat_hub_page_stats_v2';
+        $cache_key = 'aat_hub_page_stats_v3';
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return array_merge($empty, $cached);
@@ -2640,6 +2652,7 @@ class Academy_Awards_Table {
         $stats = $empty;
         $stats['total_records'] = intval($wpdb->get_var("SELECT COUNT(*) FROM $facts_table"));
         if ($stats['total_records'] > 0) {
+            $stats['total_nominations'] = intval($wpdb->get_var("SELECT COUNT(*) FROM $facts_table WHERE official = 1"));
             $stats['total_winners'] = intval($wpdb->get_var("SELECT COUNT(*) FROM $facts_table WHERE winner = 1"));
         }
 
@@ -2664,6 +2677,7 @@ class Academy_Awards_Table {
 
         if ($stats['total_records'] <= 0) {
             $stats['total_records'] = intval($wpdb->get_var("SELECT COUNT(*) FROM $source_table"));
+            $stats['total_nominations'] = $stats['total_records'] - intval($wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $source_table WHERE winner = 0 AND note LIKE %s", '%' . $wpdb->esc_like(AAT_Read_API::UNOFFICIAL) . '%')));
             $stats['total_winners'] = intval($wpdb->get_var("SELECT COUNT(*) FROM $source_table WHERE winner = 1"));
         }
 
@@ -2706,7 +2720,7 @@ class Academy_Awards_Table {
             return $empty;
         }
 
-        $cache_key = 'aat_category_summary_v1_' . md5($canonical_category);
+        $cache_key = 'aat_category_summary_v2_' . md5($canonical_category);
         $cached = get_transient($cache_key);
         if (is_array($cached) && isset($cached['nominations'], $cached['wins'], $cached['ceremonies'])) {
             return array_merge($empty, $cached);
@@ -2727,7 +2741,8 @@ class Academy_Awards_Table {
             $source_table = $this->get_table_name();
             $row = $wpdb->get_row(
                 $wpdb->prepare(
-                    "SELECT COUNT(*) AS nominations, SUM(CASE WHEN winner = 1 THEN 1 ELSE 0 END) AS wins, COUNT(DISTINCT ceremony) AS ceremonies, MIN(ceremony) AS first_ceremony, MAX(ceremony) AS last_ceremony FROM $source_table WHERE canonical_category = %s",
+                    "SELECT SUM(CASE WHEN winner = 1 OR note IS NULL OR note NOT LIKE %s THEN 1 ELSE 0 END) AS nominations, SUM(CASE WHEN winner = 1 THEN 1 ELSE 0 END) AS wins, COUNT(DISTINCT ceremony) AS ceremonies, MIN(ceremony) AS first_ceremony, MAX(ceremony) AS last_ceremony FROM $source_table WHERE canonical_category = %s",
+                    '%' . $wpdb->esc_like(AAT_Read_API::UNOFFICIAL) . '%',
                     $canonical_category
                 ),
                 ARRAY_A
@@ -2769,7 +2784,7 @@ class Academy_Awards_Table {
             return array();
         }
 
-        $cache_key = 'aat_ceremony_rollup_v3_' . $ceremony;
+        $cache_key = 'aat_ceremony_rollup_v4_' . $ceremony;
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return $cached;
@@ -2881,7 +2896,7 @@ class Academy_Awards_Table {
                     );
                 }
 
-                $title_stats[$film_id]['nominations']++;
+                $title_stats[$film_id]['nominations'] += AAT_Read_API::is_nomination($row) ? 1 : 0;
 
                 if ($is_winner) {
                     $title_stats[$film_id]['wins']++;
@@ -3051,7 +3066,7 @@ class Academy_Awards_Table {
      *     decades:       associative array of decade_key => decade bucket
      *     decade_order:  ordered array of decade_keys (newest first)
      *     decade_counts: decade_key => count of ceremonies in that decade
-     *     totals:        ['ceremonies' => N, 'winners' => N, 'nominees' => N]
+     *     totals:        ['ceremonies' => N, 'winners' => N, 'nominees' => N], official nominees only
      *     review_map:    title_id => permalink (for any cross-linkable reviews)
      * }
      */
@@ -3071,7 +3086,7 @@ class Academy_Awards_Table {
             return $empty;
         }
 
-        $cache_key = 'aat_category_decade_ledger_v2_' . md5($canonical_category);
+        $cache_key = 'aat_category_decade_ledger_v3_' . md5($canonical_category);
         $cached = get_transient($cache_key);
         if (is_array($cached) && isset($cached['decades'], $cached['decade_order'], $cached['totals'])) {
             return $cached;
@@ -3220,7 +3235,7 @@ class Academy_Awards_Table {
             $total_ceremonies   += $count;
             foreach ($bucket['ceremonies'] as $c) {
                 $total_winners  += count($c['winner_rows']);
-                $total_nominees += count($c['nominee_rows']);
+                $total_nominees += count(array_filter($c['nominee_rows'], array('AAT_Read_API', 'is_nomination')));
             }
         }
 
@@ -9040,7 +9055,7 @@ class Academy_Awards_Table {
             $entity_id = strtolower(trim((string) $entity_id));
             if ($entity_id !== '') {
                 delete_transient($this->get_entity_label_cache_key('title', $entity_id));
-                delete_transient('aat_title_context_v1_' . $entity_id);
+                delete_transient('aat_title_context_v2_' . $entity_id);
             }
         }
 
@@ -9426,7 +9441,7 @@ public function get_title_context_for_imdb_id($imdb_id) {
         return array('title' => '', 'year' => '');
     }
 
-    $cache_key = 'aat_title_context_v1_' . $imdb_id;
+    $cache_key = 'aat_title_context_v2_' . $imdb_id;
     $cached = get_transient($cache_key);
     if (is_array($cached) && isset($cached['title'], $cached['year'])) {
         return $cached;
@@ -9435,7 +9450,7 @@ public function get_title_context_for_imdb_id($imdb_id) {
     $table_name = $this->get_table_name();
     $like = '%' . $wpdb->esc_like($imdb_id) . '%';
     $row = $wpdb->get_row($wpdb->prepare(
-        "SELECT film, year FROM $table_name WHERE film_id = %s OR film_id LIKE %s ORDER BY ceremony DESC, winner DESC, id DESC LIMIT 1",
+        "SELECT film, film_id, year FROM $table_name WHERE film_id = %s OR film_id LIKE %s ORDER BY ceremony DESC, winner DESC, id DESC LIMIT 1",
         $imdb_id,
         $like
     ), ARRAY_A);
@@ -9446,12 +9461,20 @@ public function get_title_context_for_imdb_id($imdb_id) {
         return $empty;
     }
 
+    // A row can name more than one film: the title stands in the same place as the ID.
+    $films = array_map('trim', explode('|', (string) ($row['film'] ?? '')));
+    $slot = array_search($imdb_id, array_map('trim', explode('|', strtolower((string) ($row['film_id'] ?? '')))), true);
     $context = array(
-        'title' => trim((string)($row['film'] ?? '')),
-        'year'  => preg_replace('/[^0-9]/', '', (string)($row['year'] ?? '')),
+        'title' => $films[(int) $slot] ?? $films[0],
+        'year'  => $this->first_year($row['year'] ?? ''),
     );
     set_transient($cache_key, $context, 12 * HOUR_IN_SECONDS);
     return $context;
+}
+
+/** The first year of a label: the first 6 ceremonies cover 2 years each ("1928/29"). */
+private function first_year($label) {
+    return preg_match('/\d{4}/', (string) $label, $year) ? $year[0] : '';
 }
 
 /**
@@ -9468,7 +9491,7 @@ public function get_person_context_for_imdb_id($imdb_id) {
         );
     }
 
-    $cache_key = 'aat_person_context_v1_' . $imdb_id;
+    $cache_key = 'aat_person_context_v2_' . $imdb_id;
     $cached = get_transient($cache_key);
     if (is_array($cached) && isset($cached['name'], $cached['latest_year'], $cached['film_ids'], $cached['known_titles'])) {
         return $cached;
@@ -9490,7 +9513,7 @@ public function get_person_context_for_imdb_id($imdb_id) {
     $known_titles = array();
 
     foreach ($rows as $row) {
-        $year = preg_replace('/[^0-9]/', '', (string) ($row['year'] ?? ''));
+        $year = $this->first_year($row['year'] ?? '');
         if ($year !== '' && ($latest_year === '' || intval($year) > intval($latest_year))) {
             $latest_year = $year;
         }
@@ -17000,14 +17023,14 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             'max_categories'       => 4,
         ));
 
-        $cache_key = 'aat_title_award_context_v1_' . $imdb_id;
+        $cache_key = 'aat_title_award_context_v2_' . $imdb_id;
         $rows = get_transient($cache_key);
         if (!is_array($rows)) {
             $table_name = $this->get_table_name();
             $like = '%' . $wpdb->esc_like($imdb_id) . '%';
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT ceremony, year, canonical_category, film, winner FROM $table_name WHERE (film_id = %s OR film_id LIKE %s) AND canonical_category != '' ORDER BY ceremony DESC, winner DESC, canonical_category ASC",
+                    "SELECT ceremony, year, canonical_category, film, winner, note FROM $table_name WHERE (film_id = %s OR film_id LIKE %s) AND canonical_category != '' ORDER BY ceremony DESC, winner DESC, canonical_category ASC",
                     $imdb_id,
                     $like
                 ),
@@ -17064,7 +17087,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             'year'               => trim((string) ($first_row['year'] ?? '')),
             'rows'               => $rows,
             'wins'               => count($winner_rows),
-            'nominations'        => count($rows),
+            'nominations'        => count(array_filter($rows, array('AAT_Read_API', 'is_nomination'))),
             'winner_categories'  => $ordered_categories,
             'display_categories' => $display_categories,
         );
@@ -17175,8 +17198,8 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
         if ($wpdb instanceof wpdb) {
             $options_table = $wpdb->options;
-            $wpdb->query("DELETE FROM $options_table WHERE option_name LIKE '_transient_aat_ceremony_rollup_v2_%' OR option_name LIKE '_transient_timeout_aat_ceremony_rollup_v2_%' OR option_name LIKE '_transient_aat_ceremony_rollup_v3_%' OR option_name LIKE '_transient_timeout_aat_ceremony_rollup_v3_%'");
-            $wpdb->query("DELETE FROM $options_table WHERE option_name LIKE '_transient_aat_title_award_context_v1_%' OR option_name LIKE '_transient_timeout_aat_title_award_context_v1_%'");
+            $wpdb->query("DELETE FROM $options_table WHERE option_name LIKE '_transient_aat_ceremony_rollup_v3_%' OR option_name LIKE '_transient_timeout_aat_ceremony_rollup_v3_%' OR option_name LIKE '_transient_aat_ceremony_rollup_v4_%' OR option_name LIKE '_transient_timeout_aat_ceremony_rollup_v4_%'");
+            $wpdb->query("DELETE FROM $options_table WHERE option_name LIKE '_transient_aat_title_award_context_v1_%' OR option_name LIKE '_transient_timeout_aat_title_award_context_v1_%' OR option_name LIKE '_transient_aat_title_award_context_v2_%' OR option_name LIKE '_transient_timeout_aat_title_award_context_v2_%'");
         }
     }
 
@@ -17509,6 +17532,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             $row = $this->normalize_awards_row($row);
             $cat = isset($row['canonical_category']) ? (string) $row['canonical_category'] : '';
             $row['category_slug'] = $cat ? sanitize_title($cat) : '';
+            $row['official'] = AAT_Read_API::is_nomination($row);
             $rows[$i] = $row;
         }
 
@@ -18772,19 +18796,20 @@ public function ajax_import_bundled_data() {
                          INNER JOIN $entities_table entities ON entities.entity_id = stats.entity_id
                          LEFT JOIN (
                             SELECT entity_id,
-                                   COUNT(*) AS nominations,
+                                   SUM(official) AS nominations,
                                    COALESCE(SUM(winner), 0) AS wins,
                                    COUNT(DISTINCT ceremony) AS ceremonies,
                                    MIN(ceremony) AS first_ceremony,
                                    MAX(ceremony) AS last_ceremony
                             FROM (
-                                SELECT film_entity_id AS entity_id, ceremony, winner
+                                SELECT film_entity_id AS entity_id, source_award_id, ceremony, winner, official
                                 FROM $facts_table
                                 WHERE film_entity_id != ''
-                                UNION ALL
-                                SELECT entity_id, ceremony, winner
-                                FROM $nominees_table
-                                WHERE entity_id != ''
+                                UNION
+                                SELECT nominees.entity_id, nominees.source_award_id, nominees.ceremony, nominees.winner, facts.official
+                                FROM $nominees_table nominees
+                                INNER JOIN $facts_table facts ON facts.source_award_id = nominees.source_award_id
+                                WHERE nominees.entity_id != ''
                             ) projection_rows
                             GROUP BY entity_id
                          ) expected ON expected.entity_id = stats.entity_id
@@ -18861,7 +18886,7 @@ public function ajax_import_bundled_data() {
                 $reporting_rollup_drift_total++;
             } else {
                 $category_expected_sql = "SELECT category_slug,
-                                                 COUNT(*) AS nominations,
+                                                 SUM(official) AS nominations,
                                                  COALESCE(SUM(winner), 0) AS wins,
                                                  COUNT(DISTINCT ceremony) AS ceremonies,
                                                  MIN(ceremony) AS first_ceremony,
@@ -18895,7 +18920,7 @@ public function ajax_import_bundled_data() {
             } else {
                 $ceremony_expected_sql = "SELECT ceremony,
                                                  MAX(year_label) AS year_label,
-                                                 COUNT(*) AS nominations,
+                                                 SUM(official) AS nominations,
                                                  COALESCE(SUM(winner), 0) AS wins,
                                                  COUNT(DISTINCT category_slug) AS categories_total,
                                                  COUNT(DISTINCT CASE WHEN winner = 1 THEN category_slug ELSE NULL END) AS winner_categories

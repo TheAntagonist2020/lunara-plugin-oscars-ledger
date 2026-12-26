@@ -40,7 +40,7 @@ const php = args => execFileSync(process.env.PHP_BINARY || 'php', [path.join(__d
 const routes = [
   ['ceremonies'], ['categories'], ['about'],
   ['category', 'premium'], ['category', 'premium', 'full'], ['category', 'generic'], ['category', 'generic', 'full'],
-  ['title', 'poster'], ['title', 'noposter'], ['name', 'portrait'], ['name', 'noportrait'], ['company'], ['explorer'],
+  ['title', 'poster'], ['title', 'noposter'], ['title', 'unofficial'], ['name', 'portrait'], ['name', 'noportrait'], ['name', 'unofficial'], ['company'], ['explorer'],
 ];
 const only = process.argv.find(value => value.startsWith('--only='))?.slice(7);
 const selectedRoutes = only ? routes.filter(args => args[0] === only) : routes;
@@ -231,6 +231,27 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
         if ((page.route === 'title' && page.variant === 'noposter') || (page.route === 'name' && page.variant === 'noportrait')) {
           const fallback = await tab.evaluate(() => { const el = document.querySelector('.aat-entity-poster-wrap .aat-entity-poster-fallback'); return el ? el.getBoundingClientRect().height : null; });
           check(page.name, width, 'artwork fallback', fallback !== null && fallback >= 100, fallback === null ? 'no .aat-entity-poster-fallback in the hero' : `fallback is ${fallback.toFixed(1)}px tall`);
+        }
+        if (page.name === 'category-premium-full') {
+          // The same on the page of a category: the list names everybody, and its number holds the nominees.
+          const told = await tab.evaluate(() => [...document.querySelectorAll('.aat-nominee-trail')].map(trail => {
+            trail.open = true;
+            const marked = [...trail.querySelectorAll('.aat-nominee-detail')].filter(el => el.textContent.trim() === 'Not an official nominee' && el.getBoundingClientRect().height > 10);
+            return [trail.querySelector('summary').textContent.trim(), trail.querySelectorAll('.aat-nominee-badge').length, marked.length];
+          }).filter(([, , others]) => others));
+          const wanted = [['3 other nominees, 1 not official', 3, 1], ['4 names, no official nominees', 0, 4]];
+          check(page.name, width, 'official nominees', JSON.stringify(told) === JSON.stringify(wanted), `the page says ${JSON.stringify(told)}; expected ${JSON.stringify(wanted)}`);
+        }
+        if (page.variant === 'unofficial') {
+          // A write-in candidate stands in the history with a mark, and no count holds it.
+          const told = await tab.evaluate(() => {
+            const texts = selector => [...document.querySelectorAll(selector)].map(el => el.textContent.trim());
+            return { counts: texts('.aat-profile-command-card strong').slice(0, 2), marks: texts('.aat-timeline-card .aat-winner-badge, .aat-timeline-card .aat-nominee-badge'), films: texts('.aat-filmography-trail') };
+          });
+          const wanted = page.route === 'title'
+            ? { counts: ['2', '1'], marks: ['Winner', 'Nominee', 'Not official'], films: [] }
+            : { counts: ['0', '0'], marks: ['Not official'], films: ['Not an official nomination'] };
+          check(page.name, width, 'official counts', JSON.stringify(told) === JSON.stringify(wanted), `the page says ${JSON.stringify(told)}; expected ${JSON.stringify(wanted)}`);
         }
         if (width === 390 || width === 1440) {
           try { await tab.screenshot({ path: path.join(output, `${page.name}-${width}.png`), fullPage: true }); }

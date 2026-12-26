@@ -23,6 +23,7 @@ $aat_ceremony_count = intval($wpdb->get_var("SELECT COUNT(DISTINCT ceremony) FRO
 $aat_min_ceremony = intval($wpdb->get_var("SELECT MIN(ceremony) FROM $aat_table"));
 $aat_max_ceremony = intval($wpdb->get_var("SELECT MAX(ceremony) FROM $aat_table"));
 $aat_record_count = intval($wpdb->get_var("SELECT COUNT(*) FROM $aat_table"));
+$aat_nomination_count = intval($aat_instance->get_hub_page_stats()['total_nominations'] ?? 0);
 $aat_winner_count = intval($wpdb->get_var("SELECT COUNT(*) FROM $aat_table WHERE winner = 1"));
 $aat_category_count = intval($wpdb->get_var("SELECT COUNT(DISTINCT canonical_category) FROM $aat_table WHERE canonical_category != ''"));
 $aat_span = '';
@@ -300,7 +301,7 @@ if (!empty($aat_winner_rows)) {
             </div>
             <div class="aat-ledger-command-copy">
                 <h2><?php esc_html_e('The Lunara Film Oscar Ledger', 'academy-awards-table'); ?></h2>
-                <p class="aat-subtitle"><?php echo esc_html(sprintf(/* translators: 1: record count, 2: ceremony count */ __('%1$s nominations and winners across %2$s ceremonies, with a profile for every film, person and company.', 'academy-awards-table'), number_format_i18n($aat_record_count), number_format_i18n($aat_ceremony_count))); ?></p>
+                <p class="aat-subtitle"><?php echo esc_html(sprintf(/* translators: 1: record count, 2: ceremony count */ __('%1$s nominations and winners across %2$s ceremonies, with a profile for every film, person and company.', 'academy-awards-table'), number_format_i18n($aat_nomination_count), number_format_i18n($aat_ceremony_count))); ?></p>
             </div>
             <nav class="aat-ledger-header-actions" aria-label="<?php echo esc_attr__('Oscar Ledger shortcuts', 'academy-awards-table'); ?>">
                 <a class="aat-ledger-header-action is-primary" href="<?php echo esc_url($aat_explorer_url); ?>">
@@ -605,7 +606,7 @@ if (!empty($aat_winner_rows)) {
         <div class="aat-stats-bar">
             <div class="aat-stat">
                 <span class="aat-stat-number" id="aat-stat-total"><?php echo esc_html(number_format_i18n($aat_record_count)); ?></span>
-                <span class="aat-stat-label"><?php esc_html_e('Total Nominations', 'academy-awards-table'); ?></span>
+                <span class="aat-stat-label"><?php esc_html_e('Records', 'academy-awards-table'); ?></span>
             </div>
             <div class="aat-stat">
                 <span class="aat-stat-number" id="aat-stat-winners"><?php echo esc_html(number_format_i18n($aat_winner_count)); ?></span>

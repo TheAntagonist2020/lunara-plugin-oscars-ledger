@@ -30,9 +30,6 @@ final class AAT_Ceremony_Page {
     /** The first ceremony with nominees for a film in another language. The awards before it were honorary. */
     const FIRST_FOREIGN_RACE = 29;
 
-    /** What the Academy says of a write-in candidate, a preliminary list or a nomination it took back. The ledger holds these rows. */
-    const UNOFFICIAL = 'THIS IS NOT AN OFFICIAL NOMINATION';
-
     public static function init() {
         add_filter('css_do_concat', array(__CLASS__, 'keep_sheet_in_place'), 10, 2);
         add_filter('jetpack_boost_async_style', array(__CLASS__, 'keep_sheet_in_place'), 10, 2);
@@ -281,7 +278,7 @@ final class AAT_Ceremony_Page {
             'picture' => $face !== '' ? $face : $poster,
             'inset' => $face !== '' ? $poster : '',
             'note' => self::note($record['note']),
-            'official' => strpos($record['note'], self::UNOFFICIAL) === false,
+            'official' => strpos($record['note'], AAT_Read_API::UNOFFICIAL) === false, // The note alone: a winner of the 2nd ceremony was never a nominee.
             'citation' => self::plain($record['citation'] !== '' ? $record['citation'] : ''),
         );
     }
@@ -334,12 +331,12 @@ final class AAT_Ceremony_Page {
     }
 
     /** "came in 3rd|NOTE: THIS IS NOT AN OFFICIAL NOMINATION. Write-in candidate." reads as sentences. */
-    private static function note($text) {
+    public static function note($text) {
         $notes = array();
         foreach (explode('|', self::plain($text)) as $note) {
             $note = trim((string) preg_replace('/^(?:\[?NOTE:\s*)+/i', '', trim($note)));
             if ($note !== '') {
-                $note = ucfirst(str_replace(self::UNOFFICIAL, ucfirst(strtolower(self::UNOFFICIAL)), $note));
+                $note = ucfirst(str_replace(AAT_Read_API::UNOFFICIAL, ucfirst(strtolower(AAT_Read_API::UNOFFICIAL)), $note));
                 $notes[] = $note . (preg_match('/[.!?)\]"\'\x{201D}\x{2019}]$/u', $note) ? '' : '.');
             }
         }
@@ -361,10 +358,10 @@ final class AAT_Ceremony_Page {
         $rows = $wpdb->get_results($wpdb->prepare(
             'SELECT n.entity_id AS id, COUNT(DISTINCT f.source_award_id) AS nominations, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS wins'
             . " FROM {$prefix}aat_award_nominees n INNER JOIN {$prefix}aat_award_facts f ON f.source_award_id = n.source_award_id"
-            . " INNER JOIN {$prefix}aat_categories c ON c.category_slug = f.category_slug INNER JOIN {$prefix}academy_awards a ON a.id = f.source_award_id"
+            . " INNER JOIN {$prefix}aat_categories c ON c.category_slug = f.category_slug"
             . " WHERE n.entity_id IN ($marks) AND f.ceremony < %d AND c.award_class NOT IN ('Special', 'SciTech')"
-            . " AND (f.winner = 1 OR a.note IS NULL OR a.note NOT LIKE %s) GROUP BY n.entity_id",
-            array_merge($ids, array((int) $number, '%' . $wpdb->esc_like(self::UNOFFICIAL) . '%'))
+            . ' AND f.official = 1 GROUP BY n.entity_id',
+            array_merge($ids, array((int) $number))
         ), ARRAY_A); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $past = array();
         foreach ((array) $rows as $row) {
