@@ -1,0 +1,95 @@
+<?php
+/**
+ * An Oscars page in a message has its own picture, name and address (includes/class-aat-share.php).
+ * The complete plugin works here over a small ledger and a small media library.
+ */
+
+$root = dirname(__DIR__);
+require __DIR__ . '/fixtures/ledger-plugin.php';
+
+$checks = 0;
+function same($actual, $wanted, $message) {
+    global $checks;
+    $checks++;
+    if ($actual !== $wanted) {
+        fwrite(STDERR, "FAIL: $message\n  wanted " . json_encode($wanted, JSON_UNESCAPED_SLASHES) . "\n  got    " . json_encode($actual, JSON_UNESCAPED_SLASHES) . "\n");
+        exit(1);
+    }
+}
+function wp_get_attachment_url($id) { return 'https://example.test/media/' . $id . '.jpg'; }
+function get_post_meta($id, $key = '', $single = false) { return ''; }
+function is_user_logged_in() { return false; }
+function selected($one, $other, $print = true) { return ''; }
+function checked($one, $other = true, $print = true) { return ''; }
+function wp_get_upload_dir() { return array('baseurl' => 'https://example.test/media', 'basedir' => '/media'); }
+$cdn = 'https://cdn.test/media/';
+
+require $root . '/academy-awards-table.php';
+$plugin = Academy_Awards_Table::get_instance();
+$row = function ($ceremony, $category, $film, $film_id, $name, $id, $won = 0) use ($wpdb) {
+    $wpdb->insert('wp_academy_awards', array('ceremony' => $ceremony, 'year' => (string) (1927 + $ceremony), 'class' => 'Production', 'canonical_category' => $category, 'category' => $category, 'film' => $film, 'film_id' => $film_id, 'name' => $name, 'nominees' => $name, 'nominee_ids' => $id, 'winner' => $won));
+};
+$row(96, 'BEST PICTURE', 'Last Year', 'tt0000001', 'Anna One', 'nm0000001', 1);
+$row(97, 'CINEMATOGRAPHY', 'The Light', 'tt0000002', 'Ben Two', 'nm0000002', 1);
+$row(97, 'BEST PICTURE', 'The Winner', 'tt0000003', 'A Studio', 'co0000001', 1);
+$row(98, 'BEST PICTURE', 'Only Nominated', 'tt0000004', 'Anna One', 'nm0000001');
+$row(98, 'SCIENTIFIC AND TECHNICAL AWARD', '', '', 'Cara Three', 'nm0000003', 1);
+$build = new ReflectionMethod($plugin, 'rebuild_reporting_tables');
+$build->setAccessible(true);
+$build->invoke($plugin);
+foreach (array(1, 2, 3, 4) as $film) {
+    $plugin->set_poster_attachment_id('tt000000' . $film, 100 + $film, 'test');
+}
+$wpdb->insert('wp_posts', array('ID' => 201, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image/jpeg', 'post_title' => 'Anna One', 'post_date' => '2026-01-01'));
+$wpdb->insert('wp_postmeta', array('post_id' => 201, 'meta_key' => '_wp_attached_file', 'meta_value' => '2026/01/nm0000001-profile.jpg'));
+
+/** What Jetpack hands over on every page of the ledger, and what the plugin makes of it. */
+function shared($vars, $get = array()) {
+    $GLOBALS['query_vars'] = $vars;
+    $_GET = $get;
+    foreach (array('state', 'page') as $kept) {
+        $property = new ReflectionProperty('AAT_Explorer', $kept);
+        $property->setAccessible(true);
+        $property->setValue(null, null);
+    }
+    $tags = array('og:title' => 'Lunara Film', 'og:url' => 'https://example.test/', 'og:image' => 'logo.png', 'og:image:secure_url' => 'logo.png');
+    foreach ($GLOBALS['hooks']['jetpack_open_graph_tags'] as $filter) {
+        $tags = call_user_func($filter, $tags);
+    }
+    same(isset($tags['og:image:secure_url']), $tags['og:image'] === 'logo.png', 'The logo leaves both places');
+    same($tags['twitter:image'] ?? 'logo.png', $tags['og:image'], 'Both kinds of tags name one picture');
+    return array($tags['og:title'], $tags['og:url'], $tags['og:image'], $tags['og:image:alt'] ?? '');
+}
+$site = 'https://example.test/oscars/';
+
+same(shared(array('aat_entity' => 'title', 'aat_entity_id' => 'tt0000002')), array('The Light at the Oscars', $site . 'title/tt0000002/', 'logo.png', ''), 'Without an image CDN the logo stays');
+if (!function_exists('jetpack_photon_url')) { // From here on the site has one.
+    function jetpack_photon_url($url, $args = array()) { return str_replace('example.test', 'cdn.test', $url) . '?' . urldecode(http_build_query($args)); }
+}
+$whole = '.jpg?lb=1200,630';
+
+/* ---- A film, a person, a company ---------------------------------------------- */
+
+same(shared(array('aat_entity' => 'title', 'aat_entity_id' => 'tt0000002')), array('The Light at the Oscars', $site . 'title/tt0000002/', $cdn . '102' . $whole, 'Poster of The Light'), 'A film has its poster');
+same(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000001')), array('Anna One at the Oscars', $site . 'name/nm0000001/', $cdn . '201' . $whole, 'Anna One'), 'A person has the portrait');
+same(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000002')), array('Ben Two at the Oscars', $site . 'name/nm0000002/', $cdn . '102' . $whole, 'Poster of The Light'), 'A person without a portrait has the poster of a film, and the words say so');
+same(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000003')), array('Cara Three at the Oscars', $site . 'name/nm0000003/', 'logo.png', ''), 'Without a film there is no picture');
+same(shared(array('aat_entity' => 'company', 'aat_entity_id' => 'co0000001')), array('A Studio at the Oscars', $site . 'company/co0000001/', $cdn . '103' . $whole, 'Poster of The Winner'), 'A company has the poster of its film');
+
+/* ---- A ceremony, a category, the lists ------------------------------------------ */
+
+same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '97')), 1), array($site . 'ceremony/97/', $cdn . '103' . $whole, 'Poster of The Winner'), 'A ceremony has its Best Picture, not another winner');
+same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '98')), 2), array($cdn . '104' . $whole, 'Poster of Only Nominated'), 'Before the night a nominee stands there');
+same(shared(array('aat_hub' => 'category', 'aat_hub_id' => 'cinematography')), array('CINEMATOGRAPHY at the Oscars', $site . 'category/cinematography/', $cdn . '102' . $whole, 'Poster of The Light'), 'A category has its newest winner');
+$latest = array($cdn . '103' . $whole, 'Poster of The Winner'); // Not the nominee of the next ceremony.
+same(shared(array('aat_hub' => 'category', 'aat_hub_id' => 'scientific-and-technical-award')), array_merge(array('SCIENTIFIC AND TECHNICAL AWARD at the Oscars', $site . 'category/scientific-and-technical-award/'), $latest), 'A category without films has the last Best Picture');
+same(shared(array('aat_hub' => 'ceremonies')), array_merge(array('Oscar Ceremonies', $site . 'ceremonies/'), $latest), 'A list of ceremonies');
+same(shared(array(AAT_Explorer::QUERY_VAR => 1), array('by' => 'film')), array_merge(array(AAT_Explorer::document_title(''), $site . 'explore/?by=film'), $latest), 'A list of the Explorer keeps its own address');
+same(array_slice(shared(array(AAT_Ledger_Live::QUERY_VAR => 'wall')), 2), $latest, 'The Wall');
+
+/* ---- The rest of the site ------------------------------------------------------- */
+
+same(shared(array()), array('Lunara Film', 'https://example.test/', 'logo.png', ''), 'Another page of the site keeps what it has');
+same(AAT_Share::tags(null), null, 'No tags stay no tags');
+
+echo "share-runtime: $checks checks passed\n";

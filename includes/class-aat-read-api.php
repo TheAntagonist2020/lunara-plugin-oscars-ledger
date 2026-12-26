@@ -1006,6 +1006,13 @@ final class AAT_Read_API {
         return self::with_lead_pictures('category', array_slice(array_column($matched, 'item'), 0, max(1, (int) $limit)));
     }
 
+    /** The film that stands for a ceremony or a category: its newest winner, Best Picture first, else a nominee. */
+    public static function lead_film($by, $key) {
+        return self::cached(array('lead', $by, (string) $key), false, function () use ($by, $key) {
+            return self::group_leads($by, array($key), self::from_sql(), '1 = 1', array())[$key] ?? '';
+        });
+    }
+
     /** A ceremony or a race in the search shows the film that leads it, as in the lists of the Explorer. */
     private static function with_lead_pictures($by, $items) {
         $leads = class_exists('AAT_Ledger_Media') ? self::group_leads($by, array_column($items, 'id'), self::from_sql(), '1 = 1', array()) : array();

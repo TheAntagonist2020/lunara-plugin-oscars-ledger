@@ -91,6 +91,10 @@ AAT_Ledger_Live::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
 AAT_Ceremony_Page::init();
 
+// 2.15.0 an Oscars page in a message: its picture, its name and its address.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
+AAT_Share::init();
+
 // 2.15.0 a real picture for every person and film without one, one time.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-picture-import.php';
 AAT_Picture_Import::init();
@@ -15226,6 +15230,12 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
     public function has_image_cdn() {
         return $this->image_cdn_callback() !== null;
+    }
+
+    /** The address of a picture on the image CDN with these arguments, or '' when none is loaded. */
+    public function image_cdn_url($url, $args) {
+        $cdn = $this->image_cdn_callback();
+        return $cdn ? (string) call_user_func($cdn, $url, $args) : '';
     }
 
     /**
