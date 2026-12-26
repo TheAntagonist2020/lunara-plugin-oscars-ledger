@@ -251,7 +251,6 @@
     width: 100%;
     height: auto;
     aspect-ratio: 2 / 3;
-    font-size: calc(var(--wide) * 0.26);
 }
 
 .llv-cast__tile.is-won .llv-cast__picture::after,
@@ -578,7 +577,6 @@
     width: 100%;
     height: auto;
     aspect-ratio: 2 / 3;
-    font-size: 1rem;
     opacity: 0.45;
     transition: opacity 0.35s ease;
 }
@@ -677,7 +675,6 @@
     flex: none;
     width: 44px;
     height: 66px;
-    font-size: 1rem;
 }
 
 .llv-fold__words {

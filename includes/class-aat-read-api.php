@@ -2068,7 +2068,6 @@ final class AAT_Read_API {
                 'ceremony' => $ceremony_n,
                 'ceremony_label' => $ceremony_n > 0 ? self::ordinal_label($ceremony_n) . ' Academy Awards' : '',
                 'has_poster' => $has_poster,
-                'initials' => class_exists('AAT_Ledger_Media') ? AAT_Ledger_Media::initials($title) : '',
                 'poster' => $poster,
                 'url' => self::entity_url($fid),
             );
@@ -2330,7 +2329,6 @@ final class AAT_Read_API {
                 'first_ceremony' => $first,
                 'last_ceremony' => $last,
                 'categories' => $categories,
-                'initials' => class_exists('AAT_Ledger_Media') ? AAT_Ledger_Media::initials($name) : '',
                 'poster' => self::resolve_poster_object($id, $name, $kind, $sizes),
                 'url' => self::entity_url($id),
                 'imdb_url' => self::imdb_url($id),

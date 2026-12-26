@@ -88,7 +88,6 @@ $check(AAT_Ledger_Media::for_id('tt0000003')['url'] === 'https://image.tmdb.org/
 $check(AAT_Ledger_Media::for_id('nm0000001')['attachment'] === 201 && AAT_Ledger_Media::for_id('nm0000001')['kind'] === 'portrait', 'A media-library portrait resolves to its attachment.');
 $check(AAT_Ledger_Media::for_id('nm0000002')['url'] === 'https://image.tmdb.org/t/p/w185/two.jpg', 'A cached TMDB portrait is used at thumbnail size.');
 $check(AAT_Ledger_Media::for_id('tt0000009') === array() && AAT_Ledger_Media::for_id('co0000001') === array(), 'No artwork, and companies, resolve to nothing.');
-$check(AAT_Ledger_Media::initials('Industrial Light & Magic') === 'IM' && AAT_Ledger_Media::initials('The Godfather') === 'G' && AAT_Ledger_Media::initials('98') === '98', 'Plates take two initials, skip articles and keep a ceremony number.');
 
 // Rows: a one-person award shows the portrait, a film award the poster.
 $acting = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001'))), true), array());
@@ -101,6 +100,8 @@ $team = $call('render_record', $record('Writing', array($slot('Film Two', array(
 $check(strpos($team, '102-300.jpg') !== false, 'A team award shows the film poster.');
 $fallback = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person Nine', array('nm0000009')))), array());
 $check(strpos($fallback, '101-300.jpg') !== false, 'A person with no portrait falls back to the film poster.');
+$other = $call('render_record', $record('Title', array($slot('Film Nine', array('tt0000009'))), array($slot('Person Nine', array('nm0000009')))), array());
+$check(strpos($other, 'lle-media') === false && strpos($other, 'Film Nine') !== false, 'A film without a poster never shows the one of another film.');
 $focused = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001')))), array('nm0000001'));
 $check(strpos($focused, '101-300.jpg') !== false, 'On a person\'s own list the row shows their film.');
 $plate = $call('render_record', $record('SciTech', array(), array($slot('Industrial Light & Magic', array()))), array());
