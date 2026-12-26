@@ -356,11 +356,11 @@
                         className: 'aat-col-status',
                         width: '110px',
                         responsivePriority: 7,
-                        render: function(data) {
+                        render: function(data, _type, row) {
                             if (data == 1 || data === true || data === 'true' || data === '1') {
                                 return '<span class="aat-winner-badge">Winner</span>';
                             }
-                            return '<span class="aat-nominee-badge">Nominee</span>';
+                            return '<span class="aat-nominee-badge">' + (row && row.official === false ? 'Not official' : 'Nominee') + '</span>';
                         }
                     },
                     {
@@ -399,8 +399,8 @@
                     search: 'Search:',
                     searchPlaceholder: 'Search nominees, films, categories…',
                     lengthMenu: 'Show _MENU_ entries',
-                    info: 'Showing _START_ to _END_ of _TOTAL_ nominations',
-                    infoEmpty: 'No nominations found',
+                    info: 'Showing _START_ to _END_ of _TOTAL_ records',
+                    infoEmpty: 'No records found',
                     infoFiltered: '(filtered from _MAX_ total)',
                     processing: 'Loading…',
                     paginate: { first: '««', previous: '‹', next: '›', last: '»»' },

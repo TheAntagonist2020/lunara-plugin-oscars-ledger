@@ -485,6 +485,10 @@ function ledger_category_ceremony($category, $ceremony, $winner_slot) {
             list($labels, $ids, $name) = $credit($ceremony * 3 + $slot, 1 + (($ceremony + $slot) % 3), $ceremony >= 24 ? (strpos($labels ?? '', '|') !== false ? ', Producers' : ', Producer') : '');
             $row = ledger_row($ceremony, $category, array($tt), $labels, $ids, $is_winner, '', $name);
         }
+        // The 2nd ceremony named its winner alone, and the last name of the 8th was a write-in candidate.
+        if (!$is_winner && $category === 'BEST PICTURE' && ($ceremony === 2 || ($ceremony === 8 && $slot === $nominee_count))) {
+            $row['note'] = 'NOTE: THIS IS NOT AN OFFICIAL NOMINATION.';
+        }
         $rows[$is_winner ? 'winner_rows' : 'nominee_rows'][] = $row;
     }
     return array('ceremony' => $ceremony, 'year' => ledger_year($ceremony), 'winner_rows' => $rows['winner_rows'], 'nominee_rows' => $rows['nominee_rows']);
@@ -735,7 +739,7 @@ eval('class Academy_Awards_Table {' . $methods . '
             $start = (int) floor((int) ledger_year($ceremony) / 10) * 10; $key = $start . "s";
             $decades[$key] = $decades[$key] ?? array("key" => $key, "label" => $key, "start" => $start, "ceremonies" => array());
             $decades[$key]["ceremonies"][] = $data;
-            $counts[$key] = ($counts[$key] ?? 0) + 1; $totals["ceremonies"]++; $totals["winners"] += count($data["winner_rows"]); $totals["nominees"] += count($data["nominee_rows"]);
+            $counts[$key] = ($counts[$key] ?? 0) + 1; $totals["ceremonies"]++; $totals["winners"] += count($data["winner_rows"]); $totals["nominees"] += count(array_filter($data["nominee_rows"], array("AAT_Read_API", "is_nomination")));
         }
         uasort($decades, function ($a, $b) { return $b["start"] <=> $a["start"]; });
         return array("decades" => $decades, "decade_order" => array_keys($decades), "decade_counts" => $counts, "totals" => $totals, "review_map" => array());

@@ -42,6 +42,8 @@ function __($text, $domain = '') { return $text; }
 function _n($one, $many, $count, $domain = '') { return $count === 1 ? $one : $many; }
 function wp_check_invalid_utf8($text, $strip = false) { return $text; }
 function sanitize_textarea_field($text) { return trim(strip_tags((string) $text)); }
+function get_posts($args) { return array(); } // No reviews.
+function wp_send_json($data) { $GLOBALS['sent'] = $data; }
 
 /** What dbDelta does with a new table: the columns and the keys that the plugin asks for. */
 function dbDelta($sql) {
@@ -214,6 +216,19 @@ foreach ($ceremonies as $ceremony) {
 $GLOBALS['transients']['aat_title_award_context_v1_' . $godfather] = $list['items'];
 same($plugin->get_title_award_context($godfather)['nominations'], 10, 'The Godfather beside its review');
 same($numbers($plugin->get_category_summary('ACTRESS IN A LEADING ROLE')), $count('category', 'actress-in-a-leading-role'), 'The summary of Best Actress');
+
+// The list of a category names everybody, and its number holds the official nominees.
+$GLOBALS['transients']['aat_category_decade_ledger_v2_' . md5('ACTRESS IN A LEADING ROLE')] = array('decades' => array(), 'decade_order' => array(), 'totals' => array('nominees' => 999));
+$listed = $plugin->get_category_decade_ledger('ACTRESS IN A LEADING ROLE');
+same($listed['totals']['winners'] + $listed['totals']['nominees'], $wanted['category']['actress-in-a-leading-role'][0], 'Winners and other nominees of Best Actress');
+$seventh = array_values(array_filter($listed['decades']['1930s']['ceremonies'], function ($night) { return $night['ceremony'] === 7; }))[0];
+same(array_column(array_filter($seventh['nominee_rows'], function ($row) { return !AAT_Read_API::is_nomination($row); }), 'name'), array('Bette Davis'), 'The write-in candidate of 1934 stays in the list');
+
+// The complete table marks the same names.
+$_POST = array('category' => 'ACTRESS IN A LEADING ROLE', 'ceremony' => '7');
+$plugin->ajax_get_awards_datatable();
+same(array_column(array_filter($GLOBALS['sent']['data'], function ($row) { return !$row['official']; }), 'name'), array('Bette Davis'), 'What the complete table marks');
+same(count($GLOBALS['sent']['data']), 4, 'The complete table holds every row');
 
 // The first 6 ceremonies cover 2 years each, and one of their rows can name 2 films.
 same($plugin->get_title_context_for_imdb_id('tt0019257'), array('title' => 'The Patriot', 'year' => '1928'), 'The film of a ceremony of 2 years');

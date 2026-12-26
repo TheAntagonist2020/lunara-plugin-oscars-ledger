@@ -3066,7 +3066,7 @@ class Academy_Awards_Table {
      *     decades:       associative array of decade_key => decade bucket
      *     decade_order:  ordered array of decade_keys (newest first)
      *     decade_counts: decade_key => count of ceremonies in that decade
-     *     totals:        ['ceremonies' => N, 'winners' => N, 'nominees' => N]
+     *     totals:        ['ceremonies' => N, 'winners' => N, 'nominees' => N], official nominees only
      *     review_map:    title_id => permalink (for any cross-linkable reviews)
      * }
      */
@@ -3086,7 +3086,7 @@ class Academy_Awards_Table {
             return $empty;
         }
 
-        $cache_key = 'aat_category_decade_ledger_v2_' . md5($canonical_category);
+        $cache_key = 'aat_category_decade_ledger_v3_' . md5($canonical_category);
         $cached = get_transient($cache_key);
         if (is_array($cached) && isset($cached['decades'], $cached['decade_order'], $cached['totals'])) {
             return $cached;
@@ -3235,7 +3235,7 @@ class Academy_Awards_Table {
             $total_ceremonies   += $count;
             foreach ($bucket['ceremonies'] as $c) {
                 $total_winners  += count($c['winner_rows']);
-                $total_nominees += count($c['nominee_rows']);
+                $total_nominees += count(array_filter($c['nominee_rows'], array('AAT_Read_API', 'is_nomination')));
             }
         }
 
@@ -17532,6 +17532,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             $row = $this->normalize_awards_row($row);
             $cat = isset($row['canonical_category']) ? (string) $row['canonical_category'] : '';
             $row['category_slug'] = $cat ? sanitize_title($cat) : '';
+            $row['official'] = AAT_Read_API::is_nomination($row);
             $rows[$i] = $row;
         }
 
