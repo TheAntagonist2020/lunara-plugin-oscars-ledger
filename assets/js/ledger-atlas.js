@@ -68,13 +68,6 @@
         return n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many || one + 's');
     }
 
-    function initials(name) {
-        const words = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-        if (words.length > 1 && /^(the|a|an)$/i.test(words[0])) words.shift();
-        if (!words.length) return '';
-        return (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase();
-    }
-
     function list(items) {
         return items.length < 3 ? items.join(' and ') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
     }
@@ -400,16 +393,13 @@
 
     /**
      * A picture box: the poster or the portrait that the site holds, else the poster
-     * of a film of that person (`poster`). Only where no picture exists do the initials
-     * stand there. The name is always beside the box, so it is silent.
+     * of a film of that person (`poster`). Where no picture exists there is no box
+     * (`is-bare`). The name is always beside it, so it is silent.
      */
     function plate(endpoint, entity, className) {
         const box = el('span', 'llv-plate' + (className ? ' ' + className : ''));
         box.setAttribute('aria-hidden', 'true');
-        const bare = function () {
-            box.classList.add('is-bare');
-            box.appendChild(el('span', 'llv-plate__mark', initials(entity.name)));
-        };
+        const bare = function () { box.classList.add('is-bare'); };
         face(endpoint, entity.id).then(function (url) {
             return url || face(endpoint, entity.poster);
         }).then(function (url) {
@@ -611,6 +601,6 @@
 
     window.LunaraLedgerAtlas = {
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, initials: initials, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched
     };
 })();

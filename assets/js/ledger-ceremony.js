@@ -62,7 +62,10 @@
                 if (known[1] && !(parseFloat(img.sizes) >= wide)) img.sizes = wide + 'px';
                 if (img.hasAttribute('src')) return;
                 if (known[1]) img.srcset = known[1];
-                img.addEventListener('error', function () { img.remove(); }, { once: true });
+                img.addEventListener('error', function () {
+                    img.closest('.llv-plate').classList.add('is-bare'); // No picture, no box.
+                    img.remove();
+                }, { once: true });
                 img.src = known[0];
             });
         }

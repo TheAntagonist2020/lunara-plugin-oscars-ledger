@@ -687,7 +687,7 @@ $assert(count($showcase['filmstrip']) === 8, 'Default showcase filmstrip returns
 $with_posters = array_values(array_filter($showcase['filmstrip'], function ($f) { return !empty($f['has_poster']); }));
 $assert(count($with_posters) >= 6, 'Filmstrip must prioritize the films with real posters.');
 foreach ($showcase['filmstrip'] as $item) {
-    $assert(!empty($item['id']) && !empty($item['title']) && $item['initials'] !== '' && strpos($item['url'], '/oscars/title/') !== false, 'Every filmstrip row requires id, title, initials, and canonical URL.');
+    $assert(!empty($item['id']) && !empty($item['title']) && strpos($item['url'], '/oscars/title/') !== false, 'Every filmstrip row requires id, title, and canonical URL.');
     if ($item['has_poster']) {
         $assert($item['poster']['url'] !== '' && strpos($item['poster']['sizes'], 'auto') === false, 'Poster-backed filmstrip item must carry URL and non-auto sizes.');
     }
@@ -803,7 +803,7 @@ $wpdb = new Showcase_WPDB_Bridge($tiny_pdo);
 $GLOBALS['options']['aat_explorer_snapshot_revision'] = 'rev-tiny';
 $tiny_show = AAT_Read_API::homepage_showcase_data(5);
 $assert(count($tiny_show['matchups']) >= 2, 'Small DB without curated IDs must dynamically build canonical matchups.');
-$assert(count($tiny_show['filmstrip']) === 3 && $tiny_show['filmstrip'][0]['has_poster'] === false && $tiny_show['filmstrip'][0]['initials'] !== '', 'Small posterless DB backfills canonical filmstrip items with initials and empty poster.');
+$assert(count($tiny_show['filmstrip']) === 3 && $tiny_show['filmstrip'][0]['has_poster'] === false, 'Small posterless DB backfills canonical filmstrip items with an empty poster.');
 
 // Empty DB returns matchups=[] and filmstrip=[] without errors.
 $empty_pdo = build_sqlite_db_from_csv(null);

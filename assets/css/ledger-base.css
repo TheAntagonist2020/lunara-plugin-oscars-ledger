@@ -1278,7 +1278,6 @@ table.aat-datatable th {
 .aat-filmography-link{display:block;color:inherit;text-decoration:none;height:100%}
 .aat-filmography-poster-wrap{aspect-ratio:2/3;background:rgba(255,255,255,.03);overflow:hidden}
 .aat-filmography-poster,.aat-filmography-poster-wrap img{width:100%;height:100%;object-fit:cover;display:block}
-.aat-filmography-poster-placeholder{display:grid;place-items:center;width:100%;height:100%;padding:18px;text-align:center;color:#d7ceb8}
 .aat-filmography-title{font-size:1.08rem;line-height:1.22;padding:16px 16px 4px;margin:0}
 .aat-filmography-meta{padding:0 16px 16px;margin:0;color:#b9ad92;font-size:.95rem}
 .aat-related-reviews-grid{display: flex;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;flex-wrap: wrap;justify-content: center;}
@@ -1294,8 +1293,6 @@ table.aat-datatable th {
 .aat-related-review-meta a{color:#d0c5aa;text-decoration:none;border-bottom:1px solid rgba(201,169,97,.25)}
 .aat-related-review-meta a:hover{color:#fff;border-bottom-color:rgba(201,169,97,.8)}
 .aat-related-review-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
-.aat-fallback-dot{font-size:0;line-height:0}
-.aat-fallback-dot::before{content:'•';font-size:.92rem;line-height:1;color:rgba(201,169,97,0.74)}
 @media (prefers-reduced-motion: reduce) {
 .aat-ceremony-marquee::before {
         animation: none;
@@ -1425,59 +1422,9 @@ table.aat-datatable th {
 .aat-related-review-body {
     gap: 13px;
 }
-.aat-entity-meta-line span + span::before,
-.aat-fallback-dot::before {
+.aat-entity-meta-line span + span::before {
     content: '\2022';
 }
-.aat-filmography-poster-placeholder {
-    width: 100%;
-    height: 100%;
-    min-height: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-start;
-    padding: 20px;
-    background: transparent;
-    border-radius: 0;
-    border: 1px solid rgba(201,169,97,.24);
-    overflow: hidden;
-    position: relative;
-}
-.aat-fallback-inner {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: 8px;
-}
-.aat-fallback-kicker {
-    font-size: .875rem;
-    letter-spacing: normal;
-    text-transform: none;
-    color: var(--aat-gold-light);
-}
-.aat-fallback-title {
-    font-size: clamp(1.6rem, 3vw, 2.1rem);
-    line-height: 1.04;
-    font-weight: 700;
-    color: #fff;
-    text-wrap: balance;
-}
-.aat-fallback-title.small {
-    font-size: 1.08rem;
-    line-height: 1.15;
-}
-.aat-fallback-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    color: var(--aat-gold-light);
-    font-size: .88rem;
-}
-.aat-fallback-dot {
-    opacity: .72;
-}
-.aat-filmography-poster-placeholder span { display:none; }
 .aat-explorer-callout {
     border: 0;
     border-radius: 0;
