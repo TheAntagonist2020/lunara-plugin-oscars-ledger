@@ -2894,6 +2894,75 @@ final class AAT_Read_API {
         return $data;
     }
 
+    /**
+     * The records that the front page of the Oscars turns through, each with the page that
+     * shows it. People and films count by their IMDb ID, as in the lists of the Explorer,
+     * because one person stands in the ledger under many credit lines.
+     *
+     * @return array<int,array{label:string,value:string,context:string,url:string}>
+     */
+    public static function record_facts(): array {
+        if (!self::wpdb_ready() || !self::can_cache()) {
+            return array();
+        }
+        $data = self::cached(array('record_facts'), true, function () {
+            return self::build_record_facts();
+        });
+        return is_array($data) ? $data : array();
+    }
+
+    private static function build_record_facts() {
+        $stats = self::table('aat_entity_stats');
+        $facts = self::table('aat_award_facts');
+        $credits = self::table('aat_award_nominees') . " g INNER JOIN $facts f ON f.source_award_id = g.source_award_id AND g.entity_type = 'name'"
+            . " INNER JOIN $stats s ON s.entity_id = g.entity_id";
+        // Honorary and scientific awards name nobody who could lose.
+        $races = 'INNER JOIN ' . self::table('aat_categories') . " c ON c.award_class NOT IN ('Special', 'SciTech') AND c.category_slug = ";
+        $plugin = self::plugin();
+        $number = function ($count) { return number_format_i18n((float) $count); };
+
+        $entities = array_column((array) self::get_results("SELECT entity_type, COUNT(*) AS n FROM $stats WHERE ceremonies > 0 GROUP BY entity_type"), 'n', 'entity_type');
+        $night = self::get_row("SELECT f.ceremony, COUNT(*) AS n, SUM(f.winner) AS w FROM $facts f {$races}f.category_slug WHERE f.official = 1 GROUP BY f.ceremony HAVING SUM(f.winner) > 0 ORDER BY COUNT(*) * 1.0 / SUM(f.winner) DESC, f.ceremony ASC LIMIT 1");
+        $race = self::get_row('SELECT s.canonical_category AS name, s.nominations * 1.0 / s.ceremonies AS n FROM ' . self::table('aat_category_stats') . " s {$races}s.category_slug WHERE s.ceremonies >= 5 ORDER BY n DESC, s.category_slug ASC LIMIT 1");
+        if (empty($entities['title']) || empty($entities['name']) || empty($night) || empty($race)) {
+            return self::unavailable();
+        }
+
+        // The most of something. Up to 3 can share the highest number: then the words name all of
+        // them, and the link opens the list instead of one page.
+        $most = function ($label, $unit, $list, $sql) use ($plugin, $number) {
+            $rows = (array) self::get_results($sql . ' DESC, id ASC LIMIT 4');
+            $rows = array_values(array_filter($rows, function ($row) use ($rows) { return $row['n'] > 0 && (int) $row['n'] === (int) $rows[0]['n']; }));
+            if (!$rows || count($rows) > 3) {
+                return null;
+            }
+            $value = $number($rows[0]['n']) . $unit;
+            if (count($rows) === 1) {
+                $years = isset($rows[0]['since']) ? ", {$rows[0]['since']} to {$rows[0]['until']}" : '';
+                return array($label, $value, $rows[0]['label'] . $years, $plugin->build_entity_url_from_id((string) $rows[0]['id']));
+            }
+            $names = array_column($rows, 'label');
+            $last = array_pop($names);
+            return array($label, $value, implode(', ', $names) . ' and ' . $last, $list);
+        };
+        $directors = AAT_Explorer::url(array('by' => 'person', 'category' => 'directing', 'winner' => true));
+        $list = array(
+            $most('Most Wins by a Single Film', '', AAT_Explorer::preset_url('most-wins-film'), "SELECT entity_id AS id, label, wins AS n FROM $stats WHERE entity_type = 'title' ORDER BY n"),
+            array('Films in the Ledger', $number($entities['title']), 'Each one has a page of its own', AAT_Explorer::url(array('by' => 'film', 'sort' => 'wins'))),
+            array('People in the Ledger', $number($entities['name']), 'Actors, directors, writers and craftspeople', AAT_Explorer::url(array('by' => 'person', 'sort' => 'wins'))),
+            $most('Most Nominated Without Best Picture', ' nominations', AAT_Explorer::url(array('by' => 'film', 'sort' => 'nominations')), "SELECT s.entity_id AS id, s.label, s.nominations AS n FROM $stats s WHERE s.entity_type = 'title' AND NOT EXISTS (SELECT 1 FROM $facts f WHERE f.film_entity_id = s.entity_id AND f.winner = 1 AND f.category_slug = 'best-picture') ORDER BY n"),
+            $most('Most Nominated Without a Win', ' nominations', AAT_Explorer::preset_url('unwon'), "SELECT entity_id AS id, label, nominations AS n FROM $stats WHERE entity_type = 'name' AND wins = 0 ORDER BY n"),
+            $most('Most Best Director Wins', '', $directors, "SELECT g.entity_id AS id, MAX(s.label) AS label, COUNT(DISTINCT f.source_award_id) AS n FROM $credits WHERE f.winner = 1 AND f.category_slug = 'directing' GROUP BY g.entity_id ORDER BY n"),
+            array('Ceremonies in the Ledger', $number(self::get_var('SELECT COUNT(*) FROM ' . self::table('aat_ceremonies'))), 'From the 1st Academy Awards to the latest', $plugin->get_ceremonies_index_url()),
+            array('Most Competitive Ceremony', $number($night['n']) . ':' . $number($night['w']), $plugin->ordinal($night['ceremony']) . ' ceremony (nominees to winners)', $plugin->get_ceremony_url($night['ceremony'])),
+            $most('Longest Career Span', ' years', AAT_Explorer::preset_url('most-nominated-people'), "SELECT g.entity_id AS id, MAX(s.label) AS label, MAX(ce.sort_year) - MIN(ce.sort_year) AS n, MIN(ce.sort_year) AS since, MAX(ce.sort_year) AS until FROM $credits INNER JOIN " . self::table('aat_ceremonies') . " ce ON ce.ceremony = f.ceremony {$races}f.category_slug WHERE f.official = 1 GROUP BY g.entity_id ORDER BY n"),
+            array('Most Nominees Per Year (Avg)', number_format_i18n((float) $race['n'], 1), self::category_name((string) $race['name']), $plugin->get_category_url((string) $race['name'])),
+        );
+        return array_map(function ($fact) {
+            return array_combine(array('label', 'value', 'context', 'url'), $fact);
+        }, array_values(array_filter($list)));
+    }
+
     public static function route_timeline(WP_REST_Request $request) {
         if (!self::wpdb_ready()) {
             return self::unavailable();

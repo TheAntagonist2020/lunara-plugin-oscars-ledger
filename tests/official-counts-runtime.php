@@ -220,6 +220,38 @@ same($plugin->get_title_context_for_imdb_id('tt0019257'), array('title' => 'The 
 same($plugin->get_title_context_for_imdb_id('tt0019429')['title'], 'Street Angel', 'The second film of a row');
 same($plugin->get_person_context_for_imdb_id('nm0580017')['latest_year'], (string) max(array_map('intval', array_column(array_filter($source, function ($row) { return strpos($row['nominee_ids'], 'nm0580017') !== false; }), 'year'))), 'The latest year of William Cameron Menzies');
 
+// The records of the front page say what the list or the page behind them says.
+$facts = array_column(AAT_Read_API::record_facts(), null, 'label');
+$said = function ($label) use (&$facts) { return array($facts[$label]['value'] ?? '', $facts[$label]['context'] ?? '', $facts[$label]['url'] ?? ''); };
+same(count($facts), 10, 'Records of the front page');
+foreach (array('film' => 'Films in the Ledger', 'person' => 'People in the Ledger') as $by => $label) {
+    same($said($label)[0], number_format_i18n(answer('groups', array('by' => $by))['total']), $label);
+}
+$first = answer('groups', array('by' => 'person', 'preset' => 'unwon', 'per_page' => 1))['items'][0];
+same($said('Most Nominated Without a Win'), array($first['nominations'] . ' nominations', $first['label'], $first['url']), 'The first of the people without a win');
+$wins = array_column(array_filter(answer('groups', array('by' => 'film', 'preset' => 'most-wins-film', 'per_page' => 10))['items'], function ($film) use (&$facts) { return (string) $film['wins'] === $facts['Most Wins by a Single Film']['value']; }), 'label');
+check(count($wins) === 3 && array_diff($wins, preg_split('/, | and /', $said('Most Wins by a Single Film')[1])) === array(), 'Three films share the most wins, and the record names all of them: ' . $said('Most Wins by a Single Film')[1]);
+check(strpos($said('Most Wins by a Single Film')[2], 'preset=most-wins-film') !== false, 'A shared record opens the list');
+$first = answer('groups', array('by' => 'person', 'category' => 'directing', 'winner' => '1', 'per_page' => 1))['items'][0];
+same($said('Most Best Director Wins'), array((string) $first['wins'], $first['label'], $first['url']), 'The first of the directors');
+$careers = $nights = array();
+foreach ($source as $row) {
+    if (!AAT_Read_API::is_nomination($row) || in_array($row['class'], array('Special', 'SciTech'), true)) {
+        continue;
+    }
+    $nights[$row['ceremony']] = array(($nights[$row['ceremony']][0] ?? 0) + 1, ($nights[$row['ceremony']][1] ?? 0) + $row['winner']);
+    preg_match_all('/nm\d+/', $row['nominee_ids'], $people);
+    foreach ($people[0] as $id) {
+        $careers[$id] = $careers[$id] ?? array((int) $row['year'], 0);
+        $careers[$id][1] = (int) $row['year'];
+    }
+}
+uasort($careers, function ($a, $b) { return ($b[1] - $b[0]) <=> ($a[1] - $a[0]); });
+$id = array_key_first($careers);
+same($said('Longest Career Span'), array(($careers[$id][1] - $careers[$id][0]) . ' years', $wpdb->get_var("SELECT label FROM wp_aat_entities WHERE entity_id = '$id'") . ", {$careers[$id][0]} to {$careers[$id][1]}", $plugin->build_entity_url_from_id($id)), 'From the first to the last nomination of one person');
+uasort($nights, function ($a, $b) { return $b[0] / $b[1] <=> $a[0] / $a[1]; });
+same(array_slice($said('Most Competitive Ceremony'), 0, 2), array(implode(':', reset($nights)), $plugin->ordinal(array_key_first($nights)) . ' ceremony (nominees to winners)'), 'The ceremony with the most nominees for one award');
+
 // The Wall and The Race read the map of the whole ledger.
 $atlas = AAT_Atlas::data();
 same(count($atlas['unofficial']), count($source) - $total, 'Seats that the Wall marks');
