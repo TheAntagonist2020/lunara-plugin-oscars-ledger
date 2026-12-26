@@ -217,7 +217,8 @@ final class AAT_Picture_Import {
         }));
     }
 
-    private static function ask($path, $args) {
+    /** @return array|WP_Error What TMDB says. The values of $args are ready for an address. */
+    public static function ask($path, $args) {
         $args['api_key'] = Academy_Awards_Table::get_instance()->get_tmdb_api_key();
         $response = wp_remote_get(add_query_arg($args, self::TMDB . $path), array('timeout' => 15));
         $answer = is_wp_error($response) ? null : json_decode((string) wp_remote_retrieve_body($response), true);
@@ -233,9 +234,17 @@ final class AAT_Picture_Import {
             || (end($ours) === end($theirs) && substr(reset($ours), 0, 1) === substr(reset($theirs), 0, 1)));
     }
 
-    private static function fold($text) {
+    public static function fold($text) {
         $text = strtolower(remove_accents(html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         return trim((string) preg_replace('/[^a-z0-9]+/', ' ', $text));
+    }
+
+    /** What came until now: the number of pictures, and in words why the others have none. */
+    public static function report() {
+        $state = self::state();
+        $results = (array) get_option(self::RESULTS, array()) + ($state['came'] ?? array());
+        $new = array_filter($results, 'is_int');
+        return array('done' => (int) ($state['done'] ?? 0), 'pictures' => count($new), 'others' => array_diff_key($results, $new));
     }
 
     private static function state() {
