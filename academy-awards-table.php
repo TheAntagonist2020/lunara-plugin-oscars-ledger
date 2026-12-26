@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.14.0
+ * Version: 2.14.1
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.14.0');
+define('AAT_VERSION', '2.14.1');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -89,6 +89,10 @@ AAT_Ledger_Live::init();
 // 2.13.0 the page of one ceremony: a stage that goes through the night race by race.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
 AAT_Ceremony_Page::init();
+
+// 2.14.1 portraits for 14 people of the director and actor races, one time.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-missing-portraits.php';
+AAT_Missing_Portraits::init();
 
 /**
  * Main Plugin Class
@@ -15050,7 +15054,32 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         return $row;
     }
 
-    private function import_tmdb_person_profile_portrait($person_id) {
+    /**
+     * The portrait that TMDB shows for exactly this IMDb ID. The import queue searches by
+     * name, and an editor looks at the result first. Nobody looks at this one.
+     *
+     * @return array|WP_Error The answer of import_tmdb_person_profile_portrait().
+     */
+    public function import_person_portrait_by_imdb_id($person_id) {
+        $attachment_id = intval($this->resolve_profile_attachment_for_person($person_id)['attachment_id'] ?? 0);
+        if ($attachment_id > 0) {
+            return array('status' => 'existing', 'attachment_id' => $attachment_id, 'person_id' => $person_id);
+        }
+        $response = wp_remote_get(
+            add_query_arg(
+                array('api_key' => $this->get_tmdb_api_key(), 'external_source' => 'imdb_id'),
+                'https://api.themoviedb.org/3/find/' . rawurlencode($person_id)
+            ),
+            array('timeout' => 15)
+        );
+        if (is_wp_error($response)) {
+            return $response;
+        }
+        $found = json_decode(wp_remote_retrieve_body($response), true);
+        return $this->import_tmdb_person_profile_portrait($person_id, $found['person_results'][0] ?? array());
+    }
+
+    private function import_tmdb_person_profile_portrait($person_id, $tmdb = null) {
         $person_id = strtolower(trim((string) $person_id));
         if (!$this->is_imdb_name_entity_id($person_id)) {
             return new WP_Error('aat_invalid_person_id', __('A valid IMDb person ID is required.', 'academy-awards-table'));
@@ -15065,8 +15094,8 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             $label = strtoupper($person_id);
         }
 
-        $tmdb = $this->get_tmdb_person_data_for_imdb_id($person_id);
-        if (!is_array($tmdb) || empty($tmdb['profile_path']) || empty($tmdb['profile_full'])) {
+        $tmdb = is_array($tmdb) ? $tmdb : $this->get_tmdb_person_data_for_imdb_id($person_id);
+        if (empty($tmdb['profile_path'])) {
             return new WP_Error('aat_no_tmdb_profile', __('TMDb does not have a verified person profile image for this nominee.', 'academy-awards-table'));
         }
 
