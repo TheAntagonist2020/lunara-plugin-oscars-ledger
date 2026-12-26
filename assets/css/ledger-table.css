@@ -468,9 +468,8 @@ table.dataTable.dtr-inline.collapsed > tbody > tr.parent > th.dtr-control:before
     object-fit: cover;
     display: block;
 }
-.aat-tracker-poster-placeholder span {
-    font-size: 28px;
-    opacity: 0.85;
+.aat-tracker-pick > :only-child {
+    grid-column: 1 / -1;
 }
 .aat-tracker-pick-top {
     display: flex;

@@ -270,7 +270,6 @@
     overflow: hidden;
     border: 0;
     border-radius: 0;
-    background: var(--lle-ground-2);
 }
 
 .lle-suggest__thumb img {
@@ -279,12 +278,6 @@
     height: 100% !important;
     max-width: none !important;
     object-fit: cover;
-}
-
-.lle-suggest__thumb.is-plate {
-    font-family: var(--lle-display);
-    font-size: .875rem;
-    color: var(--lle-gold-light);
 }
 
 .lle-suggest__kind {
@@ -867,8 +860,8 @@
     overflow-wrap: anywhere;
 }
 
-/* Artwork: one 2:3 box for posters, portraits and plates alike, so every
-   row, group and Debrief lines up whether or not a title has an image. */
+/* Artwork: one 2:3 box for posters and portraits alike. A row without a
+   picture has no box, and its words take the whole width. */
 
 .lle-media {
     position: relative;
@@ -898,19 +891,6 @@
 
 .lle-media.is-portrait .lle-media__img {
     object-position: 50% 22%;
-}
-
-.lle-media__mark {
-    font-family: var(--lle-display);
-    font-size: 1.05rem;
-    letter-spacing: normal;
-    line-height: 1;
-    color: var(--lle-gold-light);
-    opacity: 0.88;
-}
-
-.lle-media--debrief .lle-media__mark {
-    font-size: 1.9rem;
 }
 
 .lle-row.is-won .lle-media {
@@ -1412,6 +1392,11 @@ body.aat-shell-page.aat-shell-explorer .site-main {
 
 .lle-compare__card-head .lle-media {
     width: 44px;
+}
+
+.lle-row > :only-child,
+.lle-compare__card-head > :only-child {
+    grid-column: 1 / -1;
 }
 
 .lle-compare__kind {

@@ -32,7 +32,7 @@ function set_transient($key, $value, $ttl) { $GLOBALS['cache'][$key] = $value; }
 function wp_cache_get($key, $group = '') { return get_transient($group . $key); }
 function wp_cache_set($key, $value, $group = '', $ttl = 0) { set_transient($group . $key, $value, $ttl); }
 function is_wp_error($value) { return false; }
-class AAT_Page_Store { const WARM_COOKIE = 'wp_aat_store_warm'; public static function mode() { return 'on'; } }
+class AAT_Page_Store { const WARM_COOKIE = 'wp_aat_store_warm'; public static $hold = false; public static function mode() { return 'on'; } }
 class AAT_Explorer { public static function base_url() { return 'https://example.test/oscars/explore/'; } }
 class Academy_Awards_Table {
     public static function get_instance() { return new self(); }

@@ -61,6 +61,17 @@
             return item;
         }
 
+        /** What stands for a race: the film that won it, else the person who won it. */
+        function winner(contest) {
+            const ceremony = atlas.ceremonies[contest.ceremony];
+            for (let row = ceremony.start; row < ceremony.start + ceremony.count; row++) {
+                if (atlas.race[row] !== contest.race || !atlas.won[row]) continue;
+                if (atlas.film[row] >= 0) return atlas.entity('film', atlas.film[row]);
+                if (atlas.people[row].length) return person(atlas.people[row][0]);
+            }
+            return { id: '', name: ceremony.label };
+        }
+
         /** The credit of one neighbour, with an arrow that points at that neighbour. */
         function credit(row, side) {
             const line = el('span', 'llv-chain__credit is-' + side + (atlas.won[row] ? ' is-won' : ''));
@@ -86,9 +97,7 @@
             } else {
                 const ceremony = atlas.ceremonies[step.contest.ceremony];
                 link.href = atlas.ceremonyUrl(ceremony.number);
-                const plate = el('span', 'llv-plate', ceremony.label);
-                plate.setAttribute('aria-hidden', 'true');
-                link.appendChild(plate);
+                link.appendChild(Atlas.plate(faces, winner(step.contest)));
                 words.appendChild(el('span', 'llv-chain__title', atlas.raceName(step.contest.race, ceremony.number)));
                 words.appendChild(el('span', 'llv-chain__meta', ceremony.year));
                 said = from + ' and ' + to + ' were in the same race.';

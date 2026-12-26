@@ -66,7 +66,6 @@ foreach (array(
 foreach (array(
     '$aat_person_visual_state',
     'no-portrait',
-    'is-person-fallback',
 ) as $needle) {
     $assert(strpos($entity_template, $needle) !== false, "Entity template should still expose honest no-portrait hooks: {$needle}");
 }

@@ -6,10 +6,6 @@ $files = array(
     'academy-awards-table.php',
     'templates/entity-page.php',
     'templates/poster-admin.php',
-    'assets/css/ledger-base.css',
-    'assets/css/ledger-hub.css',
-    'assets/css/ledger-profile.css',
-    'assets/css/ledger-table.css',
 );
 
 $failures = array();
@@ -30,7 +26,6 @@ foreach ($files as $relative_path) {
 $plugin = $source['academy-awards-table.php'];
 $entity_template = $source['templates/entity-page.php'];
 $poster_admin = $source['templates/poster-admin.php'];
-$css = $source['assets/css/ledger-base.css'] . "\n" . $source['assets/css/ledger-hub.css'] . "\n" . $source['assets/css/ledger-profile.css'] . "\n" . $source['assets/css/ledger-table.css']; // 2.8.29: the four route sheets in cascade order
 
 foreach (array(
     "'visual_source' => 'none'",
@@ -71,16 +66,8 @@ foreach (array(
     '$aat_person_visual_source',
     'has-person-visual-state-',
     'has-person-visual-source-',
-    'is-person-fallback',
 ) as $needle) {
     $assert(strpos($entity_template, $needle) !== false, "Entity template should render person visual state hook {$needle}.");
-}
-
-foreach (array(
-    '.aat-entity-poster-wrap.is-person-fallback',
-    '.aat-entity-hero.has-person-visual-state-no-portrait',
-) as $needle) {
-    $assert(strpos($css, $needle) !== false, "CSS should style person visual state {$needle}.");
 }
 
 foreach (array(

@@ -141,15 +141,13 @@ foreach (array('prediction','lock','watch','longshot') as $t) {
                                 $poster_html = '';
                                 if ($show_posters && $etype === 'title' && preg_match('/^tt\\d+$/', $eid)) {
                                     $poster_html = $aat->get_poster_img_html_for_title($eid, array(72, 108), array('class' => 'aat-tracker-poster-img', 'sizes' => '72px'));
+                                } elseif ($show_posters) {
+                                    $poster_html = AAT_Ledger_Media::img(AAT_Ledger_Media::shown($eid), 'aat-tracker-poster-img', '72px');
                                 }
                             ?>
                                 <div class="aat-tracker-pick">
                                     <?php if ($poster_html) : ?>
                                         <div class="aat-tracker-poster"><?php echo $poster_html; ?></div>
-                                    <?php else : ?>
-                                        <div class="aat-tracker-poster aat-tracker-poster-placeholder">
-                                            <span><?php echo esc_html($etype === 'name' ? '👤' : '🎞️'); ?></span>
-                                        </div>
                                     <?php endif; ?>
 
                                     <div class="aat-tracker-pick-body">

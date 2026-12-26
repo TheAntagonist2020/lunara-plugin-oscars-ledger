@@ -59,26 +59,6 @@
         return base + (query ? '?' + query : '');
     }
 
-    // A plate for a result with no artwork: up to two initials, leading
-    // articles skipped, the same rule as the server's plates.
-    function initials(result) {
-        if (result.type === 'category' || result.type === 'ceremony') {
-            return '\u2605';
-        }
-        var words = String(result.name || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-        if (words.length > 1 && /^(the|a|an)$/i.test(words[0])) {
-            words.shift();
-        }
-        if (!words.length) {
-            return '\u2605';
-        }
-        var mark = words[0].charAt(0);
-        if (words.length > 1) {
-            mark += words[words.length - 1].charAt(0);
-        }
-        return mark.toUpperCase();
-    }
-
     function thumb(result) {
         var box = document.createElement('span');
         box.className = 'lle-suggest__thumb';
@@ -91,9 +71,6 @@
             img.decoding = 'async';
             img.src = result.image;
             box.appendChild(img);
-        } else {
-            box.className += ' is-plate';
-            box.textContent = initials(result);
         }
         return box;
     }

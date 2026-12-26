@@ -435,6 +435,10 @@
     height: 72px;
 }
 
+.llv-story .llv-plate.is-bare {
+    display: none;
+}
+
 .llv-story__words:first-child {
     text-align: center;
 }

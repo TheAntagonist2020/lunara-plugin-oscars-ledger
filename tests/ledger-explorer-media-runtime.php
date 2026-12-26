@@ -1,7 +1,7 @@
 <?php
 /**
  * Oscar Ledger Explorer artwork (2.8.4): every row, group and Debrief carries
- * a poster, a portrait or a monogram plate, and the page credits Lunara alone.
+ * a poster or a portrait, or no box at all, and the page credits Lunara alone.
  *
  * Run: php tests/ledger-explorer-media-runtime.php
  *
@@ -104,17 +104,16 @@ $check(strpos($fallback, '101-300.jpg') !== false, 'A person with no portrait fa
 $focused = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001')))), array('nm0000001'));
 $check(strpos($focused, '101-300.jpg') !== false, 'On a person\'s own list the row shows their film.');
 $plate = $call('render_record', $record('SciTech', array(), array($slot('Industrial Light & Magic', array()))), array());
-$check(strpos($plate, 'is-plate') !== false && strpos($plate, '<span class="lle-media__mark">IM</span>') !== false && strpos($plate, '<span class="lle-media lle-media--row is-plate" aria-hidden="true">') !== false, 'A row with no artwork gets an unlinked monogram plate.');
+$check(strpos($plate, 'lle-media') === false && strpos($plate, 'Industrial Light &amp; Magic') !== false, 'A row with no artwork has its words and no box.');
 
-// Groups: every kind gets a box.
+// Groups: the box stands only where a picture is.
 $state = array('by' => 'ceremony', 'entity' => array(), 'category' => '', 'ceremony' => 0, 'decade' => '', 'class' => '', 'winner' => false, 'order' => '', 'q' => '', 'pg' => 1);
 $list = array('page' => 1, 'items' => array(
     array('value' => 98, 'label' => '98th', 'year_label' => '2025', 'url' => 'https://example.test/c/98/', 'nominations' => 120, 'wins' => 24, 'lead_film' => 'tt0000002'),
     array('value' => 97, 'label' => '97th', 'year_label' => '2024', 'url' => 'https://example.test/c/97/', 'nominations' => 120, 'wins' => 24, 'lead_film' => ''),
 ));
 $groups = $call('render_groups', $state, $list);
-$check(substr_count($groups, 'lle-media lle-media--group') === 2, 'Every ceremony group gets a media box.');
-$check(strpos($groups, '102-300.jpg') !== false && strpos($groups, '<span class="lle-media__mark">97</span>') !== false, 'A ceremony shows its lead poster, else a numbered plate.');
+$check(substr_count($groups, 'lle-media lle-media--group') === 1 && strpos($groups, '102-300.jpg') !== false, 'A ceremony shows its lead poster, and without one there is no box.');
 
 // The Debrief and the footer.
 $debrief = $call('render_debrief', array('id' => 'nm0000002', 'kind' => 'person', 'name' => 'Person Two', 'nominations' => 3, 'wins' => 1, 'ceremonies' => 2, 'url' => 'https://example.test/p/', 'imdb_url' => 'https://www.imdb.com/name/nm0000002/'), $state);

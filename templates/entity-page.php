@@ -426,20 +426,21 @@ $visual = array();
 $entity_anchor_title = '';
 $entity_anchor_stats = array();
 $company_film_id = '';
+// 2.8.28: the poster is the page's largest paint, so it is eager with the
+// frame's measured sizes (a lazy LCP image waited for layout, and its
+// "auto, " resolved to the viewport width).
+$aat_hero_poster_attrs = array(
+    'loading'       => 'eager',
+    'fetchpriority' => 'high',
+    'sizes'         => $aat->poster_sizes_for('hero'),
+);
 if ($entity === 'title' && method_exists($aat, 'get_title_visual_package')) {
-    // 2.8.28: the poster is the page's largest paint, so it is eager with the
-    // frame's measured sizes (a lazy LCP image waited for layout, and its
-    // "auto, " resolved to the viewport width).
-    $visual = $aat->get_title_visual_package($id, 'medium_large', false, array(
-        'loading'       => 'eager',
-        'fetchpriority' => 'high',
-        'sizes'         => $aat->poster_sizes_for('hero'),
-    ));
+    $visual = $aat->get_title_visual_package($id, 'medium_large', false, $aat_hero_poster_attrs);
 } elseif ($entity === 'name' && method_exists($aat, 'get_person_visual_package')) {
     $visual = $aat->get_person_visual_package($id, 'medium_large');
 } elseif ($entity === 'company' && !empty($distinct_films)) {
-    // A company has no artwork of its own: the identity plate carries the name, and
-    // the leading film of its record (most awarded, then most nominated) is named below it.
+    // A company has no artwork of its own: the poster of the leading film of its record
+    // (most awarded, then most nominated) stands there, and the film is named below it.
     $company_film_ids = array_keys($distinct_films);
     $company_film_id = trim((string) $company_film_ids[0]);
     if ($company_film_id !== '') {
@@ -449,7 +450,7 @@ if ($entity === 'title' && method_exists($aat, 'get_title_visual_package')) {
         }
         $entity_anchor_stats = is_array($distinct_films[$company_film_id] ?? null) ? $distinct_films[$company_film_id] : array();
         if (method_exists($aat, 'get_title_visual_package')) {
-            $visual = $aat->get_title_visual_package($company_film_id, 'medium');
+            $visual = $aat->get_title_visual_package($company_film_id, 'medium_large', false, $aat_hero_poster_attrs);
         }
     }
 }
@@ -462,22 +463,22 @@ if ($entity === 'name') {
     $aat_person_visual_source = $aat_person_visual_source !== '' ? $aat_person_visual_source : 'none';
     $hero_classes[] = 'has-person-visual-state-' . $aat_person_visual_state;
     $hero_classes[] = 'has-person-visual-source-' . $aat_person_visual_source;
-    if ($aat_person_visual_state === 'no-portrait') {
-        $hero_classes[] = 'is-person-visual-fallback';
-    }
 }
 // Artwork appears once, as the identity image; no surface repeats it as a background wash.
-$aat_company_plate_html = '';
+// 2.15.0: a person without a portrait and a company stand beside the poster of one of their
+// films, and the line below the picture names that film. Without any picture the words
+// take the whole width: no plate with a name stands in for one.
+$aat_poster_film_id = '';
+$aat_poster_film_html = '';
 if ($entity === 'company') {
-    $aat_company_plate_label = $label ? $label : strtoupper($id);
-    $aat_company_plate_mark = class_exists('AAT_Ledger_Media') ? AAT_Ledger_Media::initials($aat_company_plate_label) : strtoupper(substr($aat_company_plate_label, 0, 1));
-    $aat_company_plate_html = '<div class="aat-entity-poster-fallback is-company-plate"><div class="aat-fallback-inner"><div class="aat-fallback-kicker">' . esc_html__('Company', 'academy-awards-table') . '</div><div class="aat-fallback-title">' . esc_html($aat_company_plate_mark) . '</div><div class="aat-fallback-meta">' . esc_html($aat_company_plate_label) . '</div></div></div>';
+    $aat_poster_film_id = $company_film_id;
+    $aat_poster_film_html = (string) ($visual['poster_html'] ?? '');
+} elseif ($entity === 'name' && empty($visual['portrait_url']) && class_exists('AAT_Ledger_Media')) {
+    $aat_poster_film_id = (string) (AAT_Ledger_Media::stand_in($id)['film'] ?? '');
+    $aat_poster_film = $aat_poster_film_id === '' ? array() : $aat->get_title_visual_package($aat_poster_film_id, 'medium_large', false, $aat_hero_poster_attrs);
+    $aat_poster_film_html = (string) ($aat_poster_film['poster_html'] ?? '');
 }
-if ($entity === 'company' && $aat_company_plate_html === '') {
-    $hero_classes[] = 'is-meta-only';
-} elseif ($entity === 'title' && empty($visual['poster_html']) && empty($visual['poster_url']) && empty($visual['fallback_html'])) {
-    $hero_classes[] = 'is-no-poster';
-} elseif ($entity === 'name' && empty($visual['portrait_url']) && empty($visual['fallback_html'])) {
+if ($aat_poster_film_html === '' && empty($visual[$entity === 'name' ? 'portrait_url' : 'poster_url']) && empty($visual['poster_html'])) {
     $hero_classes[] = 'is-no-poster';
 }
 $aat_entity_subtitle_span = '';
@@ -631,7 +632,7 @@ get_header();
 
     <section class="<?php echo esc_attr(implode(' ', $hero_classes)); ?>">
         <?php if (in_array($entity, array('title', 'name', 'company'), true)) : ?>
-            <?php $aat_poster_html = ($entity === 'title' && !empty($visual['poster_html'])) ? $visual['poster_html'] : ''; ?>
+            <?php $aat_poster_html = ($entity === 'title' && !empty($visual['poster_html'])) ? $visual['poster_html'] : $aat_poster_film_html; ?>
             <?php $aat_poster_url = ($entity === 'title' && !empty($visual['poster_url'])) ? (string) $visual['poster_url'] : ''; ?>
             <?php $aat_person_portrait_url = ($entity === 'name' && !empty($visual['portrait_url'])) ? $visual['portrait_url'] : ''; ?>
             <?php
@@ -647,17 +648,13 @@ get_header();
                 ))
                 : '';
             ?>
-            <?php $aat_fallback_html = $entity === 'company' ? $aat_company_plate_html : (!empty($visual['fallback_html']) ? $visual['fallback_html'] : ''); ?>
-            <?php if (!empty($aat_poster_html) || $aat_poster_url !== '' || !empty($aat_person_portrait_url) || !empty($aat_fallback_html)) : ?>
+            <?php if (!empty($aat_poster_html) || $aat_poster_url !== '' || !empty($aat_person_portrait_url)) : ?>
                 <?php
                 $aat_visual_wrap_classes = array('aat-entity-poster-wrap');
                 if ($entity === 'name') {
                     $aat_visual_wrap_classes[] = 'is-person';
                     $aat_visual_wrap_classes[] = 'has-person-visual-state-' . $aat_person_visual_state;
                     $aat_visual_wrap_classes[] = 'has-person-visual-source-' . $aat_person_visual_source;
-                    if (empty($aat_person_portrait_url)) {
-                        $aat_visual_wrap_classes[] = 'is-person-fallback';
-                    }
                 }
                 if ($entity === 'company') {
                     $aat_visual_wrap_classes[] = 'is-company';
@@ -672,8 +669,6 @@ get_header();
                         <?php echo $aat_person_portrait_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <?php elseif (!empty($aat_person_portrait_url)) : ?>
                         <img class="aat-entity-portrait" src="<?php echo esc_url($aat->get_card_backdrop_image_url((string) $aat_person_portrait_url, 680)); ?>" alt="<?php echo esc_attr($label ? $label : strtoupper($id)); ?> portrait" loading="eager" decoding="async" fetchpriority="high" />
-                    <?php elseif (!empty($aat_fallback_html)) : ?>
-                        <?php echo $aat_fallback_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -707,6 +702,11 @@ get_header();
                 <?php $company_anchor_url = $company_film_id !== '' ? $build_entity_url($company_film_id) : ''; ?>
                 <div class="aat-entity-meta-line">
                     <span><?php echo esc_html(intval($entity_anchor_stats['wins'] ?? 0) > 0 ? __('Most awarded film:', 'academy-awards-table') : __('Most nominated film:', 'academy-awards-table')); ?> <?php if ($company_anchor_url) : ?><a class="aat-entity-link" href="<?php echo esc_url($company_anchor_url); ?>"><?php echo esc_html($entity_anchor_title); ?></a><?php else : ?><?php echo esc_html($entity_anchor_title); ?><?php endif; ?><?php if (!empty($visual['release_year'])) : ?> (<?php echo esc_html($visual['release_year']); ?>)<?php endif; ?></span>
+                </div>
+            <?php endif; ?>
+            <?php if ($entity === 'name' && $aat_poster_film_html !== '') : ?>
+                <div class="aat-entity-meta-line">
+                    <span><?php esc_html_e('On the poster:', 'academy-awards-table'); ?> <a class="aat-entity-link" href="<?php echo esc_url($build_entity_url($aat_poster_film_id)); ?>"><?php echo esc_html($get_title_label($aat_poster_film_id)); ?></a><?php if (!empty($aat_poster_film['release_year'])) : ?> (<?php echo esc_html($aat_poster_film['release_year']); ?>)<?php endif; ?></span>
                 </div>
             <?php endif; ?>
 

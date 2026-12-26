@@ -117,6 +117,7 @@ class Academy_Awards_Table {
 
 class AAT_Ledger_Media {
     public static function for_id($id) { return array(); }
+    public static function shown($id) { return array(); }
     public static function first($ids) { return array(); }
     public static function img($media, $class = '', $sizes = '') { return ''; }
     public static function url($media) { return ''; }

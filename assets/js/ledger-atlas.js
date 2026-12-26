@@ -200,11 +200,18 @@
             const film = kind === 'film';
             const book = film ? this.films : this.names;
             const rows = book.rows[index];
-            let wins = 0, nominations = 0;
-            rows.forEach(function (row) { wins += this.won[row]; nominations += this.official[row]; }, this);
+            let wins = 0, nominations = 0, poster = -1, best = -1;
+            rows.forEach(function (row) {
+                wins += this.won[row];
+                nominations += this.official[row];
+                // The poster that stands for a person without a portrait: a film that won for them, else the newest one.
+                const rank = this.won[row] * 2 + this.official[row];
+                if (!film && this.film[row] >= 0 && rank >= best) { best = rank; poster = this.film[row]; }
+            }, this);
             return {
                 kind: film ? 'film' : (book.company[index] ? 'company' : 'person'), index: index, id: book.ids[index], name: book.names[index],
-                rows: rows, nominations: nominations, wins: wins, first: this.ceremonies[this.cer[rows[0]]], last: this.ceremonies[this.cer[rows[rows.length - 1]]]
+                rows: rows, nominations: nominations, wins: wins, first: this.ceremonies[this.cer[rows[0]]], last: this.ceremonies[this.cer[rows[rows.length - 1]]],
+                poster: poster < 0 ? '' : this.films.ids[poster]
             };
         },
         url: function (entity) {
@@ -392,22 +399,29 @@
     }
 
     /**
-     * A picture box that starts as a monogram and becomes the poster or portrait
-     * when the site holds one. The name always stands beside it, so it is silent.
+     * A picture box: the poster or the portrait that the site holds, else the poster
+     * of a film of that person (`poster`). Only where no picture exists do the initials
+     * stand there. The name is always beside the box, so it is silent.
      */
     function plate(endpoint, entity, className) {
         const box = el('span', 'llv-plate' + (className ? ' ' + className : ''));
         box.setAttribute('aria-hidden', 'true');
-        box.appendChild(el('span', 'llv-plate__mark', initials(entity.name)));
+        const bare = function () {
+            box.classList.add('is-bare');
+            box.appendChild(el('span', 'llv-plate__mark', initials(entity.name)));
+        };
         face(endpoint, entity.id).then(function (url) {
-            if (!url || !box.isConnected && !box.parentNode) return;
+            return url || face(endpoint, entity.poster);
+        }).then(function (url) {
+            if (!url) { bare(); return; }
+            if (!box.isConnected && !box.parentNode) return;
             const img = el('img', 'llv-plate__img');
             img.alt = '';
             img.decoding = 'async';
             img.width = 200;
             img.height = 300;
             img.addEventListener('load', function () { box.classList.add('has-image'); });
-            img.addEventListener('error', function () { img.remove(); });
+            img.addEventListener('error', function () { img.remove(); bare(); });
             img.src = url;
             box.appendChild(img);
         });

@@ -56,9 +56,10 @@ class Academy_Awards_Table {
 }
 class AAT_Ledger_Media {
     public static function for_id($id) { return array(); }
+    public static function shown($id) { return array(); }
+    public static function stand_ins($ids) { return array(); }
     public static function first($ids) { return array(); }
     public static function img($media, $class, $sizes) { return ''; }
-    public static function initials($label) { return strtoupper(substr(trim((string) $label), 0, 2)); }
 }
 
 class AAT_Read_API {

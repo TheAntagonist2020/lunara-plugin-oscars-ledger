@@ -16,6 +16,7 @@ $GLOBALS['enqueued'] = array();
 
 function add_action($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
 function add_filter($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
+function remove_filter($hook, $callback, $priority = 10) { $GLOBALS['hooks'][$hook] = array_values(array_filter($GLOBALS['hooks'][$hook] ?? array(), function ($one) use ($callback) { return $one !== $callback; })); }
 function do_action($hook, ...$args) { foreach ($GLOBALS['hooks'][$hook] ?? array() as $callback) { call_user_func_array($callback, $args); } }
 function apply_filters($hook, $value, ...$args) { return $value; }
 function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
@@ -23,6 +24,7 @@ function set_transient($key, $value, $ttl = 0) { $GLOBALS['transients'][$key] = 
 function delete_transient($key) { unset($GLOBALS['transients'][$key]); return true; }
 function wp_cache_get($key, $group = '') { return $GLOBALS['object_cache'][$group . ':' . $key] ?? false; }
 function wp_cache_set($key, $value, $group = '', $ttl = 0) { $GLOBALS['object_cache'][$group . ':' . $key] = $value; return true; }
+function wp_cache_delete($key, $group = '') { unset($GLOBALS['object_cache'][$group . ':' . $key]); return true; }
 function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
 function update_option($key, $value, $autoload = null) { $GLOBALS['options'][$key] = $value; return true; }
 function wp_generate_uuid4() { return bin2hex(random_bytes(16)); }
@@ -48,6 +50,7 @@ function get_query_var($name, $default = '') { return $GLOBALS['query_vars'][$na
 function get_bloginfo($show = '') { return 'Lunara Film'; }
 function status_header($code) { $GLOBALS['status'] = $code; }
 function is_admin() { return false; }
+function wp_doing_cron() { return !empty($GLOBALS['cron']); }
 function wp_enqueue_style($handle, $src = '', $deps = array(), $version = false) { $GLOBALS['enqueued'][$handle] = $src; }
 function wp_enqueue_script($handle, $src = '', $deps = array(), $version = false, $footer = false) { $GLOBALS['enqueued'][$handle] = $src; }
 function wp_script_add_data($handle, $key, $value) { return true; }

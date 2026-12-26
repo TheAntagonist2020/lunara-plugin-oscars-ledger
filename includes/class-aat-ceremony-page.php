@@ -188,9 +188,11 @@ final class AAT_Ceremony_Page {
         }
         unset($film);
         $strength = array_flip(array_keys($films));
+        $lent = self::lent(array_merge($honors['honorary'], ...array_column($races, 'nominees')));
+        $honors['honorary'] = array_map($lent, $honors['honorary']);
         foreach ($races as &$race) {
             $race['face'] = in_array($race['group'], self::FACES, true);
-            $race['nominees'] = self::ranked($race['nominees'], $race['face'] ? array() : $strength);
+            $race['nominees'] = array_map($lent, self::ranked($race['nominees'], $race['face'] ? array() : $strength));
         }
         unset($race);
         return $nights[$number] = array(
@@ -201,6 +203,26 @@ final class AAT_Ceremony_Page {
             'honors' => array_filter($honors),
             'films' => $films,
         );
+    }
+
+    /**
+     * An honor names no film, and a few nominees have neither a portrait nor a poster. Then the
+     * poster of a film of that person stands there.
+     *
+     * @return callable What gives a row its picture.
+     */
+    private static function lent($rows) {
+        $ids = array();
+        foreach ($rows as $row) {
+            $ids = $row['picture'] === '' ? array_merge($ids, array_column($row['people'], 'id')) : $ids;
+        }
+        $posters = AAT_Ledger_Media::stand_ins(array_filter($ids));
+        return function ($row) use ($posters) {
+            foreach ($row['picture'] === '' ? array_column($row['people'], 'id') : array() as $id) {
+                $row['picture'] = $row['picture'] ?: ($posters[$id]['film'] ?? '');
+            }
+            return $row;
+        };
     }
 
     /** Winners first. In a race of films the strongest film of the night stands next to the winner. */
@@ -675,9 +697,10 @@ final class AAT_Ceremony_Page {
         $steps = '';
         foreach ($night['races'] as $index => $race) {
             $winner = self::won($race['nominees'])[0] ?? null;
+            $picture = $winner['picture'] ?? (array_values(array_filter(array_column($race['nominees'], 'picture')))[0] ?? ''); // Before the night, the first nominee.
             $name = $race['name'] . ': ' . ($winner ? self::listed(self::leads(self::won($race['nominees']))) : lcfirst(self::OPEN));
             $steps .= '<li class="llv-night__step"><a class="llv-night__jump" href="#' . esc_attr(self::anchor($race)) . '" title="' . esc_attr($name) . '"' . ($index === 0 ? ' aria-current="true"' : '') . ' data-llv-step="' . $index . '">'
-                . self::plate($winner['picture'] ?? '', $winner['lead'][0]['name'] ?? $race['name']) . '<span class="llv-sr">' . esc_html($name) . '</span></a>'
+                . self::plate($picture, $winner['lead'][0]['name'] ?? $race['name']) . '<span class="llv-sr">' . esc_html($name) . '</span></a>'
                 . '<template>' . self::scene($race, $night, $past, false) . '</template></li>';
         }
         ob_start();
@@ -740,7 +763,7 @@ final class AAT_Ceremony_Page {
             $won = self::won($race['nominees']);
             $body = '<ul class="llv-fold__list">' . implode('', array_map(array(__CLASS__, 'entry'), $race['nominees'])) . '</ul>'
                 . '<a class="llv-link" href="' . esc_url($race['url']) . '">This race in every year</a>';
-            $picture = $won ? self::plate($won[0]['picture'], $won[0]['lead'][0]['name']) : self::plate('', $race['name']);
+            $picture = empty($won[0]['picture']) ? '' : self::plate($won[0]['picture'], $won[0]['lead'][0]['name']);
             $second = count($won) > 1 ? self::together(count($won)) : self::listed(array_column($won[0]['second'] ?? array(), 'name'));
             $folds[] = self::fold(self::anchor($race), $picture, $race['name'], $won ? self::listed(self::leads($won)) : self::OPEN, $second, $body, $open);
         }
@@ -759,7 +782,7 @@ final class AAT_Ceremony_Page {
             }
             $names = self::leads($given);
             $pictured = array_values(array_filter(array_column($given, 'picture')));
-            $folds[] = self::fold('ceremony-honorary', self::plate($pictured[0] ?? '', $names[0] ?? 'Honorary'), 'Honorary awards', self::count(count($given), 'award'), self::listed($names), $body, $open);
+            $folds[] = self::fold('ceremony-honorary', $pictured ? self::plate($pictured[0], $names[0]) : '', 'Honorary awards', self::count(count($given), 'award'), self::listed($names), $body, $open);
         }
         return $folds;
     }

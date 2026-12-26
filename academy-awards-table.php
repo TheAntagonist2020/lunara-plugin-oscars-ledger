@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.14.2
+ * Version: 2.15.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.14.2');
+define('AAT_VERSION', '2.15.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -71,6 +71,7 @@ AAT_Entity_Graph_Builder::init();
 // Oscar Ledger read API (lunara-ledger/v1): public, read-only JSON over the
 // live Oscars tables. Its routes register on rest_api_init only.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ledger-media.php';
+AAT_Ledger_Media::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-read-api.php';
 AAT_Read_API::init();
 
@@ -90,9 +91,9 @@ AAT_Ledger_Live::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
 AAT_Ceremony_Page::init();
 
-// 2.14.1 portraits for 14 people of the director and actor races, one time.
-require_once AAT_PLUGIN_DIR . 'includes/class-aat-missing-portraits.php';
-AAT_Missing_Portraits::init();
+// 2.15.0 a real picture for every person and film without one, one time.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-picture-import.php';
+AAT_Picture_Import::init();
 
 /**
  * Main Plugin Class
@@ -9914,7 +9915,6 @@ public function get_title_visual_package($tt, $size = 'large', $allow_remote = f
         'overview'           => '',
         'director'           => '',
         'tmdb'               => array(),
-        'fallback_html'      => '',
         'card_fallback_html' => '',
     );
 
@@ -9971,7 +9971,6 @@ public function get_title_visual_package($tt, $size = 'large', $allow_remote = f
     // plate on the surface colour). The inline TMDB w780 backdrop they carried
     // was a CSS background, so every browser downloaded a 780px file no card
     // could use, before the stylesheet could say otherwise.
-    $out['fallback_html'] = '<div class="aat-entity-poster-fallback"><div class="aat-fallback-inner"><div class="aat-fallback-kicker">LUNARA FILM</div><div class="aat-fallback-title">' . esc_html($display_title) . '</div>' . $meta_line . '</div></div>';
     $out['card_fallback_html'] = '<div class="aat-filmography-poster-placeholder"><div class="aat-fallback-inner"><div class="aat-fallback-kicker">Oscar Profile</div><div class="aat-fallback-title small">' . esc_html($display_title) . '</div>' . $meta_line . '</div></div>';
 
     return $out;
@@ -9996,7 +9995,6 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         'biography' => '',
         'meta_bits' => array(),
         'tmdb' => array(),
-        'fallback_html' => '',
         'visual_source' => 'none',
         'visual_state' => 'no-portrait',
         'portrait_attachment_id' => 0,
@@ -10006,7 +10004,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         'portrait_height' => 0,
     );
 
-    $local_profile = $this->resolve_profile_attachment_for_person($nm_id, $dataset_name);
+    $local_profile = $this->resolve_profile_attachment_for_person($nm_id);
     $local_attachment_id = intval($local_profile['attachment_id'] ?? 0);
     $out['portrait_attachment_id'] = $local_attachment_id;
     $out['portrait_match_strategy'] = (string) ($local_profile['match_strategy'] ?? '');
@@ -10088,18 +10086,10 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $out['meta_bits'][] = 'Latest Oscar year ' . (string) $context['latest_year'];
     }
 
-    $display_name = $out['name'] !== '' ? $out['name'] : strtoupper($nm_id);
-    $meta_bits = array_map('esc_html', array_values(array_filter($out['meta_bits'], 'strlen')));
-    $meta_line = !empty($meta_bits) ? '<div class="aat-fallback-meta">' . implode('<span class="aat-fallback-dot">&bull;</span>', $meta_bits) . '</div>' : '';
-    // A title/backdrop image can support page atmosphere, but it must never occupy a person portrait chamber.
-    $out['fallback_html'] = '<div class="aat-entity-poster-fallback aat-person-portrait-fallback"><div class="aat-fallback-inner"><div class="aat-fallback-kicker">LUNARA FILM</div><div class="aat-fallback-title">' . esc_html($display_name) . '</div>' . $meta_line . '</div></div>';
-
     return $out;
 }
 
-    private function resolve_profile_attachment_for_person($nm_id, $person_name = '') {
-        global $wpdb;
-
+    private function resolve_profile_attachment_for_person($nm_id) {
         $nm_id = strtolower(trim((string) $nm_id));
         if (!preg_match('/^nm\d{7,9}$/', $nm_id)) {
             return array(
@@ -10143,129 +10133,14 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             return $resolved;
         }
 
-        $person_name = trim((string) $person_name);
-        if ($person_name === '') {
-            $context = $this->get_person_context_for_imdb_id($nm_id);
-            $person_name = trim((string) ($context['name'] ?? ''));
-        }
-
-        $like_file = '%' . $wpdb->esc_like($nm_id . '-profile.') . '%';
-        $like_id = '%' . $wpdb->esc_like($nm_id) . '%';
-        $like_title = $wpdb->esc_like($nm_id) . '%';
+        // 2.15.0: by the number of the person only. Two people can have one name, and four LIKE
+        // questions for each person without a portrait took half a second.
+        $attachment_id = (int) (AAT_Ledger_Media::portraits()[$nm_id] ?? 0);
         $resolved = array(
-            'attachment_id' => 0,
-            'match_strategy' => '',
-            'attached_file' => '',
+            'attachment_id' => $attachment_id,
+            'match_strategy' => $attachment_id > 0 ? 'imdb-file' : '',
+            'attached_file' => $attachment_id > 0 ? (string) get_post_meta($attachment_id, '_wp_attached_file', true) : '',
         );
-
-        $pick_attachment = function($sql, $params, $strategy, $require_unique) use ($wpdb, &$resolved) {
-            $rows = $wpdb->get_results($wpdb->prepare($sql, ...$params), ARRAY_A);
-            if (!is_array($rows) || empty($rows)) {
-                return false;
-            }
-
-            if ($require_unique && count($rows) !== 1) {
-                return false;
-            }
-
-            $resolved = array(
-                'attachment_id' => intval($rows[0]['ID'] ?? 0),
-                'match_strategy' => $strategy,
-                'attached_file' => (string) ($rows[0]['attached_file'] ?? ''),
-            );
-
-            return $resolved['attachment_id'] > 0;
-        };
-
-        $image_where = "p.post_type = %s AND p.post_mime_type LIKE %s";
-        $image_params = array('attachment', 'image/%');
-
-        if ($pick_attachment(
-            "SELECT p.ID, pm_file.meta_value AS attached_file
-             FROM {$wpdb->posts} p
-             LEFT JOIN {$wpdb->postmeta} pm_file ON pm_file.post_id = p.ID AND pm_file.meta_key = %s
-             WHERE {$image_where}
-               AND pm_file.meta_value LIKE %s
-             ORDER BY p.post_date DESC, p.ID DESC
-             LIMIT 2",
-            array_merge(array('_wp_attached_file'), $image_params, array($like_file)),
-            'imdb-file',
-            false
-        )) {
-            $runtime_cache[$nm_id] = $resolved;
-            set_transient($cache_key, $resolved, 12 * HOUR_IN_SECONDS);
-            return $resolved;
-        }
-
-        if ($pick_attachment(
-            "SELECT p.ID, pm_file.meta_value AS attached_file
-             FROM {$wpdb->posts} p
-             LEFT JOIN {$wpdb->postmeta} pm_file ON pm_file.post_id = p.ID AND pm_file.meta_key = %s
-             LEFT JOIN {$wpdb->postmeta} pm_alt ON pm_alt.post_id = p.ID AND pm_alt.meta_key = %s
-             WHERE {$image_where}
-               AND (
-                   p.post_name LIKE %s
-                   OR p.post_title LIKE %s
-                   OR pm_alt.meta_value LIKE %s
-                   OR pm_file.meta_value LIKE %s
-               )
-             ORDER BY p.post_date DESC, p.ID DESC
-             LIMIT 2",
-            array_merge(array('_wp_attached_file', '_wp_attachment_image_alt'), $image_params, array($like_title, $like_title, $like_id, $like_id)),
-            'imdb-meta',
-            false
-        )) {
-            $runtime_cache[$nm_id] = $resolved;
-            set_transient($cache_key, $resolved, 12 * HOUR_IN_SECONDS);
-            return $resolved;
-        }
-
-        if ($person_name !== '') {
-            $person_slug = sanitize_title($person_name);
-
-            if ($pick_attachment(
-                "SELECT p.ID, pm_file.meta_value AS attached_file
-                 FROM {$wpdb->posts} p
-                 LEFT JOIN {$wpdb->postmeta} pm_file ON pm_file.post_id = p.ID AND pm_file.meta_key = %s
-                 LEFT JOIN {$wpdb->postmeta} pm_alt ON pm_alt.post_id = p.ID AND pm_alt.meta_key = %s
-                 WHERE {$image_where}
-                   AND (
-                       p.post_title = %s
-                       OR pm_alt.meta_value = %s
-                       OR p.post_name = %s
-                   )
-                 ORDER BY p.post_date DESC, p.ID DESC
-                 LIMIT 2",
-                array_merge(array('_wp_attached_file', '_wp_attachment_image_alt'), $image_params, array($person_name, $person_name, $person_slug)),
-                'name-exact',
-                true
-            )) {
-                $runtime_cache[$nm_id] = $resolved;
-                set_transient($cache_key, $resolved, 12 * HOUR_IN_SECONDS);
-                return $resolved;
-            }
-
-            if ($person_slug !== '' && $pick_attachment(
-                "SELECT p.ID, pm_file.meta_value AS attached_file
-                 FROM {$wpdb->posts} p
-                 LEFT JOIN {$wpdb->postmeta} pm_file ON pm_file.post_id = p.ID AND pm_file.meta_key = %s
-                 WHERE {$image_where}
-                   AND (
-                       p.post_name = %s
-                       OR pm_file.meta_value LIKE %s
-                   )
-                 ORDER BY p.post_date DESC, p.ID DESC
-                 LIMIT 2",
-                array_merge(array('_wp_attached_file'), $image_params, array($person_slug, '%' . $wpdb->esc_like('/' . $person_slug . '.') . '%')),
-                'name-slug',
-                true
-            )) {
-                $runtime_cache[$nm_id] = $resolved;
-                set_transient($cache_key, $resolved, 12 * HOUR_IN_SECONDS);
-                return $resolved;
-            }
-        }
-
         $runtime_cache[$nm_id] = $resolved;
         set_transient($cache_key, $resolved, 12 * HOUR_IN_SECONDS);
 
@@ -10312,7 +10187,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             }
 
             $entity_rows = $this->get_entity_rows('name', $person_id);
-            $resolved = $this->resolve_profile_attachment_for_person($person_id, $label);
+            $resolved = $this->resolve_profile_attachment_for_person($person_id);
             $attachment_id = intval($resolved['attachment_id'] ?? 0);
             $thumb_url = $attachment_id > 0 ? wp_get_attachment_image_url($attachment_id, array(60, 60)) : '';
             $visual_source = 'none';
@@ -14131,6 +14006,9 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             return;
         }
         delete_transient('aat_person_profile_attachment_v2_' . $person_id);
+        if (class_exists('AAT_Ledger_Media')) {
+            AAT_Ledger_Media::forget($person_id);
+        }
         if (class_exists('AAT_Page_Store')) {
             AAT_Page_Store::bump('portrait_' . $person_id);
         }
@@ -15054,7 +14932,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $row['nomination_count'] = is_array($entity_rows) ? count($entity_rows) : 0;
         $row['profile_url'] = $this->build_entity_url_from_id($person_id);
 
-        $resolved = $this->resolve_profile_attachment_for_person($person_id, $label);
+        $resolved = $this->resolve_profile_attachment_for_person($person_id);
         $attachment_id = intval($resolved['attachment_id'] ?? 0);
         if ($attachment_id > 0) {
             $row['state'] = 'ready';
@@ -15095,28 +14973,18 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
     }
 
     /**
-     * The portrait that TMDB shows for exactly this IMDb ID. The import queue searches by
-     * name, and an editor looks at the result first. Nobody looks at this one.
+     * 2.15.0: the portrait of one person, from what TMDB says about this IMDb ID
+     * (includes/class-aat-picture-import.php has compared the two).
      *
      * @return array|WP_Error The answer of import_tmdb_person_profile_portrait().
      */
-    public function import_person_portrait_by_imdb_id($person_id) {
-        $attachment_id = intval($this->resolve_profile_attachment_for_person($person_id)['attachment_id'] ?? 0);
-        if ($attachment_id > 0) {
-            return array('status' => 'existing', 'attachment_id' => $attachment_id, 'person_id' => $person_id);
-        }
-        $response = wp_remote_get(
-            add_query_arg(
-                array('api_key' => $this->get_tmdb_api_key(), 'external_source' => 'imdb_id'),
-                'https://api.themoviedb.org/3/find/' . rawurlencode($person_id)
-            ),
-            array('timeout' => 15)
-        );
-        if (is_wp_error($response)) {
-            return $response;
-        }
-        $found = json_decode(wp_remote_retrieve_body($response), true);
-        return $this->import_tmdb_person_profile_portrait($person_id, $found['person_results'][0] ?? array());
+    public function import_portrait_of($person_id, $found) {
+        return $this->import_tmdb_person_profile_portrait($person_id, (array) $found);
+    }
+
+    /** 2.15.0: the poster of one film from an address that belongs to its IMDb ID. The import refreshes the pages itself. */
+    public function import_poster_of($title_id, $url, $source) {
+        return $this->sideload_api_poster_image($title_id, $url, $this->lookup_title_label($title_id), $source, false);
     }
 
     private function import_tmdb_person_profile_portrait($person_id, $tmdb = null) {
@@ -15153,7 +15021,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             );
         }
 
-        $profile_full = 'https://image.tmdb.org/t/p/h632' . $profile_path;
+        $profile_full = 'https://image.tmdb.org/t/p/w780' . $profile_path; // As large as a poster of the library.
 
         require_once ABSPATH . 'wp-admin/includes/file.php';
         require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -15249,12 +15117,14 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
 
     public function get_poster_attachment_id_for_title($tt) {
-        static $resolved = array();
         $tt = strtolower(trim((string) $tt));
         if (!preg_match('/^tt\d{6,10}$/', $tt)) return 0;
-        if (isset($resolved[$tt])) return $resolved[$tt];
-        return $resolved[$tt] = $this->find_poster_attachment_id_for_title($tt);
+        if (isset($this->poster_ids[$tt])) return $this->poster_ids[$tt];
+        return $this->poster_ids[$tt] = $this->find_poster_attachment_id_for_title($tt);
     }
+
+    /** @var array The answers of this request: IMDb title ID => attachment. */
+    private $poster_ids = array();
 
     private function find_poster_attachment_id_for_title($tt) {
 
@@ -15352,6 +15222,10 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             return 'jetpack_photon_url';
         }
         return null;
+    }
+
+    public function has_image_cdn() {
+        return $this->image_cdn_callback() !== null;
     }
 
     /**
@@ -15683,6 +15557,10 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             );
         }
 
+        unset($this->poster_ids[$tt]);
+        if (class_exists('AAT_Ledger_Media')) {
+            AAT_Ledger_Media::forget($tt);
+        }
         return true;
     }
 
@@ -15754,7 +15632,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
     /**
      * Download a remote poster URL and store it in the Media Library.
      */
-    private function sideload_api_poster_image($imdb_id, $image_url, $title, $source) {
+    private function sideload_api_poster_image($imdb_id, $image_url, $title, $source, $refresh = true) {
         $imdb_id = strtolower(trim((string) $imdb_id));
         $image_url = trim((string) $image_url);
         $title = trim((string) $title);
@@ -15818,7 +15696,9 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         update_post_meta((int) $attachment_id, '_aat_omdb_poster_source', $source);
 
         $this->set_poster_attachment_id($imdb_id, (int) $attachment_id, $source);
-        $this->clear_awards_runtime_caches(array($imdb_id));
+        if ($refresh) {
+            $this->clear_awards_runtime_caches(array($imdb_id));
+        }
 
         return array(
             'imdb_id' => $imdb_id,

@@ -31,6 +31,7 @@ final class AAT_Explorer_Store {
     }
 
     public static function invalidate() {
+        if (AAT_Page_Store::$hold) { return; } // The import that holds the pages also retires the lists, once for all of its pictures.
         // A unique token avoids two concurrent edits losing a counter increment.
         update_option(self::REVISION, wp_generate_uuid4(), false);
         self::schedule();

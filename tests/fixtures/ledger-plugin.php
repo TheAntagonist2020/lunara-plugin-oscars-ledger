@@ -72,5 +72,6 @@ foreach (array('posts', 'postmeta', 'terms', 'term_taxonomy', 'term_relationship
 }
 $pdo->exec('CREATE TABLE wp_options (option_id INTEGER PRIMARY KEY, option_name TEXT, option_value TEXT, autoload TEXT);
     CREATE TABLE wp_academy_awards (id INTEGER PRIMARY KEY, ceremony INTEGER, year TEXT, class TEXT, canonical_category TEXT, category TEXT, film TEXT, film_id TEXT, name TEXT, nominees TEXT, nominee_ids TEXT, winner INTEGER, detail TEXT, note TEXT, citation TEXT);
+    CREATE TABLE wp_aat_posters (imdb_id TEXT PRIMARY KEY, attachment_id INTEGER, source TEXT, updated_at TEXT);
     CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_type TEXT, post_status TEXT, post_title TEXT, post_name TEXT, post_mime_type TEXT, post_date TEXT); CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
     CREATE TABLE wp_terms (term_id INTEGER, name TEXT); CREATE TABLE wp_term_taxonomy (term_id INTEGER, term_taxonomy_id INTEGER, taxonomy TEXT); CREATE TABLE wp_term_relationships (object_id INTEGER, term_taxonomy_id INTEGER)');
