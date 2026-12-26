@@ -1,7 +1,8 @@
 <?php
 /**
- * What pictures TMDB has of the films and people that the Journal writes about, so that an
- * editor can look at them and choose. Only the site has a key for TMDB. No page changes.
+ * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), and of
+ * 297 films whose own page needs a better still (2.15.4), so that an editor can look at them and
+ * choose. Only the site has a key for TMDB. No page changes.
  *
  * A scheduled event works for 25 seconds in each minute and asks for each line of
  * data/picture-choices.txt one time. The answers stand at /wp-json/lunara-ledger/v1/pictures,
@@ -18,7 +19,7 @@ final class AAT_Picture_Choices {
     const HOOK = 'aat_picture_choices';
     const ANSWERS = 'aat_picture_choices';
     const RUNS = 'aat_picture_choices_runs'; // How many there were. The last one sets it to MOST_RUNS.
-    const MOST_RUNS = 60;                    // Then the work ends, also when TMDB never answers.
+    const MOST_RUNS = 120;                   // 60 for each list. Then the work ends, also when TMDB never answers.
     const SECONDS = 25;                      // Of work in each run.
 
     public static function init() {
@@ -71,14 +72,14 @@ final class AAT_Picture_Choices {
         ));
     }
 
-    /** One film, series or person in each line: "movie/1401459 Fjord (2026)", or "movie/? Heat (1995)". */
+    /** One film, series or person in each line: "movie/1401459 Fjord (2026)", "movie/tt0060086 Alfie (1966)" with the IMDb ID, or "movie/? Heat (1995)". */
     private static function wanted() {
         return (array) file(AAT_PLUGIN_DIR . 'data/picture-choices.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     }
 
     /** @return array|WP_Error The name and the date, so that the editor sees who it is, and the pictures. */
     private static function look($line) {
-        preg_match('~^(movie|tv|person)/(\d+|\?) (.+?)(?: \((\d{4})\))?$~', $line, $of);
+        preg_match('~^(movie|tv|person)/((?:tt)?\d+|\?) (.+?)(?: \((\d{4})\))?$~', $line, $of);
         list(, $kind, $number, $name) = $of;
         if ($number === '?') {
             $found = AAT_Picture_Import::ask('search/' . $kind, array(
