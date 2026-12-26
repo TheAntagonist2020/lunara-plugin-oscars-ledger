@@ -103,6 +103,10 @@ AAT_Picture_Import::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-picture-choices.php';
 AAT_Picture_Choices::init();
 
+// 2.15.3 a wide still for the top of the film pages and the talent pages.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-film-stills.php';
+AAT_Film_Stills::init();
+
 /**
  * Main Plugin Class
  */

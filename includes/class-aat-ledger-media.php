@@ -190,7 +190,7 @@ class AAT_Ledger_Media {
     }
 
     /** @return array ID => the films that the ledger credits to it, the best one first, else the known one. */
-    private static function films_of($ids) {
+    public static function films_of($ids) {
         global $wpdb;
         $films = array();
         foreach ((array) $wpdb->get_results($wpdb->prepare(
