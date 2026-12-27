@@ -673,8 +673,8 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
         transform: rotate(-45deg);
     }
 
-    .llv-reel .llv-reel__names {
-        min-height: 2.44em; /* Two lines for each name, so the pictures of a row are as tall as one another. */
+    .llv-reel__plates {
+        flex: 0 1 calc(100% - 3.35rem - 9px); /* Room for a name of 2 lines and a role, so the pictures of a row are as tall as one another. */
     }
 
     .llv-reel .llv-reel__role {

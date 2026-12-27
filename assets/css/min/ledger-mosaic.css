@@ -56,6 +56,8 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-stage :is(.lle-suggest__kind,.lle-suggest__meta){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lle .lle-stage .lle-suggest__thumb img{margin:0}
 .lle .lle-stage .lle-suggest__name{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;margin-top:4px;font-size:.8125rem;line-height:1.2;overflow-wrap:break-word}
+@media (max-width: 899.98px){.lle .lle-stage .lle-suggest__name{-webkit-line-clamp:2}
+}
 .lle .lle-stage .lle-suggest__row:is(.is-ceremonies,.is-categories,.is-studios) .lle-suggest__name{-webkit-line-clamp:6}
 .lle .lle-stage .lle-suggest__item:not(:has(img)){flex:0 0 auto;max-width:200px;padding:10px 12px}
 .lle .lle-stage .lle-suggest__item:not(:has(img)) .lle-suggest__name{margin:0;font-size:1rem}

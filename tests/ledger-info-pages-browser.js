@@ -172,6 +172,12 @@ describe('the list of ceremonies', () => {
         await more.tap();
         assert.equal(await more.getAttribute('aria-expanded'), 'true');
         assert.match(await night.innerText(), /Robert Zemeckis[^]*Director[^]*Tom Hanks[^]*Actor/);
+        const cells = await page.locator('.llv-reel__cell:not(.is-door)').evaluateAll(list => list.map(cell => {
+            const words = document.createRange(), role = cell.querySelector('.llv-reel__role').getBoundingClientRect();
+            words.selectNodeContents(cell.querySelector('.llv-reel__names'));
+            return { picture: Math.round(cell.querySelector('.llv-reel__plates').getBoundingClientRect().height), room: Math.round(role.top - words.getBoundingClientRect().bottom) };
+        }));
+        assert.ok(cells.every(cell => cell.room < 6 && cell.picture === cells[0].picture), `Each role is right below its name, and the pictures are equal: ${JSON.stringify(cells)}`);
         assert.ok(await page.locator('[data-reel-shut]').evaluate(node => document.activeElement === node));
         await page.keyboard.press('Escape');
         assert.equal(await night.isVisible(), false);
@@ -383,6 +389,8 @@ describe('the about page', () => {
         await page.locator('.llv-about__half img').first().evaluate(image => image.decode());
         await until(async () => await play.innerText() !== 'Play', () => pass(300));
         assert.equal(await play.innerText(), 'Pause');
+        const [wide, ...bars] = await play.evaluate(node => ['width', 'borderLeftWidth', 'borderRightWidth'].map(part => parseFloat(getComputedStyle(node, '::before')[part])));
+        assert.ok(wide - bars[0] - bars[1] >= 3, `Its sign has 2 bars: ${bars} of ${wide}`);
         const way = [];
         for (let turn = 0; turn < 20 && way.at(-1) !== 12056; turn++) { await pass(300); way.push(+(await number(page)).replace(/,/g, '')); }
         assert.ok(way.filter(count => count > 0 && count < 12056).length > 3, `The number is on its way: ${way}`);

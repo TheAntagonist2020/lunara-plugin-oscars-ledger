@@ -83,7 +83,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies){padding-block-start:0 !imp
 .llv-reel .llv-reel__shut{position:relative;flex:none;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer}
 .llv-reel__shut::before,.llv-reel__shut::after{position:absolute;top:23px;left:13px;width:22px;height:2px;background:var(--llv-ink);content:"";transform:rotate(45deg)}
 .llv-reel__shut::after{transform:rotate(-45deg)}
-.llv-reel .llv-reel__names{min-height:2.44em}
+.llv-reel__plates{flex:0 1 calc(100% - 3.35rem - 9px)}
 .llv-reel .llv-reel__role{font-size:0.8125rem;white-space:nowrap}
 .llv-reel .llv-reel__enter{display:grid;height:100%;padding:10px;place-items:center;border:1px solid var(--llv-gold);color:var(--llv-ink);font-size:1rem;line-height:1.25;text-align:center;text-decoration:none}
 .llv-reel__enter span{color:var(--llv-ink)}
