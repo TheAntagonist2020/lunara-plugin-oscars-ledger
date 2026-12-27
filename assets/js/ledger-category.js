@@ -28,6 +28,8 @@
     const LOAD_MS = 1600;     // The time that the pictures of the next year have, before the stage looks again.
     const ASK_MS = 420;       // The longest wait for them, when the visitor asked for a year.
     const REST_MS = 150;      // The row stands still for so long: then the whole year appears.
+    const LATE_MS = 90;       // A finger moves the row: the scene of the year before stays for so long, and then it goes dark.
+    const AHEAD = 3;          // So many scenes are on their way before the finger comes to their years.
     const EASE = 'cubic-bezier(.22, .78, .2, 1)';
     const SWIPE_PX = 44;
     const later = window.setTimeout.bind(window);
@@ -51,13 +53,22 @@
         if (light) light.classList.remove('has-face');
     }
 
-    /** Gives the pictures of a year their addresses. Until then nothing of it loads. */
-    function dress(part, address, width) {
-        part.querySelectorAll('img[data-llv-picture]:not([src])').forEach(function (img) {
+    /**
+     * Gives the pictures of a year their addresses. Until then nothing of it loads. No frame stands empty: a smaller
+     * picture that is here already stands in it, or the frame comes with its picture.
+     */
+    function dress(images, address, width, small) {
+        images.forEach(function (img) {
+            const plate = img.closest('.llv-plate'), here = small && small(img);
             img.addEventListener('error', function () { lose(img); }, { once: true });
             img.src = address.face(img.dataset.llvPicture, width(img));
+            if (here) plate.style.background = 'center / cover url("' + here + '")';
+            if (here || img.complete) return;
+            plate.classList.add('is-coming');
+            img.addEventListener('load', function () { plate.classList.remove('is-coming'); }, { once: true });
         });
     }
+    const undressed = function (part, where) { return part.querySelectorAll((where || '') + ' img[data-llv-picture]:not([src])'); };
 
     /* ---- The stage ---------------------------------------------------- */
 
@@ -80,6 +91,7 @@
         const controller = new AbortController();
         const on = { signal: controller.signal };
         const waiting = new Map(); // Index => a year whose pictures load.
+        const sketches = new Map(); // Index => the small scene of a year, for a finger on the row.
         const listeners = [];
         let at = 0, want = 0, playing = false, started = false, inView = false, limit = 0, again = false;
         let timer = 0, ticket = 0, shot = 0, watch = null, swiped = false;
@@ -158,11 +170,18 @@
             return film ? address.scene(film, small ? 300 : Math.max(screen.offsetWidth, screen.offsetHeight * 16 / 9) * density()) : '';
         };
 
+        /** The row shows the winner of a year already: the same picture, cut to another size. */
+        const small = function (index) {
+            const near = steps[index] && steps[index].querySelector('img');
+            const file = function (url) { return url.split('?')[0]; };
+            return function (img) { return near && near.complete && near.naturalWidth && file(near.src) === file(address.face(img.dataset.llvPicture, 200)) ? near.currentSrc : ''; };
+        };
+
         /** A copy of a year with all of its pictures on their way. */
         function prepare(index) {
             if (!waiting.has(index)) {
                 const part = copy(index);
-                dress(part, address, width);
+                dress(undressed(part), address, width, small(index));
                 const loads = Array.from(part.querySelectorAll('img[src]')).map(decoded);
                 const url = scenery(index);
                 let still = null;
@@ -196,8 +215,8 @@
 
         /* ---- The scene behind it ---------------------------------------- */
 
-        /** Puts a still on the screen. The old one stays until the new one can be painted. */
-        function light(still, time) {
+        /** Puts a still on the screen. The old one stays until the new one can be painted, but not for long while a finger moves the row. */
+        function light(still, time, hurried) {
             const mine = ++shot;
             const clear = function () { Array.from(screen.children).forEach(function (old) { if (old !== still) old.remove(); }); };
             const empty = function () {
@@ -209,10 +228,13 @@
             };
             if (!still) { empty(); return; }
             still.classList.toggle('is-live', time > 0 && !Atlas.reducedMotion());
+            const late = hurried ? later(function () { if (mine === shot) dark(true); }, LATE_MS) : 0;
             decoded(still).then(function () {
+                window.clearTimeout(late);
                 if (mine !== shot || controller.signal.aborted) return;
                 if (still.complete && !still.naturalWidth) { empty(); return; } // It did not arrive, and the old one is from another film.
                 screen.appendChild(still);
+                if (hurried) dark(false);
                 if (!time) { clear(); return; }
                 still.animate([{ opacity: 0.01 }, { opacity: 1 }], { duration: time, easing: 'ease-out' }).finished.then(function () { if (mine === shot) clear(); }, function () {});
             });
@@ -450,29 +472,44 @@
             row.scrollTo({ left: goal, behavior: smooth ? 'smooth' : 'instant' });
         }
 
+        /** The small scene of a year. */
+        function sketch(index) {
+            const url = years[index] ? scenery(index, true) : '';
+            if (url && !sketches.has(index)) {
+                const still = el('img', 'llv-stage__still');
+                still.alt = '';
+                still.src = url;
+                sketches.set(index, still);
+            }
+            return sketches.get(index) || null;
+        }
+
         /** The year follows the finger: the words, the winner and a small copy of the scene, all of them at once. */
         function glance(index) {
-            if (index === want && scene.classList.contains('is-quick')) return;
+            const old = year(), quick = scene.classList.contains('is-quick');
+            const stands = index === at && !quick && !old.classList.contains('is-open'); // The finger did not come to another year yet.
+            window.clearTimeout(resting);
+            if (!stands) resting = later(settle, REST_MS);
+            if (index === want && (stands ? !playing : quick)) return;
             stop();
             want = index;
             ticket++;
-            const part = copy(index);
-            part.querySelectorAll('.is-won img[data-llv-picture]').forEach(function (img) { img.src = address.face(img.dataset.llvPicture, 200); });
-            const old = year();
+            mark(true, true);
+            (stands ? [1, -1] : [index < at ? -1 : 1]).forEach(function (way) {
+                for (let step = stands ? 1 : 0; step <= AHEAD; step++) sketch(index + way * step);
+            });
+            if (stands) return;
             scene.querySelectorAll('.llv-stage__ghost').forEach(function (ghost) { ghost.remove(); });
             // The row must not move away from the finger, so the stage keeps its height until the finger rests.
-            if (!scene.classList.contains('is-quick')) scene.style.height = scene.offsetHeight + 'px';
+            if (!quick) scene.style.height = scene.offsetHeight + 'px';
             scene.classList.remove('is-moving');
             scene.classList.add('is-quick');
-            if (part.classList.contains('is-open')) part.classList.remove('is-open');
-            if (old) old.replaceWith(part);
+            const part = copy(index);
+            part.classList.remove('is-open');
+            dress(undressed(part, '.is-won'), address, function () { return 200; }, small(index));
+            old.replaceWith(part);
             at = index;
-            dark(false);
-            const url = scenery(index, true);
-            let still = null;
-            if (url) { still = el('img', 'llv-stage__still'); still.alt = ''; still.src = url; }
-            light(still, 0);
-            mark(true, true);
+            light(sketch(index), 0, true);
         }
 
         /** The row stands still: the whole year appears, and the scene becomes sharp. */
@@ -483,17 +520,12 @@
                 if (mine !== ticket) return;
                 const part = year();
                 const next = take(index);
-                // The words and the winner stand there already, so only the rest arrives.
-                next.part.querySelectorAll('.is-won .llv-year__picture').forEach(function (box, place) {
-                    const here = part.querySelectorAll('.is-won .llv-year__picture')[place];
-                    if (here && !box.querySelector('img[src]')) box.replaceWith(here);
-                });
                 const top = height();
                 scene.classList.remove('is-quick');
                 scene.style.height = '';
                 part.replaceWith(next.part);
                 glide(top);
-                if (next.part.classList.contains('is-open')) { dark(true); lineUp(next.part); } else light(next.still, Atlas.reducedMotion() ? 0 : 320);
+                if (next.part.classList.contains('is-open')) { dark(true); lineUp(next.part); } else { dark(false); light(next.still, Atlas.reducedMotion() ? 0 : 320); }
                 if (!Atlas.reducedMotion()) {
                     Array.from(next.part.querySelectorAll('.llv-year__others .llv-year__tile')).forEach(function (tile, place) {
                         tile.animate([{ opacity: 0.01, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 40 * place, easing: EASE, fill: 'backwards' });
@@ -513,10 +545,7 @@
                 if (far < gap + 8) { gap = Math.min(gap, far); return; }
                 goal = null;
             }
-            window.clearTimeout(resting);
-            resting = later(settle, REST_MS);
-            const index = Math.round(Math.min(1, Math.max(0, row.scrollLeft / room())) * last);
-            if (index !== want || !scene.classList.contains('is-quick')) glance(index);
+            glance(Math.round(Math.min(1, Math.max(0, row.scrollLeft / room())) * last));
         }
 
         /* ---- Playing ----------------------------------------------------- */
@@ -676,10 +705,7 @@
                     row.scrollLeft = hold.left - x;
                     return;
                 }
-                const index = under(event.clientX); // All winners fit into the row: the finger means the one below it.
-                window.clearTimeout(resting);
-                resting = later(settle, REST_MS);
-                if (index !== want || !scene.classList.contains('is-quick')) glance(index);
+                glance(under(event.clientX)); // All winners fit into the row: the finger means the one below it.
             }, on);
             const drop = function (event) {
                 if (!hold || hold.id !== event.pointerId) return;
@@ -986,7 +1012,7 @@
             button.setAttribute('aria-expanded', String(is));
             if (is) {
                 record.removeAttribute('hidden');
-                if (show) dress(record, show.address, small);
+                if (show) dress(undressed(record), show.address, small);
             } else {
                 record.setAttribute('hidden', 'until-found');
             }

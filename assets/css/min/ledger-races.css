@@ -6,7 +6,7 @@
 .llv-weave__head{padding:4px var(--side-right) 12px var(--side)}
 .llv .llv-weave__head .llv-title{max-width:none;margin:0;font-size:clamp(1.9rem,1.2rem + 2vw,3.6rem);text-align:left}
 .llv .llv-weave__head .llv-dek{max-width:none;margin:3px 0 0;font-size:1rem;line-height:1.35;text-align:left}
-.llv-weave__stage{--col:0;--line:0;position:relative}
+.llv-weave__stage{--col:0;--line:0;position:relative;overflow-anchor:none}
 .llv-lens{position:sticky;z-index:4;top:var(--bar);background:var(--llv-ground)}
 .llv .llv-lens__link{display:block;color:var(--llv-ink);text-decoration:none}
 .llv .llv-lens__link:focus-visible{outline-offset:-2px}

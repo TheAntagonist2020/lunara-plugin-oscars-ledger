@@ -107,6 +107,7 @@
     max-width: 2400px;
     padding-top: clamp(18px, 2.2vw, 40px);
     padding-bottom: clamp(20px, 2.4vw, 44px);
+    overflow-anchor: none; /* What moves here never takes the page with it. */
     text-align: center;
 }
 

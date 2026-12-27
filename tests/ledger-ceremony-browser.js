@@ -415,9 +415,10 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         assert.equal(lines.length, 1);
         const entry = page.locator('.llv-record__races .llv-fold[open] .llv-entry a').first();
         await entry.scrollIntoViewIfNeeded();
-        const place = await page.evaluate(() => scrollY);
+        await page.evaluate(() => addEventListener('pagehide', () => sessionStorage.setItem('place', scrollY)));
         await entry.click();
         await page.waitForURL(/\/oscars\/(title|name)\//);
+        const place = await page.evaluate(() => Number(sessionStorage.getItem('place')));
         assert.equal(await race(), 'Best Picture', 'Another page starts at its own beginning');
         await page.goBack();
         await stands(3); // The page comes back at the same race.

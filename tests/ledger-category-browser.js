@@ -290,6 +290,44 @@ describe('page of a race', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('while pictures are on their way no frame is empty, and no scene of another film stays beside a name', async () => {
+        const { page, years, scene, due, stands, pass, hold, loaded, done } = await open('directing', { phone: true, still: false });
+        await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('.llv-reel img'), img => { img.loading = 'eager'; return img.decode(); })));
+        const push = to => page.evaluate(to => { const row = document.querySelector('.llv-reel'); row.scrollLeft = (row.scrollWidth - row.clientWidth) * to; }, to / (years - 1));
+        const at = index => page.waitForFunction(index => Number(document.querySelector('.llv-stage__scene > .llv-year').dataset.llvYear) === index, index);
+        const empty = () => page.evaluate(() => Array.from(document.querySelectorAll('.llv-stage__scene > .llv-year .llv-year__picture .llv-plate')).filter(plate => { const style = getComputedStyle(plate); return !plate.querySelector('img').naturalWidth && style.visibility !== 'hidden' && style.backgroundImage === 'none' && style.opacity > .02; }).length);
+        const first = await scene(), standing = await page.evaluateHandle(() => document.querySelector('.llv-stage__scene > .llv-year'));
+
+        await push(.3);
+        await page.waitForFunction(() => document.querySelector('.llv-reel').scrollLeft > 0);
+        await pass(200);
+        assert.ok(await standing.evaluate(year => year.isConnected), 'The year stays as it is until the finger comes to another one');
+
+        const arrive = hold();
+        await push(9);
+        await at(9);
+        assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('.llv-stage__scene .is-won .llv-plate')).backgroundImage.includes(document.querySelector('[data-llv-go][aria-current] img').currentSrc)), 'The winner is there at once, from the row');
+        assert.equal(await scene(), first);
+        await pass(100);
+        assert.equal(await scene(), '', 'The scene of the year before goes dark');
+        assert.ok(loaded.filter(url => /\/w300\//.test(url)).length >= 4, 'The scenes of the next years are on their way');
+        await pass(60);
+        assert.equal(await empty(), 0);
+        arrive();
+        await page.waitForFunction(() => !document.querySelector('.llv-stage__screen.is-dark'));
+        await stands(9);
+        assert.equal(await scene(), await due());
+
+        const again = hold();
+        await page.locator('[data-llv-go]').nth(12).evaluate(step => step.click());
+        await pass(450); // The stage does not wait longer.
+        await page.waitForSelector('.llv-stage__scene > .llv-year.is-open');
+        assert.equal(await empty(), 0);
+        again();
+        await page.waitForFunction(() => !document.querySelector('.llv-stage__scene .llv-plate.is-coming'));
+        await done();
+    });
+
     test('a year that the visitor picks while the row still comes to rest lights up like every other year', async () => {
         const { page, go, scene, due, pass, rest, done } = await open('directing', { still: false });
         await page.evaluate(() => { const row = document.querySelector('.llv-reel'); row.scrollLeft = (row.scrollWidth - row.clientWidth) * .4; });
@@ -373,6 +411,23 @@ describe('page of a race', { concurrency: 4 }, () => {
         await page.click('[data-llv-play]');
         for (let turn = 0; turn < 40 && await year() === '2018'; turn++) { await page.waitForTimeout(5); await pass(150); }
         assert.equal(await year(), '2017', 'Play goes on from there');
+        await done();
+    });
+
+    test('a year comes in from the side, and the page never gets wider for it', async () => {
+        const { page, done } = await open('best-picture', { phone: true, width: 402, height: 714, still: false, stopped: false });
+        await page.waitForSelector('.llv-stage__scene.is-playing');
+        await page.evaluate(() => {
+            window.widest = 0;
+            const look = () => { window.widest = Math.max(window.widest, innerWidth, document.documentElement.scrollWidth); requestAnimationFrame(look); };
+            look();
+            const button = document.querySelector('[data-llv-play]');
+            button.click(); // It stops,
+            button.click(); // and goes on with the next year at once.
+        });
+        await page.waitForSelector('.llv-stage__scene.is-moving');
+        await page.waitForTimeout(1200); // Until the pictures stand at their places.
+        assert.equal(await page.evaluate(() => window.widest), 402);
         await done();
     });
 
@@ -668,10 +723,11 @@ describe('page of a race', { concurrency: 4 }, () => {
         await page.click('#aat-decade-2000s .llv-decade__open');
         const name = page.locator('#aat-decade-2000s-record .llv-year__winner a').first();
         await name.scrollIntoViewIfNeeded();
-        const place = await page.evaluate(() => scrollY);
-        assert.ok(place > 300, `The visitor is far down on the page, at ${place}`);
+        await page.evaluate(() => addEventListener('pagehide', () => sessionStorage.setItem('place', scrollY)));
         await name.click();
         await page.waitForURL(/\/oscars\/name\//);
+        const place = await page.evaluate(() => Number(sessionStorage.getItem('place')));
+        assert.ok(place > 300, `The visitor was far down on the page, at ${place}`);
         assert.equal(await year(), '2025', 'Another page starts at its own beginning');
         await page.goBack();
         await stands(9);
