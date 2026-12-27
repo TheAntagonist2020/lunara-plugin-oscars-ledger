@@ -57,6 +57,8 @@ class Academy_Awards_Table {
     }
     public function get_database_url() { return $this->get_entity_base_url(); }
     public function get_ceremonies_index_url() { return $this->get_entity_base_url() . 'ceremonies/'; }
+    public function get_categories_index_url() { return $this->get_entity_base_url() . 'categories/'; }
+    public function get_about_url() { return $this->get_entity_base_url() . 'about/'; }
     public function get_route_context() { return array('kind' => 'ceremony', 'id' => (int) get_query_var('aat_hub_id')); }
     public function get_review_ids_for_title_id($id, $limit = 5) { return isset(self::$reviews[$id]) ? array(self::$reviews[$id]) : array(); }
     public function get_approved_ceremony_writeup($n) { return self::$guides[(int) $n] ?? array(); }
@@ -84,6 +86,7 @@ class Academy_Awards_Table {
     $pdo = new PDO('sqlite::memory:');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->sqliteCreateFunction('CONCAT', function (...$parts) { return implode('', $parts); });
+    $pdo->sqliteCreateFunction('FLOOR', function ($number) { return (int) floor((float) $number); }, 1);
     $pdo->exec('
         CREATE TABLE wp_academy_awards (id INTEGER PRIMARY KEY, ceremony INTEGER, year TEXT, class TEXT, canonical_category TEXT, category TEXT, film TEXT, film_id TEXT, name TEXT, nominees TEXT, nominee_ids TEXT, winner INTEGER, detail TEXT, note TEXT, citation TEXT);
         CREATE TABLE wp_aat_ceremonies (ceremony INTEGER PRIMARY KEY, year_label TEXT, ceremony_label TEXT, sort_year INTEGER);
@@ -157,6 +160,12 @@ class Academy_Awards_Table {
         $stats->execute(array($entity_id, $info['type'], $info['label'], $info['noms'], $info['wins'], count($info['years']), min(array_keys($info['years'])), max(array_keys($info['years']))));
     }
     $pdo->commit();
+    $pdo->exec('
+        CREATE TABLE wp_aat_category_stats AS SELECT category_slug, SUM(official) AS nominations, SUM(winner) AS wins, MIN(ceremony) AS first_ceremony, MAX(ceremony) AS last_ceremony FROM wp_aat_award_facts GROUP BY category_slug;
+        CREATE INDEX nominee_entity ON wp_aat_award_nominees (entity_id, source_award_id);
+        CREATE INDEX nominee_award ON wp_aat_award_nominees (source_award_id);
+        CREATE INDEX fact_film ON wp_aat_award_facts (film_entity_id);
+    ');
     $GLOBALS['wpdb'] = new AAT_SQLite_WPDB($pdo);
 })();
 

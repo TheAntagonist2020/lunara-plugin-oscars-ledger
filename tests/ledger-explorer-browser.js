@@ -1,0 +1,396 @@
+/* The Explorer in a real browser: the wall of pictures, the list below it, the closer look and two
+ * people side by side. The pages come from the shipped PHP over data/oscars.csv, with the shipped
+ * scripts and stylesheets (tests/tools/info-pages.cjs). Every check is about what a visitor sees or
+ * can do. tests/explorer-page-runtime.php asks what stands on the wall, for each kind of address. */
+const assert = require('node:assert/strict');
+const { after, before, describe, test } = require('node:test');
+const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { SITE, draw, faults, open, start, stop } = require('./tools/info-pages.cjs');
+
+const HOME = '/oscars/explore/';
+const STREEP = 'nm0000658', HEPBURN = 'nm0000031', TITANIC = 'tt0120338';
+const CONTROLS = '#main :is(button, select, input:not([type=checkbox])), .lle-toggle, .lle-wall__when a, .lle-wall__kinds a, .lle-pager a, .lle-chip__x, .lle-group__body';
+const piece = page => page.locator('[data-wall-pieces] > li');
+const title = page => page.locator('[data-wall-title]');
+const query = page => decodeURIComponent(new URL(page.url()).search);
+const status = page => page.locator('#lle-status').innerText();
+/** Waits until the wall says this. */
+const says = (page, words) => page.waitForFunction(words => { const head = document.querySelector('[data-wall-title]'); return (head.getAttribute('aria-label') || head.textContent) === words; }, words);
+
+/** How the pictures hang: what lies on something else, and where the first screen of the wall shows its ground. */
+const flaws = page => page.evaluate(() => {
+    const list = document.querySelector('[data-wall-pieces]'), frame = list.getBoundingClientRect(), wrong = [];
+    const boxes = Array.from(list.children, one => one.getBoundingClientRect());
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b, j) => {
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) wrong.push(`pictures ${i} and ${i + 1 + j} lie on each other`);
+    }));
+    for (let x = frame.left + 8; x < Math.min(frame.right, innerWidth) - 8; x += 14) for (let y = frame.top + 8; y < frame.bottom - 8; y += 14) {
+        if (!boxes.some(box => x > box.left - 5 && x < box.right + 5 && y > box.top - 5 && y < box.bottom + 5)) wrong.push(`no picture at ${Math.round(x)}, ${Math.round(y - frame.top)}`);
+    }
+    if (frame.height < innerHeight * 0.3) wrong.push(`the wall is only ${Math.round(frame.height)}px high`);
+    return wrong.slice(0, 6);
+});
+
+before(start);
+after(stop);
+
+describe('at every size', () => {
+    const SIZES = [[320, 568], [390, 664], [664, 390], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]];
+    const STATES = {
+        'all films': '', 'people': '?by=person', 'one person': `?entity=${STREEP}`, 'two people': `?entity=${STREEP},${HEPBURN}&compare=1`,
+        'the winners of a night': '?ceremony=98&winner=1&by=film', 'a race': '?category=best-picture&decade=1930', 'a studio': '?by=company', 'years': '?by=year&pg=2'
+    };
+    for (const [name, state] of Object.entries(STATES)) {
+        test(name, async () => {
+            const { page, done } = await open(HOME + state);
+            for (const [width, height] of SIZES) {
+                await page.setViewportSize({ width, height });
+                const at = `${name} at ${width}x${height}`;
+                assert.deepEqual(await faults(page, CONTROLS), [], at);
+                assert.deepEqual(await flaws(page), [], at);
+            }
+            await assertSquareSurfaces(page, name);
+            await done();
+        });
+    }
+
+    test('without a script', async () => {
+        for (const [width, height] of [[320, 568], [390, 664], [1280, 800]]) {
+            const { page, done } = await open(HOME, { width, height, javaScript: false });
+            assert.deepEqual(await faults(page, CONTROLS), []);
+            assert.deepEqual(await flaws(page), []);
+            const seen = await page.evaluate(() => Object.fromEntries(['#lle-q', 'select[name=category]', '.lle-apply', '.lle-play', '.lle-find', '.lle-mobile-bar'].map(name => [name, document.querySelector(name).checkVisibility({ visibilityProperty: true })])));
+            assert.deepEqual(seen, { '#lle-q': true, 'select[name=category]': true, '.lle-apply': true, '.lle-play': false, '.lle-find': false, '.lle-mobile-bar': false }, 'What needs a script is not there, and the search and the filters are open');
+            assert.match(await piece(page).first().locator('a').getAttribute('href'), /\/oscars\/title\/tt\d+\/$/);
+            await done();
+        }
+    });
+});
+
+describe('the wall', () => {
+    test('the script hangs every wall as the server does', async () => {
+        const { page, done } = await open(HOME);
+        for (const state of ['', '?by=person', '?decade=1920', '?ceremony=1&by=person', '?ceremony=98&winner=1&by=film', '?preset=big-five&by=film', '?category=directing', `?entity=${STREEP}`, `?entity=${TITANIC}`, `?entity=${STREEP},${HEPBURN}&compare=1`, '?ceremony=8&winner=1']) {
+            const { regions } = await draw(`fragment${state}`);
+            const [server, script] = await page.evaluate(html => {
+                const holder = document.createElement('div');
+                holder.innerHTML = html;
+                const places = Array.from(holder.querySelectorAll('[data-wall-pieces] > li'), one => ['--c', '--r', '--k'].map(name => +one.style.getPropertyValue(name)));
+                return [places, window.LunaraLedgerMosaic.hang(places.map(place => place[2])).map(at => [at.c, at.r, at.k])];
+            }, regions.wall);
+            assert.deepEqual(script, server, state);
+        }
+        await done();
+    });
+
+    test('a finger opens a picture, and a second touch opens its page', async () => {
+        const { page, done } = await open(HOME, { phone: true });
+        const before = await title(page).innerText(), one = piece(page).nth(3), name = await one.locator('img').getAttribute('alt');
+        await one.tap();
+        assert.equal(await title(page).innerText(), name);
+        assert.match(await page.locator('[data-wall-line]').innerText(), /Oscars? from \d+ nominations?/);
+        const [mine, wall] = await page.evaluate(() => ['li.is-open', '[data-wall-pieces]'].map(name => document.querySelector(name).getBoundingClientRect().height));
+        assert.ok(Math.abs(mine - wall) < 2, `the open picture is ${mine}px high on a wall of ${wall}px`);
+        assert.deepEqual(await flaws(page), [], 'The other pictures make room');
+        assert.equal(query(page), '', 'The address stays');
+        await page.locator('.lle-doors__title').tap();
+        assert.equal(await page.locator('li.is-open').count(), 0, 'A touch below the wall closes it');
+        assert.equal(await title(page).innerText(), before);
+        await one.tap();
+        await one.tap();
+        await page.waitForURL('**/oscars/title/*/');
+        await done();
+    });
+
+    test('the words change and nothing below them moves', async () => {
+        for (const phone of [true, false]) {
+            const { page, done } = await open(`${HOME}?by=film`, { phone });
+            const top = () => page.locator('[data-wall-when]').evaluate(node => Math.round(node.getBoundingClientRect().top + scrollY));
+            const before = await top();
+            const names = await piece(page).evaluateAll(all => all.map(one => one.querySelector('img').alt).sort((a, b) => a.length - b.length));
+            for (const name of [names[0], names.find(name => name.length > 15), names.find(name => name.length > 26), names.at(-1)]) {
+                await piece(page).evaluateAll((all, name) => all.find(one => one.querySelector('img').alt === name).querySelector('a').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })), name);
+                assert.equal(await title(page).innerText(), name);
+                assert.equal(await top(), before, `${name}, ${phone ? 'phone' : 'computer'}`);
+            }
+            await done();
+        }
+    });
+
+    test('from a film to its people, and on to their films', async () => {
+        const { page, done } = await open(HOME, { phone: true });
+        const one = piece(page).first(), film = await one.locator('img').getAttribute('alt');
+        await one.tap();
+        await page.getByRole('link', { name: 'See its people' }).tap();
+        await says(page, film);
+        assert.match(query(page), /^\?entity=tt\d+$/);
+        await page.waitForSelector('[data-wall-pieces] a[href*="/oscars/name/"]');
+        assert.deepEqual(await flaws(page), []);
+        await piece(page).filter({ has: page.locator('a[href*="/oscars/name/"]') }).first().tap();
+        await page.getByRole('link', { name: 'See their films' }).tap();
+        await page.waitForFunction(() => /entity=nm/.test(location.search) && document.querySelector('[data-wall-pieces] a[href*="/oscars/title/"]'));
+        await done();
+    });
+
+    test('decades, years, films and people, and the way back', async () => {
+        const { page, done } = await open(HOME);
+        const first = await piece(page).first().getAttribute('data-id');
+        await page.getByRole('link', { name: '1970s', exact: true }).click();
+        await says(page, '1970s');
+        assert.equal(query(page), '?decade=1970');
+        assert.notEqual(await piece(page).first().getAttribute('data-id'), first);
+        assert.match(await status(page), /^1–25 of /, 'The list below follows');
+        assert.equal(await page.locator('[data-wall-when] .is-year').count(), 10);
+        await page.locator('[data-wall-when] .is-year', { hasText: '1972' }).click();
+        await says(page, '45th Academy Awards');
+        assert.equal(query(page), '?ceremony=45');
+        await page.locator('[data-wall-kind=person]').click();
+        await page.waitForFunction(() => document.querySelector('[data-wall-kind=person][aria-current]') && document.querySelector('[data-wall-pieces] a[href*="/oscars/name/"]'));
+        assert.equal(query(page), '?ceremony=45&by=person');
+        await page.goBack();
+        await page.waitForFunction(() => document.querySelector('[data-wall-kind=film][aria-current]') && document.querySelector('[data-wall-pieces] a[href*="/oscars/title/"]'));
+        await page.goBack();
+        await says(page, '1970s');
+        await page.goBack();
+        await page.waitForFunction(id => document.querySelector('[data-wall-pieces] > li').dataset.id === id, first);
+        assert.deepEqual(await flaws(page), []);
+        await done();
+    });
+
+    test('the keys', async () => {
+        const { page, done } = await open(HOME);
+        assert.equal(await page.locator('[data-wall-pieces] a[tabindex="0"]').count(), 1, 'The wall is one stop for the key Tab');
+        await page.locator('[data-wall-pieces] a[tabindex="0"]').focus();
+        const now = () => page.evaluate(() => { const box = document.activeElement.getBoundingClientRect(); return { name: document.activeElement.querySelector('img').alt, x: box.x + box.width / 2, y: box.y + box.height / 2, seen: box.left >= -1 && box.right <= innerWidth + 1 }; });
+        let at = await now();
+        for (const [key, ahead] of [['ArrowRight', (a, b) => b.x > a.x], ['ArrowDown', (a, b) => b.y > a.y], ['ArrowUp', (a, b) => b.y < a.y], ['ArrowLeft', (a, b) => b.x < a.x]]) {
+            await page.keyboard.press(key);
+            const next = await now();
+            assert.ok(ahead(at, next), `${key} goes from ${at.name} to ${next.name}`);
+            assert.equal(await title(page).innerText(), next.name, 'The words follow');
+            at = next;
+        }
+        for (let press = 0; press < 25; press++) await page.keyboard.press('ArrowRight');
+        assert.ok((await now()).seen, 'The wall slides with the keys');
+        await page.keyboard.press('Enter');
+        await page.waitForURL('**/oscars/title/*/');
+        await done();
+    });
+
+    test('it plays by itself, until a visitor does something', async () => {
+        const { page, pass, done } = await open(HOME, { still: false, stopped: true });
+        const play = page.locator('[data-wall-play]');
+        assert.equal(await play.innerText(), 'Play');
+        await page.waitForSelector('[data-lle-stage].is-live');
+        const steps = await page.evaluate(() => history.length);
+        await pass(3300);
+        await page.waitForFunction(() => /decade=1920/.test(location.search));
+        assert.equal(await play.innerText(), 'Pause');
+        await pass(900);
+        await says(page, '1920s');
+        await pass(7000);
+        await says(page, '1920s');
+        assert.equal(query(page), '?decade=1920', 'A reader has 8 seconds for each decade');
+        await pass(1200);
+        await page.waitForFunction(() => /decade=1930/.test(location.search));
+        assert.equal(await page.evaluate(() => history.length), steps, 'The way back stays short');
+        await page.locator('[data-wall-title]').click();
+        assert.equal(await play.innerText(), 'Play');
+        await pass(30000);
+        assert.equal(query(page), '?decade=1930');
+        await done();
+    });
+
+    test('it never moves by itself with a filter, or for a visitor who asked for less motion', async () => {
+        for (const [state, still] of [['?by=person&decade=1950', false], ['', true]]) {
+            const { page, pass, done } = await open(HOME + state, { still, stopped: true });
+            await page.waitForSelector('[data-lle-stage].is-live');
+            await pass(30000);
+            assert.equal(await page.locator('[data-wall-play]').innerText(), 'Play');
+            assert.equal(query(page), state);
+            await done();
+        }
+    });
+});
+
+describe('below the wall', () => {
+    test('a finger on a picture opens a closer look', async () => {
+        const { page, done } = await open(`${HOME}?by=person`, { phone: true });
+        const card = page.locator('.lle-group').nth(1), name = await card.locator('.lle-group__name').innerText(), look = page.locator('dialog.lle-look');
+        await card.locator('.lle-media').tap();
+        assert.equal(await look.locator('h2').innerText(), name);
+        await look.locator('.lle-look__races li').first().waitFor();
+        await look.locator('.lle-look__row li').first().waitFor();
+        assert.deepEqual(await faults(page, 'dialog button'), []);
+        assert.equal(await look.locator('.lle-look__row li').evaluateAll(all => all.filter(one => !one.querySelector('img')).length), 0, 'Each face is a picture');
+        const next = look.locator('.lle-look__row a[data-lle-look]').first(), person = await next.locator('strong').innerText();
+        await next.tap();
+        await page.waitForFunction(name => document.querySelector('#lle-look-name').textContent === name, person);
+        await look.getByRole('link', { name: /^See (their|its)/ }).tap();
+        await page.waitForFunction(() => !document.querySelector('dialog').open && /entity=/.test(location.search));
+        await done();
+    });
+
+    test('the words below a picture open its page', async () => {
+        const { page, done } = await open(`${HOME}?by=person`, { phone: true });
+        const words = page.locator('.lle-group__body').first(), box = await words.boundingBox();
+        await words.tap({ position: { x: box.width / 2, y: box.height - 6 } });
+        await page.waitForURL('**/oscars/name/*/');
+        await done();
+    });
+
+    test('a closer look gives the focus back', async () => {
+        const { page, done } = await open(`${HOME}?by=film`);
+        const peek = page.locator('[data-lle-quick-peek]').first();
+        await peek.focus();
+        await page.keyboard.press('Enter');
+        await page.locator('dialog.lle-look .lle-look__races li').first().waitFor();
+        await page.keyboard.press('Escape');
+        assert.ok(await peek.evaluate(button => document.activeElement === button && !document.querySelector('dialog').open));
+        await done();
+    });
+
+    test('one more beside the first', async () => {
+        const { page, asked, done } = await open(`${HOME}?entity=${STREEP}&q=streep`);
+        await page.locator('[data-lle-compare-add]').click();
+        assert.ok(await page.locator('[data-lle-compare-banner]').isVisible());
+        await page.keyboard.type('hepburn');
+        await page.locator('#lle-suggest [role=option]').first().waitFor();
+        const kinds = await page.locator('#lle-suggest .lle-suggest__kind').allInnerTexts();
+        assert.deepEqual(kinds.filter(kind => !['Film', 'Person', 'Studio'].includes(kind)), [], 'Only what can stand beside a person');
+        await page.locator('#lle-suggest [role=option]', { hasText: 'Katharine Hepburn' }).click();
+        await page.locator('.lle-duel__row').nth(1).waitFor();
+        assert.equal(query(page), `?entity=${HEPBURN},${STREEP}&compare=1`);
+        assert.ok(asked.some(url => url.includes('grouped=1')));
+        const strips = await page.locator('.lle-duel__strip').evaluateAll(all => all.map(strip => [strip.children.length, strip.querySelectorAll('.is-won').length, Array.from(strip.children).filter(one => !one.querySelector('img')).length]));
+        assert.ok(strips.length === 2 && strips.every(([all, won, bare]) => all > won && won > 0 && !bare), `Nominations of both, the Oscars among them, each with its picture: ${JSON.stringify(strips)}`);
+        await page.locator('.lle-chip', { hasText: 'Katharine Hepburn' }).locator('.lle-chip__x').click();
+        await page.waitForFunction(() => !document.querySelector('.lle-duel'));
+        assert.equal(await page.locator('.lle-debrief__name').innerText(), 'Meryl Streep');
+        await done();
+    });
+
+    test('the filters of a phone', async () => {
+        const { page, done } = await open(HOME, { phone: true });
+        const drawer = page.locator('#lle-filter-drawer'), button = page.locator('[data-lle-drawer-open]');
+        assert.equal(await drawer.isVisible(), false);
+        await button.tap();
+        assert.ok(await drawer.isVisible());
+        assert.equal(await button.getAttribute('aria-expanded'), 'true');
+        assert.deepEqual(await faults(page, '#lle-filter-drawer :is(button, select)'), []);
+        await drawer.locator('select[name=category]').selectOption('best-picture');
+        await page.waitForFunction(() => document.querySelector('[data-lle-drawer-open]').textContent === 'Filters (1)');
+        assert.equal(query(page), '?category=best-picture');
+        await page.keyboard.press('Escape');
+        assert.equal(await drawer.isVisible(), false);
+        assert.ok(await button.evaluate(node => document.activeElement === node));
+        await button.tap();
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.waitForFunction(() => !document.querySelector('#lle').classList.contains('is-drawer-open') && !document.body.style.overflow);
+        await done();
+    });
+
+    test('a page of the list', async () => {
+        const { page, done } = await open(`${HOME}?by=film`);
+        const first = await page.locator('.lle-group__name').first().innerText();
+        await page.locator('.lle-pager a', { hasText: 'Next' }).click();
+        await page.waitForFunction(first => document.querySelector('.lle-group__name').textContent !== first, first);
+        assert.match(await status(page), /^26–50 of /);
+        assert.ok(await page.locator('#lle-status').evaluate(node => { const top = node.getBoundingClientRect().top; return top > -20 && top < innerHeight * 0.75; }), 'The reader stands at the top of the list');
+        await done();
+    });
+});
+
+describe('the search', () => {
+    const json = body => ({ contentType: 'application/json', body: JSON.stringify(body) });
+    const found = (page, words) => page.locator('#lle-q').fill(words);
+
+    test('finds a film, a person or a year', async () => {
+        const { page, done } = await open(HOME, { phone: true });
+        await page.locator('[data-lle-find]').tap();
+        assert.ok(await page.locator('#lle-q').evaluate(field => document.activeElement === field));
+        await found(page, 'titanic');
+        await page.locator('#lle-suggest [role=option]').first().waitFor();
+        assert.deepEqual(await faults(page, '#lle-suggest [role=option]'), []);
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => /entity=tt/.test(location.search));
+        assert.equal(await page.locator('#lle-suggest').isVisible(), false);
+        await done();
+    });
+
+    test('shows the words of an answer as words, and leaves out an empty one', async () => {
+        const { page, done } = await open(HOME, { answer: url => url.pathname.endsWith('/search') && json({ groups: { films: [null, { type: 'film', name: '<img src=x onerror=alert(1)>', nominations: 1, wins: 0, explore: { entity: TITANIC } }] } }) });
+        await found(page, 'evil');
+        await page.locator('#lle-suggest [role=option]').first().waitFor();
+        assert.equal(await page.locator('#lle-suggest [role=option]').count(), 1);
+        assert.equal(await page.locator('#lle-suggest [role=option] img').count(), 0);
+        await done();
+    });
+
+    test('closes when the site does not answer', async () => {
+        let broken = false;
+        const { page, done } = await open(HOME, { answer: url => broken && url.pathname.endsWith('/search') && { status: 500, contentType: 'text/plain', body: 'no' } });
+        await found(page, 'streep');
+        await page.locator('#lle-suggest [role=option]').first().waitFor();
+        broken = true;
+        await found(page, 'hepburn');
+        await page.waitForFunction(() => document.querySelector('#lle-suggest').hidden);
+        await done();
+    });
+
+    test('never leaves the site', async () => {
+        const { page, done } = await open(HOME, { answer: url => url.pathname.endsWith('/search') && json({ groups: { films: [{ type: 'film', name: 'Away', url: 'https://evil.example/', nominations: 1, wins: 0, explore: { entity: TITANIC } }] } }) });
+        await found(page, 'away');
+        await page.locator('#lle-suggest [role=option]').first().click();
+        await page.waitForFunction(id => location.search === `?entity=${id}`, TITANIC);
+        assert.equal(new URL(page.url()).origin, SITE);
+        await done();
+    });
+});
+
+describe('the search field on the front page of the Oscars', () => {
+    // The markup of templates/table-display.php, in a shell of the theme: a grid that cuts what leaves it.
+    const front = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Oscars</title><link rel="stylesheet" href="/plugin/assets/css/ledger-explorer.css"><style>*{box-sizing:border-box}body{margin:0}.shell{display:grid;width:240px;padding:16px;overflow:hidden}</style></head><body><main id="main"><div class="shell">
+        <div class="lle lle--landing" data-lle-quick-search data-lle-base="${SITE}${HOME}" data-lle-search="${SITE}/wp-json/lunara-ledger/v1/search"><form class="lle-search lle-search--landing" role="search" action="${SITE}${HOME}" method="get" data-lle-search-form><div class="lle-combobox"><input id="lle-landing-q" class="lle-search__input" name="q" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lle-landing-suggest" aria-autocomplete="list"><button class="lle-search__go" type="submit">Search</button></div><ul id="lle-landing-suggest" class="lle-suggest" role="listbox" hidden></ul></form></div>
+        </div></main><script src="/plugin/assets/js/ledger-explorer.js"></script></body></html>`;
+
+    test('finds everything in groups, and leads straight to the page', async () => {
+        const { page, done } = await open('/oscars/', { phone: true, answer: url => url.pathname === '/oscars/' && { contentType: 'text/html', body: front } });
+        const field = page.locator('#lle-landing-q'), list = page.locator('#lle-landing-suggest'), option = list.locator('[role=option]');
+        assert.equal(await page.locator('.lle--landing').evaluate(node => node.offsetWidth), 208, 'It is as wide as its shell, not as wide as its field');
+        await field.fill('picture');
+        await option.first().waitFor();
+        assert.ok((await list.locator('[role=presentation]').allInnerTexts()).includes('Categories'));
+        await field.fill('titanic');
+        await page.waitForFunction(() => /Titanic/.test(document.querySelector('#lle-landing-suggest').textContent));
+        assert.ok(await list.evaluate(node => { const box = node.getBoundingClientRect(), shell = node.closest('.shell').getBoundingClientRect(); return box.bottom <= shell.bottom + 1 && box.right <= shell.right + 1; }), 'The shell cuts no answer');
+        await field.press('ArrowDown');
+        assert.equal(await option.first().getAttribute('aria-selected'), 'true', 'The keys pass over the name of a group');
+        await field.press('Enter');
+        await page.waitForURL('**/oscars/title/*/');
+        await done();
+    });
+
+    test('a page change takes it away', async () => {
+        const { page, asked, done } = await open('/oscars/', { answer: url => url.pathname === '/oscars/' && { contentType: 'text/html', body: front } });
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('lunara:page:teardown', { detail: { root: document.querySelector('#main') } })));
+        await page.locator('#lle-landing-q').fill('titanic');
+        await page.waitForTimeout(400);
+        assert.equal(asked.filter(url => url.includes('/search')).length, 0);
+        await done();
+    });
+});
+
+test('a page change takes everything away', async () => {
+    const { page, asked, pass, done } = await open(HOME, { phone: true, still: false, stopped: true });
+    await page.waitForSelector('[data-lle-stage].is-live');
+    await page.locator('[data-lle-drawer-open]').tap();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('lunara:page:teardown', { detail: { root: document.querySelector('#main') } })));
+    const left = await page.evaluate(() => ({ drawer: document.querySelector('#lle').className, live: document.querySelector('[data-lle-stage]').classList.contains('is-live'), arrows: document.querySelectorAll('.lle-wall__step').length, scroll: document.body.style.overflow }));
+    assert.deepEqual(left, { drawer: 'lle', live: false, arrows: 0, scroll: '' });
+    const requests = asked.length;
+    await pass(30000);
+    assert.equal(asked.slice(requests).filter(url => url.includes('fragment')).length, 0, 'Nothing plays on');
+    await done();
+});

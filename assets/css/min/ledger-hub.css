@@ -9,7 +9,6 @@
 .aat-hub-breadcrumbs a:hover{color:var(--aat-gold-light);border-bottom-color:rgba(224,196,129,0.6)}
 .aat-hub-card-title{color:var(--aat-white);font-weight:400;margin:0 0 4px 0}
 .aat-hub-card-meta{color:var(--aat-light-gray);opacity:.78;font-size:.9375rem;line-height:1.45;margin:0}
-.aat-hub-chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .aat-hub-spotlight-card:hover{border-color:rgba(201,169,97,.5)}
 .aat-hub-spotlight-media{position:relative;border-radius:0;overflow:hidden;background:rgba(255,255,255,.04);min-height:100%}
 .aat-hub-spotlight-media::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(3,10,22,.12) 38%,rgba(3,10,22,.42));pointer-events:none}
@@ -181,7 +180,6 @@
 .aat-hub-page .aat-winner-circle-media,.aat-hub-page .aat-winner-circle-card.is-hero-latest .aat-winner-circle-media,.aat-hub-page .aat-winner-circle-card.is-marquee-latest .aat-winner-circle-media{grid-column:1;grid-row:2 / span 3;align-self:start;width:104px;max-width:104px;margin:0}
 .aat-hub-page .aat-winner-circle-title,.aat-hub-page .aat-winner-circle-meta,.aat-hub-page .aat-winner-circle-actions{grid-column:2}
 }
-.aat-hub-page .aat-hub-chips{justify-content:flex-start;gap:8px}
 .aat-hub-page .aat-hub-chip{border:1px solid rgba(201,169,97,.22);border-radius:0;background:transparent;transition:border-color .18s ease}
 .aat-hub-page .aat-hub-chip:hover,.aat-hub-page .aat-hub-chip:focus-visible{border-color:var(--aat-gold);background:transparent}
 @media (prefers-reduced-motion: reduce){.aat-hub-page .aat-filmography-poster-wrap,.aat-hub-page .aat-hub-chip{transition:none}

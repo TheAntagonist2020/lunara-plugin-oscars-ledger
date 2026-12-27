@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.17.0
+ * Version: 2.18.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.17.0');
+define('AAT_VERSION', '2.18.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -90,6 +90,13 @@ AAT_Ledger_Live::init();
 // 2.13.0 the page of one ceremony: a stage that goes through the night race by race.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
 AAT_Ceremony_Page::init();
+
+// 2.18.0 the list of all ceremonies as a journey through the scenes of the Best Pictures, and the about page in front of all of them.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-scenes.php';
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremonies-page.php';
+AAT_Ceremonies_Page::init();
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-about-page.php';
+AAT_About_Page::init();
 
 // 2.15.0 an Oscars page in a message: its picture, its name and its address.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
@@ -2297,6 +2304,24 @@ class Academy_Awards_Table {
         return null;
     }
 
+    /**
+     * What an editor wrote on the WordPress page of a hub, ready to print. A database block or a
+     * ledger shortcode in it goes: the hub already is the ledger, and the whole ledger inside its
+     * own page would run off a phone.
+     */
+    public function get_hub_page_note($hub) {
+        $page = $this->get_hub_page_post($hub);
+        $text = $page instanceof WP_Post ? trim((string) preg_replace(
+            array(
+                '#<!--\s*wp:academy-awards/database\b.*?(?:/-->|<!--\s*/wp:academy-awards/database\s*-->)#s',
+                '/\[(?:academy_awards|lunara_awards_tracker)\b[^\]]*\](?:.*?\[\/(?:academy_awards|lunara_awards_tracker)\])?/s',
+            ),
+            '',
+            (string) $page->post_content
+        )) : '';
+        return $text !== '' ? (string) apply_filters('the_content', $text) : '';
+    }
+
     public function get_hub_page_slug($hub) {
         $p = $this->get_hub_page_post($hub);
         if ($p instanceof WP_Post) {
@@ -3419,7 +3444,8 @@ class Academy_Awards_Table {
             return $template;
         }
 
-        $hub_template = AAT_PLUGIN_DIR . (AAT_Ceremony_Page::is_request() ? 'templates/ceremony-page.php' : 'templates/hub-page.php');
+        $own = array('ceremony' => 'ceremony-page', 'ceremonies' => 'ceremonies-page', 'about' => 'about-page');
+        $hub_template = AAT_PLUGIN_DIR . 'templates/' . ($own[sanitize_text_field((string) get_query_var('aat_hub'))] ?? 'hub-page') . '.php';
         if (file_exists($hub_template)) {
             return $hub_template;
         }
@@ -6405,6 +6431,14 @@ class Academy_Awards_Table {
             if (!$hub_needs_table) {
                 return;
             }
+        }
+        if ($hub === 'ceremonies') {
+            AAT_Ceremonies_Page::enqueue();
+            return;
+        }
+        if ($hub === 'about') {
+            AAT_About_Page::enqueue();
+            return;
         }
 
         $needs_datatables = $hub_needs_table || ($is_table_page && $table_view_requested) || $table_shortcode_autoload;

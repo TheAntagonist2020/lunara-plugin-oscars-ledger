@@ -72,12 +72,6 @@
     line-height: 1.45;
     margin: 0;
 }
-.aat-hub-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-}
 .aat-hub-spotlight-card:hover {
     border-color: rgba(201,169,97,.5);
 }
@@ -1212,10 +1206,6 @@
         grid-column: 2;
     }
 
-}
-.aat-hub-page .aat-hub-chips {
-    justify-content: flex-start;
-    gap: 8px;
 }
 .aat-hub-page .aat-hub-chip {
     border: 1px solid rgba(201, 169, 97, .22);

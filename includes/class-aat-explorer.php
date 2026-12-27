@@ -20,6 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/class-aat-explorer-store.php';
+require_once __DIR__ . '/class-aat-explorer-wall.php';
 
 final class AAT_Explorer {
 
@@ -213,8 +214,13 @@ final class AAT_Explorer {
         }
         $css = 'assets/css/ledger-explorer.css';
         $js = 'assets/js/ledger-explorer.js';
+        $wall = array('assets/css/ledger-mosaic.css', 'assets/js/ledger-mosaic.js');
+        $look = 'assets/js/ledger-look.js';
         wp_enqueue_style('aat-ledger-explorer', AAT_PLUGIN_URL . $css, array(), self::asset_version($css));
-        wp_enqueue_script('aat-ledger-explorer', AAT_PLUGIN_URL . $js, array(), self::asset_version($js), true);
+        wp_enqueue_style('aat-ledger-mosaic', AAT_PLUGIN_URL . $wall[0], array('aat-ledger-explorer'), self::asset_version($wall[0]));
+        wp_enqueue_script('aat-ledger-mosaic', AAT_PLUGIN_URL . $wall[1], array(), self::asset_version($wall[1]), true);
+        wp_enqueue_script('aat-ledger-look', AAT_PLUGIN_URL . $look, array(), self::asset_version($look), true);
+        wp_enqueue_script('aat-ledger-explorer', AAT_PLUGIN_URL . $js, array('aat-ledger-mosaic', 'aat-ledger-look'), self::asset_version($js), true);
     }
 
     private static function asset_version($relative) {
@@ -477,7 +483,8 @@ final class AAT_Explorer {
             'heading' => $heading,
             'status' => is_array($status) ? $status : array(),
             'regions' => array(
-                'filters' => self::render_filters($state, is_array($facets) ? $facets : array()),
+                'wall' => AAT_Explorer_Wall::render($state, $entities, is_array($facets) ? $facets : array(), is_array($status) ? (int) ($status['dataset']['ceremonies'] ?? 0) : 0),
+                'filters' => self::render_filters($state, is_array($facets) ? $facets : array(), $heading),
                 'chips' => self::render_chips($state, $entities, $notices),
                 'debrief' => $debrief,
                 'status' => self::render_status($state, $list, $heading, $debrief !== ''),
@@ -503,9 +510,7 @@ final class AAT_Explorer {
     public static function render_page() {
         $page = self::page();
         $state = $page['state'];
-        $dataset = (array) ($page['status']['dataset'] ?? array());
         $search_url = rest_url(AAT_Read_API::NS . '/search');
-        $timeline_url = rest_url(AAT_Read_API::NS . '/timeline');
         $duels_url = rest_url(AAT_Read_API::NS . '/duels');
         $entity_api_base = rest_url(AAT_Read_API::NS . '/entities/');
         $connections_api_base = rest_url(AAT_Read_API::NS . '/connections/');
@@ -515,40 +520,30 @@ final class AAT_Explorer {
 
         ob_start();
         ?>
-<div id="lle" class="lle" data-lle-root data-lle-base="<?php echo esc_url(self::base_url()); ?>" data-lle-search="<?php echo esc_url($search_url); ?>" data-lle-timeline="<?php echo esc_url($timeline_url); ?>" data-lle-duels="<?php echo esc_url($duels_url); ?>" data-lle-entity-base="<?php echo esc_url($entity_api_base); ?>" data-lle-connections-base="<?php echo esc_url($connections_api_base); ?>" data-lle-snapshot="<?php echo esc_attr(wp_json_encode($snapshot)); ?>">
-    <section class="lle-hero" aria-labelledby="lle-title">
-        <div class="lle-hero__inner">
-            <h1 id="lle-title" class="lle-title">Oscar Ledger Explorer</h1>
-            <p class="lle-dek">Every nomination and every win, from the 1st Academy Awards to the <?php echo esc_html(self::plugin()->ordinal((int) ($dataset['ceremonies'] ?? 98))); ?>, checked against the Academy&rsquo;s own records.</p>
-            <form class="lle-search" role="search" action="<?php echo esc_url(self::base_url()); ?>" method="get" data-lle-search-form>
-                <label class="lle-sr" for="lle-q">Search films, people, ceremonies, categories or studios</label>
-                <div class="lle-compare-banner" data-lle-compare-banner hidden>
-                    <span data-lle-compare-prompt>Search for a film, person or studio to add to this comparison.</span>
-                    <button type="button" class="lle-compare-banner__cancel" data-lle-compare-cancel>Cancel</button>
-                </div>
-                <div class="lle-combobox">
-                    <svg class="lle-search__icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
-                    <input id="lle-q" class="lle-search__input" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
-                        placeholder="Search films, people, ceremonies, categories or studios" role="combobox" aria-expanded="false" aria-controls="lle-suggest" aria-autocomplete="list">
-                    <button class="lle-search__go" type="submit">Search</button>
-                    <ul id="lle-suggest" class="lle-suggest" role="listbox" aria-label="Suggestions" hidden></ul>
-                </div>
-            </form>
-            <?php if (!empty($dataset['nominations'])) : ?>
-            <p class="lle-stats"><span><strong><?php echo esc_html(number_format_i18n((int) $dataset['nominations'])); ?></strong> nominations</span><span><strong><?php echo esc_html(number_format_i18n((int) $dataset['wins'])); ?></strong> wins</span><span><strong><?php echo esc_html(number_format_i18n((int) $dataset['ceremonies'])); ?></strong> ceremonies</span></p>
-            <?php endif; ?>
-            <nav class="lle-try lle-presets" aria-label="Records and milestones">
-                <span class="lle-presets__label">Records &amp; Milestones</span>
-                <?php foreach (self::presets() as $slug => $preset) : ?>
-                    <?php $is_active = ($active_preset === $slug); ?>
-                    <a class="lle-preset<?php echo $is_active ? ' is-active' : ''; ?>" rel="nofollow" data-lle-nav data-lle-preset="<?php echo esc_attr($slug); ?>"<?php echo $is_active ? ' aria-current="true"' : ''; ?> href="<?php echo esc_url(self::preset_url($slug)); ?>"><?php echo esc_html($preset['label']); ?></a>
-                <?php endforeach; ?>
-                <button type="button" class="lle-preset lle-preset--duel" data-lle-random-duel>Random Iconic Duel</button>
-            </nav>
-        </div>
+<div id="lle" class="lle" data-lle-root data-lle-base="<?php echo esc_url(self::base_url()); ?>" data-lle-search="<?php echo esc_url($search_url); ?>" data-lle-duels="<?php echo esc_url($duels_url); ?>" data-lle-entity-base="<?php echo esc_url($entity_api_base); ?>" data-lle-connections-base="<?php echo esc_url($connections_api_base); ?>" data-lle-faces="<?php echo esc_url(rest_url(AAT_Read_API::NS . '/faces')); ?>" data-lle-snapshot="<?php echo esc_attr(wp_json_encode($snapshot)); ?>">
+    <section class="lle-stage" data-lle-stage aria-labelledby="lle-title">
+        <h1 id="lle-title" class="lle-title">Oscar Ledger Explorer</h1>
+        <button type="button" class="lle-find" data-lle-find aria-expanded="false" aria-controls="lle-q"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>Find</button>
+        <button type="button" class="lle-play" data-wall-play>Play</button>
+        <noscript><style>.lle .lle-stage .lle-search{position:static;grid-area:find/find/play/play;width:52vw;visibility:visible}@media(min-width:1000px){.lle .lle-stage .lle-search{grid-area:search;width:auto}}.lle .lle-find,.lle .lle-play{display:none}@media(max-width:599px){.lle .lle-search__icon,.lle .lle-stage .lle-search__go{display:none}}.lle .lle-group__actions{position:static;opacity:1;pointer-events:auto}</style></noscript>
+        <form class="lle-search" role="search" action="<?php echo esc_url(self::base_url()); ?>" method="get" data-lle-search-form>
+            <label class="lle-sr" for="lle-q">Find a film, a person, a category, a studio or a year</label>
+            <div class="lle-compare-banner" data-lle-compare-banner hidden>
+                <span data-lle-compare-prompt>Search for a film, person or studio to add to this comparison.</span>
+                <button type="button" class="lle-compare-banner__cancel" data-lle-compare-cancel>Cancel</button>
+            </div>
+            <div class="lle-combobox">
+                <svg class="lle-search__icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
+                <input id="lle-q" class="lle-search__input" name="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+                    placeholder="Find a film or a person" role="combobox" aria-expanded="false" aria-controls="lle-suggest" aria-autocomplete="list">
+                <button class="lle-search__go" type="submit">Search</button>
+                <ul id="lle-suggest" class="lle-suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+            </div>
+        </form>
+        <div class="lle-wall" data-lle-region="wall"><?php echo $page['regions']['wall']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in AAT_Explorer_Wall. ?></div>
     </section>
 
-    <section class="lle-timeline-stage" data-lle-timeline-stage aria-label="Academy Awards 98-ceremony timeline" hidden></section>
+    <?php echo AAT_Explorer_Wall::doors($active_preset); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in AAT_Explorer_Wall. ?>
 
     <div class="lle-bar" data-lle-region="filters"><?php echo $page['regions']['filters']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered and escaped below ?></div>
 
@@ -572,7 +567,7 @@ final class AAT_Explorer {
      * Regions
      * ------------------------------------------------------------------ */
 
-    private static function render_filters($state, $facets) {
+    private static function render_filters($state, $facets, $heading) {
         $state = array_merge(self::blank(), is_array($state) ? $state : array());
         $select = function ($name, $label, $options, $selected, $all_label) {
             $html = '<label class="lle-field"><span class="lle-field__label">' . esc_html($label) . '</span><select name="' . esc_attr($name) . '" class="lle-select">';
@@ -610,40 +605,12 @@ final class AAT_Explorer {
             $categories[$row['value']] = $row['label'] . $count($row);
         }
 
-        // Concise summary for the progressive JS-only mobile sticky filter bar (< 1024px).
-        $summary_parts = array();
-        $active_count = 0;
-        if ($state['preset'] !== '') {
-            $presets = self::presets();
-            $summary_parts[] = $presets[$state['preset']]['label'] ?? $state['preset'];
-            $active_count++;
-        }
-        if ($state['by'] !== '') {
-            $summary_parts[] = self::VIEWS[$state['by']] ?? $state['by'];
-            $active_count++;
-        }
-        if (!empty($state['ceremony'])) {
-            $summary_parts[] = self::plugin()->ordinal((int) $state['ceremony']);
-            $active_count++;
-        } elseif (!empty($state['decade'])) {
-            $summary_parts[] = ((int) $state['decade']) . 's';
-            $active_count++;
-        }
-        if ($state['category'] !== '') {
-            $summary_parts[] = 'Category filtered';
-            $active_count++;
-        } elseif ($state['class'] !== '') {
-            $summary_parts[] = defined('AAT_Read_API::CLASS_LABELS') ? (AAT_Read_API::CLASS_LABELS[$state['class']] ?? $state['class']) : $state['class'];
-            $active_count++;
-        }
-        if (!empty($state['winner'])) {
-            $summary_parts[] = 'Winners only';
-            $active_count++;
-        }
+        // The bar of a phone names the list that it stands over, and counts the filters.
+        $active_count = count(array_filter(array($state['preset'], $state['by'], $state['ceremony'] ?: $state['decade'], $state['category'] ?: $state['class'], $state['winner'])));
         if (($state['by'] === '' && $state['sort'] === 'oldest') || (in_array($state['by'], array('film', 'person', 'company'), true) && $state['sort'] === 'nominations')) {
             $active_count++;
         }
-        $summary_text = !empty($summary_parts) ? implode(' · ', array_slice($summary_parts, 0, 3)) : 'All nominations';
+        $summary_text = implode(' · ', array_filter(array($heading, $state['by'] !== '' ? self::VIEWS[$state['by']] : ''))) ?: 'All nominations';
         $drawer_btn_label = $active_count > 0 ? sprintf('Filters (%d)', $active_count) : 'Filters';
 
         $html = '<div class="lle-mobile-bar" data-lle-mobile-bar>';
@@ -717,7 +684,6 @@ final class AAT_Explorer {
             return '';
         }
         $id = (string) $entity['id'];
-        $media = self::media_box(AAT_Ledger_Media::shown($id), 'debrief', (string) $entity['url']);
         $span = '';
         if (!empty($entity['first_ceremony']) && !empty($entity['last_ceremony'])) {
             $first = $entity['first_ceremony'];
@@ -727,7 +693,6 @@ final class AAT_Explorer {
                 : sprintf('%s (%s) to %s (%s)', $first['label'], $first['year_label'], $last['label'], $last['year_label']);
         }
         $html = '<aside class="lle-debrief" aria-label="' . esc_attr('About ' . $entity['name']) . '">';
-        $html .= $media === '' ? '' : '<div class="lle-debrief__media">' . $media . '</div>';
         $html .= '<div class="lle-debrief__body">';
         $html .= '<h2 class="lle-debrief__name">' . esc_html($entity['name']) . '</h2>';
         $html .= '<p class="lle-debrief__stats"><strong>' . esc_html(number_format_i18n((int) $entity['nominations'])) . '</strong> ' . esc_html(_n('nomination', 'nominations', (int) $entity['nominations'])) . ' · <strong>'
@@ -740,7 +705,7 @@ final class AAT_Explorer {
             $html .= '<ul class="lle-debrief__cats">';
             foreach (array_slice($entity['categories'], 0, 8) as $category) {
                 $html .= '<li><a rel="nofollow" data-lle-nav href="' . esc_url(self::url($state, array('category' => $category['slug']))) . '">' . esc_html($category['name'])
-                    . ' <span>' . esc_html($category['nominations'] . ' · ' . $category['wins'] . ' ' . _n('win', 'wins', (int) $category['wins'])) . '</span></a></li>';
+                    . ' <span>' . esc_html((int) $category['wins'] ? $category['wins'] . ' of ' . $category['nominations'] . ' won' : $category['nominations'] . ' ' . _n('nomination', 'nominations', (int) $category['nominations'])) . '</span></a></li>';
             }
             $html .= '</ul>';
         }
@@ -750,174 +715,67 @@ final class AAT_Explorer {
     }
 
     /**
-     * Side-by-side comparison cards for 2 to 4 entities inside the debrief region,
-     * with Combined (OR) vs. Shared (AND) mode toggle and add/remove controls.
+     * 2 to 4 films or people side by side. Each nomination is a small picture, the oldest first,
+     * and a win stands taller, so the longer row is the longer record.
      */
     private static function render_comparison($entities, $state) {
         $state = array_merge(self::blank(), is_array($state) ? $state : array());
-        $count = count($entities);
-        if ($count < 2) {
+        if (count($entities) < 2) {
             return '';
         }
-        $combined = !empty($state['compare']);
-        $combined_url = self::url($state, array('compare' => true));
-        $shared_url = self::url($state, array('compare' => false));
+        $all = !empty($state['compare']);
+        $shared = self::api('/nominations', array('per_page' => 1) + self::api_filters(array_merge($state, array('compare' => false))));
+        $shared = is_array($shared) ? (int) $shared['total'] : 0;
 
-        $html = '<aside class="lle-debrief lle-compare" aria-label="Comparing Oscar records">';
-        $html .= '<div class="lle-compare__head">';
-        $html .= '<div class="lle-compare__title-wrap">';
-        $html .= '<h2 class="lle-compare__title">' . esc_html(sprintf('Comparing %d records', $count)) . '</h2>';
-        $html .= '<p class="lle-compare__note">' . esc_html($combined ? 'Showing combined nominations across any compared entry.' : 'Showing shared nominations where every entry appears together.') . '</p>';
-        $html .= '</div>';
-        $html .= '<div class="lle-compare__controls">';
-        $html .= '<div class="lle-compare__mode" role="group" aria-label="Comparison mode">';
-        $html .= '<a class="lle-compare__mode-link' . ($combined ? ' is-active' : '') . '" rel="nofollow" data-lle-nav' . ($combined ? ' aria-current="true"' : '') . ' href="' . esc_url($combined_url) . '">Combined (OR)</a>';
-        $html .= '<a class="lle-compare__mode-link' . (!$combined ? ' is-active' : '') . '" rel="nofollow" data-lle-nav' . (!$combined ? ' aria-current="true"' : '') . ' href="' . esc_url($shared_url) . '">Shared (AND)</a>';
-        $html .= '</div>';
-        if ($count < self::max_entities()) {
-            $html .= '<button type="button" class="lle-compare-trigger" data-lle-compare-add>+ Add to compare</button>';
+        $html = '<aside class="lle-debrief lle-duel" aria-label="' . esc_attr(implode(' and ', array_column($entities, 'name'))) . '"><div class="lle-duel__head"><h2 class="lle-duel__title">Side by side</h2>';
+        if ($shared || !$all) {
+            $html .= '<p class="lle-duel__ways" role="group" aria-label="What the list below shows">';
+            foreach (array('All nominations' => true, sprintf('Shared only (%s)', number_format_i18n($shared)) => false) as $label => $way) {
+                $html .= '<a rel="nofollow" data-lle-nav' . ($way === $all ? ' aria-current="true"' : '') . ' href="' . esc_url(self::url($state, array('compare' => $way))) . '">' . esc_html($label) . '</a>';
+            }
+            $html .= '</p>';
         }
-        $html .= '</div></div>';
-
-        $max_noms = 1;
-        $max_wins = 1;
-        $max_rate = 1;
-        $max_ceremony_global = 98;
-        $min_ceremony_seen = 999;
-        $max_ceremony_seen = 0;
-        $leaders = array('wins' => array(), 'nominations' => array(), 'rate' => array());
-        $best_wins = -1;
-        $best_noms = -1;
-        $best_rate = -1;
-
-        foreach ($entities as $ent) {
-            $eid = (string) ($ent['id'] ?? '');
-            $en = (int) ($ent['nominations'] ?? 0);
-            $ew = (int) ($ent['wins'] ?? 0);
-            $er = $en > 0 ? (int) round(($ew / $en) * 100) : 0;
-            if ($en > $max_noms) { $max_noms = $en; }
-            if ($ew > $max_wins) { $max_wins = $ew; }
-            if ($er > $max_rate) { $max_rate = $er; }
-            if ($ew > $best_wins) { $best_wins = $ew; $leaders['wins'] = array($eid); } elseif ($ew === $best_wins) { $leaders['wins'][] = $eid; }
-            if ($en > $best_noms) { $best_noms = $en; $leaders['nominations'] = array($eid); } elseif ($en === $best_noms) { $leaders['nominations'][] = $eid; }
-            if ($er > $best_rate) { $best_rate = $er; $leaders['rate'] = array($eid); } elseif ($er === $best_rate) { $leaders['rate'][] = $eid; }
-            $fc = (int) ($ent['first_ceremony']['ceremony'] ?? 0);
-            $lc = (int) ($ent['last_ceremony']['ceremony'] ?? 0);
-            if ($fc > 0 && $fc < $min_ceremony_seen) { $min_ceremony_seen = $fc; }
-            if ($lc > $max_ceremony_seen) { $max_ceremony_seen = $lc; }
-            if ($lc > $max_ceremony_global) { $max_ceremony_global = $lc; }
+        if (count($entities) < self::max_entities()) {
+            $html .= '<button type="button" class="lle-compare-trigger" data-lle-compare-add>Add one more</button>';
         }
-
-        $html .= '<div class="lle-duel-bars" aria-label="Tale of the tape comparison">';
-        foreach ($entities as $ent) {
-            $eid = (string) ($ent['id'] ?? '');
-            $ename = (string) ($ent['name'] ?? strtoupper($eid));
-            $en = (int) ($ent['nominations'] ?? 0);
-            $ew = (int) ($ent['wins'] ?? 0);
-            $er = $en > 0 ? (int) round(($ew / $en) * 100) : 0;
-            $n_pct = max(4, (int) round(($en / $max_noms) * 100));
-            $w_pct = $ew > 0 ? max(4, (int) round(($ew / $max_wins) * 100)) : 0;
-            $badges = array();
-            if ($best_wins > 0 && count($leaders['wins']) === 1 && $leaders['wins'][0] === $eid) {
-                $badges[] = 'Most wins';
-            }
-            if ($best_noms > 0 && count($leaders['nominations']) === 1 && $leaders['nominations'][0] === $eid) {
-                $badges[] = 'Most nominations';
-            }
-            if ($best_rate > 0 && count($leaders['rate']) === 1 && $leaders['rate'][0] === $eid) {
-                $badges[] = 'Top win rate';
-            }
-            $fc = (int) ($ent['first_ceremony']['ceremony'] ?? 0);
-            $lc = (int) ($ent['last_ceremony']['ceremony'] ?? 0);
-            $span_left = $fc > 0 ? max(0, min(96, round((($fc - 1) / max(1, $max_ceremony_global - 1)) * 100, 1))) : 0;
-            $span_width = ($fc > 0 && $lc >= $fc) ? max(2.5, min(100 - $span_left, round((($lc - $fc + 1) / max(1, $max_ceremony_global)) * 100, 1))) : 0;
-
-            $html .= '<div class="lle-duel-row">';
-            $html .= '<div class="lle-duel-row__head"><span class="lle-duel-row__name">' . esc_html($ename) . '</span>';
-            if (!empty($badges)) {
-                $html .= '<span class="lle-duel-row__badges">';
-                foreach ($badges as $b) {
-                    $html .= '<span class="lle-duel-badge">' . esc_html($b) . '</span>';
-                }
-                $html .= '</span>';
-            }
-            $html .= '<span class="lle-duel-row__tally">' . esc_html(number_format_i18n($ew) . 'W / ' . number_format_i18n($en) . 'N · ' . $er . '%') . '</span></div>';
-            $html .= '<div class="lle-duel-track" aria-hidden="true">';
-            $html .= '<span class="lle-duel-fill lle-duel-fill--noms" style="width:' . esc_attr((string) $n_pct) . '%"></span>';
-            if ($w_pct > 0) {
-                $html .= '<span class="lle-duel-fill lle-duel-fill--wins" style="width:' . esc_attr((string) $w_pct) . '%"></span>';
-            }
-            $html .= '</div>';
-            if ($span_width > 0) {
-                $html .= '<div class="lle-span-axis" title="' . esc_attr(sprintf('Oscar span: %s to %s', (string) ($ent['first_ceremony']['year_label'] ?? ''), (string) ($ent['last_ceremony']['year_label'] ?? ''))) . '">';
-                $html .= '<span class="lle-span-axis__era">1928</span>';
-                $html .= '<span class="lle-span-axis__rail"><span class="lle-span-axis__bar" style="left:' . esc_attr((string) $span_left) . '%;width:' . esc_attr((string) $span_width) . '%"></span></span>';
-                $html .= '<span class="lle-span-axis__era">' . esc_html(sprintf('%dth', $max_ceremony_global)) . '</span>';
-                $html .= '</div>';
-            }
-            $html .= '</div>';
-        }
-        $html .= '</div>';
-
-        $html .= '<div class="lle-compare__grid">';
+        $html .= '<p class="lle-duel__line">Each small picture is a nomination. The tall ones won.</p></div><ul class="lle-duel__rows">';
         foreach ($entities as $entity) {
-            $id = (string) ($entity['id'] ?? '');
-            $name = (string) ($entity['name'] ?? strtoupper($id));
-            $url = (string) ($entity['url'] ?? '');
-            $kind = self::kind_label($entity['kind'] ?? '');
-            $noms = (int) ($entity['nominations'] ?? 0);
-            $wins = (int) ($entity['wins'] ?? 0);
-            $ceremonies = (int) ($entity['ceremonies'] ?? 0);
-            $rate = $noms > 0 ? round(($wins / $noms) * 100) . '%' : '0%';
-            $media = self::media_box(AAT_Ledger_Media::shown($id), 'group', $url);
-            $span = '';
-            if (!empty($entity['first_ceremony']) && !empty($entity['last_ceremony'])) {
-                $first = $entity['first_ceremony'];
-                $last = $entity['last_ceremony'];
-                $span = $first['ceremony'] === $last['ceremony']
-                    ? sprintf('%s (%s)', $first['label'], $first['year_label'])
-                    : sprintf('%s (%s) – %s (%s)', $first['label'], $first['year_label'], $last['label'], $last['year_label']);
-            }
-            $rest = array_values(array_diff((array) $state['entity'], array($id)));
-            $remove_url = self::url($state, array('entity' => $rest));
-
-            $html .= '<article class="lle-compare__card">';
-            $html .= '<div class="lle-compare__card-head">';
-            $html .= $media;
-            $html .= '<div class="lle-compare__identity">';
-            if ($kind !== '') {
-                $html .= '<span class="lle-compare__kind">' . esc_html($kind) . '</span>';
-            }
-            $html .= '<h3 class="lle-compare__name"><a href="' . esc_url($url) . '">' . esc_html($name) . '</a></h3>';
-            if ($span !== '') {
-                $html .= '<p class="lle-compare__span">' . esc_html($span) . '</p>';
-            }
-            $html .= '</div></div>';
-
-            $html .= '<dl class="lle-compare__stats">';
-            $html .= '<div><dt>Nominations</dt><dd>' . esc_html(number_format_i18n($noms)) . '</dd></div>';
-            $html .= '<div><dt>Wins</dt><dd>' . esc_html(number_format_i18n($wins)) . '</dd></div>';
-            $html .= '<div><dt>Win rate</dt><dd>' . esc_html($rate) . '</dd></div>';
-            $html .= '<div><dt>Ceremonies</dt><dd>' . esc_html(number_format_i18n($ceremonies)) . '</dd></div>';
-            $html .= '</dl>';
-
-            if (!empty($entity['categories'])) {
-                $html .= '<ul class="lle-compare__cats">';
-                foreach (array_slice((array) $entity['categories'], 0, 3) as $category) {
-                    $html .= '<li><a rel="nofollow" data-lle-nav href="' . esc_url(self::url($state, array('category' => $category['slug']))) . '">' . esc_html($category['name'])
-                        . ' <span>' . esc_html($category['nominations'] . ' · ' . $category['wins'] . ' ' . _n('win', 'wins', (int) $category['wins'])) . '</span></a></li>';
+            $id = (string) $entity['id'];
+            $years = array_unique(array_filter(array($entity['first_ceremony']['year_label'] ?? '', $entity['last_ceremony']['year_label'] ?? '')));
+            $html .= '<li class="lle-duel__row">' . self::media_box(AAT_Ledger_Media::shown($id), 'small', $entity['url'], $id)
+                . '<div class="lle-duel__words"><h3 class="lle-duel__name"><a href="' . esc_url($entity['url']) . '">' . esc_html($entity['name']) . '</a></h3>'
+                . '<p>' . esc_html(AAT_Explorer_Wall::counts((int) $entity['wins'], (int) $entity['nominations']) . ($years ? ', ' . implode(' to ', $years) : '')) . '</p></div>';
+            $cards = self::strip($id);
+            if ($cards) {
+                $html .= '<ul class="lle-duel__strip" aria-label="' . esc_attr('Nominations of ' . $entity['name']) . '">';
+                foreach ($cards as $card) {
+                    $html .= '<li' . ($card['won'] ? ' class="is-won"' : '') . '><a href="' . esc_url($card['url']) . '" data-lle-look="' . esc_attr($card['id']) . '" tabindex="-1">'
+                        . AAT_Explorer_Wall::picture($card['media'], '', $card['name'] . ', ' . $card['year'] . ($card['won'] ? ', won' : '')) . '</a></li>';
                 }
                 $html .= '</ul>';
             }
-
-            $html .= '<div class="lle-compare__actions">';
-            $html .= '<a class="lle-compare__link" href="' . esc_url($url) . '">Full profile</a>';
-            $html .= '<a class="lle-compare__remove" rel="nofollow" data-lle-nav href="' . esc_url($remove_url) . '" aria-label="' . esc_attr('Remove ' . $name . ' from comparison') . '">Remove</a>';
-            $html .= '</div>';
-            $html .= '</article>';
+            $html .= '</li>';
         }
-        $html .= '</div></aside>';
-        return $html;
+        return $html . '</ul></aside>';
+    }
+
+    /** @return array The nominations of $id that have a picture: the film of a person's nomination, the first nominee of a film's. */
+    private static function strip($id) {
+        $of = strpos($id, 'tt') === 0 ? 'nominees' : 'films';
+        $cards = array();
+        $page = 0;
+        do {
+            $list = self::api('/nominations', array('entity' => $id, 'sort' => 'oldest', 'page' => ++$page, 'per_page' => 50));
+            foreach (is_array($list) ? $list['items'] : array() as $record) {
+                foreach ($record['official'] ? array_merge(array(), ...array_column($record[$of], 'links')) : array() as $link) {
+                    if ($link['id'] !== $id && ($media = AAT_Ledger_Media::for_id($link['id']))) {
+                        $cards[] = $link + array('media' => $media, 'year' => $record['year_label'], 'won' => $record['winner']);
+                        break;
+                    }
+                }
+            }
+        } while (is_array($list) && $page < $list['pages'] && $page < 3);
+        return $cards;
     }
 
     /**
@@ -946,14 +804,22 @@ final class AAT_Explorer {
         }
         $context = '';
         if (!$has_debrief) {
-            $label = (string) $heading !== '' ? (string) $heading : ($state['by'] !== '' ? (string) (self::VIEWS[$state['by']] ?? '') : '');
+            $label = (string) $heading !== '' ? (string) $heading : ($state['by'] === '' ? 'All nominations' : (string) (self::VIEWS[$state['by']] ?? ''));
             if ($label !== '') {
                 $context = '<h2 class="lle-context">' . esc_html($label) . '</h2>';
             }
         }
-        return $context . '<p id="lle-status" class="lle-status" role="status" aria-live="polite">' . esc_html($text) . '</p>';
+        // The words about one film or person already say it when the list has no other filter.
+        $said = $has_debrief && $total <= self::PER_PAGE && count((array) $state['entity']) === 1
+            && !array_filter(array_intersect_key($state, array_flip(array('ceremony', 'decade', 'class', 'category', 'winner', 'preset', 'by'))));
+        return $context . '<p id="lle-status" class="lle-status' . ($said ? ' lle-sr' : '') . '" role="status" aria-live="polite">' . esc_html($text) . '</p>';
     }
 
+    /**
+     * The nominations as pictures with their words. One race is a shelf: the winner stands first and
+     * is the largest. Where a race has only one card (the list of a film, of a person, of winners),
+     * the cards stand together, and each one names its race.
+     */
     private static function render_nominations($state, $list) {
         $items = (array) ($list['items'] ?? array());
         if (empty($items)) {
@@ -961,47 +827,117 @@ final class AAT_Explorer {
         }
         // An honorary award names no film. One question brings the films of all the people who need one.
         $people = array();
+        $nights = array();
         foreach ($items as $record) {
             $alone = !array_filter(array_merge(array(), ...array_column((array) $record['films'], 'ids')));
             $people = $alone ? array_merge($people, ...array_column((array) $record['nominees'], 'ids')) : $people;
+            $nights[$record['ceremony']][$record['category']['slug']][] = $record;
         }
         AAT_Ledger_Media::stand_ins(array_filter($people, function ($id) { return !AAT_Ledger_Media::for_id($id); }));
 
-        $html = '';
-        $current_ceremony = null;
-        $current_category = null;
-        foreach ($items as $record) {
-            if ($record['ceremony'] !== $current_ceremony) {
-                if ($current_ceremony !== null) {
-                    $html .= '</section>';
-                }
-                $current_ceremony = $record['ceremony'];
-                $current_category = null;
-                $html .= '<section class="lle-ceremony"><h2 class="lle-ceremony__title"><a href="' . esc_url($record['ceremony_url']) . '">' . esc_html($record['ceremony_label'] . ' Academy Awards') . '</a> <span>' . esc_html(self::year_phrase($record['year_label'])) . '</span></h2>';
-            }
-            if ($record['category']['slug'] !== $current_category) {
-                $current_category = $record['category']['slug'];
-                $html .= '<h3 class="lle-category"><a href="' . esc_url($record['category']['url']) . '">' . esc_html($record['category']['name']) . '</a> <span>' . esc_html($record['category']['class_label']) . '</span></h3>';
-            }
-            $html .= self::render_record($record, (array) $state['entity']);
+        $focus = array_values((array) $state['entity']);
+        $single = count($items) < 1.5 * array_sum(array_map('count', $nights));
+        if ($single && count($items) < 4 * count($nights)) {
+            $alone = count($focus) === 1 && strpos((string) $focus[0], 'tt') !== 0;
+            return $alone ? self::render_films($items, $focus) : self::render_cards($items, $focus, 'year');
         }
-        return $html . '</section>';
+        $html = '';
+        foreach ($nights as $races) {
+            $first = reset($races)[0];
+            $alone = !$single && $state['category'] !== '' && count($races) === 1; // One race through the years: the year names the shelf.
+            $html .= '<section class="lle-ceremony' . ($alone ? ' lle-shelf' : '') . '"><h2 class="lle-ceremony__title"><a href="' . esc_url($first['ceremony_url']) . '">' . esc_html($first['ceremony_label'] . ' Academy Awards') . '</a> <span>' . esc_html(self::year_phrase($first['year_label'])) . '</span></h2>';
+            if ($single || $alone) {
+                $html .= self::render_cards(array_merge(...array_values($races)), $focus, $alone ? '' : 'race');
+            } else {
+                foreach ($races as $race) {
+                    $html .= '<div class="lle-shelf"><h3 class="lle-category"><a href="' . esc_url($race[0]['category']['url']) . '">' . esc_html($race[0]['category']['name']) . '</a> <span>' . esc_html($race[0]['category']['class_label']) . '</span></h3>'
+                        . self::render_cards($race, $focus) . '</div>';
+                }
+            }
+            $html .= '</section>';
+        }
+        return $html;
     }
 
-    private static function render_record($record, $focus = array()) {
+    /**
+     * @param string $says What each card says before its names: '' in a race, 'race', or 'year' for both.
+     */
+    private static function render_cards($records, $focus, $says = '') {
+        $cards = array();
+        $places = array(array(), array(), array()); // The winners, the other cards with a picture, and those without one.
+        $shown = $focus;
+        $winners = count(array_filter(array_column($records, 'winner')));
+        foreach (array_values($records) as $index => $record) {
+            list($media, $id) = self::record_media($record, self::film_led($record), $shown);
+            if ($says !== '') {
+                $shown[] = $id; // A joint award shows someone who does not stand on a card before it.
+            }
+            if ($id !== '' && count($focus) === 1 && $id === $focus[0]) {
+                $media = array(); // The wall shows the poster of this film. It does not hang on every card, too.
+            }
+            $places[$says === '' && $record['winner'] && ($media || $winners === 1) ? 0 : ($media ? 1 : 2)][] = $index;
+            $cards[$index] = self::render_record($record, $focus, $says, $media, $id);
+        }
+        $class = 'lle-cards';
+        if ($says !== '') {
+            $class .= ' lle-cards--wall';
+        } elseif ($winners === 1 && $places[1] && count($records) > 2) {
+            $class .= ' has-winner' . (count($records) > 6 ? ' is-long' : '');
+        }
+        $order = array_merge(...$places);
+        $html = '<ul class="' . $class . '" style="--others:' . ($says === '' ? max(4, (int) ceil((count($records) - 1) / (count($records) > 6 ? 2 : 1))) : 0) . '">';
+        foreach ($order as $index) {
+            $html .= $cards[$index];
+        }
+        return $html . '</ul>';
+    }
+
+    /** The list of one person or studio: a card for each film, with all its races of that year. */
+    private static function render_films($records, $focus) {
+        $films = array();
+        foreach ($records as $record) {
+            $film = implode(',', array_merge(array(), ...array_column((array) $record['films'], 'ids')));
+            $films[$record['ceremony'] . ' ' . ($film !== '' ? $film : 'record ' . $record['id'])][] = $record;
+        }
+        $html = '<ul class="lle-cards lle-cards--wall">';
+        foreach ($films as $film) {
+            list($media, $id) = self::record_media($film[0], true, $focus);
+            $races = $facts = '';
+            foreach ($film as $record) {
+                $races .= '<li>' . self::result($record) . '<a href="' . esc_url($record['category']['url']) . '">' . esc_html($record['category']['name']) . '</a></li>';
+                $facts .= self::render_facts($record, count($film) > 1 ? $record['category']['name'] : '');
+            }
+            $lead = self::render_slots($film[0]['films'], true);
+            $html .= '<li class="lle-row' . (array_filter(array_column($film, 'winner')) ? ' is-won' : '') . ($media ? '' : ' is-bare') . '">' . self::card_picture($media, $id)
+                . '<div class="lle-row__main"><p class="lle-row__result"><a href="' . esc_url($film[0]['ceremony_url']) . '">' . esc_html($film[0]['year_label']) . '</a></p>'
+                . ($lead !== '' ? '<p class="lle-row__lead">' . $lead . '</p>' : '') . '<ul class="lle-row__races">' . $races . '</ul>' . self::record_details($facts) . '</div></li>';
+        }
+        return $html . '</ul>';
+    }
+
+    /** A film leads the words of its own award, and of an award that names nobody. */
+    private static function film_led($record) {
+        return $record['category']['class'] === 'Title' || empty($record['nominees']);
+    }
+
+    /** "Won" is there to see. That a nominee did not win shows in the picture, and a screen reader says it. */
+    private static function result($record) {
+        return $record['winner'] ? '<strong>Won</strong> ' : (($record['official'] ?? true) ? '<span class="lle-sr">Nominated</span> ' : 'Not an official nominee ');
+    }
+
+    private static function render_record($record, $focus, $says, $media, $media_id) {
         $films = self::render_slots($record['films'], true);
         $people = self::render_slots($record['nominees'], false);
         $roles = array_values(array_filter((array) $record['detail'], 'strlen'));
-        $film_led = $record['category']['class'] === 'Title' || $people === '';
+        $film_led = self::film_led($record);
+        // The list of one film does not repeat its name on each card.
+        if (count($focus) === 1 && strpos((string) $focus[0], 'tt') === 0 && $people !== '' && count((array) $record['films']) === 1) {
+            $films = '';
+            $film_led = false;
+        }
 
         $lead = $film_led ? $films : $people;
-        $sub = array();
-        if ($film_led && $people !== '') {
-            $sub[] = $people;
-        }
-        if (!$film_led && $films !== '') {
-            $sub[] = $films;
-        }
+        $sub = array_filter(array($film_led ? $people : $films), 'strlen');
         if ($record['category']['class'] === 'Acting' && !empty($roles)) {
             $sub[] = '<span class="lle-role">as ' . self::join_names($roles) . '</span>';
         }
@@ -1009,26 +945,37 @@ final class AAT_Explorer {
             $lead = esc_html($record['citation'] !== '' ? $record['citation'] : $record['credit']);
         }
 
-        list($media, $media_id) = self::record_media($record, $film_led, $focus);
-        $media_url = $media_id !== '' ? (string) self::plugin()->build_entity_url_from_id($media_id) : '';
-
-        $html = '<article class="lle-row' . ($record['winner'] ? ' is-won' : '') . '">';
-        $html .= self::media_box($media, 'row', $media_url);
-        $html .= '<div class="lle-row__main"><p class="lle-row__result">' . ($record['winner'] ? '<span aria-hidden="true">★</span> Won' : ($record['official'] ?? true ? 'Nominated' : 'Not an official nominee')) . '</p>';
-        $html .= '<p class="lle-row__lead">' . $lead . '</p>';
-        if (!empty($sub)) {
-            $html .= '<p class="lle-row__sub">' . implode(' <span class="lle-dot" aria-hidden="true">·</span> ', $sub) . '</p>';
+        $html = '<li class="lle-row' . ($record['winner'] ? ' is-won' : '') . ($media ? '' : ' is-bare') . '">' . self::card_picture($media, $media_id)
+            . '<div class="lle-row__main"><p class="lle-row__result">' . ($says === 'year' ? '<a href="' . esc_url($record['ceremony_url']) . '">' . esc_html($record['year_label']) . '</a> ' : '') . self::result($record) . '</p>';
+        if ($says !== '') {
+            $html .= '<p class="lle-row__race"><a href="' . esc_url($record['category']['url']) . '">' . esc_html($record['category']['name']) . '</a></p>';
         }
+        $html .= '<p class="lle-row__lead">' . $lead . '</p>';
+        if ($sub) {
+            $html .= '<p class="lle-row__sub">' . implode(' ', $sub) . '</p>';
+        }
+        return $html . self::record_details(self::render_facts($record, '', $lead)) . '</div></li>';
+    }
 
+    private static function record_details($facts) {
+        return '<details class="lle-record"><summary>Full record</summary><dl>' . $facts . '</dl></details>';
+    }
+
+    /** What the ledger holds about one nomination and the card does not say. */
+    private static function render_facts($record, $race = '', $lead = '') {
+        $roles = array_values(array_filter((array) $record['detail'], 'strlen'));
         $facts = array();
+        if ($race !== '') {
+            $facts['Category'] = esc_html($race);
+        }
         if ($record['category']['as_given'] !== '' && strcasecmp($record['category']['as_given'], $record['category']['name']) !== 0) {
             $facts['Category as given'] = esc_html(AAT_Read_API::category_name($record['category']['as_given']));
         }
         if ($record['credit'] !== '') {
             $facts['Credited'] = esc_html($record['credit']);
         }
-        if (!empty($roles) && $record['category']['class'] !== 'Acting') {
-            $facts['Detail'] = self::join_names($roles);
+        if (!empty($roles)) {
+            $facts[$record['category']['class'] === 'Acting' ? 'Role' : 'Detail'] = self::join_names($roles);
         }
         if ($record['note'] !== '') {
             $facts['Note'] = esc_html($record['note']);
@@ -1037,12 +984,16 @@ final class AAT_Explorer {
             $facts['Citation'] = esc_html($record['citation']);
         }
         $facts['Record'] = esc_html('#' . $record['id'] . ' · ' . $record['ceremony_label'] . ' ceremony · films of ' . $record['year_label']);
-        $html .= '<details class="lle-record"><summary>Full record</summary><dl>';
+        $html = '';
         foreach ($facts as $term => $value) {
             $html .= '<dt>' . esc_html($term) . '</dt><dd>' . $value . '</dd>';
         }
-        $html .= '</dl></details></div></article>';
         return $html;
+    }
+
+    /** The scientific awards print people in capitals. Here they read like everyone else. */
+    private static function credit($name) {
+        return strpos($name, ' ') === false || !class_exists('AAT_Atlas', false) ? $name : AAT_Atlas::person($name);
     }
 
     /**
@@ -1053,7 +1004,7 @@ final class AAT_Explorer {
     private static function render_slots($slots, $is_film) {
         $out = array();
         foreach ((array) $slots as $slot) {
-            $name = (string) $slot['name'];
+            $name = $is_film ? (string) $slot['name'] : self::credit((string) $slot['name']);
             $links = (array) ($slot['links'] ?? array());
             if (count($links) === 1) {
                 $link = $links[0];
@@ -1083,6 +1034,7 @@ final class AAT_Explorer {
         }
         $rank = ((int) ($list['page'] ?? 1) - 1) * self::PER_PAGE;
         $is_entity_view = in_array($state['by'], array('film', 'person', 'company'), true);
+        $by_nominations = ($state['sort'] ?? '') === 'nominations' || !$is_entity_view;
         $selected_entities = array_values((array) ($state['entity'] ?? array()));
         $html = '<ol class="lle-groups lle-groups--' . esc_attr($state['by']) . '" start="' . ($rank + 1) . '">';
         foreach ($items as $item) {
@@ -1102,15 +1054,15 @@ final class AAT_Explorer {
                 $media_ids = array($lead_film);
             }
             $label = $item['label'] !== '' ? $item['label'] : strtoupper($item['value']);
-            $media = self::media_box(AAT_Ledger_Media::first(array_filter($media_ids)), 'group', (string) $item['url']);
+            $media = self::media_box(AAT_Ledger_Media::first(array_filter($media_ids)), 'group', (string) $item['url'], $is_entity_view ? strtolower((string) $item['value']) : '');
             if (!empty($item['year_label'])) {
                 $label .= ' · ' . $item['year_label'];
             }
             $rank++;
-            $actions = '<a class="lle-group__explore" rel="nofollow" data-lle-nav href="' . esc_url($explore) . '">Explore</a>';
+            $actions = '<a class="lle-group__explore" rel="nofollow" data-lle-nav href="' . esc_url($explore) . '" aria-label="' . esc_attr('Explore ' . $label) . '">Explore</a>';
             if ($is_entity_view) {
                 $item_id = strtolower((string) $item['value']);
-                $peek_btn = '<button type="button" class="lle-group__peek" data-lle-quick-peek="' . esc_attr($item_id) . '" aria-label="' . esc_attr('Quick peek ' . $label) . '">Quick peek</button>';
+                $actions = '<button type="button" class="lle-group__peek" data-lle-quick-peek="' . esc_attr($item_id) . '" aria-label="' . esc_attr('Quick peek ' . $label) . '">Quick peek</button>' . $actions;
                 if (!in_array($item_id, $selected_entities, true) && count($selected_entities) < self::max_entities()) {
                     $next_entities = array_merge($selected_entities, array($item_id));
                     $compare_url = self::url($state, array(
@@ -1119,18 +1071,17 @@ final class AAT_Explorer {
                         'preset' => '',
                         'compare' => count($next_entities) >= 2,
                     ));
-                    $actions = '<span class="lle-group__actions">' . $peek_btn . $actions
-                        . '<a class="lle-group__compare" rel="nofollow" data-lle-nav'
+                    $actions .= '<a class="lle-group__compare" rel="nofollow" data-lle-nav'
                         . (empty($selected_entities) ? ' data-lle-compare-start' : '')
-                        . ' href="' . esc_url($compare_url) . '" aria-label="' . esc_attr('Compare ' . $label) . '">+ Compare</a></span>';
-                } else {
-                    $actions = '<span class="lle-group__actions">' . $peek_btn . $actions . '</span>';
+                        . ' href="' . esc_url($compare_url) . '" aria-label="' . esc_attr('Compare ' . $label) . '">+ Compare</a>';
                 }
             }
-            $html .= '<li class="lle-group"><span class="lle-group__rank">' . esc_html((string) $rank) . '</span>' . $media
-                . '<span class="lle-group__body"><a class="lle-group__name" href="' . esc_url($item['url']) . '">' . esc_html($label) . '</a>'
-                . '<span class="lle-group__counts">' . esc_html(number_format_i18n((int) $item['nominations']) . ' ' . _n('nomination', 'nominations', (int) $item['nominations']) . ' · ' . number_format_i18n((int) $item['wins']) . ' ' . _n('win', 'wins', (int) $item['wins'])) . '</span></span>'
-                . $actions . '</li>';
+            $wins = (int) $item['wins'];
+            $nominations = (int) $item['nominations'];
+            $counts = array(number_format_i18n($wins) . ' ' . _n('Oscar', 'Oscars', $wins), number_format_i18n($nominations) . ' ' . _n('nomination', 'nominations', $nominations));
+            $html .= '<li class="lle-group' . ($media === '' ? ' is-bare' : '') . '"><div class="lle-group__art">' . $media . '<div class="lle-group__actions">' . $actions . '</div></div>'
+                . '<div class="lle-group__body"><span class="lle-group__rank">' . esc_html((string) $rank) . '</span><a class="lle-group__name" href="' . esc_url($item['url']) . '">' . esc_html($label) . '</a>'
+                . '<span class="lle-group__counts"><strong>' . esc_html($counts[$by_nominations ? 1 : 0]) . '</strong> <span>' . esc_html($counts[$by_nominations ? 0 : 1]) . '</span></span></div></li>';
         }
         return $html . '</ol>';
     }
@@ -1176,21 +1127,24 @@ final class AAT_Explorer {
     }
 
     /**
-     * The media box of a row, a group or a Debrief. Without a picture there is
-     * no box, and the words take the whole width: no initials stand in for one. It is
-     * decorative and out of the tab order; the name beside it is the link.
+     * The picture of a card. Without a picture there is no box, and the words stand
+     * alone: no initials stand in for one. It is decorative and out of the tab order; the name
+     * below it is the link. With `$id` a touch opens the quick look at that film or person.
      */
-    private static function media_box($media, $variant, $href = '') {
-        $sizes = $variant === 'debrief' ? '(min-width: 700px) 120px, 96px' : '(min-width: 700px) 64px, 52px';
-        $inner = AAT_Ledger_Media::img($media, 'lle-media__img', $sizes);
+    private static function media_box($media, $variant, $href = '', $id = '') {
+        $inner = AAT_Explorer_Wall::picture($media, $variant === 'row' ? '(min-width: 1000px) 300px, 50vw' : ($variant === 'group' ? '(min-width: 600px) 220px, 32vw' : ''));
         if ($inner === '') {
             return '';
         }
         $class = 'lle-media lle-media--' . $variant . (($media['kind'] ?? '') === 'portrait' ? ' is-portrait' : ' is-poster');
         if ($href !== '') {
-            return '<a class="' . esc_attr($class) . '" href="' . esc_url($href) . '" tabindex="-1" aria-hidden="true">' . $inner . '</a>';
+            return '<a class="' . esc_attr($class) . '" href="' . esc_url($href) . '"' . ($id !== '' ? ' data-lle-look="' . esc_attr($id) . '"' : '') . ' tabindex="-1" aria-hidden="true">' . $inner . '</a>';
         }
         return '<span class="' . esc_attr($class) . '" aria-hidden="true">' . $inner . '</span>';
+    }
+
+    private static function card_picture($media, $id) {
+        return self::media_box($media, 'row', $id !== '' ? (string) self::plugin()->build_entity_url_from_id($id) : '', $id);
     }
 
     private static function render_pager($state, $list) {
@@ -1226,7 +1180,7 @@ final class AAT_Explorer {
      * Helpers
      * ------------------------------------------------------------------ */
 
-    private static function api($route, $params = array()) {
+    public static function api($route, $params = array()) {
         $request = new WP_REST_Request('GET', '/' . AAT_Read_API::NS . $route);
         foreach ($params as $key => $value) {
             if ($value !== '' && $value !== null && $value !== false && $value !== 0) {
@@ -1240,7 +1194,7 @@ final class AAT_Explorer {
         return $response->get_data();
     }
 
-    private static function api_filters($state) {
+    public static function api_filters($state) {
         $state = array_merge(self::blank(), is_array($state) ? $state : array());
         $entities = array_values((array) $state['entity']);
         return array(
@@ -1271,7 +1225,7 @@ final class AAT_Explorer {
         return $out;
     }
 
-    private static function blank() {
+    public static function blank() {
         return array(
             'q' => '',
             'ceremony' => 0,
@@ -1289,7 +1243,7 @@ final class AAT_Explorer {
     }
 
     /** slug => class, from the API's category list. */
-    private static function categories() {
+    public static function categories() {
         static $map = null;
         if ($map === null) {
             $map = array();
@@ -1301,7 +1255,7 @@ final class AAT_Explorer {
         return $map;
     }
 
-    private static function heading($state, $entities) {
+    public static function heading($state, $entities) {
         $state = array_merge(self::blank(), is_array($state) ? $state : array());
         $parts = array();
         if ($state['preset'] !== '') {

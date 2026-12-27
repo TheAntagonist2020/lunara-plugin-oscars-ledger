@@ -7,7 +7,6 @@
  *   - GET /timeline (98 ceremonies, Best Picture, top film, decades rollup)
  *   - GET /connections/{id} (film alumni + rivals, person rivals + collaborators, 400 & 404 guards)
  *   - GET /duels (SQL-verified iconic head-to-head matchups)
- *   - Explorer 2.11.0 markup hooks (Timeline scrubber, Random Duel, Quick Peek, Tale-of-the-Tape bars & Span Axis)
  *
  * Run: php tests/ledger-supercharge-runtime.php
  */
@@ -332,7 +331,7 @@ $pdo->commit();
 $GLOBALS['wpdb'] = new SQLite_Supercharge_WPDB($pdo);
 
 require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';
-require_once dirname(__DIR__) . '/includes/class-aat-explorer.php';
+require_once dirname(__DIR__) . '/includes/class-aat-explorer.php'; // The addresses of the comparisons.
 
 $failures = array();
 $checks = 0;
@@ -392,38 +391,6 @@ $assert(!empty($duels['available']) && count($duels['duels']) >= 5, 'route_duels
 $first_duel = $duels['duels'][0] ?? array();
 $assert(!empty($first_duel['left']['name']) && !empty($first_duel['right']['name']), 'Each duel should hydrate left and right dossiers.');
 $assert(strpos((string) ($first_duel['explore_url'] ?? ''), 'compare=1') !== false, 'Each duel should point to an Explorer comparison URL.');
-
-// 6. Explorer 2.11.0 markup contracts (Duel Bars, Span Axis, Timeline Stage, Random Duel, Quick Peek)
-$render_cmp = new ReflectionMethod('AAT_Explorer', 'render_comparison');
-$render_cmp->setAccessible(true);
-$compare_html = (string) $render_cmp->invoke(
-    null,
-    array(
-        array(
-            'id' => 'nm0000658', 'kind' => 'person', 'name' => 'Meryl Streep',
-            'wins' => 3, 'nominations' => 21, 'ceremonies' => 21,
-            'first_ceremony' => array('ceremony' => 51, 'label' => '51st', 'year_label' => '1978'),
-            'last_ceremony' => array('ceremony' => 90, 'label' => '90th', 'year_label' => '2017'),
-            'url' => 'https://example.test/oscars/name/nm0000658/',
-        ),
-        array(
-            'id' => 'nm0000031', 'kind' => 'person', 'name' => 'Katharine Hepburn',
-            'wins' => 4, 'nominations' => 12, 'ceremonies' => 12,
-            'first_ceremony' => array('ceremony' => 6, 'label' => '6th', 'year_label' => '1932/33'),
-            'last_ceremony' => array('ceremony' => 54, 'label' => '54th', 'year_label' => '1981'),
-            'url' => 'https://example.test/oscars/name/nm0000031/',
-        ),
-    ),
-    array('entity' => array('nm0000658', 'nm0000031'), 'compare' => true)
-);
-$assert(strpos($compare_html, 'lle-duel-bars') !== false, 'Explorer comparison should render Tale-of-the-Tape duel bars.');
-$assert(strpos($compare_html, 'lle-span-axis') !== false, 'Explorer comparison should render Career Span Overlap Axis.');
-$assert(strpos($compare_html, 'lle-duel-badge') !== false, 'Explorer comparison should award automatic Leader Badges.');
-
-$explorer_source = (string) file_get_contents(dirname(__DIR__) . '/includes/class-aat-explorer.php');
-$assert(strpos($explorer_source, 'data-lle-timeline-stage') !== false, 'Explorer page should include the 98-Ceremony Timeline stage.');
-$assert(strpos($explorer_source, 'data-lle-random-duel') !== false, 'Explorer page should include the Random Iconic Duel launcher.');
-$assert(strpos($explorer_source, 'data-lle-quick-peek') !== false, 'Explorer entity rows should include the Quick Peek trigger.');
 
 if ($failures) {
     fwrite(STDERR, implode("\n", $failures) . "\n");

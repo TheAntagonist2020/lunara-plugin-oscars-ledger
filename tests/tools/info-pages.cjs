@@ -1,0 +1,120 @@
+/* The list of ceremonies, the Explorer and the about page in a browser, as a visitor gets them.
+ * One PHP process (tests/fixtures/ledger-info-pages.php) draws every address over data/oscars.csv
+ * and answers the REST routes. The files are those that the page asks for. Pictures are plain. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const readline = require('node:readline');
+// LEDGER_ENGINE=webkit runs the same checks in the engine of Safari, which every browser on an iPhone uses.
+const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
+
+const root = path.resolve(__dirname, '../..');
+const SITE = 'https://example.test';
+const PAGES = { '/oscars/ceremonies/': 'ceremonies', '/oscars/about/': 'about', '/oscars/explore/': 'explore' };
+const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp' };
+// What the theme says about every page: a header, its own colors, and gold for every link, whatever a component says.
+const THEME = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif;overflow-x:clip}*,*::before,*::after{box-sizing:border-box}button,input,select{font:inherit}'
+    + 'body.aat-shell-page h1,body.aat-shell-page h2,body.aat-shell-page h3{font-size:40px;letter-spacing:.04em;margin:0 0 24px}'
+    + 'body:not(.wp-admin) a:not(.button):not(.wp-block-button__link):not(.lunara-button):not(.lunara-button-ghost):not(.lunara-btn):not(.aat-btn){color:#e0c481!important}';
+const picture = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#29465a"/><path d="M0 ${h}L${w} 0V${h}Z" fill="#8a5a3c"/></svg>`;
+
+let browser, worker;
+const waiting = [], known = new Map();
+
+/** What the site answers for one name, see tests/fixtures/ledger-info-pages.php. */
+function draw(name) {
+    if (!known.has(name)) {
+        known.set(name, new Promise((resolve, reject) => { waiting.push({ resolve, reject, name }); worker.stdin.write(name + '\n'); }));
+    }
+    return known.get(name);
+}
+
+async function start() {
+    worker = spawn(process.env.PHP_BINARY || 'php', [path.join(root, 'tests/fixtures/ledger-info-pages.php')], { stdio: ['pipe', 'pipe', 'inherit'] });
+    readline.createInterface({ input: worker.stdout }).on('line', line => { const next = waiting.shift(); try { next.resolve(JSON.parse(line)); } catch { next.reject(new Error(`${next.name}: ${line.slice(0, 400)}`)); } });
+    worker.on('exit', () => waiting.splice(0).forEach(one => one.reject(new Error(`${one.name}: PHP stopped`))));
+    // The about page draws with WebGL. A test machine has no graphics card, and Chrome asks for this word before it draws without one.
+    browser = await engine.launch({ headless: true, ...(engine.name() === 'chromium' ? { args: ['--enable-unsafe-swiftshader'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) } : {}) });
+}
+
+async function stop() {
+    await browser.close();
+    worker.stdin.end();
+}
+
+/**
+ * Opens an address of the site. `still` asks for reduced motion: then a page changes at once and never by itself.
+ * `stopped` stops the clock of the page: only `pass` moves it. `answer` can take over a request: it gets the URL and
+ * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts.
+ */
+async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null } = {}) {
+    const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+    const page = await session.newPage();
+    page.setDefaultTimeout(10000);
+    const errors = [], asked = [];
+    page.on('pageerror', error => errors.push(error.message));
+    if (before) await page.addInitScript(before);
+    if (stopped) {
+        await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
+        await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
+    }
+    await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        asked.push(url.href);
+        const mine = answer && await answer(url);
+        if (mine) return route.fulfill(mine).catch(() => {});
+        if (url.origin !== SITE || url.pathname.startsWith('/media/')) { // The scenes of TMDB, and the pictures of the library.
+            return /\.jpg$/.test(url.pathname) ? route.fulfill({ contentType: 'image/svg+xml', body: url.origin === SITE ? picture(200, 300) : picture(1280, 720) }).catch(() => {}) : route.abort();
+        }
+        if (url.pathname.startsWith('/plugin/')) {
+            const file = path.join(root, url.pathname.slice(8));
+            return route.fulfill({ contentType: TYPES[path.extname(file)], body: fs.readFileSync(file) });
+        }
+        const rest = url.pathname.match(/^\/wp-json\/lunara-ledger\/v1(\/.+)$/);
+        if (rest) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`rest${rest[1]}${url.search}`)) }).catch(() => {});
+        const name = PAGES[url.pathname];
+        if (url.searchParams.get('fragment') === '1') {
+            url.searchParams.delete('fragment');
+            return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`fragment${url.search}`)) }).catch(() => {});
+        }
+        if (!name) return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>${url.pathname}</title>` }) : route.abort();
+        const { html, files } = await draw(name + (name === 'explore' ? url.search : ''));
+        const links = files.filter(file => file.endsWith('.css')).map(file => `<link rel="stylesheet" href="${file}">`).join('');
+        const scripts = files.filter(file => file.endsWith('.js')).map(file => `<script src="${file}" defer></script>`).join('');
+        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>${links}<style>${THEME}</style></head><body class="aat-shell-page"><header style="height:66px"></header><main id="main">${html}</main><footer style="height:300px"></footer>${scripts}</body></html>` });
+    });
+    await page.goto(SITE + address);
+    return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };
+}
+
+/** What is wrong on the page for a hand or an eye: a list of words. `controls` are the things that a finger touches. */
+const faults = (page, controls) => page.evaluate(controls => {
+    const wrong = [], seen = node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return box.width > 1 && box.height > 1 && style.visibility !== 'hidden' && +style.opacity > 0.05 && !node.closest('[aria-hidden="true"],noscript') && node.checkVisibility(); };
+    const say = node => `${node.tagName.toLowerCase()}.${String(node.className).split(' ')[0]} "${node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}"`;
+    const wide = document.documentElement.scrollWidth;
+    if (wide > innerWidth) wrong.push(`the page is ${wide}px wide on a screen of ${innerWidth}`);
+    document.querySelectorAll(controls).forEach(node => {
+        const box = node.getBoundingClientRect();
+        if (seen(node) && (box.height < 43.5 || box.width < 43.5)) wrong.push(`${say(node)} is only ${Math.round(box.width)}x${Math.round(box.height)}`);
+    });
+    const walk = document.createTreeWalker(document.querySelector('#main'), NodeFilter.SHOW_TEXT);
+    for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+        const node = text.parentElement;
+        if (!text.data.trim() || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(node.tagName) || !seen(node)) continue;
+        if (parseFloat(getComputedStyle(node).fontSize) < 13) wrong.push(`${say(node)} has letters of ${getComputedStyle(node).fontSize}`);
+    }
+    // Letters on a ground of their own color: a button is never gold on gold.
+    const light = color => { const [r, g, b, a = 1] = (color.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); const one = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; return a < 0.9 ? null : 0.2126 * one(r) + 0.7152 * one(g) + 0.0722 * one(b); };
+    document.querySelectorAll('#main :is(a,button)').forEach(node => {
+        const ground = light(getComputedStyle(node).backgroundColor), inner = Array.from(node.querySelectorAll('span,b,strong')).filter(part => seen(part) && Array.from(part.childNodes).some(one => one.nodeType === 3 && one.data.trim()));
+        if (ground === null || !seen(node) || !node.textContent.trim()) return;
+        (inner.length ? inner : [node]).forEach(part => {
+            const ink = light(getComputedStyle(part).color);
+            if (ink !== null && (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05) < 4.5) wrong.push(`${say(node)} has letters of nearly the same color as its ground`);
+        });
+    });
+    return Array.from(new Set(wrong));
+}, controls);
+
+module.exports = { SITE, draw, faults, open, start, stop };

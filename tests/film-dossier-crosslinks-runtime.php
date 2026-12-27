@@ -1,6 +1,6 @@
 <?php
 /**
- * Film Dossier Cross-Links (F14) & /oscars/about/ Provenance (F15) behavioral test.
+ * Film Dossier Cross-Links (F14) behavioral test.
  *
  * Exercises production methods from academy-awards-table.php over an in-memory SQLite wp_posts/wp_postmeta database plus rendered route
  * outputs from tests/fixtures/ledger-routes.php:
@@ -12,8 +12,7 @@
  *   - Review/movie meta cache invalidation (evicting old & new tt IDs, and the
  *     stored pages of these films; draft edits no-op)
  *   - Rendered film dossier review score, Debrief appearances (with and without
- *     a direct review), and /oscars/about/ Dalton Johnson hand-collated provenance
- *     and /oscars/explore/ link.
+ *     a direct review).
  *
  * Run: php tests/film-dossier-crosslinks-runtime.php
  */
@@ -342,7 +341,7 @@ $assert(AAT_Page_Store::$titles === array(), 'A saved review stays: the store it
 $aat->on_review_status_changed_invalidate_caches('trash', 'publish', (object) array('ID' => 105, 'post_type' => 'review'));
 $assert(in_array('tt0068646', AAT_Page_Store::$titles, true), 'The page of the film must lose the link to a review that left. Got: ' . json_encode(AAT_Page_Store::$titles));
 
-// 5. Rendered template verification via tests/fixtures/ledger-routes.php (F14 + F15).
+// 5. Rendered template verification via tests/fixtures/ledger-routes.php (F14).
 $render_fixture = function ($route, $variant = '') {
     $cmd = array(PHP_BINARY, __DIR__ . '/fixtures/ledger-routes.php', $route);
     if ($variant !== '') { $cmd[] = $variant; }
@@ -363,11 +362,6 @@ list($code2, $noposter_html, $err2) = $render_fixture('title', 'noposter');
 $assert($code2 === 0 && $err2 === '', 'Fixture title noposter route must render cleanly: ' . $err2);
 $assert(strpos($noposter_html, 'aat-lunara-review-module') === false && strpos($noposter_html, 'Featured in Lunara Film Debriefs') !== false && strpos($noposter_html, 'Counter Program') !== false, 'Film dossier without a direct review must still render Featured in Lunara Film Debriefs.');
 
-list($code3, $about_html, $err3) = $render_fixture('about');
-$assert($code3 === 0 && $err3 === '', 'Fixture about route must render cleanly: ' . $err3);
-$assert(stripos($about_html, 'Dalton Johnson') !== false && stripos($about_html, 'hand-collated') !== false && strpos($about_html, 'Lunara Film') !== false, '/oscars/about/ must present Dalton Johnson hand-collated provenance for Lunara Film.');
-$assert(strpos($about_html, 'https://example.test/oscars/explore/') !== false, '/oscars/about/ must link to /oscars/explore/.');
-
 // 6. Security & PHP 8 safety: non-scalar score meta and encoded <script> payloads in Debrief notes.
 add_test_post($pdo, 199, 'review', 'publish', '2026-03-16 10:00:00', 'Script Trap Review', 'https://example.test/reviews/script-trap/', array(
     '_lunara_imdb_title_id' => 'tt0110912',
@@ -385,4 +379,4 @@ if (!empty($failures)) {
     fwrite(STDERR, "Film dossier crosslinks runtime failed:\n- " . implode("\n- ", $failures) . "\n");
     exit(1);
 }
-echo "Film dossier crosslinks & about provenance runtime passed: {$checks} checks.\n";
+echo "Film dossier crosslinks runtime passed: {$checks} checks.\n";
