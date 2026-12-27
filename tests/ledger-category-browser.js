@@ -404,12 +404,15 @@ describe('page of a race', { concurrency: 4 }, () => {
         await page.evaluate(() => document.querySelector('.llv-decade').scrollIntoView({ block: 'start', behavior: 'instant' }));
         const tiles = () => page.evaluate(() => {
             const { colors } = JSON.parse(document.querySelector('[data-llv-pictures]').textContent), years = document.querySelectorAll('.llv-decade__record > .llv-year');
-            return Array.from(document.querySelectorAll('.llv-decade [data-llv-scene]')).slice(0, 30).map(link => ({ has: Boolean(colors[years[Number(link.dataset.llvScene)].dataset.llvStill]), tinted: getComputedStyle(link).backgroundImage.startsWith('url("data:image/png'), there: Boolean((link.querySelector('img') || {}).naturalWidth) }));
+            return Array.from(document.querySelectorAll('.llv-decade [data-llv-scene]')).slice(0, 30).map(link => ({ has: Boolean(colors[years[Number(link.dataset.llvScene)].dataset.llvStill]), tinted: getComputedStyle(link.querySelector('img') || link).backgroundImage.startsWith('url("data:image/png'), there: Boolean((link.querySelector('img') || {}).naturalWidth) }));
         });
         await expectSoon(tiles, all => all.filter(tile => tile.tinted).length > 9);
         const waiting = await tiles();
         assert.ok(waiting.every(tile => !tile.there) && waiting.some(tile => !tile.has));
         assert.deepEqual(waiting.map(tile => tile.tinted), waiting.map(tile => tile.has), 'Each scene has its own colors, or none');
+        // In a light the words stand below the scene, and not on its colors.
+        await page.locator('[data-llv-light]').first().evaluate(button => button.click());
+        assert.deepEqual(await page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll('.llv-lit .llv-scene__words')).slice(0, 12).flatMap(words => { const grounds = []; for (let node = words; !node.matches('.llv-lit'); node = node.parentElement) grounds.push(getComputedStyle(node).backgroundImage); return grounds; })))), ['none']);
         arrive();
         await expectSoon(tiles, all => all.filter(tile => tile.there).length > 9);
         await done();
@@ -751,14 +754,16 @@ describe('page of a race', { concurrency: 4 }, () => {
     });
 
     test('the scene of the stage opens the whole screen too', async () => {
-        for (const slug of ['directing', 'casting']) {
-            const { page, year, done } = await open(slug, { phone: true });
+        for (const [slug, width, height] of [['directing', 390, 664], ['casting', 390, 664], ['directing', 874, 292]]) {
+            const { page, year, done } = await open(slug, { phone: true, width, height });
             const now = await year();
-            await page.click('.llv-stage__open');
+            await page.locator('.llv-stage__open').evaluate(open => open.click());
             await page.waitForSelector('dialog[open]');
             assert.equal(await year(), now);
             const { wrong } = await stage(page);
             assert.deepEqual(wrong, []);
+            const seen = await page.locator('.llv-stage__screen').boundingBox();
+            assert.ok(seen.height / (seen.width * 9 / 16) > .66, `${width}x${height}: the scene is so low and wide that it loses its faces, ${seen.width}x${seen.height}`);
             await page.click('.llv-theater__close');
             await page.waitForFunction(() => !document.querySelector('dialog'));
             assert.equal(await year(), now);
@@ -830,11 +835,17 @@ describe('page of a race', { concurrency: 4 }, () => {
     test('where a scene ends no thin line of its light stays', async () => {
         for (const [width, height, dpr] of [[393, 700, 2.625], [667, 331, 1.5]]) { // On these screens the scene ends between 2 rows of pixels.
             const { page, done } = await open('directing', { phone: width < 1000, width, height, dpr, color: '#fff' });
-            const box = await page.evaluate(() => { const { left, right, top, bottom } = document.querySelector('.llv-stage__screen').getBoundingClientRect(); return { left, right, top, bottom }; });
             const upright = height > width; // There the scene ends below. On a wide screen it begins beside the words.
-            const rows = await light(page, upright ? { x: box.right - 24, y: Math.round(box.bottom) - 5, width: 16, height: 10 } : { x: Math.round(box.left) - 5, y: box.top + 2, width: 10, height: 6 });
-            const from_dark = upright ? rows.map(row => row[8]).reverse() : rows[4];
-            assert.ok(from_dark.every((value, i) => !i || value >= from_dark[i - 1] - .002), `${width}x${height}, ${dpr} pixels for each point: ${from_dark.map(value => value.toFixed(3)).join(' ')}`);
+            for (const whole of upright ? [false] : [false, true]) {
+                if (whole) {
+                    await page.locator('.llv-stage__open').evaluate(open => open.click());
+                    await page.waitForSelector('dialog[open]');
+                }
+                const box = await page.evaluate(() => { const { left, right, top, bottom } = document.querySelector('.llv-stage__screen').getBoundingClientRect(); return { left, right, top, bottom }; });
+                const rows = await light(page, upright ? { x: box.right - 24, y: Math.round(box.bottom) - 5, width: 16, height: 10 } : { x: Math.round(box.left) - 5, y: box.top + 2, width: 10, height: 6 });
+                const from_dark = upright ? rows.map(row => row[8]).reverse() : rows[4];
+                assert.ok(from_dark.every((value, i) => !i || value >= from_dark[i - 1] - .002), `${width}x${height}, ${dpr} pixels for each point${whole ? ', the whole screen' : ''}: ${from_dark.map(value => value.toFixed(3)).join(' ')}`);
+            }
             await done();
         }
     });

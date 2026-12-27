@@ -1572,14 +1572,14 @@
      * page comes to their own place. The buttons below them wait there.
      */
     .llv-stage__way {
-        --buttons: 52px;
+        --buttons: 54px;
         position: sticky;
         z-index: 2;
         bottom: calc(var(--buttons) * -1);
         flex-direction: column-reverse;
         gap: 4px;
         align-items: stretch;
-        padding: 22px 0 0;
+        padding: 22px 0 2px; /* An iPhone can cut the last pixel of the stage, and the button ends with a line. */
         background: linear-gradient(180deg, transparent, rgba(10, 21, 32, 0.86) 12px, var(--llv-ground) 24px);
     }
 
@@ -1833,16 +1833,29 @@
     }
 }
 
-/* A phone on its side has no room for the name of the race above the winner. */
+/*
+ * A phone on its side has no room for the name of the race above the winner. And a scene from one side of the
+ * screen to the other shows less than half of its height there, with the words on the faces. So it stands at the
+ * right, as on the stage.
+ */
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 520px) {
     .llv-theater .llv-stage__head {
         display: none;
     }
 
+    .llv-theater .llv-stage__screen {
+        left: 36%;
+    }
+
+    .llv-theater .llv-stage__frame::after {
+        display: block;
+        left: calc(36% - 1px);
+    }
+
     .llv-theater .llv-stage__screen::after {
         background:
-            linear-gradient(90deg, rgba(10, 21, 32, 0.94), rgba(10, 21, 32, 0.78) 26%, rgba(10, 21, 32, 0.42) 46%, transparent 66%),
-            linear-gradient(0deg, #0a1520 5%, rgba(10, 21, 32, 0.7) 17%, rgba(10, 21, 32, 0.16) 36%, transparent 48%);
+            linear-gradient(90deg, #0a1520, rgba(10, 21, 32, 0.86) 14%, rgba(10, 21, 32, 0.56) 28%, rgba(10, 21, 32, 0.14) 42%, transparent 54%),
+            linear-gradient(0deg, #0a1520 4%, rgba(10, 21, 32, 0.72) 15%, rgba(10, 21, 32, 0.2) 30%, transparent 42%);
     }
 
     .llv-theater .llv-stage__inner {
