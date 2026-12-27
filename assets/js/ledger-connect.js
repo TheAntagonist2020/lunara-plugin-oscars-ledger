@@ -310,7 +310,9 @@
                 set('from', pair[0]);
                 set('to', pair[1]);
                 run();
-                root.scrollIntoView({ block: 'start', behavior: Atlas.reducedMotion() ? 'auto' : 'smooth' });
+                // The fields and the answer come into view together. A phone has room for the answer alone.
+                const above = result.getBoundingClientRect().top - root.getBoundingClientRect().top;
+                (above < window.innerHeight * 0.4 ? root : result).scrollIntoView({ block: 'start', behavior: Atlas.reducedMotion() ? 'auto' : 'smooth' });
                 return;
             }
             if (event.target.closest('[data-llv-another]')) next();
