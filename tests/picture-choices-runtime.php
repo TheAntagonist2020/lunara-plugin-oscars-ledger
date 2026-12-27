@@ -132,4 +132,15 @@ same(array_diff(array_map('questions', $newest), $asked), array(), 'For each fil
 same(array(count(answer('movie/? Heat (1995)')['wide']), count(answer($newest[0])['wide'])), array(120, 120), 'A film that has more stills shows the first 120');
 same(next_run(), false, 'Then that work ends too');
 
+/* A release adds films to the last row, and that row was complete. */
+$added = array_slice($lines, array_search('movie/tt9000224 The Assistant (2019)', $lines, true));
+foreach ($parts as $part => $of) {
+    update_option(AAT_Picture_Choices::ANSWERS . '_' . $part, array_diff_key(part($part)['pictures'], array_flip($added)));
+}
+update_option(AAT_Picture_Choices::RUNS, 300); // As its last run left it.
+$asked = array();
+same(next_run(), count($parts), 'One run');
+same($asked, array_map('questions', $added), 'It asks for the new films, and for no other film again');
+same(next_run(), false, 'Then that work ends too');
+
 echo "Picture choices: $checks checks passed.\n";
