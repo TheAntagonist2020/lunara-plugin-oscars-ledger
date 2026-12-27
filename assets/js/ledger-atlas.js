@@ -662,7 +662,8 @@
     }
 
     window.LunaraLedgerAtlas = {
+        bring: bring,
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, bring: bring, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, decoded: decoded
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, decoded: decoded
     };
 })();
