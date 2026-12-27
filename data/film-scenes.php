@@ -1687,7 +1687,7 @@ return array(
     ),
     'tt0092099' => array( // Top Gun
         'film-editing' => '/6OcLFh2a9jajIlrTWdt9Y1tyuJz.jpg 1920',
-        'music-original-song' => '/vMThFnMmXnECPaPEdxuAjZwZqmS.jpg 3840',
+        'music-original-song' => '/hgABAjYXo7kgUsx4kiKLtHIVcVP.jpg 1658',
         'sound-mixing' => '/kLiOpOUs3UfDP6pZ7zaQQZcYgfU.jpg 1920',
         'sound-editing' => '/3Qpj4yxkJmdk8gkngdKjC6Ar3dh.jpg 1920',
     ),
@@ -7556,6 +7556,6 @@ return array(
         'makeup-and-hairstyling' => '/plT3uHJQBT6EZlGRqwpa08IBuU6.jpg 1926',
     ),
     'tt0117318' => array( // The People vs. Larry Flynt
-        'directing' => '/g5Q2o16pc0Q97pxy6Rb9903xpGl.jpg 2244',
+        'directing' => '/w4mQgtcVLnwyQdu4akCrFu5RSo5.jpg 2244',
     ),
 );

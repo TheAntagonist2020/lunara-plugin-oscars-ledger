@@ -56,7 +56,7 @@ return array(
     38 => 'tt0058450 /mDSaAgbIC9wzmTVpNp8x5xzwHrx.jpg', // 1965, The Umbrellas of Cherbourg
     39 => 'tt0060176 /cH2ToDxS8mdTztsaZafdutBY3wd.jpg', // 1966, Blow-Up
     40 => 'tt0061722 /9paYrZw6mkwpO1U5mWRwOLWarXd.jpg', // 1967, The Graduate
-    41 => 'tt0062622 /spoZUN4X1KiOc5S0plOyGAXLNtb.jpg', // 1968, 2001: A Space Odyssey
+    41 => 'tt0062622 /h0iHCF6sPAmPhngKNkwf1D7er9S.jpg', // 1968, 2001: A Space Odyssey
     42 => 'tt0064030 /lVkfwmjHoWMFLAnq197eq8EnEQj.jpg', // 1969, Anne of the Thousand Days
     43 => 'tt0065724 /fXARAFdM0ZQ7lNOgg0RVQoR9guy.jpg', // 1970, Five Easy Pieces
     44 => 'tt0066921 /lFj5OAfe5T0ZbaTeawEsWifWXGj.jpg', // 1971, A Clockwork Orange
@@ -82,7 +82,7 @@ return array(
     64 => 'tt0103074 /h3RPxNpCxaRE7VlAagQrZ5RvzEU.jpg', // 1991, Thelma & Louise
     65 => 'tt0104797 /lV5iOWprIT7E0QMQ6yt6rvgZ7al.jpg', // 1992, Malcolm X
     66 => 'tt0107290 /ouU0mykC43EUdTSy5pUoe3KIIz9.jpg', // 1993, Jurassic Park
-    67 => 'tt0110912 /tfaY1QVIhkr4ft1eUk1UP2ZdfCC.jpg', // 1994, Pulp Fiction
+    67 => 'tt0110912 /g2FTXu2vTQK72mycC99IGI8LJku.jpg', // 1994, Pulp Fiction
     68 => 'tt0114709 /2lhpf6ymXxDHSPQ3TlcQFQrTDgK.jpg', // 1995, Toy Story
     69 => 'tt0116282 /lEoLYXbQGtBL3LSFOhTtsmzCLui.jpg', // 1996, Fargo
     70 => 'tt0118749 /w2QJYRLeiHpCEfIjCCh5SeGyQno.jpg', // 1997, Boogie Nights

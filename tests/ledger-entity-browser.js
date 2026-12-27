@@ -751,8 +751,12 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('while nothing of a scene is there its own colors stand under the words, and never the scene of another film', async () => {
-        const { page, data, file, words, stands, pass, rest, arrive, done } = await open(STREEP, { phone: true, still: false, held: true });
-        // The nominations whose colors the page knows, and one whose still is newer than the list of colors.
+        // The still of her third nomination is newer than the list of colors here.
+        const known = pictures_of(STREEP);
+        delete known.colors[known.scenes[2]];
+        const html = pages[STREEP].replace(/(<script[^>]*data-llv-pictures[^>]*>)[\s\S]*?(<\/script>)/, (all, start, end) => start + JSON.stringify(known) + end);
+        const { page, data, file, words, stands, pass, rest, arrive, done } = await open(STREEP, { phone: true, still: false, held: true, html });
+        // The nominations whose colors the page knows, and the one whose colors it does not know.
         const colored = Array.from(data.scenes.keys()).filter(i => i && data.colors[data.scenes[i]]), plain = data.scenes.findIndex(key => data.stills[key] && !data.colors[key]);
         const one = colored[0], far = colored[colored.length - 1], last = colored.find(i => i > one && i + 1 < far && colored.includes(i + 1) && data.scenes[i] !== data.scenes[i + 1]), after = last + 1;
         assert.ok(plain > 0 && last, 'This person has too few scenes for this test now: take another one');

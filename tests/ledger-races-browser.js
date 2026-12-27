@@ -591,7 +591,8 @@ describe('page of all races', { concurrency: 4 }, () => {
             await page.waitForTimeout(1000);
             const line = row('Costume Design'), index = won_in(line, 1973);
             if (phone) {
-                await page.evaluate(() => { document.querySelector('.llv-lens__play').click(); });
+                // On a slow machine the page moves after the strips have slid. Then the lens follows the page, and the tour has stopped already.
+                await page.evaluate(() => { const button = document.querySelector('.llv-lens__play'); if (button.getAttribute('aria-label') === 'Pause') button.click(); });
             } else {
                 const { x, y } = await spot(line, index);
                 await page.mouse.move(x, y);
