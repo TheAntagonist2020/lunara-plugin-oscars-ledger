@@ -26,7 +26,7 @@ const CODE = 'KggeuuCfpfafkgcgfgggggggfggggggggggggggggfggg4AfTvgggwLf4A';
 const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
 const css = read('css/ledger-live.css') + read('css/ledger-category.css');
 const scripts = ['atlas', 'category'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
-const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
+const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3;text-decoration:none}button,input,select{font:inherit}';
 // The theme colours every link gold, whatever a component says.
 const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
 const drawing = (width, height, color = '#29465a') => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
@@ -1012,6 +1012,28 @@ describe('page of a race', { concurrency: 4 }, () => {
             await assertSquareSurfaces(page, slug);
             await done();
         }
+    });
+
+    test('a link between other words has a line, because not everybody sees its color', async () => {
+        const seen = new Set();
+        for (const slug of ['directing', 'honorary-award', SCIENCE]) {
+            const { page, done } = await open(slug, { phone: true });
+            await page.evaluate(() => document.querySelectorAll('.llv-decade__open').forEach(button => button.click()));
+            const lights = await page.locator('[data-llv-light]').count();
+            for (let light = 0; light <= lights; light++) {
+                const links = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-category p a')).flatMap(link => {
+                    const rest = link.closest('p').cloneNode(true);
+                    rest.querySelectorAll('a').forEach(other => other.remove());
+                    const between = rest.textContent.replace(/\band\b|[\s,.;:]/g, '') !== ''; // Between names there are only commas.
+                    return between && !link.closest('.llv-year__second') ? [[link.closest('p').className, getComputedStyle(link).textDecorationLine]] : [];
+                }));
+                assert.deepEqual(links.filter(([, line]) => line !== 'underline'), [], slug);
+                links.forEach(([words]) => seen.add(words.split(' ')[0]));
+                if (light < lights) await page.locator('[data-llv-light]').nth(light).evaluate(button => button.click());
+            }
+            await done();
+        }
+        assert.deepEqual([...seen].sort(), ['llv-lights__said', 'llv-year__also', 'llv-year__name', 'llv-year__scene']);
     });
 
     test('pictures further down come one screen before the visitor does, and the page keeps its height', async () => {
