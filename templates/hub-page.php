@@ -3,11 +3,14 @@
  * Academy Awards Table - Hub Page Template
  *
  * Routes:
+ *   /{base}/ceremonies/ and /{base}/about/: one class draws and escapes the whole body
  *   /{base}/categories/
  *   /{base}/category/{slug}/
  *
- * /{base}/ceremony/{N}/, /{base}/ceremonies/ and /{base}/about/ have their own templates:
- * ceremony-page.php, ceremonies-page.php and about-page.php.
+ * /{base}/ceremony/{N}/ has its own template, ceremony-page.php.
+ *
+ * The Theme finds the small stylesheets of a page by the name of its template (lunara_css_page_types()
+ * in its inc/css-delivery.php). A page with a new template needs a line there, or it loads the wide ones.
  */
 
 if (!defined('ABSPATH')) {
@@ -16,6 +19,16 @@ if (!defined('ABSPATH')) {
 
 $aat = Academy_Awards_Table::get_instance();
 $hub = sanitize_text_field(get_query_var('aat_hub'));
+
+// Words that an editor wrote on the WordPress page of the same name stand in the body.
+$aat_drawn_by = array('ceremonies' => 'AAT_Ceremonies_Page', 'about' => 'AAT_About_Page');
+if (isset($aat_drawn_by[$hub])) {
+    get_header();
+    echo $aat_drawn_by[$hub]::render($aat->get_hub_page_note($hub)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in these classes, and the_content output.
+    get_footer();
+    return;
+}
+
 $hub_id = sanitize_text_field(get_query_var('aat_hub_id'));
 
 global $wpdb;

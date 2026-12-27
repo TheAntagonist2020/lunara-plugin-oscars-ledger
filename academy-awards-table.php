@@ -3444,8 +3444,7 @@ class Academy_Awards_Table {
             return $template;
         }
 
-        $own = array('ceremony' => 'ceremony-page', 'ceremonies' => 'ceremonies-page', 'about' => 'about-page');
-        $hub_template = AAT_PLUGIN_DIR . 'templates/' . ($own[sanitize_text_field((string) get_query_var('aat_hub'))] ?? 'hub-page') . '.php';
+        $hub_template = AAT_PLUGIN_DIR . (AAT_Ceremony_Page::is_request() ? 'templates/ceremony-page.php' : 'templates/hub-page.php');
         if (file_exists($hub_template)) {
             return $hub_template;
         }
