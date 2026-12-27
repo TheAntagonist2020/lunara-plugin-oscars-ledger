@@ -5,7 +5,6 @@ uJSIDJy92oDDqZJftrGRhWXHoow.jpg 35 American Fiction
 isGRRGOVDSNt0wMjmmv6d7CGNxX.jpg 25 An American in Paris
 oZzFRRzuQS0FmSWSbwEvdAkcRBh.jpg 40 Anora
 hRBwSIydFdINqkHshH2yldj6lVJ.jpg 20 Arthur
-hYy7Md2P31vD1siGjbvfJuGa0v4.jpg 30 Babe
 zVInUL4YpLrRH0h8FzH4zFpcF3.jpg 0 Back to the Future
 vy71dcfFnkeYVW97UQDmndwnA8G.jpg 0 Beginners
 wGUzD2RbhquN8mfD0tjJqDQbOy9.jpg 25 Ben-Hur
@@ -20,21 +19,18 @@ im7wIAUGHRopoaAuItiqQJNvK8Z.jpg 100 Darling
 1nKlIkYuDPef9R28PlGVjMQHlTA.jpg 25 Django Unchained
 jVEylZDkmhLJALD97Mrr75CgKFu.jpg 30 Driving Miss Daisy
 unt7OmVj7odfUrMzBDSfzm5uJDO.jpg 50 E.T. The Extra-Terrestrial
+6MmhA1v6wITwzqurbzDypB0wBU3.jpg 0 Eternal Sunshine of the Spotless Mind
 wT53tmFCdEb217rmkpaZeflob0W.jpg 10 Everything Everywhere All at Once
 nlgP4HvNJE24DOxPu2vEy3XLDpo.jpg 60 F1
 vQASSoRc1j7uPmYPKGPEDuqO52d.jpg 50 Fantasia
 shOMISBtaEKukZTfUVTCFOL8085.jpg 35 Ghost
-xlyhzexjmtPHdCDGFgYeUeQ7IlZ.jpg 30 Glass
 AkiTwWMLdCv6yFLkfpwMH3csrdB.jpg 10 Good Fellas
-lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 50 Hawaii
 gqLAgdAEU8D5rhUiSz9Mfahw687.jpg 50 How Green Was My Valley
 zwG0xRwpAd42FmpAELc6CjMYfOE.jpg 20 Hud
 fzlzKzxLEAkWoxfmN7qC2rjgMdz.jpg 0 If Beale Street Could Talk
 8sNiAPPYU14PUepFNeSNGUTiHW.jpg 50 Interstellar
 7olrnvlZsAtbqKonYrnJtd8DAIN.jpg 75 Jojo Rabbit
 b9w0tocXII7z69YzXU3WYBJM6fQ.jpg 0 Judgment at Nuremberg
-9N5rU9wSAoFd3kMXDCLCZusX3OS.jpg 0 Julia
-o7LzVmlOSYc3EspyVMC9bsTTARc.jpg 50 Jurassic Park
 ztf4lSoEbMQ2uinAwt8usCNpnCp.jpg 50 King Kong
 49hnSwSGnLWyZdMs57KcTF93oD4.jpg 45 L.A. Confidential
 w7nKllSyMYsE0fquyXNre0kCuLl.jpg 50 La Dolce Vita
@@ -55,7 +51,7 @@ kMc3SfSQCy2HhgxmX9SMzzJWu51.jpg 30 Nomadland
 wQWezjsWlBPLeVbmPx1VECbxsU8.jpg 35 Oliver!
 1PZ9yFoeapMVYTCz1zI226IyQia.jpg 10 One Flew over the Cuckoo's Nest
 8We2Ktv5EdDVef3OSsumjTQ5h8t.jpg 10 One Flew over the Cuckoo's Nest
-hmAsb3QAtEIQcjJS7sjKK3oGy1j.jpg 50 Planet of the Apes
+hQEG1OhQWohP0Rle0CeaZ8YJ1sq.jpg 0 Phantom Thread
 90lLSWbVgdrzNFanSH7up9QvTc0.jpg 50 Purple Rain
 zc08qJtGqVabsMtrMpjEHpjgWkE.jpg 10 Raging Bull
 jOGAV1ETVp0XGDRXWvy7Hc7txwy.jpg 50 Raiders of the Lost Ark
@@ -64,7 +60,6 @@ kWByFhXVW7GBIGRKSIGF4ilzUKG.jpg 35 Restoration
 6A3I9UzGQzsaMK3KMoBFk41R61v.jpg 0 Roman Holiday
 zA6YXJ6DndyQyk16WinpgSy5CK8.jpg 80 Roman Holiday
 zbAhzPz6C9vIYLBPuPHCUiWl7Ht.jpg 0 Rosemary's Baby
-5VMZB6SeQ1K0dqlLuOpnvhni1PY.jpg 40 Ryan
 tIzVZtRYCGsxSefEWCERJZf8Ieg.jpg 60 Shakespeare in Love
 m6Sre6n4c2Onk5ql7CVTsl369yx.jpg 20 Shine
 4Vx8zbWMlbXwnOIL9TeVtfgSHwY.jpg 50 Singin' in the Rain
@@ -74,7 +69,6 @@ fBXPz5REd9Oifnb8eqlHXERln3f.jpg 30 Song of the South
 uQ9Zxzo53jCnfa4WQ5rSIOTg1Ys.jpg 60 Speed
 rM3C9s0b9oiOQDdrfLSOoE0sjWl.jpg 100 Stalag 17
 2cHNcPhgsDfVFn9qaoflUa8MSvp.jpg 100 Star Wars
-fQTDJrPsy9ywJvw1VDRsuJBSu11.jpg 60 Terminator 2: Judgment Day
 sN42Dq2waNKpmr8c7SYhlaQY1rb.jpg 20 Terms of Endearment
 11luYiYwoPCv9eWmQu4NlhwRkwr.jpg 25 The African Queen
 xCciOvQ3YtphYRGzTyLkDFSRV49.jpg 20 The Aviator
@@ -85,20 +79,20 @@ y1ABmSoNmjebykXcKgLoXcY3Ppe.jpg 20 The Goodbye Girl
 28BDy7Zx2jiXJxNSHo4RT71YPSl.jpg 100 The Graduate
 2NUD0qmgrTJFQMaaVu2qlFAFF2f.jpg 25 The Killing Fields
 8OCxAZaplkU7R4xmLrq4z7NgQo0.jpg 25 The Longest Day
+uoNvZsmJYm1s3KdMxjOXKhU2Jta.jpg 45 The Lord of the Rings: The Fellowship of the Ring
 4IMXrFujngObRrdmSy1BERVFWXN.jpg 10 The More the Merrier
 hANcw4H629zlcsEUmefTFy0Gam.jpg 60 The Robe
 fsIFVLNxQrUKoZL9l0dsbjAmdL4.jpg 100 The Ten Commandments
 qRvjjlQRYYDiH8uDJcBm2to8RSC.jpg 0 The Trip to Bountiful
 qJbMgG2ZkWOk7zdMfC4JVfEk10N.jpg 10 The Untouchables
 84TdlBEsgGI7cpOB2ATAKpJdUWB.jpg 50 The Wolfman
-gQUD25IN4rmOieQRGDXWjuJneX6.jpg 50 Three Billboards outside Ebbing, Missouri
 4q8WUQkCu5YIqPlwygqUGsSB2LF.jpg 0 Three Billboards outside Ebbing, Missouri
-bvMF2Lbjclg1Iude819x0m3rEGe.jpg 0 tom thumb
+gQUD25IN4rmOieQRGDXWjuJneX6.jpg 50 Three Billboards outside Ebbing, Missouri
 mF2nZkkzsPRgow836ukgHiG4cHL.jpg 25 Travels with My Aunt
-40vVG2bNOLQzmCYBDZQh9rpnE51.jpg 35 Tweetie Pie
 8WD5GdCNZRs5LfhPpM9S1BvzlYN.jpg 35 When Tomorrow Comes
 dqxcrnaDQy1xGlJdo6fsu6q41V.jpg 25 Who Framed Roger Rabbit
 Aah5TbBbew0FHonuyqfA9vd3ke8.jpg 50 With a Song in My Heart
 hFUKWcRtgN3MxJ3clyQpDVCuUJy.jpg 75 Written on the Wind
 9Zl0PD7GlGm5Kq0NBGEZtVthUhN.jpg 100 Wuthering Heights
 3aAV0sWY3NowjZP0OwWTIV4Z7vB.jpg 70 Zootopia
+bvMF2Lbjclg1Iude819x0m3rEGe.jpg 0 tom thumb

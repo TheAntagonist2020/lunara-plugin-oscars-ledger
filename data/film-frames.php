@@ -3474,7 +3474,7 @@ return array(
     'tt3966404' => '/rWIsS5oHfxl6CVlTM6H7eyaCPHA.jpg 2860 1608', // Mustang (2015)
     'tt4955294' => '/xzxUxCFLwuCTri9Bx3AJKmknozR.jpg 1280 720', // Prologue (2015)
     'tt1618448' => '', // Racing Extinction (2015)
-    'tt3170832' => '/3TW1JqghfA4QYWJINtAVMceOcz5.jpg 3840 2160', // Room (2015)
+    'tt3170832' => '', // Room (2015)
     'tt4661600' => '/lnNBNjSvN9zygQp9VpHFthSMgmq.jpg 2987 1680', // Sanjay's Super Team (2015)
     'tt2872750' => '/u9KK3F00AGiOIymN8DOtjnkPozZ.jpg 1848 1040', // Shaun the Sheep Movie (2015)
     'tt4273570' => '', // Shok (2015)

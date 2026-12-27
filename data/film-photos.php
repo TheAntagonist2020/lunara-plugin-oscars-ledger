@@ -46,6 +46,7 @@ return array(
     'nEmOmbCW', // Alien 3
     '9wxGbzRz', // Aliens
     'tGy0zyel', // All Is Lost
+    'iF9t7ErE', // All Quiet on the Western Front
     'hFkGcMOL', // All the Brothers Were Valiant
     '1ANzUVLt', // All This, and Heaven Too
     'yOfh8NGe', // All-American Co-Ed
@@ -214,6 +215,7 @@ return array(
     'ycw1LTBi', // Breaking the Sound Barrier
     'i4jZ6omk', // Breathing Lessons: The Life and Work of Mark O'Brien
     '7NxdVmzL', // The Bridge of San Luis Rey
+    'kCvG9Xtz', // The Bridge on the River Kwai
     'o0VHfM8X', // The Bridges at Toko-Ri
     'ro4tbCyK', // The Bridges at Toko-Ri
     'qOBWhxaz', // The Broken Circle Breakdown
@@ -355,6 +357,7 @@ return array(
     'aDHXSz4U', // Daens
     'jITuPW8z', // Damage
     'ug4E4V0g', // A Damsel in Distress
+    'kAMjxXlq', // Dances With Wolves
     'oKPRXsPG', // Dancing Pirate
     '77GbPClv', // Dangerous
     'bHW4i6h1', // Dangerous
@@ -427,6 +430,7 @@ return array(
     'hMwgjy7P', // East Lynne
     'hBexByVq', // East-West
     'xHkb33IV', // Edison, the Man
+    'nQ5qaB2N', // Edith+Eddie
     '9Cw5fOWL', // An Education
     '8qE5S3Z7', // Edward, My Son
     'k9G93xgl', // The Egg and I
@@ -457,6 +461,7 @@ return array(
     '9IoVS8XR', // Escape Me Never
     '5kLEnnZI', // Eskimo
     'kdJIyxKx', // Eskimo
+    'nkKLuYPU', // Eternal Sunshine of the Spotless Mind
     'mzPaH67T', // Eternally Yours
     'aAuAX3bY', // The Europeans
     'jMO1iczt', // Eurovision Song Contest: The Story of Fire Saga
@@ -468,6 +473,7 @@ return array(
     'yXY6lMKg', // Experiment Perilous
     'hTc55dlC', // Extremely Loud & Incredibly Close
     'hl7b32TW', // Extremis
+    '9xA0Lhbk', // The Eyes of Tammy Faye
     'ueL8GJOj', // The Eyes of Tammy Faye
     '5HyU23m4', // Eyes on the Prize: America's Civil Rights Years/Bridge to Freedom 1965
     '8ZU8SjPa', // F1
@@ -493,6 +499,7 @@ return array(
     'es9dD5lp', // Father of the Bride
     'wm1qx7Wf', // Father of the Bride
     'j2kgVOyp', // Fences
+    'cffjlhzv', // Fiddler on the Roof
     'j8ajhpIp', // The Field
     'wVqE4ieI', // Fiesta
     'clboqTjn', // The Fight for Life
@@ -533,6 +540,7 @@ return array(
     'bmlr5Rj1', // The Fox
     'iaAgWX8N', // The Foxes of Harrow
     'wwSfAmo9', // Frances Steloff: Memoirs of a Bookseller
+    'hpXBJxLD', // Frankenstein
     'aQ4YGzM8', // A Free Soul
     'hvEh0kCW', // Freedom on My Mind
     'wqCmhy8t', // The French Connection
@@ -577,6 +585,7 @@ return array(
     'duFTkzvs', // The Glenn Miller Story
     'weRJkZn6', // The Glenn Miller Story
     'jL4Z5zzE', // Glorious Betsy
+    'akAQQwLN', // Glory
     'z3YncSFg', // Go for Broke!
     '9qOUgBih', // Go into Your Dance
     'qhz8aieN', // God Is the Bigger Elvis
@@ -627,6 +636,7 @@ return array(
     'xXBnM6uS', // Greyhound
     '5InW3Pq4', // The Guardsman
     'iFnXJ2i9', // Guest in the House
+    'e782pDRA', // Guillermo del Toro's Pinocchio
     'e2bbVKWv', // Gunga Din
     'cez9he2z', // A Guy Named Joe
     'wKCVht8V', // Guys and Dolls
@@ -643,6 +653,7 @@ return array(
     'nrKkpJ4q', // Happy-Go-Lucky
     'yRYWQolS', // Harry and the Butler
     'fsSjDBll', // Harvest
+    'Aw4suTVp', // Harvey
     '5zEbHRQ2', // The Hateful Eight
     '7KYZ5nW4', // Havana
     'mYnOKbSj', // The Hawaiians
@@ -666,6 +677,7 @@ return array(
     'oL53Nnbh', // Herring Hunt
     '5ZNMZeK4', // Heureux Anniversaire (Happy Anniversary)
     'gAOeYhO0', // Hi Diddle Diddle
+    '5GQXPw9J', // Hiawatha's Rabbit Hunt
     'rfkIeCaI', // Hidden Figures
     'yga2beCj', // Hide-Out
     'qQKSFhVD', // High Society
@@ -909,6 +921,7 @@ return array(
     '3v6K40h5', // Long Night's Journey into Day
     'o2bN1lMP', // The Long Voyage Home
     '4qJx4Ng4', // Look for the Silver Lining
+    'k14FKUpg', // The Lord of the Rings: The Fellowship of the Ring
     'pJab3RFS', // Los Tarantos
     'rt4wkaBe', // The Lost Patrol
     '7gvyhU0E', // The Loud Mouth
@@ -930,6 +943,7 @@ return array(
     '4mK222kB', // Ma Rainey's Black Bottom
     'pCs1FCyl', // Ma Rainey's Black Bottom
     'z5aJQiac', // Mad about Music
+    'r80uNXox', // Mad Max: Fury Road
     'xCLon2Mn', // Madagascar, carnet de voyage (Madagascar, a Journey Diary)
     'ftqzAbXq', // Madame Bovary
     'fGSYPxh8', // Madame Curie
@@ -967,6 +981,7 @@ return array(
     'pkqLvkkR', // Marjoe
     'dAZHTUsh', // The Mark
     '1HXfl1U2', // Marlene
+    'd5agxNrd', // Marooned
     '8nh70OvI', // Marshall
     'tpJG3WPA', // The Martian
     '6Hrhm4xd', // Martin Luther
@@ -1067,6 +1082,7 @@ return array(
     'xFZT3Pyc', // No End in Sight
     'e86j48mk', // No Man's Land
     'xkL5Zhq1', // No Sad Songs for Me
+    'ehpMUwek', // Nomadland
     '1kBAkm4y', // None but the Lonely Heart
     'iwSuFnsi', // None but the Lonely Heart
     'ziQpPpvc', // None Shall Escape
@@ -1140,6 +1156,7 @@ return array(
     'qflLShsh', // Period. End of Sentence.
     'd2DYeaGv', // Pete Kelly's Blues
     'kDDYzGOt', // Peter Ibbetson
+    '9boWmnVN', // Phantom Thread
     'tLBFIZgV', // Philomena
     'yVsOrW1a', // Philomena
     'nwSK2n8N', // The Pickwick Papers
@@ -1260,6 +1277,10 @@ return array(
     'eUFvRdtp', // Romeo and Juliet
     'kRY4Y3en', // Romeo and Juliet
     'uUU2HKD0', // The Rookie Bear
+    '3TW1Jqgh', // Room
+    'oO7WqxZx', // Room
+    'pUKlUdLM', // Room
+    'rd6PPMWz', // Room
     'mcoZV42C', // A Royal Affair
     '29NxgDZk', // The Royal Family of Broadway
     '2xywVzEv', // The Russians Are Coming The Russians Are Coming
