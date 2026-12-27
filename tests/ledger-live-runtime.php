@@ -107,7 +107,9 @@ $check(strpos($old->headers['Cache-Control'], 'immutable') === false && $old->ge
 Academy_Awards_Table::$posters = array('tt0120338' => 7, 'tt0034248' => 9);
 Academy_Awards_Table::$portraits = array('nm0000658' => 8);
 $faces = AAT_Atlas::route_faces(new WP_REST_Request(array('ids' => 'tt0120338, NM0000658,nm0000031,nm0823315')));
-$check(array_keys((array) $faces->get_data()['faces']) === array('tt0120338', 'nm0000658', 'nm0823315'), 'The pictures the site holds come back, and for Dewey Starkey a film that the ledger does not name. The others are left out.');
+$faces = array_map('get_object_vars', $faces->get_data());
+$check(array_keys($faces['faces']) === array('tt0120338', 'nm0000658', 'nm0823315'), 'The pictures the site holds come back, and for Dewey Starkey a film that the ledger does not name. The others are left out.');
+$check(array_keys($faces['sets']) === array('tt0120338', 'nm0000658', 'nm0823315') && preg_match('/ 400w$/', $faces['sets']['tt0120338']) && strpos($faces['faces']['tt0120338'], 'resize=200') !== false, 'Each picture of the library names its larger widths too, so a poster in a large frame is sharp.');
 foreach (array('', 'tt12', 'co0000001', 'tt0120338,<b>', implode(',', array_map(function ($n) { return 'nm00000' . (10 + $n); }, range(1, 25)))) as $bad) {
     $answer = AAT_Atlas::route_faces(new WP_REST_Request(array('ids' => $bad)));
     $check(is_wp_error($answer) && $answer->data['status'] === 400, 'A bad list of IDs must be refused: ' . substr($bad, 0, 20));
@@ -189,6 +191,7 @@ foreach (array('?from=nm0000008', '?from=nm0000008&to=nm0000008', '?from=nm00000
 $wall = AAT_Ledger_Live::wall(array('heading' => 'A <b>heading</b>', 'level' => 2));
 $check(strpos($wall, '<h1') === false && strpos($wall, 'A &lt;b&gt;heading&lt;/b&gt;') !== false, 'The Wall must take the heading and the level of the place it stands in.');
 $doors = AAT_Ledger_Live::doors();
+$check(preg_match_all('/<article class="llv-door is-(\w+)" data-llv-door="\1"/', $doors, $order) === 3 && $order[1] === array('play', 'connect', 'race'), 'The question with its posters comes first, over the whole width.');
 $check(substr_count($doors, 'data-llv-door=') === 3 && strpos($doors, '<h1') === false && preg_match_all('#href="https://example\.test/oscars/(connect|race|play)/"#', $doors) === 3, 'The front page needs three previews that lead to their pages.');
 
 foreach (array('wall' => array('atlas', 'wall'), 'connect' => array('atlas', 'engine', 'connect'), 'race' => array('atlas', 'engine', 'race'), 'play' => array('atlas', 'engine', 'play'), 'doors' => array('atlas', 'engine', 'race', 'doors'), 'nothing' => array()) as $view => $modules) {

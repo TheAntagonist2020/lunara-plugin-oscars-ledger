@@ -163,25 +163,33 @@ final class AAT_Atlas {
         if (count($ids) < 1 || count($ids) > self::FACES_MAX) {
             return new WP_Error('aat_invalid_param', 'Ask for 1 to ' . self::FACES_MAX . ' IDs.', array('status' => 400, 'param' => 'ids'));
         }
-        $response = rest_ensure_response(array('faces' => (object) self::faces(array_keys($ids))));
+        $response = rest_ensure_response(array_map(function ($pictures) { return (object) $pictures; }, self::faces(array_keys($ids))));
         $response->header('Cache-Control', 'public, max-age=3600');
         return $response;
     }
 
     /**
-     * Image URLs the site already holds, keyed by ID. An ID without one is left
-     * out: the page then asks for a film of that person. Where the ledger names
-     * no film, the poster of the known one is the answer.
+     * The pictures the site already holds, keyed by ID: `faces` has one address for
+     * each, and `sets` its other widths, so a large frame on a sharp screen gets a
+     * sharp picture. An ID without a picture is left out: the page then asks for a
+     * film of that person. Where the ledger names no film, the poster of the known
+     * one is the answer.
      */
     public static function faces($ids) {
-        $faces = array();
+        $answer = array('faces' => array(), 'sets' => array());
         foreach (array_slice(array_values(array_unique((array) $ids)), 0, self::FACES_MAX) as $id) {
-            $url = AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($id) ?: AAT_Ledger_Media::for_id(AAT_Ledger_Media::KNOWN_FILMS[$id] ?? ''));
-            if ($url !== '') {
-                $faces[$id] = $url;
+            $media = AAT_Ledger_Media::for_id($id) ?: AAT_Ledger_Media::for_id(AAT_Ledger_Media::KNOWN_FILMS[$id] ?? '');
+            $url = AAT_Ledger_Media::url($media);
+            if ($url === '') {
+                continue;
+            }
+            $answer['faces'][$id] = $url;
+            $set = AAT_Ledger_Media::srcset($media);
+            if ($set !== '') {
+                $answer['sets'][$id] = $set;
             }
         }
-        return $faces;
+        return $answer;
     }
 
     /* ------------------------------------------------------------------

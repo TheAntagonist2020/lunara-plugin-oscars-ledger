@@ -34,6 +34,9 @@ $row(97, 'CINEMATOGRAPHY', 'The Light', 'tt0000002', 'Ben Two', 'nm0000002', 1);
 $row(97, 'BEST PICTURE', 'The Winner', 'tt0000003', 'A Studio', 'co0000001', 1);
 $row(98, 'BEST PICTURE', 'Only Nominated', 'tt0000004', 'Anna One', 'nm0000001');
 $row(98, 'SCIENTIFIC AND TECHNICAL AWARD', '', '', 'Cara Three', 'nm0000003', 1);
+$row(96, 'SHORT FILM', 'The Short', 'tt0000005', 'Cara Three', 'nm0000003', 1);
+$row(96, 'SHORT FILM', 'The Short', 'tt0000005', 'Anna One', 'nm0000001');
+$row(96, 'SHORT FILM', 'The Other Short', 'tt0000006', 'Cara Three', 'nm0000003');
 $build = new ReflectionMethod($plugin, 'rebuild_reporting_tables');
 $build->setAccessible(true);
 $build->invoke($plugin);
@@ -75,6 +78,10 @@ same(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000001')), arra
 same(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000002')), array('Ben Two at the Oscars', $site . 'name/nm0000002/', $cdn . '102' . $whole, 'Poster of The Light'), 'A person without a portrait has the poster of a film, and the words say so');
 same(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000003')), array('Cara Three at the Oscars', $site . 'name/nm0000003/', 'logo.png', ''), 'Without a film there is no picture');
 same(shared(array('aat_entity' => 'company', 'aat_entity_id' => 'co0000001')), array('A Studio at the Oscars', $site . 'company/co0000001/', $cdn . '103' . $whole, 'Poster of The Winner'), 'A company has the poster of its film');
+
+same(shared(array('aat_entity' => 'title', 'aat_entity_id' => 'tt0000005')), array('The Short at the Oscars', $site . 'title/tt0000005/', $cdn . '201' . $whole, 'Anna One'), 'A film without a poster has the portrait of a nominee, and the words say who that is');
+same(shared(array('aat_entity' => 'title', 'aat_entity_id' => 'tt0000006')), array('The Other Short at the Oscars', $site . 'title/tt0000006/', 'logo.png', ''), 'Nobody nominated for this one has a portrait');
+same(AAT_Ledger_Media::nominee('tt0000001'), array(), 'A film with a poster needs nobody');
 
 /* ---- A ceremony, a category, the lists ------------------------------------------ */
 
