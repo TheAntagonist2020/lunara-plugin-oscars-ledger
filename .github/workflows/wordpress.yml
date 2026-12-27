@@ -36,7 +36,10 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mysqli, curl
-          tools: wp-cli
+      - name: Get wp-cli # setup-php can do this too, but it tries its download one time only.
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/wp" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          sudo install "$RUNNER_TEMP/wp" /usr/local/bin/wp
       - name: Install a disposable WordPress
         env:
           WORDPRESS: '7.2'
