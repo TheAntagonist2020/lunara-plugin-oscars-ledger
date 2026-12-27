@@ -116,7 +116,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     inset: 0;
     background:
         linear-gradient(0deg, var(--llv-ground) calc(var(--below) + 4px), rgba(10, 21, 32, 0.8) calc(var(--below) + 56px), rgba(10, 21, 32, 0) calc(var(--below) + 150px)),
-        linear-gradient(180deg, rgba(5, 11, 18, 0.72) 0, rgba(5, 11, 18, 0) 96px);
+        linear-gradient(180deg, rgba(5, 11, 18, 0.8) 0, rgba(5, 11, 18, 0.66) 38px, rgba(5, 11, 18, 0) 112px);
     content: "";
     pointer-events: none;
     transition: opacity 0.35s ease;
@@ -382,7 +382,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     top: 0;
     left: 0;
     max-width: min(300px, 78vw);
-    margin: 0;
+    margin: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px));
     padding: 7px 12px 8px;
     background: var(--llv-deep);
     color: var(--llv-ink);
@@ -718,8 +718,9 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
 
     .llv-reel__stage::after {
         background:
+            radial-gradient(ellipse 44% 78% at 0 100%, rgba(5, 11, 18, 0.56) 0, rgba(5, 11, 18, 0.5) 66%, rgba(5, 11, 18, 0) 100%),
             linear-gradient(0deg, rgba(5, 11, 18, 0.88) 0, rgba(5, 11, 18, 0.66) 22%, rgba(5, 11, 18, 0) 58%),
-            linear-gradient(180deg, rgba(5, 11, 18, 0.6) 0, rgba(5, 11, 18, 0) 110px);
+            linear-gradient(180deg, rgba(5, 11, 18, 0.78) 0, rgba(5, 11, 18, 0.66) 50px, rgba(5, 11, 18, 0) 136px);
     }
 
     .llv-ceremonies .llv-reel .llv-reel__heading {
@@ -841,8 +842,6 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
         background: none;
         box-shadow: none;
         cursor: pointer;
-        opacity: 0.75;
-        transition: opacity 0.2s ease;
     }
 
     .llv-reel .llv-reel__step.is-back {
@@ -869,6 +868,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
         border: solid var(--llv-ink);
         border-width: 2px 2px 0 0;
         content: "";
+        filter: drop-shadow(0 0 2px rgba(5, 11, 18, 0.95)) drop-shadow(0 0 7px rgba(5, 11, 18, 0.8)); /* The arrow is clear on a light scene too. */
         transform: translateX(-4px) rotate(45deg);
     }
 
@@ -876,8 +876,10 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
         transform: translateX(4px) rotate(-135deg);
     }
 
-    .llv-reel .llv-reel__step:hover {
-        opacity: 1;
+    @media (hover: hover) {
+        .llv-reel__step:hover::before {
+            border-color: var(--llv-gold-light);
+        }
     }
 }
 
@@ -1010,7 +1012,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
 
     .llv-reel__stage::after {
         background:
-            linear-gradient(90deg, rgba(5, 11, 18, 0.84) 0, rgba(5, 11, 18, 0.62) 30%, rgba(5, 11, 18, 0) 62%),
+            linear-gradient(90deg, rgba(5, 11, 18, 0.84) 0, rgba(5, 11, 18, 0.66) 38%, rgba(5, 11, 18, 0) 66%),
             linear-gradient(0deg, rgba(5, 11, 18, 0.6) 0, rgba(5, 11, 18, 0) 36%),
             linear-gradient(180deg, rgba(5, 11, 18, 0.6) 0, rgba(5, 11, 18, 0) 80px);
     }

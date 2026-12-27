@@ -10,6 +10,7 @@ const { execFileSync } = require('node:child_process');
 // LEDGER_ENGINE=webkit runs the same checks in the engine of Safari, which every browser on an iPhone uses.
 const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { WHITE, faint } = require('./tools/faint.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -398,6 +399,17 @@ describe('live ledger', { concurrency: 4 }, () => {
         });
         assert.ok(seen.left >= 0 && seen.right >= 0 && seen.slides && seen.film > 13, JSON.stringify(seen));
         await done();
+    });
+
+    test('the years are clear on a white scene', async () => {
+        const edit = html => html.replace(/(<a class="llv-years__item[^>]*>\s*<img)[^>]*>/g, `$1 src="data:image/svg+xml,${encodeURIComponent(WHITE)}" alt="">`);
+        for (const size of [{ phone: true }, { width: 1440, height: 789 }, { width: 2560, height: 1270 }]) {
+            const { page, done } = await open('play', { ...size, edit });
+            await page.locator('.llv-years').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-years__item img')).every(image => image.complete && image.naturalWidth));
+            assert.deepEqual(await faint(page, size.phone ? '.llv-years__year, .llv-years__film' : '.llv-years__year'), []); // On a computer the name comes with the mouse.
+            await done();
+        }
     });
 
     test('the way back from another year finds the same scenes at the same place', async () => {
