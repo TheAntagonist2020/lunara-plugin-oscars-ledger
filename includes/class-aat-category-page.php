@@ -26,6 +26,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
     const SCENE_SIZES = '(min-resolution: 2.5dppx) and (min-width: 760px) 6vw, (min-resolution: 2.5dppx) 15vw, (min-width: 2400px) 215px, (min-width: 1025px) 9vw, (min-width: 760px) and (orientation: landscape) 9vw, 23vw';
     const HIGH_HEADS = array('nm0122344', 'nm1033952'); // Charles Burnett and Joseph I. Breen stand at the upper edge of their portraits.
     const FACE_SIZES = '(min-resolution: 2.5dppx) 40px, (min-width: 3334px) 140px, (min-width: 1381px) 3.9vw, 58px';
+    const OTHER_SIZES = '(min-resolution: 2.5dppx) 40px, (orientation: portrait) 12vw, 8.4vh'; // The nominees beside the winner.
     const LIGHTS_MAX = 5; // Names with the most wins, and as many that never won.
 
     /** The races of these crafts stand first in the row of other races. */
@@ -581,10 +582,11 @@ final class AAT_Category_Page extends AAT_Record_Page {
     private static function large($id, $won, $live) {
         $html = '<img class="llv-plate__img" data-llv-picture="' . esc_attr($id) . '" alt="" width="400" height="600"';
         if ($live) {
-            $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($id));
-            $html .= $large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . ($won ? '(max-width: 759px) 30vw, 24vh' : '(max-width: 759px) 17vw, 12vh') . '"';
-            $html .= $won ? ' fetchpriority="high"' : ' fetchpriority="low"'; // The scene and the winner come first.
-            $html .= ' src="' . esc_url($large['src']) . '"';
+            $media = AAT_Ledger_Media::for_id($id);
+            $file = $won ? AAT_Ledger_Media::large($media) : array('src' => AAT_Ledger_Media::url($media), 'srcset' => AAT_Ledger_Media::tiny($media));
+            $html .= $file['srcset'] === '' ? '' : ' srcset="' . esc_attr($file['srcset']) . '" sizes="' . ($won ? '(max-width: 759px) 30vw, 24vh' : self::OTHER_SIZES) . '"';
+            $html .= $won ? ' fetchpriority="high"' : ' loading="lazy"'; // The scene and the winner come first.
+            $html .= ' src="' . esc_url($file['src']) . '"';
         }
         return $html . '>';
     }

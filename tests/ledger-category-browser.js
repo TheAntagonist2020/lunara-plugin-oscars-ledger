@@ -27,8 +27,8 @@ const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
 const css = read('css/ledger-live.css') + read('css/ledger-category.css');
 const scripts = ['atlas', 'category'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3;text-decoration:none}button,input,select{font:inherit}';
-// The theme colours every link gold, whatever a component says.
-const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+// The theme colours every link gold and gives every span the font of the text, whatever a component says.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}span{font-family:"Tiempos Text",Georgia,serif}';
 const drawing = (width, height, color = '#29465a') => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
 
 let browser;
@@ -200,7 +200,7 @@ describe('page of a race', { concurrency: 4 }, () => {
                 await page.waitForFunction(node => Array.from(node.querySelectorAll('.llv-scene__img')).every(img => img.naturalWidth), decade);
             }
             // A picture fills its frame, so of a wide scene in an upright frame only the middle can be seen.
-            const seen = await page.evaluate(() => ['.llv-reel__link', '.llv-light', '.llv-decade .llv-scene', '.llv-onward__link'].flatMap(place => Array.from(document.querySelectorAll(`${place} img`)).filter(img => img.naturalWidth).map(img => {
+            const seen = await page.evaluate(() => ['.llv-stage__scene .llv-year__others', '.llv-reel__link', '.llv-light', '.llv-decade .llv-scene', '.llv-onward__link'].flatMap(place => Array.from(document.querySelectorAll(`${place} img`)).filter(img => img.naturalWidth).map(img => {
                 const box = img.getBoundingClientRect();
                 return { place, url: img.currentSrc, wide: Math.max(box.width, box.height * img.naturalWidth / img.naturalHeight), all: img.srcset };
             })));
@@ -1009,17 +1009,21 @@ describe('page of a race', { concurrency: 4 }, () => {
         await done();
     });
 
-    test('every control is large enough for a finger, and no text is too small', async () => {
+    test('every control is large enough for a finger, no text is too small, and bold words need no font of their own', async () => {
         for (const slug of ['directing', 'best-picture', SCIENCE]) {
             const { page, done } = await open(slug, { phone: true });
             await page.evaluate(() => { document.querySelectorAll('.llv-decade__open').forEach((button, index) => { if (index < 2) button.click(); }); const light = document.querySelectorAll('[data-llv-light]')[2]; if (light) light.click(); });
             const small = await page.evaluate(() => {
                 const seen = node => node.getClientRects().length > 0 && node.getBoundingClientRect().height > 0;
                 const low = Array.from(document.querySelectorAll('.llv-category button, .llv-reel__link, .llv-scene__link, .llv-shelf__link, .llv-onward__link, .llv-button, .llv-link, .llv-decade__record .llv-year__number a')).filter(seen).filter(node => node.getBoundingClientRect().height < 43.9).map(node => `${node.className} ${node.getBoundingClientRect().height}`);
-                const tiny = Array.from(document.querySelectorAll('.llv-category *')).filter(node => seen(node) && !node.closest('.llv-sr, script, template, svg') && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim())).filter(node => parseFloat(getComputedStyle(node).fontSize) < 13).map(node => `${node.className} ${getComputedStyle(node).fontSize}`);
-                return { low: Array.from(new Set(low)), tiny: Array.from(new Set(tiny)) };
+                const words = Array.from(document.querySelectorAll('.llv-category *')).filter(node => seen(node) && !node.closest('.llv-sr, script, template, svg') && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim()));
+                const tiny = words.filter(node => parseFloat(getComputedStyle(node).fontSize) < 13).map(node => `${node.className} ${getComputedStyle(node).fontSize}`);
+                // The titles bring a file with all its weights. A bold word in the font of the text costs one more file, and the first screen waits for it.
+                const titles = getComputedStyle(document.querySelector('.llv-title')).fontFamily;
+                const other = words.filter(node => Number(getComputedStyle(node).fontWeight) >= 500 && getComputedStyle(node).fontFamily !== titles).map(node => `${node.className || node.parentNode.className} ${getComputedStyle(node).fontFamily}`);
+                return { low: Array.from(new Set(low)), tiny: Array.from(new Set(tiny)), other: Array.from(new Set(other)) };
             });
-            assert.deepEqual(small, { low: [], tiny: [] }, slug);
+            assert.deepEqual(small, { low: [], tiny: [], other: [] }, slug);
             await assertSquareSurfaces(page, slug);
             await done();
         }

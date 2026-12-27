@@ -37,6 +37,8 @@
 .llv-line__film{background:var(--llv-raised)}
 @media (scripting: enabled) and (max-width: 1099.98px),(scripting: enabled) and (hover: none){.llv-line__start > .llv-line__film{width:calc(var(--start) * var(--cut))}
 }
+@media (scripting: enabled) and (max-width: 1099.98px),(scripting: enabled) and (hover: none){.llv-weave:not(.is-complete) img[loading="lazy"],.llv-weave:not(.is-complete) ~ * img[loading="lazy"]{animation:llv-wait 1ms 12s backwards !important}
+}
 .llv-line__cut{top:calc(var(--part) / var(--parts) * 100%);height:calc(100% / var(--parts));object-fit:cover}
 .llv-line__since{display:flex;position:absolute;top:0;bottom:0;left:calc(var(--at) * var(--cut) + 10px);align-items:center;color:var(--llv-muted);font-size:0.875rem;white-space:nowrap}
 .llv-line__strip::after{position:absolute;inset:-1px 0;background:var(--llv-ground);content:"";transform:scaleX(0);transform-origin:100% 50%;animation:llv-weave-open 0.95s var(--ease) calc(var(--n) * 26ms) backwards}

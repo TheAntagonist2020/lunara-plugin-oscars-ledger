@@ -203,13 +203,13 @@
     justify-content: center;
     min-height: 54px;
     margin: 0;
-    padding: 0 22px;
+    padding: 3px 22px 0; /* The letters of the titles stand higher in their line. */
     border: 1px solid var(--llv-gold);
     border-radius: 0;
     background: var(--llv-gold);
     box-shadow: none;
     color: var(--llv-deep);
-    font-family: var(--llv-text);
+    font-family: var(--llv-display); /* The bold file of the titles is there already. The one of the text costs 46 KB more. */
     font-size: 1rem;
     font-weight: 600;
     letter-spacing: normal;
@@ -229,7 +229,9 @@
 
 .llv .llv-button.is-quiet {
     background: transparent;
+    padding-top: 0;
     color: var(--llv-ink);
+    font-family: var(--llv-text);
     font-weight: 400;
 }
 
@@ -1876,7 +1878,7 @@ a.llv-bar__name::after {
 
 .llv .llv-door .llv-button {
     min-height: 44px;
-    padding: 0 16px;
+    padding-inline: 16px;
 }
 
 .llv .llv-door__year {
@@ -2217,7 +2219,7 @@ a.llv-bar__name::after {
 
     .llv .llv-race__player .llv-button {
         min-width: 100px;
-        padding: 0 12px;
+        padding-inline: 12px;
     }
 
     /* One row that scrolls sideways, so the bars stay in the first screen. */
@@ -2425,9 +2427,10 @@ a.llv-bar__name::after {
     }
 }
 
-/* The theme gives every link its gold, and a button has a gold ground. */
+/* The theme gives every link its gold, and every span the font of the text. A button has a gold ground, and the font of the titles. */
 .llv a.llv-button:not(.is-quiet) > span {
     color: var(--llv-deep);
+    font-family: inherit;
 }
 
 /* A phone, and a tablet that stands upright. The links at the end of the page lead to the same places, and the first screen needs the room. */

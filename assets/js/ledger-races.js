@@ -215,6 +215,7 @@
         });
         const complete = function () { early = false; lines.forEach(function (one) { rest.observe(one); }); };
         Atlas.complete(complete);
+        Atlas.first(root, new Promise(Atlas.complete), controller.signal);
         ['scroll', 'pointerdown'].forEach(function (name) { film.addEventListener(name, complete, { signal: controller.signal, once: true, passive: true }); }); // A hand does not wait for it.
 
         /** The whole scene. The pictures below it go when it stands. */
