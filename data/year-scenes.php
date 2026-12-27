@@ -56,7 +56,7 @@ return array(
     38 => 'tt0058450 /mDSaAgbIC9wzmTVpNp8x5xzwHrx.jpg', // 1965, The Umbrellas of Cherbourg
     39 => 'tt0060176 /cH2ToDxS8mdTztsaZafdutBY3wd.jpg', // 1966, Blow-Up
     40 => 'tt0061722 /9paYrZw6mkwpO1U5mWRwOLWarXd.jpg', // 1967, The Graduate
-    41 => 'tt0062622 /spoZUN4X1KiOc5S0plOyGAXLNtb.jpg', // 1968, 2001: A Space Odyssey
+    41 => 'tt0062622 /h0iHCF6sPAmPhngKNkwf1D7er9S.jpg', // 1968, 2001: A Space Odyssey
     42 => 'tt0064030 /lVkfwmjHoWMFLAnq197eq8EnEQj.jpg', // 1969, Anne of the Thousand Days
     43 => 'tt0065724 /fXARAFdM0ZQ7lNOgg0RVQoR9guy.jpg', // 1970, Five Easy Pieces
     44 => 'tt0066921 /lFj5OAfe5T0ZbaTeawEsWifWXGj.jpg', // 1971, A Clockwork Orange
