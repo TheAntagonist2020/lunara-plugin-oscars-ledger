@@ -914,10 +914,10 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     .lle .lle-stage .lle-wall__title:is(.is-long, .is-longer) {
         align-self: center;
         min-height: 0;
-        padding: 0 12px 0 24px;
+        padding: 5px 12px 5px 24px;
         overflow: hidden;
         font-size: 1.3rem;
-        line-height: 1.3;
+        line-height: 1.05;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
