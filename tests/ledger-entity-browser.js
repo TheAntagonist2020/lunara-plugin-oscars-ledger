@@ -627,15 +627,18 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
     });
 
-    test('a long remark of the Academy is closed, and opens with a tap', async () => {
-        const { page, go, done } = await open(REMARK, { phone: true });
-        await go(await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => nom.querySelector('details'))));
-        const remark = page.locator('[data-llv-nom]:not([hidden]) details.llv-nom__remark');
-        assert.equal(await remark.locator('p').isVisible(), false);
-        await remark.locator('summary').click();
-        assert.ok((await remark.locator('p').innerText()).length > 600);
-        assert.deepEqual(await faults(page), []);
-        await done();
+    test('a long text of the Academy is closed, and opens with a tap', async () => {
+        for (const [id, invitation, length] of [[REMARK, 'Read more', 600], [STUDIO, 'Read the full citation', 200]]) {
+            const { page, go, done } = await open(id, { phone: true });
+            await go(await page.evaluate(words => Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => nom.querySelector('details') && nom.querySelector('details').textContent.includes(words)), invitation));
+            const remark = page.locator('[data-llv-nom]:not([hidden]) details.llv-nom__remark'), summary = remark.locator('summary');
+            assert.ok((await summary.boundingBox()).height >= 44);
+            assert.equal(await remark.locator('p').isVisible(), false);
+            await summary.click();
+            assert.ok((await remark.locator('p').innerText()).length > length);
+            assert.deepEqual(await faults(page), []);
+            await done();
+        }
     });
 
     test('a picture that does not arrive leaves no empty frame', async () => {

@@ -157,6 +157,13 @@ foreach ($sample as $id) {
         foreach ($film ? array_slice($row['people'], 0, 1) : array() as $person) {
             $check(strpos($words, $flat(strtok($row['nominees'], '|,'))) !== false || $row['nominees'] === '', "$id: the words name who was nominated: {$row['nominees']}");
         }
+        // A long citation is all there, and nobody reads the same words two times.
+        $check(strpos($flat($nom->textContent), mb_substr($flat(AAT_Record_Page::note($row['citation'])), -20)) !== false, "$id, part $index: the end of the citation is missing: {$row['citation']}");
+        $seen = array_filter(array_map($flat, $texts($page, './/p[not(ancestor::details)] | .//summary', $nom)), function ($text) { return mb_strlen($text) > 90; });
+        foreach ($seen as $at => $text) {
+            $again = array_filter($seen, function ($other) use ($text) { return strpos($other, mb_substr($text, 0, 90)) !== false; });
+            $check(count($again) === 1, "$id, part $index: the same words stand there two times: $text");
+        }
     }
     $check($left === array(), "$id: every row has its part");
 

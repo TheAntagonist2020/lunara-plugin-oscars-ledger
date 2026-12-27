@@ -26,7 +26,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     const KINDS = array('title' => 'film', 'name' => 'person', 'company' => 'company');
     const LETTERS = array('film' => 'tt', 'person' => 'nm', 'company' => 'co'); // The start of an ID.
     const FACES_MAX = 4;     // Beside the words of one nomination.
-    const BRIEF = 170;       // Longer texts of the Academy stand below the strip.
+    const BRIEF = 200;       // Longer texts of the Academy stand below the strip.
+    const START = 170;       // So much of a longer citation stands beside the scene.
     const STOP = '[^.\s]{3}(?<!Bros|Inc|Corp|Dept|Blvd|Ltd)[.!?]["\x{201D})]?(?=\s+["\x{201C}(]?\p{Lu})'; // The end of a sentence, not of "Mr." or "Warner Bros."
     const MANY = 25;         // So many slices leave no room for a word below each of them.
     const FEW = 6;           // Fewer slices than this do not fill the width. They keep the form of their pictures.
@@ -441,17 +442,24 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         if (mb_strlen($text) <= self::BRIEF) {
             return $text;
         }
-        $start = mb_substr($text, 0, self::BRIEF);
+        $start = mb_substr($text, 0, self::START);
         return preg_match('/^.{40,}' . self::STOP . '/us', $start, $sentence) ? $sentence[0] : preg_replace('/[\s,;:.\/\x{2013}\x{2014}-]+\S*$/u', '', $start) . "\u{2026}";
     }
 
-    /** What the Academy wrote at length about this nomination. It stands below the strip, and the rest of a very long text opens with a tap. */
+    /**
+     * What the Academy wrote at length about this nomination. It stands below the strip, and the rest of a very long text
+     * opens with a tap. The start of a citation stands beside the scene already, so all of it waits for a tap.
+     */
     private static function remark($nom) {
         $html = '';
         foreach (array('citation', 'note') as $key) {
             $text = $nom['mine'][$key];
             $shown = $key === 'citation' ? mb_strlen(self::reason($text)) <= self::BRIEF : $nom['mine']['citation'] === '' && mb_strlen($text) <= self::BRIEF;
             if ($text === '' || $shown) {
+                continue;
+            }
+            if ($key === 'citation') {
+                $html .= '<details class="llv-nom__remark"><summary class="llv-link">Read the full citation</summary><p>' . esc_html($text) . '</p></details>';
                 continue;
             }
             $html .= mb_strlen($text) > 360 && preg_match('/^(.{60,}?' . self::STOP . ')\s+(.{80,})$/us', $text, $parts)
