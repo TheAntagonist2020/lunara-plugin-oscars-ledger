@@ -690,7 +690,7 @@
     display: flex;
     gap: 2px;
     margin: 14px 0 0;
-    padding: 0;
+    padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); /* A phone on its side has its camera there. */
     list-style: none;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -1336,7 +1336,7 @@
 
 .llv-way .llv-actions {
     justify-content: center;
-    padding: 0 20px;
+    padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
 }
 
 .llv.llv-way .llv-button {

@@ -530,9 +530,16 @@
             const began = performance.now(), step = Math.min(46, 900 / count);
             slices.forEach(function (link, k) {
                 const img = link.querySelector('img');
-                const up = function () { img.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 520, delay: Math.max(0, began + k * step - performance.now()), easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }); };
-                if (img && img.naturalWidth) up();
-                else if (img) img.addEventListener('load', up, { once: true, signal: controller.signal });
+                if (!img) return;
+                const motion = img.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 520, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+                const up = function () {
+                    motion.effect.updateTiming({ delay: Math.max(0, began + k * step - performance.now()) });
+                    motion.play();
+                };
+                if (img.naturalWidth) { up(); return; }
+                motion.pause(); // Else the first lines of a picture show before the rest of it is there.
+                img.addEventListener('load', up, { once: true, signal: controller.signal });
+                img.loading = 'eager'; // For Chrome a picture that is cut away is not in view, and it would never load.
             });
         }
 

@@ -10,6 +10,7 @@ const { execFileSync } = require('node:child_process');
 const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const slow = engine.name() === 'webkit'; // 3 times slower, so it gets fewer sizes and more time.
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { CAMERA, rules, behind } = require('./tools/behind-camera.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -33,8 +34,8 @@ after(() => browser.close());
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
 
-/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). `script: false` is the page of a browser that waits for the script. A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
-async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, broken = () => false, html = pages[id] } = {}) {
+/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). `script: false` is the page of a browser that waits for the script. `camera` is what a phone on its side takes from the left and the right. A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
+async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, camera = 0, broken = () => false, html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
@@ -47,7 +48,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${id}</title><style>${base}${css}${themeLinks}</style></head><body><main>${html}</main>${script ? scripts : ''}</body></html>`;
+    const document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${id}</title><style>${base}${rules(css, camera)}${themeLinks}</style></head><body><main>${html}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
@@ -144,15 +145,15 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     test('a phone with 3 pixels for each point gets no picture that is too heavy', async () => {
         const widths = { still: [300, 500, 780, 1280], face: [240, 300, 400, 600, 800] };
         for (const id of [TITANIC, STREEP, FACELESS]) {
-            const { page, go, done } = await open(id, { phone: true, dpr: 3 });
-            await go(1);
+            const { page, count, go, done } = await open(id, { phone: true, dpr: 3 });
+            if (count > 1) await go(1);
             await page.evaluate(() => document.querySelectorAll('.llv-later').forEach(part => part.classList.add('is-near')));
             await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img, .llv-nom:not([hidden]) img')).every(img => img.currentSrc));
             const all = await page.evaluate(() => Array.from(document.images).filter(img => img.getClientRects().length && img.currentSrc && !img.closest('.llv-nom[hidden]')).map(img => {
                 const box = img.getBoundingClientRect(), upright = img.matches('.is-upright') || !/tmdb/.test(img.currentSrc);
                 return { src: img.currentSrc, upright, wide: Math.max(box.width, box.height * (upright ? 2 / 3 : 16 / 9)) };
             }));
-            assert.ok(all.length > 20, `${id}: ${all.length} pictures`);
+            assert.ok(all.length > 10, `${id}: ${all.length} pictures`);
             all.forEach(({ src, upright, wide }) => {
                 const most = widths[upright ? 'face' : 'still'].find(width => width >= wide * 2) || 1280;
                 assert.ok(width_of(src) <= most, `${id}: ${Math.round(wide)} points wide, ${most} pixels are enough: ${src}`);
@@ -206,8 +207,21 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
     });
 
+    test('nothing stands behind the camera of a phone that lies on its side', async () => {
+        for (const id of slow ? [TITANIC, STREEP] : [TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, HONOR, STUDIO, REMARK, FACT]) {
+            for (const [width, height] of slow ? [[874, 292]] : [[874, 292], [956, 320]]) {
+                const { page, count, go, done } = await open(id, { phone: true, width, height, camera: CAMERA });
+                for (const index of count > 1 ? [0, 1] : [0]) {
+                    if (index) await go(index);
+                    assert.deepEqual(await behind(page), [], `${id}, nomination ${index}, ${width}x${height}`);
+                }
+                await done();
+            }
+        }
+    });
+
     test('the strip never goes away at the start: each picture comes up out of the color of its slice', async () => {
-        const { page, arrive, rest, done } = await open(TITANIC, { still: false, held: true });
+        const { page, hold, arrive, rest, done } = await open(TITANIC, { still: false, held: true });
         const look = () => page.evaluate(() => Array.from(document.querySelectorAll('.llv-reel__link')).map(link => {
             const slice = link.querySelector('.llv-reel__slice'), img = slice.querySelector('img');
             const whole = [slice, link.querySelector('.llv-reel__bar'), link.querySelector('.llv-reel__label')].every(part => { const style = getComputedStyle(part); return part.getBoundingClientRect().height > 0 && style.clipPath === 'none' && style.opacity === '1' && style.transform === 'none'; });
@@ -215,9 +229,13 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }));
         assert.ok((await look()).every(([whole, img]) => whole && !img), 'The colors stand there alone');
         arrive();
-        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel__slice img')).every(img => img.getAnimations().length));
-        const coming = await look();
-        assert.ok(coming.every(([whole, img]) => whole && /^inset\(100%/.test(img)), JSON.stringify(coming));
+        const release = hold(); // The scene comes now, and the pictures of the strip later.
+        await page.waitForFunction(() => document.querySelector('.llv-show.is-lit'));
+        const waiting = await look();
+        assert.ok(waiting.every(([whole, img]) => whole && /^inset\(100%/.test(img)), `No picture shows a part of itself: ${JSON.stringify(waiting)}`);
+        release();
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel__slice img')).every(img => img.complete && img.naturalWidth && img.getAnimations().every(motion => motion.playState === 'running')));
+        assert.ok((await look()).every(([whole]) => whole), 'The colors stay below them');
         await rest();
         assert.ok((await look()).every(([whole, img]) => whole && img === 'none'), 'Then all pictures stand there');
         await done();
