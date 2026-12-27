@@ -734,6 +734,7 @@
                         regions[name].innerHTML = fresh[name];
                     }
                 });
+                complete();
                 if (data.title) {
                     document.title = data.title;
                 }
@@ -1061,6 +1062,18 @@
             go: load,
             ready: ready
         }) : null;
+
+        /*
+         * On a slow line the wall comes first. The pictures below it wait until it is complete (ledger-mosaic.css), or until the visitor goes on or chooses another wall.
+         * A visitor whom the browser has put below the wall already, on the way back, sees them first.
+         */
+        function complete() { root.classList.add('is-complete'); }
+        if (wall && !(window.scrollY > 0)) {
+            wall.first.then(complete);
+            listen(window, 'scroll', complete);
+        } else {
+            complete();
+        }
 
         return function dispose() {
             disposed = true;

@@ -1065,6 +1065,21 @@
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/*
+ * The file with the whole record comes first on a slow line, and these pictures wait for it (Atlas.first()). A picture
+ * outside its frame is not loaded, and it moves nothing. After 12 seconds it comes by itself, also when a script fails.
+ */
+@media (scripting: enabled) {
+    .llv-play:not(.is-complete) .llv-years__item img,
+    .llv-connect:not(.is-complete) .llv-pairs__face {
+        animation: llv-wait 1ms 12s backwards !important;
+    }
+}
+
+@keyframes llv-wait {
+    from { translate: 0 -9999px; }
+}
+
 .llv-pairs__names {
     display: block;
     margin-top: 9px;

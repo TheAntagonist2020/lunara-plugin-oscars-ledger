@@ -227,7 +227,7 @@
         const wall = root.querySelector('.llv-years') || root;
         const rows = Array.from(wall.querySelectorAll('.llv-years__row'));
         const memory = Atlas.memory('lunara-play');
-        const left = memory.read();
+        const left = memory.read(true);
         window.addEventListener('pagehide', function () {
             memory.write({ wall: wall.getBoundingClientRect().top, rows: rows.map(function (row) { return row.scrollLeft; }) });
         }, on);
@@ -236,11 +236,11 @@
         // The ballot comes after the browser has put the page back, and the wall stands below it. A visitor who left
         // from the wall sees the same years again, also when another race stands above them now.
         function stand() {
-            const top = left.wall < window.innerHeight ? window.scrollY + wall.getBoundingClientRect().top - left.wall : left.top;
-            if (!Atlas.touched()) memory.stand({ top: top });
+            if (Atlas.touched()) return;
+            if (left.wall < window.innerHeight) memory.stand({ top: left.top, part: left.wall }, wall); else memory.stand(left);
         }
 
-        Atlas.load(root.dataset.atlas).then(function (answer) {
+        const ballot = Atlas.load(root.dataset.atlas).then(function (answer) {
             if (!alive) return;
             atlas = answer;
             if (number) {
@@ -258,6 +258,7 @@
         }).catch(function () {
             if (alive && !stage.querySelector('[data-llv-card]')) clear(stage).appendChild(el('p', 'llv-ballot__note', 'The ballot did not load. Please try again.'));
         });
+        Atlas.first(root, ballot, controller.signal);
 
         return function () {
             alive = false;
