@@ -135,10 +135,12 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-wall__kinds strong{font-size:1.6rem}
 .lle-wall__when{padding-top:0}
 }
-@media (max-width: 999px) and (max-height: 500px){.lle-stage{--rest:142px;--least:170px;grid-template:"title find play" 44px "wall wall wall" var(--high) "words kinds kinds" 52px "when when when" 44px "line line line" auto / minmax(0,1fr) auto auto}
-.lle .lle-stage .lle-wall__title{min-height:0;padding-top:4px;font-size:1.9rem;white-space:nowrap}
-.lle .lle-stage .lle-wall__title:is(.is-long,.is-longer){overflow:hidden;font-size:1.4rem;text-overflow:ellipsis}
-.lle .lle-wall__kinds{grid-template-columns:130px 130px;gap:0 16px}
+@media (max-width: 999px) and (max-height: 500px){.lle-stage{--rest:44px;--least:max(170px,calc(23vw - 7px));grid-template:"title words find play" 44px "wall wall wall wall" var(--high) "line line line line" auto "when when when when" 44px "kinds kinds kinds kinds" auto / auto minmax(0,1fr) auto auto}
+.lle .lle-stage .lle-wall__title,.lle .lle-stage .lle-wall__title:is(.is-long,.is-longer){align-self:center;min-height:0;padding:5px 12px 5px 24px;overflow:hidden;font-size:1.3rem;line-height:1.05;text-overflow:ellipsis;white-space:nowrap}
+.lle .lle-wall__line{padding-top:8px}
+.lle .lle-wall__links{display:inline-flex;margin-left:22px}
+}
+@media (min-width: 760px) and (max-width: 999px) and (max-height: 500px){.lle .lle-wall__line{min-height:calc(1.45em + 14px)}
 }
 @media (min-width: 2200px){.lle-stage{--rest:366px;grid-template-rows:84px var(--high) auto auto 76px;grid-template-columns:minmax(0,1fr) minmax(300px,680px) auto}
 .lle .lle-stage .lle-title{font-size:1.8rem}

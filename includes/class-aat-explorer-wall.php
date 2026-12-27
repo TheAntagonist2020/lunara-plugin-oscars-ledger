@@ -64,7 +64,11 @@ final class AAT_Explorer_Wall {
         }
         $pieces = self::places($sizes);
         $columns = $pieces ? max(array_map(function ($place) { return $place[0] + $place[2] - 1; }, $pieces)) : 0;
-        foreach (self::scenes($first + array_column(array_merge($wall['items'], $beside['items']), null, 'value'), $columns) as $id => $item) {
+        $films = $first + array_column(array_merge($wall['items'], $beside['items']), null, 'value');
+        if ($columns < self::FULL && $kind === 'person' && !$beside['items']) { // Only people: their films with the same filters give the scene.
+            $films += array_column(self::top('film', $filters, 'wins')['items'], null, 'value');
+        }
+        foreach (self::scenes($films, $columns) as $id => $item) {
             $pieces[] = array($columns + 1, 1, $item['wide']);
             $columns += $item['wide'];
             $items[$id . ' scene'] = $item;
