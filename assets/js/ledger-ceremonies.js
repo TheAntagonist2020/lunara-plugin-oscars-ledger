@@ -864,6 +864,7 @@
             root.classList.add('is-open');
             more.setAttribute('aria-expanded', 'true');
             if (!calm()) appear();
+            find('shut').focus({ preventScroll: true });
         }
 
         /* ---- Fingers, mouse and keys ---- */
@@ -1013,6 +1014,8 @@
         film.addEventListener('dragstart', function (event) { event.preventDefault(); }, on);
         // The finger that moves on the wall does not move the page.
         film.addEventListener('touchmove', function (event) { if (mapped) event.preventDefault(); }, { passive: false, signal: controller.signal });
+        // The film answers when the finger goes up. The browser would then give the same tap to the winner or the button that came up below it.
+        film.addEventListener('touchend', function (event) { if (event.cancelable) event.preventDefault(); }, { passive: false, signal: controller.signal });
 
         range.addEventListener('input', function () {
             pause();
@@ -1033,7 +1036,7 @@
                 if (step(side)) speak(goal);
             }, on);
         });
-        more.addEventListener('click', function () { unfold(); find('shut').focus({ preventScroll: true }); }, on);
+        more.addEventListener('click', unfold, on);
         find('shut').addEventListener('click', function () { shut(); more.focus({ preventScroll: true }); }, on);
         // On a phone that lies on its side, these buttons stand below the screen that shows the scene.
         all.addEventListener('click', function () { if (mapped) fly(now); else enter(); Atlas.bring(stage); }, on);

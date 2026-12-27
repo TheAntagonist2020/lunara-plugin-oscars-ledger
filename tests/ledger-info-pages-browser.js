@@ -228,6 +228,30 @@ describe('the list of ceremonies', () => {
         await done();
     });
 
+    test('a tap on a scene does one thing, also when a link comes up below the finger', async () => {
+        const { page, done } = await open(HOME, { phone: true });
+        const state = async () => [await page.locator('[data-ledger-reel]').evaluate(node => ['is-open', 'is-wall'].filter(name => node.classList.contains(name)).join()), new URL(page.url()).pathname];
+        const tap = async ({ x, y, width, height }) => { await page.touchscreen.tap(x + width / 2, y + height / 2); await page.waitForTimeout(500); };
+        await wind(page, 67); // 1994.
+        await page.locator('[data-reel-more]').tap();
+        const winners = await Promise.all([0, 1].map(n => page.locator('.llv-reel__cell').nth(n).boundingBox()));
+        await page.keyboard.press('Escape');
+        for (const winner of winners) {
+            await tap(winner);
+            assert.deepEqual(await state(), ['is-open', HOME], 'The scene shows the winners of its night');
+            await page.keyboard.press('Escape');
+        }
+        for (const button of ['.llv-reel__more', '.llv-reel__open']) {
+            const place = await page.locator(button).boundingBox(), before = await film(page);
+            await page.getByRole('button', { name: 'All 98' }).tap();
+            assert.deepEqual(await state(), ['is-wall', HOME]);
+            await tap(place);
+            assert.deepEqual(await state(), ['', HOME], 'A scene of the wall comes alone');
+            assert.notEqual(await film(page), before);
+        }
+        await done();
+    });
+
     test('a button below the screen shows what it does', async () => {
         for (const name of ['All 98', 'Play']) {
             const { page, done } = await open(HOME, { phone: true, width: 874, height: 292 });
