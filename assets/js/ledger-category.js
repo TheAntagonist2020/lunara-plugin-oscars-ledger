@@ -958,7 +958,7 @@
                 if (!entry.isIntersecting) return;
                 near.unobserve(link);
                 const colors = !img || img.naturalWidth || upright(link) || link.hasAttribute('data-llv-lost') ? null : show.address.soft(show.film(Number(link.dataset.llvScene)));
-                if (colors) link.style.background = 'center / 100% 100% url(' + colors.toDataURL() + ')';
+                if (colors) img.style.background = 'center / 100% 100% url(' + colors.toDataURL() + ')'; // Not the link: in a light the words stand in it too.
             });
         }, { rootMargin: '100% 0px' });
         const tint = function () { if (near && !controller.signal.aborted) scenes.forEach(function (link) { near.observe(link); }); };

@@ -251,7 +251,7 @@
 .llv-stage__scene > .llv-year.is-open .llv-year__tile{position:static;width:var(--open,100px)}
 .llv-stage__scene > .llv-year.is-open.is-named .llv-year__name{display:-webkit-box}
 .llv-stage__scene > .llv-year.is-open .llv-year__film{display:none}
-.llv-stage__way{--buttons:52px;position:sticky;z-index:2;bottom:calc(var(--buttons) * -1);flex-direction:column-reverse;gap:4px;align-items:stretch;padding:22px 0 0;background:linear-gradient(180deg,transparent,rgba(10,21,32,0.86) 12px,var(--llv-ground) 24px)}
+.llv-stage__way{--buttons:54px;position:sticky;z-index:2;bottom:calc(var(--buttons) * -1);flex-direction:column-reverse;gap:4px;align-items:stretch;padding:22px 0 2px;background:linear-gradient(180deg,transparent,rgba(10,21,32,0.86) 12px,var(--llv-ground) 24px)}
 .llv-stage__player{justify-content:center;gap:8px}
 .llv .llv-reel{padding:10px var(--llv-gutter) 8px}
 }
@@ -300,7 +300,9 @@
 .llv-theater .llv-stage__inner{min-height:calc(100 * var(--sv) - var(--row))}
 }
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 520px){.llv-theater .llv-stage__head{display:none}
-.llv-theater .llv-stage__screen::after{background:linear-gradient(90deg,rgba(10,21,32,0.94),rgba(10,21,32,0.78) 26%,rgba(10,21,32,0.42) 46%,transparent 66%),linear-gradient(0deg,#0a1520 5%,rgba(10,21,32,0.7) 17%,rgba(10,21,32,0.16) 36%,transparent 48%)}
+.llv-theater .llv-stage__screen{left:36%}
+.llv-theater .llv-stage__frame::after{display:block;left:calc(36% - 1px)}
+.llv-theater .llv-stage__screen::after{background:linear-gradient(90deg,#0a1520,rgba(10,21,32,0.86) 14%,rgba(10,21,32,0.56) 28%,rgba(10,21,32,0.14) 42%,transparent 54%),linear-gradient(0deg,#0a1520 4%,rgba(10,21,32,0.72) 15%,rgba(10,21,32,0.2) 30%,transparent 42%)}
 .llv-theater .llv-stage__inner{grid-template-rows:1fr}
 }
 @media (max-width: 559px),(max-width: 1024px) and (orientation: portrait){.llv-theater .llv.llv-stage{--scene:min(56.25 * var(--cq),max(150px,100 * var(--sv) - 490px));--won:clamp(29 * var(--cq),(100 * var(--sv) - 590px) * 2 / 3,36 * var(--cq));--small:clamp(17.5 * var(--cq),(100 * var(--sv) - 640px) * 0.4,23 * var(--cq))}
