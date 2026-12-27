@@ -13,8 +13,8 @@ const root = path.resolve(__dirname, '../..');
 const SITE = 'https://example.test';
 const PAGES = { '/oscars/ceremonies/': 'ceremonies', '/oscars/about/': 'about', '/oscars/explore/': 'explore' };
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp' };
-// What the theme says about every page: a header, its own colors, and gold for every link, whatever a component says.
-const THEME = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif;overflow-x:clip}header{height:66px}@media (min-width:1025px){header{position:sticky;top:0;z-index:99;background:#0a1520}}*,*::before,*::after{box-sizing:border-box}button,input,select{font:inherit}'
+// What the theme says about every page: a header, its own colors, the font of the text for every link and span, and gold for every link, whatever a component says.
+const THEME = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif;overflow-x:clip}header{height:66px}@media (min-width:1025px){header{position:sticky;top:0;z-index:99;background:#0a1520}}*,*::before,*::after{box-sizing:border-box}button,input,select{font:inherit}p,li,a,span,button,input,select{font-family:"Tiempos Text",Georgia,"Times New Roman",serif}'
     + 'body.aat-shell-page h1,body.aat-shell-page h2,body.aat-shell-page h3{font-size:40px;letter-spacing:.04em;margin:0 0 24px}'
     + 'body:not(.wp-admin) a:not(.button):not(.wp-block-button__link):not(.lunara-button):not(.lunara-button-ghost):not(.lunara-btn):not(.aat-btn){color:#e0c481!important}';
 const picture = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#29465a"/><path d="M0 ${h}L${w} 0V${h}Z" fill="#8a5a3c"/></svg>`;
@@ -138,7 +138,10 @@ const faults = (page, controls) => page.evaluate(controls => {
     const walk = document.createTreeWalker(document.querySelector('#main'), NodeFilter.SHOW_TEXT);
     for (let text = walk.nextNode(); text; text = walk.nextNode()) {
         const node = text.parentElement;
-        if (!text.data.trim() || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(node.tagName) || !seen(node)) continue;
+        if (!text.data.trim() || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(node.tagName)) continue;
+        // The font of the titles is one file with all its weights. A bold word in the font of the text costs one more file, and the first view waits for it.
+        if (node.getClientRects().length && +getComputedStyle(node).fontWeight >= 500 && !getComputedStyle(node).fontFamily.includes('Headline')) wrong.push(`${say(node)} is bold in the font of the text`);
+        if (!seen(node)) continue;
         if (parseFloat(getComputedStyle(node).fontSize) < 13) wrong.push(`${say(node)} has letters of ${getComputedStyle(node).fontSize}`);
     }
     // Safari on a phone makes the page larger when a finger takes a field with small letters, and leaves it so.

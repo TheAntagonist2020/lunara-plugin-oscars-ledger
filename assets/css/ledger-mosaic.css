@@ -689,6 +689,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 .lle .lle-duel__name a {
     display: inline-block;
     padding: 8px 0 2px;
+    font-family: inherit;
     text-decoration: none;
 }
 
@@ -1298,6 +1299,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle-ceremony__title a,
 .lle-category a {
+    font-family: inherit; /* The theme gives every link the font of the text. */
     text-decoration: none;
 }
 
@@ -1435,6 +1437,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle-row__result strong {
     color: var(--lle-gold);
+    font-family: var(--lle-display); /* The bold file of the text would cost 46 KB, for one word. */
 }
 
 .lle .lle-row .lle-row__lead {
@@ -1446,6 +1449,10 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     font-family: var(--lle-display);
     font-size: 1.3rem;
     font-weight: 700;
+}
+
+.lle .has-winner > .is-won .lle-row__lead :is(a, span) {
+    font-family: inherit;
 }
 
 .lle .lle-row .lle-row__sub {
@@ -1484,6 +1491,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle-row__races strong {
     color: var(--lle-gold);
+    font-family: var(--lle-display);
 }
 
 .lle-record summary {
@@ -1908,6 +1916,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle-look__races .is-won strong {
     color: var(--lle-gold-light);
+    font-family: var(--lle-display);
     font-weight: 700;
 }
 
