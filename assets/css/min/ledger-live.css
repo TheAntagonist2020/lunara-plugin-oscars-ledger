@@ -360,6 +360,8 @@ a.llv-bar__name::after{position:absolute;inset:0;content:""}
 .llv .llv-trail a{display:inline-flex;position:relative;align-items:center;min-height:44px;font-size:1rem;text-decoration:none}
 .llv .llv-trail a + a::before{position:absolute;right:calc(100% + 10px);color:var(--llv-gold);content:"\203A"}
 .llv-lights{margin:14px 0 8px}
+@media (scripting: enabled){.llv .llv-lights[hidden]{display:block !important;visibility:hidden}
+}
 .llv-lights__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .llv .llv-light{display:flex;flex:none;align-items:center;gap:10px;min-height:60px;margin:0;padding:0 14px;border:1px solid rgba(183,192,204,0.24);border-radius:0;background:transparent;box-shadow:none;color:var(--llv-ink);font-family:var(--llv-text);font-size:1rem;font-weight:400;letter-spacing:normal;line-height:1.2;text-align:left;text-transform:none;cursor:pointer}
 .llv .llv-light.has-face{padding-left:0}

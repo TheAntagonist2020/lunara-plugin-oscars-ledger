@@ -2241,6 +2241,14 @@ a.llv-bar__name::after {
     margin: 14px 0 8px;
 }
 
+/* They have their place before the script comes, so nothing below them moves when they appear. */
+@media (scripting: enabled) {
+    .llv .llv-lights[hidden] {
+        display: block !important;
+        visibility: hidden;
+    }
+}
+
 .llv-lights__row {
     display: flex;
     flex-wrap: wrap;

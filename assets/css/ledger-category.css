@@ -644,6 +644,14 @@
     align-items: center;
 }
 
+/* The buttons have their place before the script comes, so the row does not move when they appear. */
+@media (scripting: enabled) {
+    .llv .llv-stage__player[hidden] {
+        display: flex !important;
+        visibility: hidden;
+    }
+}
+
 .llv .llv-stage__player .llv-button {
     min-width: 138px;
     min-height: 48px;
@@ -1470,10 +1478,6 @@
         background: linear-gradient(180deg, transparent, rgba(10, 21, 32, 0.86) 12px, var(--llv-ground) 24px);
     }
 
-    .llv-stage__way:has(> .llv-stage__player[hidden]) {
-        --buttons: 0px;
-    }
-
     .llv-stage__player {
         justify-content: center;
         gap: 8px;
@@ -1729,5 +1733,9 @@
 
     .llv-decade__record .llv-year__picture {
         display: none;
+    }
+
+    .llv-stage__way {
+        --buttons: 0px;
     }
 }
