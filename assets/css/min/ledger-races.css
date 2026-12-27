@@ -87,6 +87,7 @@
 .llv .llv-weave__head .llv-dek{margin:0;font-size:0.875rem;line-height:1.25}
 }
 @media (max-width: 359px){.llv.llv-weave{--words:98px}
+.llv-lens__screen{max-height:158px}
 }
 @media (orientation: landscape) and (max-width: 960px){.llv.llv-weave{--words:118px}
 .llv-weave__head{align-items:center}
