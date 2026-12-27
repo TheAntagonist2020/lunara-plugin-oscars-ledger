@@ -74,7 +74,7 @@ return array(
     56 => 'tt0083922 /nDajpeNEaWyzc9kM8nSKKHdW4Nn.jpg', // 1983, Fanny & Alexander
     57 => 'tt0087332 /5buV0DOvzGzc4WEC9k7BxLuiomH.jpg', // 1984, Ghostbusters
     58 => 'tt0089881 /zgSQtlxmBZH5TwitpJaIDNNDLA3.jpg', // 1985, Ran
-    59 => 'tt0091867 /oBr566IWpMqqZHrI0l44H8yBpy9.jpg', // 1986, A Room with a View
+    59 => 'tt0091867 /i0ko55DelAu5DsLMCd8rt0ctprH.jpg', // 1986, A Room with a View
     60 => 'tt0093565 /hKuDXS6qRtrZNyBv1RGOGMxrQ3v.jpg', // 1987, Moonstruck
     61 => 'tt0096438 /dqxcrnaDQy1xGlJdo6fsu6q41V.jpg', // 1988, Who Framed Roger Rabbit
     62 => 'tt0097216 /xnLh9CNRxkpkSNikVhi5qLwcfUG.jpg', // 1989, Do the Right Thing
