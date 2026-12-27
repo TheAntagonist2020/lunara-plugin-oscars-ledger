@@ -18,11 +18,12 @@ function same($actual, $wanted, $message) {
     }
 }
 
-/** Every number has 2 stills, and every title belongs to 2 films. Heat is a different film first, and one answer is late. */
+/** Every number has a still and 1 with words, and every title belongs to 2 films. Heat is a different film first, and one answer is late. */
 $asked = array();
 $late = 'movie/1437981';
+$stills = 1;
 function wp_remote_get($url, $args = array()) {
-    global $asked, $late;
+    global $asked, $late, $stills;
     $path = str_replace('https://api.themoviedb.org/3/', '', strtok($url, '?'));
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
     if ($path === $late) {
@@ -41,7 +42,7 @@ function wp_remote_get($url, $args = array()) {
             'tagged_images' => array('results' => array(array('file_path' => '/in-a-film.jpg', 'width' => 1920, 'height' => 1080, 'vote_count' => 0, 'media' => array('title' => 'A Film')))))));
     }
     return array('code' => 200, 'body' => json_encode(array('title' => 'Film ' . $path, 'release_date' => '2026-05-20', 'overview' => 'What it is about.', 'images' => array(
-        'backdrops' => array(array('file_path' => '/words.jpg', 'width' => 3840, 'height' => 2160, 'vote_count' => 9, 'iso_639_1' => 'en'), array('file_path' => '/still.jpg', 'width' => 1920, 'height' => 1080, 'vote_count' => 3, 'iso_639_1' => null)),
+        'backdrops' => array_merge(array(array('file_path' => '/words.jpg', 'width' => 3840, 'height' => 2160, 'vote_count' => 9, 'iso_639_1' => 'en')), array_fill(0, $stills, array('file_path' => '/still.jpg', 'width' => 1920, 'height' => 1080, 'vote_count' => 3, 'iso_639_1' => null))),
         'posters' => array(array('file_path' => '/poster.jpg', 'width' => 2000, 'height' => 3000, 'vote_count' => 1, 'iso_639_1' => 'en')),
     ))));
 }
@@ -85,13 +86,15 @@ same($data['pictures']['movie/? Heat (1995)']['number'], 949, 'And it takes the 
 same($data['pictures']['movie/? Locke (2014)'], array(), 'TMDB does not know this film');
 same($data['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
 
-/* A site that has the answers for the first 2 lists asks only for the 2 films of the third one. */
-$third = array_slice($lines, -2);
+/* A site that has the answers for the first 2 lists asks only for the films of the third one. */
+$third = array_slice($lines, array_search('movie/tt28479262 Sing Sing (2024)', $lines, true));
 update_option(AAT_Picture_Choices::ANSWERS, array_diff_key(get_option(AAT_Picture_Choices::ANSWERS), array_flip($third)));
 update_option(AAT_Picture_Choices::RUNS, 120);
 $asked = array();
+$stills = 100;
 same(next_run(), 0, 'One run');
-same($asked, array('movie/tt28479262', 'movie/tt6412452'), 'It asks for each film of the third list by its IMDb ID, and for nothing else');
+same($asked, array_map(function ($line) { return strtok($line, ' '); }, $third), 'It asks for each film of the third list by its IMDb ID, and for nothing else');
+same(count(AAT_Picture_Choices::route()->get_data()['pictures'][$third[0]]['wide']), 60, 'It keeps the first 60 stills of a film that has more');
 same(next_run(), false, 'Then that work ends too');
 
 echo "Picture choices: $checks checks passed.\n";

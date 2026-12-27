@@ -1,9 +1,9 @@
 <?php
 /**
  * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), of 297
- * films whose own page needs a better still (2.15.4), and of 2 more whose page shows the art of
- * the poster (2.16.0), so that an editor can look at them and choose. Only the site has a key for
- * TMDB. No page changes.
+ * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed
+ * (2.16.0: about half of the reviews open with the art of a poster), so that an editor can look at
+ * them and choose. Only the site has a key for TMDB. No page changes.
  *
  * A scheduled event works for 25 seconds in each minute and asks for each line of
  * data/picture-choices.txt one time. The answers stand at /wp-json/lunara-ledger/v1/pictures,
@@ -118,7 +118,7 @@ final class AAT_Picture_Choices {
             'name' => $answer['title'] ?? $answer['name'] ?? '',
             'date' => $answer['release_date'] ?? $answer['first_air_date'] ?? $answer['birthday'] ?? '',
             'about' => mb_substr((string) ($answer['overview'] ?? $answer['known_for_department'] ?? ''), 0, 160),
-            'wide' => self::brief($wide, 24),
+            'wide' => self::brief($wide, 60), // TMDB puts the poster art of a large film first, and its scenes far behind.
             'tall' => self::brief($answer['images']['posters'] ?? array(), 3),
             'face' => self::brief($answer['images']['profiles'] ?? array(), 8),
             'seen' => self::brief($answer['tagged_images']['results'] ?? array(), 20), // Stills that show the person.
