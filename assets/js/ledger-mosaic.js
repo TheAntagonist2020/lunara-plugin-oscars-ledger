@@ -19,7 +19,8 @@
     const WHOLE = 5; // A picture that the reader opens is as high as the wall.
     const WAIT = 3200; // Before the wall starts by itself.
     const REST = 8000; // The time for each decade.
-    const PATIENCE = 2600; // A wall does not wait longer than this for its pictures.
+    const PATIENCE = 2600; // The wall that a reader asked for does not wait longer than this for its pictures.
+    const SLOW = 20000; // One that comes by itself does: on a slow line nobody may see an empty wall.
     const TURN = 'perspective(900px) rotateY(';
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const mouse = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
@@ -32,6 +33,7 @@
     }
 
     function clamp(value, least, most) { return Math.max(least, Math.min(most, value)); }
+    function within(time, job) { return Promise.race([job, new Promise(function (done) { window.setTimeout(done, time); })]); }
 
     /** The rule of AAT_Explorer_Wall::places(). A scene is wider than the wall is high. `open` keeps its columns for itself. */
     function hang(sizes, open) {
@@ -75,7 +77,7 @@
         let home = { title: one('title').textContent, line: Array.from(one('line').childNodes) }; // What the words say while nobody touches a picture.
         let sizes = [], spots = [], opened = null, told = null, old = null;
         let turn = 0, change = 0, gone = false, seen = true, over = false, dragged = false;
-        let plays = false, began = false, clock = 0, next = null;
+        let plays = false, began = false, clock = 0, round = 0;
         const ready = new Map(); // The text of a region => its nodes, with the pictures on their way.
 
         /* ---- Places ---- */
@@ -238,18 +240,23 @@
 
         /* ---- From one wall to the next ---- */
 
+        /** The pictures of a wall that a reader sees first are here. `lost` gets each piece whose picture does not come. */
+        function arrive(wall, lost) {
+            const unit = measure();
+            return Promise.all(pieces(wall).filter(function (piece) { return (spot(piece).c - 1) * unit.x < unit.w; }).map(function (piece) {
+                const image = piece.querySelector('img');
+                image.loading = 'eager';
+                return image.decode ? image.decode().catch(function () { if (image.complete && !image.naturalWidth) lost(piece); }) : null;
+            }));
+        }
+
         function build(html) {
             if (ready.has(html)) return ready.get(html);
             const holder = document.createElement('template');
             holder.innerHTML = html;
             const nodes = document.importNode(holder.content, true), wall = nodes.querySelector('[data-wall-pieces]');
-            const unit = measure();
-            const asked = wall ? pieces(wall).filter(function (piece) { return (spot(piece).c - 1) * unit.x < unit.w; }).map(function (piece) {
-                const image = piece.querySelector('img');
-                image.loading = 'eager';
-                return image.decode ? image.decode().catch(function () { if (image.complete && !image.naturalWidth) piece.remove(); }) : null;
-            }) : [];
-            const entry = { nodes: nodes, wall: wall, pictures: Promise.race([Promise.all(asked), new Promise(function (done) { window.setTimeout(done, PATIENCE); })]) };
+            const all = wall ? arrive(wall, function (piece) { piece.remove(); }) : Promise.resolve();
+            const entry = { nodes: nodes, wall: wall, pictures: within(PATIENCE, all), complete: within(SLOW, all) };
             ready.set(html, entry);
             if (ready.size > 4) ready.delete(ready.keys().next().value);
             return entry;
@@ -289,7 +296,7 @@
                     const same = Array.from(region.querySelectorAll('a')).find(function (link) { return link.href === focus; });
                     if (same) same.focus({ preventScroll: true });
                 }
-                rest();
+                rest(REST);
             });
         }
 
@@ -453,12 +460,16 @@
             return all[(now + 1) % all.length];
         }
 
-        function rest() {
+        /** By itself the wall goes on after this time, and not before the next one is complete. Without a connection it stops here. */
+        function rest(time) {
             window.clearTimeout(clock);
             if (!plays) return;
-            next = following();
-            if (next) explorer.ready(next.href).then(function (html) { if (!gone && plays && html) build(html); }, function () { /* It asks again when its time comes. */ });
-            clock = window.setTimeout(onward, REST);
+            const mine = ++round, link = following();
+            const comes = !link ? false : explorer.ready(link.href).then(function (html) { return html && mine === round ? build(html).complete.then(function () { return true; }) : false; }).catch(function () { return false; });
+            Promise.all([comes, new Promise(function (done) { clock = window.setTimeout(done, time); })]).then(function (is) {
+                if (gone || mine !== round) return;
+                if (is[0]) onward(); else play(false);
+            });
         }
 
         function onward() {
@@ -471,13 +482,14 @@
         function play(yes) {
             plays = yes;
             began = true;
+            round++;
             window.clearTimeout(clock);
             playing.textContent = yes ? 'Pause' : 'Play';
             playing.classList.toggle('is-playing', yes);
             root.classList.toggle('is-playing', yes);
         }
 
-        playing.addEventListener('click', function () { if (plays) play(false); else { play(true); onward(); } }, on);
+        playing.addEventListener('click', function () { if (plays) play(false); else { play(true); rest(0); } }, on);
         ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (name) {
             root.addEventListener(name, function (event) { if (!playing.contains(event.target)) { began = true; if (plays) play(false); } }, quiet);
         });
@@ -499,10 +511,11 @@
         stage.classList.add('is-live');
         playing.hidden = false;
         if (!calm() && !explorer.filtered) turn = window.setTimeout(function () {
-            if (began || gone || !seen || document.hidden || window.scrollY > 40) return;
-            play(true);
-            next = following();
-            if (next) explorer.ready(next.href).then(function (html) { if (!gone && plays && html) build(html).pictures.then(onward); }, function () {});
+            within(SLOW, arrive(list, function () {})).then(function () {
+                if (began || gone || !seen || document.hidden || window.scrollY > 40) return;
+                play(true);
+                rest(0);
+            });
         }, WAIT);
 
         return {

@@ -23,6 +23,8 @@
     const CELL = 16, ROW = 9, GAP = 0.28; // The wall, in units: a scene is 16 by 9.
     const LABELS = 24; // The years under the strip, in pixels.
     const REST = 3600; // How long a year stays while time plays.
+    const SHARP = 1500; // And how long at least when its scene has arrived,
+    const SLOW = 20000; // which it waits for on a slow line, up to this time.
     const WAIT = 3000; // Nobody did anything for so long: the journey begins.
     const SWIPE = 44;
     const COLOR = 100; // From here the order of the colors has the films in color.
@@ -73,13 +75,17 @@
             return scene.path.charAt(0) === '/' ? step : 0;
         }
 
-        /** The scene, at least `width` pixels wide where TMDB has it. */
+        /** The size that is at least `width` pixels wide, where TMDB has it. */
+        function fit(scene, width) {
+            const step = WIDTHS.findIndex(function (size) { return size >= width; });
+            return Math.min(step < 0 ? WIDTHS.length : step, largest(scene));
+        }
+
+        /** The scene in that size. */
         function ask(index, width) {
             const scene = nights[index] && nights[index].scene;
             if (!scene) return;
-            let step = WIDTHS.findIndex(function (size) { return size >= width; });
-            step = Math.min(step < 0 ? WIDTHS.length : step, largest(scene));
-            const id = key(index, step);
+            const step = fit(scene, width), id = key(index, step);
             if (files.has(id)) return;
             const entry = { image: null, step: step, since: 0 }, file = address(scene, WIDTHS[step]);
             files.set(id, entry);
@@ -93,6 +99,7 @@
                 }
                 arrived(index);
             }).catch(function () {
+                entry.lost = true;
                 if (step > 2) ask(index, WIDTHS[2]); // The image CDN does not answer. TMDB itself has this size.
                 window.setTimeout(function () { files.delete(id); }, 8000);
             });
@@ -108,7 +115,13 @@
             return found;
         }
 
-        return { ask: ask, best: best, count: function () { return count; } };
+        /** When the scene arrived in that size: a time, 0 while it is on its way, and -1 for one that nobody asked for or that does not come. */
+        function since(index, width) {
+            const scene = nights[index].scene, entry = scene && files.get(key(index, fit(scene, width)));
+            return entry && !entry.lost ? entry.since : -1;
+        }
+
+        return { ask: ask, best: best, since: since, count: function () { return count; } };
     }
 
     /* ---- The camera ---------------------------------------------------- */
@@ -174,7 +187,7 @@
         let open_ = false, mapped = false, lifted = -1, lift = 0;
         let strips = null, sheet = null; // The file with all cuts and the file with all small scenes, when they are here.
         let late = false;        // The first look is complete, or somebody does something: all pictures may come.
-        let playAt = 0, plays = false, began = false, seen = true;
+        let playAt = 0, plays = false, began = false, seen = true, landed = 0;
         let raf = 0, before = 0, gone = false;
         const painted = { stage: '', strip: '' }; // What the canvases show.
 
@@ -624,7 +637,8 @@
             sharp(index);
             keep();
             camera = rest(index);
-            drift = calm() ? null : { start: performance.now(), time: plays ? REST + 1400 : 7000 };
+            landed = performance.now();
+            drift = calm() ? null : { start: landed, time: plays ? REST + 1400 : 7000 };
             if (!quick && !calm()) appear();
             if (plays) playAt = performance.now() + REST;
             wake();
@@ -637,11 +651,13 @@
             });
         }
 
+        /** How many pixels the scene of this year has across the stage. */
+        function pixels(index) { return CELL * box.port.w / rest(index).w * Math.min(box.dpr, wide.matches ? 2 : 2.1); }
+
         /** The large scene of this year, then the small ones around it, for the next movement. */
         function sharp(index) {
             if (!late) return;
-            const wanted = CELL * box.port.w / rest(index).w * Math.min(box.dpr, wide.matches ? 2 : 2.1);
-            scenes.ask(index, wanted);
+            scenes.ask(index, pixels(index));
             const at = place[index];
             [1, -1, 2, -2, 3].forEach(function (step) { const near = sorted[at + step]; if (near !== undefined) scenes.ask(near, Math.abs(step) === 1 ? 780 : 300); });
         }
@@ -824,7 +840,9 @@
         /* ---- Play ---- */
 
         function onward() {
-            if (Atlas.touched() || document.hidden) { playAt = performance.now() + 900; wake(); return; }
+            const clock = performance.now(), since = scenes.since(now, pixels(now));
+            const early = clock - landed < SLOW && (since === 0 || clock - since < SHARP); // On a slow line the scene of this year is not here yet, or only for a moment.
+            if (Atlas.touched() || document.hidden || early) { playAt = clock + (early ? 200 : 900); wake(); return; }
             const at = place[now];
             if (at >= last) { fly(sorted[0]); return; }
             step(1, 900);
