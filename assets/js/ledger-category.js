@@ -171,6 +171,12 @@
             return film ? address.scene(film, Math.max(screen.offsetWidth, screen.offsetHeight * 16 / 9) * density()) : '';
         };
 
+        /** The stage of a computer is narrower than a scene. So the scene gets the place where its faces stay in the picture. */
+        const held = function (part, index) {
+            part.style.setProperty('--from', address.from(years[index].dataset.llvStill));
+            return part;
+        };
+
         /** The row shows the winner of a year already: the same picture, cut to another size. */
         const small = function (index) {
             const near = steps[index] && steps[index].querySelector('img');
@@ -187,7 +193,7 @@
                 const url = scenery(index);
                 let still = null;
                 if (url) {
-                    still = el('img', 'llv-stage__still');
+                    still = held(el('img', 'llv-stage__still'), index);
                     still.alt = '';
                     still.src = url;
                     loads.push(decoded(still));
@@ -219,7 +225,7 @@
         /** The scene of a year as a camera sees it that is out of focus. It is in the page already. */
         function tint(index) {
             const colors = address.soft(years[index].dataset.llvStill), canvas = colors && Atlas.enlarge(colors);
-            if (canvas) canvas.className = 'llv-stage__still';
+            if (canvas) held(canvas, index).className = 'llv-stage__still';
             return canvas;
         }
 
@@ -767,6 +773,7 @@
             root: root,
             screen: screen,
             address: address,
+            held: held,
             at: function () { return want; },
             ask: ask,
             turn: turn,
@@ -820,7 +827,7 @@
             if (!img || from.hasAttribute('data-llv-lost') || upright(from) || Atlas.reducedMotion()) return; // A film that lost is not the scene of that year, and a poster is no scene.
             const small = img.getBoundingClientRect(), big = show.screen.getBoundingClientRect();
             const large = show.screen.querySelector('img');
-            const guest = el('img', 'llv-theater__guest');
+            const guest = show.held(el('img', 'llv-theater__guest'), index);
             guest.alt = '';
             guest.src = out && large ? large.currentSrc || large.src : img.currentSrc || img.src;
             guest.style.width = big.width + 'px';

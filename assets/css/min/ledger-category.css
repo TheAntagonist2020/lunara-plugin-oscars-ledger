@@ -5,7 +5,7 @@
 .llv-stage__frame{position:relative;touch-action:pan-y pinch-zoom}
 .llv-stage__screen{position:absolute;z-index:-2;top:0;right:0;bottom:calc(var(--under) * -1);left:34%;overflow:hidden;background:var(--llv-ground);transition:opacity 0.5s ease}
 .llv-stage__screen.is-dark{opacity:0}
-.llv .llv-stage__still{position:absolute;top:0;left:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:50% 32%}
+.llv .llv-stage__still{position:absolute;top:0;left:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:var(--from,50%) 32%}
 .llv .llv-stage__still.is-live{animation:llv-settle 7s cubic-bezier(0.2,0.6,0.3,1) both}
 @keyframes llv-settle{from{transform:scale(1.055)}
 }
@@ -304,6 +304,7 @@
 .llv-theater__close:focus-visible{outline:2px solid var(--llv-gold-light,#e0c481);outline-offset:2px}
 .llv-theater__guest{position:fixed;z-index:4;top:0;left:0;display:block;object-fit:cover;transform-origin:0 0;pointer-events:none}
 @media (min-width: 560px) and (orientation: landscape),(min-width: 1025px){.llv-theater .llv-stage__screen{left:0}
+.llv-theater__guest{object-position:var(--from,50%) 32%}
 .llv-theater .llv-stage__frame::after{display:none}
 .llv-theater .llv-stage__screen::after{background:linear-gradient(90deg,rgba(10,21,32,0.94),rgba(10,21,32,0.76) 22%,rgba(10,21,32,0.36) 40%,transparent 58%),linear-gradient(0deg,#0a1520 5%,rgba(10,21,32,0.7) 17%,rgba(10,21,32,0.16) 36%,transparent 48%)}
 .llv-theater .llv-stage__inner{min-height:calc(100 * var(--sv) - var(--row))}

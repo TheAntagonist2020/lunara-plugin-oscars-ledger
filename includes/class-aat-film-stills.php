@@ -105,6 +105,13 @@ final class AAT_Film_Stills {
         return (string) ($colors[self::key($still)] ?? '');
     }
 
+    /** Where a box that is narrower than this still holds it, in percent from the left: its faces stay in the picture. */
+    public static function place(array $still): int {
+        static $places = null;
+        $places = $places ?? (array) require AAT_PLUGIN_DIR . 'data/scene-places.php';
+        return (int) ($places[self::key($still)] ?? 50);
+    }
+
     /** No frame of the film, but a photo from the set or the art of a poster. TMDB had nothing else when somebody looked. */
     public static function is_photo(array $still): bool {
         static $photos = null;
@@ -112,7 +119,7 @@ final class AAT_Film_Stills {
         return isset($photos[self::key($still)]);
     }
 
-    /** The name of a still in these two lists: its film for a file of the library, else the start of its own name. */
+    /** The name of a still in these three lists: its film for a file of the library, else the start of its own name. */
     private static function key(array $still): string {
         return $still['url'] === '' ? $still['film'] : substr(basename($still['url']), 0, 8);
     }

@@ -67,6 +67,8 @@ $chosen = require dirname(__DIR__) . '/data/film-stills.php';
 $of_races = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
 $mixed = require dirname(__DIR__) . '/data/still-colors.php';
 $check(!preg_grep('/^[\w-]{58}$/', $mixed, PREG_GREP_INVERT), 'The code of a scene has 58 letters');
+$held = require dirname(__DIR__) . '/data/scene-places.php'; // The first 8 letters of a scene => where a narrow box holds it, in percent from the left.
+$check($held && !array_filter($held, function ($place) { return !is_int($place) || $place < 0 || $place > 100 || $place === 50; }), 'The place of a scene is a percent, and one in the middle needs no line');
 $files = array_map(function ($still) { return substr($still, 1, 8); }, array_filter(array_merge(array_values($chosen), ...array_map('array_values', array_values($of_races)))));
 $photos = require dirname(__DIR__) . '/data/film-photos.php';
 $check(!array_diff($files, array_map('strval', array_keys($mixed))), 'A chosen scene has no colors yet. Run tests/tools/still-colors/mix.py: ' . implode(' ', array_slice(array_diff($files, array_map('strval', array_keys($mixed))), 0, 9)));
@@ -172,6 +174,8 @@ foreach ($rows as $slug => $nights) {
     $first = $page->query("//img[{$has('llv-stage__still')}]")->item(0);
     $colors = $first ? $data['colors'][$page->query("//div[@data-llv-scene]/div[{$has('llv-year')}]")->item(0)->getAttribute('data-llv-still')] ?? '' : '';
     $check(!$first || (strpos($first->getAttribute('style'), 'url(data:image/png;base64,') !== false) === ($colors !== ''), "$slug: the first scene has its colors behind it, until its file is there");
+    $place = $first ? $data['places'][$page->query("//div[@data-llv-scene]/div[{$has('llv-year')}]")->item(0)->getAttribute('data-llv-still')] ?? 50 : 50;
+    $check(!$first || (strpos($first->getAttribute('style'), "--from:$place%;") !== false) === ($place !== 50), "$slug: the first scene stands at its main point before the script comes");
     $check($page->query("//*[{$has('llv-plate')} and not(.//img)]")->length === 0, "$slug: no frame is empty");
     $order = array();
     $together = array_flip(array_merge(array(), ...($GLOBALS['primed'] ?? array()))); // What the page read in one step.
@@ -196,6 +200,7 @@ foreach ($rows as $slug => $nights) {
                 $check(isset($data['stills'][$still]), "$slug, ceremony $ceremony: the scene has an address");
                 $file = strtok((string) (is_string($data['stills'][$still]) ? $data['stills'][$still] : ''), ' ');
                 $check(($data['colors'][$still] ?? '') === ($mixed[substr($file, 1, 8)] ?? ''), "$slug, ceremony $ceremony: until the scene is there, its own colors stand in its place");
+                $check(($data['places'][$still] ?? 50) === ($held[substr($file, 1, 8)] ?? 50), "$slug, ceremony $ceremony: the stage holds the scene at its main point");
                 $credit = $texts($page, ".//p[{$has('llv-year__scene')}]", $year);
                 $check(in_array($still, $won, true) ? $class === 'SciTech' || !$credit : count($credit) === 1, "$slug, ceremony $ceremony: the scene is from $still, and the page says: " . json_encode($credit));
                 $check(!$credit || $page->query(".//p[{$has('llv-year__scene')}]/a[contains(@href, '$still')]", $year)->length === 1, "$slug, ceremony $ceremony: the film of the scene is a link");

@@ -191,6 +191,32 @@ describe('page of a race', { concurrency: 4 }, () => {
         }
     });
 
+    test('a stage that is narrower than the scene shows its main point, also while it is out of focus', async () => {
+        const { page, go, pass, hold, done } = await open('directing', { width: 1440, height: 900 });
+        const held = () => page.evaluate(() => {
+            const { places } = JSON.parse(document.querySelector('[data-llv-pictures]').textContent), film = document.querySelector('.llv-stage__scene > .llv-year').dataset.llvStill;
+            return [getComputedStyle(document.querySelector('.llv-stage__screen > :last-child')).objectPosition, `${film in places ? places[film] : 50}% 32%`];
+        });
+        const sides = await page.evaluate(() => {
+            const { places } = JSON.parse(document.querySelector('[data-llv-pictures]').textContent);
+            return Array.from(document.querySelectorAll('[data-llv-year]')).filter(year => year.dataset.llvStill in places).map(year => [Number(year.dataset.llvYear), places[year.dataset.llvStill]]);
+        });
+        const left = sides.find(([, place]) => place < 30), right = sides.find(([, place]) => place > 60), middle = [...Array(40).keys()].find(index => !sides.some(([at]) => at === index));
+        for (const index of [left[0], right[0], middle]) {
+            await go(index);
+            const [is, should] = await held();
+            assert.equal(is, should);
+        }
+        const arrive = hold(), later = sides.find(([index]) => index > Math.max(left[0], right[0], middle) + 4)[0];
+        await page.locator('[data-llv-go]').nth(later).evaluate(step => step.click());
+        await pass(450); // The stage does not wait longer.
+        await page.waitForSelector('.llv-stage__screen > canvas');
+        const [is, should] = await held();
+        assert.equal(is, should);
+        arrive();
+        await done();
+    });
+
     test('small pictures load in the size in which they are painted', async () => {
         for (const [width, height, dpr] of [[390, 664, 3], [844, 390, 3], [820, 1100, 2], [1440, 900, 1], [1440, 900, 2], [3840, 1990, 1]]) {
             const { page, done } = await open('directing', { phone: dpr === 3, width, height, dpr });

@@ -696,13 +696,14 @@ final class AAT_Category_Page extends AAT_Record_Page {
             return '';
         }
         $set = self::still_set($still);
+        $place = AAT_Film_Stills::place($still);
         $sources = array();
         foreach ($set as $width => $url) {
             if ($width >= 780) {
                 $sources[] = esc_url($url) . ' ' . $width . 'w';
             }
         }
-        return '<img class="llv-stage__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 32%') . '>';
+        return '<img class="llv-stage__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, $place . '% 32%', $place === 50 ? '' : '--from:' . $place . '%;') . '>';
     }
 
     /* ------------------------------------------------------------------
@@ -738,7 +739,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if (!self::has_stage($race)) {
             return '<section class="llv llv-stage is-plain">' . self::heading($race) . '</section>';
         }
-        $ids = $stills = $colors = $steps = $turns = array();
+        $ids = $stills = $colors = $places = $steps = $turns = array();
         foreach ($race['nights'] as $index => $night) {
             foreach ($race['science'] ? array() : array_merge($night['winners'], $night['others']) as $nominee) {
                 $ids[] = $nominee['picture'];
@@ -749,6 +750,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
             foreach (array_filter(array_merge(array($night['still']), array_column($night['turns'], 'still'))) as $still) {
                 $stills[$still['film']] = self::still_address($still);
                 $colors[$still['film']] = AAT_Film_Stills::colors($still);
+                $places[$still['film']] = AAT_Film_Stills::place($still);
             }
             foreach ($night['turns'] as $at => $turn) {
                 $nominee = $night['others'][$turn['at']];
@@ -760,7 +762,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
             }
         }
         $first = $race['nights'][0];
-        $data = self::addresses($ids) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors));
+        $data = self::addresses($ids) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors), 'places' => (object) array_diff($places, array(50)));
         ob_start();
         ?>
 <section class="llv llv-stage" data-ledger-race aria-label="<?php echo esc_attr($race['name']); ?>, year by year">

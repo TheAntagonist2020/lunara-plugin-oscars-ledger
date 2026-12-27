@@ -81,7 +81,7 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 32%;
+    object-position: var(--from, 50%) 32%; /* data/scene-places.php: the face stays in the picture, and it does not stand behind the words. */
 }
 
 /* Each scene comes to rest slowly, as a camera does. */
@@ -1873,6 +1873,10 @@
 @media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-theater .llv-stage__screen {
         left: 0;
+    }
+
+    .llv-theater__guest {
+        object-position: var(--from, 50%) 32%;
     }
 
     .llv-theater .llv-stage__frame::after {

@@ -9,6 +9,11 @@ pictures, and writes assets/races/*.webp and data/race-strips.php. The sheets (n
 show each scene that is new in the strips, and what is cut out of it. Look at them before you commit.
 When a cut misses its subject, write the middle of a better one into middles.txt (the name of the picture, a
 part of its width, the film) and run this again: the pictures stay in the cache, so it takes seconds.
+
+It also writes data/scene-places.php, because the stage of a race cuts a scene on a computer too. --stage stage.jpg
+draws each scene there that does not stand in the middle: first as the middle would show it, then as the stage does.
+places.txt has the ones that somebody corrected by eye (the name of the picture, the percent, the film). Some races
+have no strip, so --races reads the scenes of a folder with saved pages of the races (casting.html and so on) too.
 """
 import argparse
 import concurrent.futures
@@ -29,9 +34,18 @@ WIDTH, HEIGHT = 60, 90                      # One cut. 2 winners of one year sha
 QUALITY = {16: 74, 24: 68, 36: 62, 60: 50}  # Of each file, by the width of one cut (AAT_Races_Page::CUTS).
 START = 22                                  # So many cuts stand in the file for the first look on a phone (AAT_Races_Page::START).
 SMALL = 300                                 # So wide is a scene when its cut is chosen.
+SHOWN = .71                                 # So much of the width of a scene the stage of a race shows on a screen of 1440 x 900 pixels.
+SHADE = ((0, .1, .22, .36, .48), (1, .84, .45, .1, 0))  # How dark the stage is there, from its left side, as in ledger-category.css.
 
-# Chosen by eye, where the model sees no face, or not the best one: name of the picture => the middle of the cut.
-MIDDLES = {name: float(middle) for name, middle, _ in (line.split(' ', 2) for line in Path(__file__).with_name('middles.txt').read_text(encoding='utf-8').splitlines())}
+
+
+def by_eye(file):
+    """The name of a picture => its number in this file."""
+    return {name: float(number) for name, number, _ in (line.split(' ', 2) for line in Path(__file__).with_name(file).read_text(encoding='utf-8').splitlines())}
+
+
+MIDDLES = by_eye('middles.txt')  # The middle of the cut, where the model sees no face, or not the best one.
+PLACES = by_eye('places.txt')    # What place() gives, where another place is better.
 
 HEAD = """<?php
 /**
@@ -40,6 +54,23 @@ HEAD = """<?php
  * ceremony. A picture has the first 8 letters of its name at TMDB. "a" is a still of the library, "~" is
  * a poster, "-" is a year without the race, and a comma stands between 2 winners. A winner whose picture
  * changed since then gets a small picture of its own on the page (AAT_Races_Page).
+ *
+ * Made by tests/tools/race-strips/cut.py. Do not edit it by hand.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+return array(
+"""
+
+
+PLACES_HEAD = """<?php
+/**
+ * Where the stage of a race holds a scene that is wider than its box, in percent from the left (`object-position`),
+ * so the face or the ship is not cut away and does not stand behind the words. A name is the first 8 letters of
+ * a picture at TMDB. A scene that is not here stands in the middle, at 50 (AAT_Film_Stills::place()).
  *
  * Made by tests/tools/race-strips/cut.py. Do not edit it by hand.
  */
@@ -87,6 +118,18 @@ def winners(page):
             for place, cell in enumerate(cells)
         ]
     return races
+
+
+def other_scenes(folder):
+    """The scenes on the saved pages of the races: name => (the ID of the film, race, address)."""
+    scenes = {}
+    for page in sorted(folder.glob('*.html')):
+        data = re.search(r'data-llv-pictures[^>]*>(.*?)</script>', page.read_text(encoding='utf-8'), re.S)
+        for film, still in (json.loads(data[1])['stills'] if data else {}).items():
+            if isinstance(still, str):  # "/path.jpg 3840". One of the library has its addresses there.
+                name = still.split(' ')[0]
+                scenes.setdefault(name[1:], (film, page.stem, 'https://image.tmdb.org/t/p/w%d' % SMALL + name))
+    return scenes
 
 
 def small(file):
@@ -142,6 +185,53 @@ def window(image, faces, ratio, kind, name):
     return float((much * (1 - .55 * np.abs((np.arange(len(much)) + size / 2) / width - .55))).argmax()), top, wide, tall
 
 
+def place(image, faces, name, box):
+    """Where the stage holds this scene, in percent from the left: its faces stand inside, and on the light side. 50 when that is as good."""
+    if name in PLACES:
+        return int(PLACES[name])
+    width, height = image.size
+    middle = (box[0] + box[2] / 2) / width
+    parts = [((face[0] + face[2] / 2) / width, face[2] / width * .62, face[4] * min(face[3] / height, .42)) for face in faces if face[4] >= .5 and face[3] >= height * .1]  # Its middle, half of its width, its weight.
+    if name in MIDDLES:
+        parts = [(at, half, weight / 2) for at, half, weight in parts if abs(at - middle) > .08] + [(middle, .1, max([.3] + [part[2] for part in parts]))]
+    parts = parts or [(middle, .13, .3)]
+
+    def good(percent):
+        left, sum_of = percent / 100 * (1 - SHOWN), 0
+        for at, half, weight in parts:
+            start, end = (at - half - left) / SHOWN, (at + half - left) / SHOWN
+            inside = max(0, min(end, 1) - max(start, 0)) / (end - start)
+            sum_of += weight * inside ** 2 * (1 - np.interp((start + end) / 2, *SHADE))
+        return sum_of / sum(part[2] for part in parts)
+
+    best = max(range(0, 101, 5), key=lambda percent: good(percent) - .22 * abs(percent - 50) / 50)
+    return best if good(best) - good(50) >= .1 else 50
+
+
+def stage_sheets(scenes, path):
+    """The scenes that do not stand in the middle, as a screen of 1440 x 900 pixels shows them: from the middle, and from their place."""
+    wide, high = 184, 146
+    shade = Image.new('L', (wide, 1))
+    shade.putdata([round(255 * np.interp(x / wide, *SHADE)) for x in range(wide)])
+    shade = shade.resize((wide, high))
+    for page in range(0, len(scenes), 60):
+        some = scenes[page:page + 60]
+        sheet = Image.new('RGB', (5 * 375, (len(some) + 4) // 5 * 160), (60, 60, 60))
+        draw = ImageDraw.Draw(sheet)
+        for number, (label, image, percent) in enumerate(some):
+            x, y = number % 5 * 375, number // 5 * 160
+            large = image.resize((round(image.width * high / image.height), high))
+            draw.text((x + 2, y + 1), label[:58], fill=(255, 225, 120))
+            for column, at in enumerate((50, percent)):
+                left = round((large.width - wide) * at / 100)
+                part = large.crop((left, 0, left + wide, high))
+                part.paste((10, 21, 32), (0, 0), shade)
+                sheet.paste(part, (x + column * 187, y + 13))
+        file = path.with_name('%s-%d%s' % (path.stem, page // 60 + 1, path.suffix))
+        sheet.save(file, quality=82)
+        print(file)
+
+
 def sheets(cuts, path):
     """Each new scene, with a frame around what is cut out of it, and the cut."""
     for page in range(0, len(cuts), 40):
@@ -164,6 +254,8 @@ def main():
     options = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     options.add_argument('page', help='the address or the file of the page of all races')
     options.add_argument('--sheet', type=Path, help='draws the scenes that are new in the strips')
+    options.add_argument('--stage', type=Path, help='draws the scenes that do not stand in the middle of the stage of a race')
+    options.add_argument('--races', type=Path, help='a folder with saved pages of the races')
     options.add_argument('--cache', type=Path, default=Path(tempfile.gettempdir()) / 'race-strips')
     options.add_argument('--out', type=Path, default=ROOT, help='the folder of the plugin')
     options = options.parse_args()
@@ -175,9 +267,11 @@ def main():
     else:
         page = Path(options.page).read_text(encoding='utf-8')
     races = winners(page)
+    scenes = other_scenes(options.races) if options.races else {}
+    scenes.update((name, (title, race, address)) for race, cells in races.items() for _, _, _, title, kind, name, address in cells if kind == 'scene')
 
     # TMDB answers many questions at once. The site gets one after the other.
-    addresses = {cell[6] for cells in races.values() for cell in cells}
+    addresses = {cell[6] for cells in races.values() for cell in cells} | {address for _, _, address in scenes.values()}
     there = {address for address in addresses if 'image.tmdb.org' in address}
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         files = dict(zip(there, pool.map(lambda address: load(address, options.cache), there)))
@@ -216,9 +310,18 @@ def main():
         version = hashlib.sha256(file.read_bytes()).hexdigest()[:8]  # A strip that changed has a new address.
         lines.append("    '%s' => array(%d, %d, '%s', '%s'),\n" % (race, last, first, version, ' '.join(','.join(marks.get(ceremony, ['-'])) for ceremony in range(last, first - 1, -1))))
     data.write_text(HEAD + ''.join(lines) + ');\n')
+    places = {}
+    for name, (title, race, address) in sorted(scenes.items()):
+        percent = place(images[address], faces[address], name, window(images[address], faces[address], WIDTH / HEIGHT, 'scene', name))
+        if percent != 50:
+            places[name] = (percent, title, race, images[address])
+    (options.out / 'data/scene-places.php').write_text(PLACES_HEAD + ''.join("    '%s' => %d,\n" % (name[:8], found[0]) for name, found in places.items()) + ');\n')
     print('%d races, %d winners, %d new in the strips, KB of all races by width: %s' % (len(races), sum(map(len, races.values())), len(new), {width: size // 1024 for width, size in bytes_of.items()}))
+    print('%d of %d scenes do not stand in the middle of the stage' % (len(places), len(scenes)))
     if options.sheet:
         sheets(new, options.sheet)
+    if options.stage:
+        stage_sheets([('%d %s %s' % (percent, title, race), image, percent) for percent, title, race, image in sorted(places.values(), key=lambda found: found[:3])], options.stage)
 
 
 if __name__ == '__main__':
