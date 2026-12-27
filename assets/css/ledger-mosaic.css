@@ -195,22 +195,25 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 /*
  * A phone shows only the start of a wide scene. So its picture hangs with the main thing (`--main`, from the left in
- * percent) in the middle of the part that is on the screen (`--seen`). While the reader slides the wall, the picture
- * stays at the edge of the screen until all of it is there. A sticky picture can do this without a script, and it
- * follows a finger in Safari. A scroll timeline does not: there the picture stood still and left an empty place.
+ * percent) in the middle of the part that is on the screen (`--seen`). For that it stands `--aside` to the left. While
+ * the reader slides the wall, the picture stands still, and the poster goes away from it. Then it goes along. A sticky
+ * picture does this without a script, and it always fills its frame. A scroll timeline does not follow a finger here:
+ * in Safari the picture left an empty place.
  */
 @supports (clip-path: inset(0)) and (left: 1cqw) {
     @media (prefers-reduced-motion: no-preference) {
         .lle .lle-wall__pieces > li.is-scene {
             --wide: calc(var(--k) * (var(--column) + var(--gap)) - var(--gap));
-            --seen: calc(100cqw - (var(--at) - 1) * (var(--column) + var(--gap)));
+            --from: calc((var(--at) - 1) * (var(--column) + var(--gap)));
+            --seen: calc(100cqw - var(--from));
             clip-path: inset(0);
         }
 
         .lle .lle-wall__pieces > li.is-scene img {
+            --aside: min(max(0px, 99 * var(--seen)), clamp(0px, var(--main, 50) / 100 * var(--wide) - var(--seen) / 2, var(--wide) - var(--seen)));
             position: sticky;
-            left: calc(100cqw - var(--wide));
-            margin-left: calc(-1 * min(max(0px, 99 * var(--seen)), clamp(0px, 1% * var(--main, 50) - var(--seen) / 2, 100% - var(--seen))));
+            left: calc(var(--from) - var(--aside));
+            margin-left: calc(-1 * var(--aside));
         }
     }
 }
