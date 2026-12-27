@@ -354,7 +354,7 @@ describe('the about page', () => {
         const { page, done } = await open(HOME, { phone: true });
         if (!await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl')))) { await done(); return t.skip('This browser draws no WebGL'); }
         const film = page.locator('[data-about-film]'), label = page.locator('.llv-about__label');
-        await page.locator('.llv-about__half img').first().evaluate(image => image.decode());
+        await page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1'); // The pieces are in the place of the wall.
         for (const [index, page_] of [[0, /\/oscars\/ceremony\/\d+\/$/], [1, /\/oscars\/ceremony\/\d+\/$/], [3, /\/oscars\/category\/[a-z-]+\/$/]]) {
             if (index) await tab(page, index).tap();
             const box = await film.boundingBox();
