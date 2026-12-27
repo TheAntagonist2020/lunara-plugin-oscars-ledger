@@ -158,7 +158,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     background: none;
 }
 
-/* A film scene closes a wall with few pictures. The last one reaches the edge of the screen. */
+/* A film scene hangs beside the film or the person that the reader chose, or closes a wall with few pictures. The last one reaches the edge of the screen. */
 .lle .lle-wall__pieces > li.is-scene {
     grid-area: 1 / var(--c) / -1 / span var(--k);
 }
@@ -191,6 +191,31 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     z-index: 1;
     outline: 3px solid var(--lle-gold);
     outline-offset: -3px;
+}
+
+/*
+ * A phone shows only the start of a wide scene. So its picture hangs with the main thing (`--main`, from the left in
+ * percent) in the middle of the part that is on the screen (`--seen`). For that it stands `--aside` to the left. While
+ * the reader slides the wall, the picture stands still, and the poster goes away from it. Then it goes along. A sticky
+ * picture does this without a script, and it always fills its frame. A scroll timeline does not follow a finger here:
+ * in Safari the picture left an empty place.
+ */
+@supports (clip-path: inset(0)) and (left: 1cqw) {
+    @media (prefers-reduced-motion: no-preference) {
+        .lle .lle-wall__pieces > li.is-scene {
+            --wide: calc(var(--k) * (var(--column) + var(--gap)) - var(--gap));
+            --from: calc((var(--at) - 1) * (var(--column) + var(--gap)));
+            --seen: calc(100cqw - var(--from));
+            clip-path: inset(0);
+        }
+
+        .lle .lle-wall__pieces > li.is-scene img {
+            --aside: min(max(0px, 99 * var(--seen)), clamp(0px, var(--main, 50) / 100 * var(--wide) - var(--seen) / 2, var(--wide) - var(--seen)));
+            position: sticky;
+            left: calc(var(--from) - var(--aside));
+            margin-left: calc(-1 * var(--aside));
+        }
+    }
 }
 
 /*
@@ -511,6 +536,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 .lle-wall__old li {
     margin: 0;
     padding: 0;
+    overflow: hidden;
     list-style: none;
 }
 

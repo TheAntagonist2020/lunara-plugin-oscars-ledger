@@ -105,6 +105,24 @@ describe('the wall', () => {
         await done();
     });
 
+    test('on a phone the main thing of a scene is there at once, and its picture comes to rest', async () => {
+        for (const id of [TITANIC, STREEP]) { // The test site has no portrait of Streep, so there the scene is the first picture.
+            const { page, done } = await open(`${HOME}?entity=${id}`, { phone: true, still: false });
+            const look = share => page.locator('li.is-scene').first().evaluate(async (scene, share) => { // The reader goes this share of the way to the end of the scene.
+                const list = scene.parentNode, end = list.scrollLeft + scene.getBoundingClientRect().right - innerWidth;
+                list.scrollTo({ left: end * share, behavior: 'instant' });
+                await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                const image = scene.querySelector('img'), box = image.getBoundingClientRect(), frame = scene.getBoundingClientRect();
+                const left = Math.max(0, frame.left), right = Math.min(innerWidth, frame.right), main = box.left + box.width * (parseFloat(getComputedStyle(image).getPropertyValue('--main')) || 50) / 100;
+                return { full: box.left < left + 1 && box.right > right - 1, main: main > left && main < right, rests: Math.abs(box.left - frame.left) < 1 };
+            }, share);
+            for (const share of [0, 0.3, 0.6, 0.9, 1]) assert.ok((await look(share)).full, `${id}: no empty place in the scene at ${share}`);
+            assert.ok((await look(0)).main, `${id}: the first view shows what matters in the scene`);
+            assert.ok((await look(1)).rests, `${id}: the picture stands still when all of it was on the screen`);
+            await done();
+        }
+    });
+
     test('the words change and nothing below them moves', async () => {
         for (const view of [{ phone: true }, { phone: true, width: 874, height: 292 }, {}]) {
             const { page, done } = await open(`${HOME}?by=film`, view);
