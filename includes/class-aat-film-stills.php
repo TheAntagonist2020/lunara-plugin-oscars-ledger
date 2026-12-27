@@ -58,6 +58,27 @@ final class AAT_Film_Stills {
         return array();
     }
 
+    /**
+     * The still of a film for a page that promises scenes. TMDB also calls the art of a poster a still,
+     * or a photo that somebody took on the set. data/film-frames.php has a frame of the film in its
+     * place, or nothing where nobody knows one. Then the poster of the film says more than the photo.
+     */
+    public static function frame($film): array {
+        $frames = self::replaced();
+        return isset($frames[$film]) ? self::still($film, $frames[$film]) : self::of($film);
+    }
+
+    /** ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame. */
+    private static function replaced(): array {
+        static $frames = null;
+        return $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php';
+    }
+
+    private static function still($film, string $row): array {
+        list($path, $width, $height) = array_pad(explode(' ', $row), 3, 0);
+        return $path === '' ? array() : array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
+    }
+
     /** The stills of the library: ID => picture. */
     private static function library() {
         $library = wp_cache_get('stills', AAT_Ledger_Media::CACHE_GROUP);

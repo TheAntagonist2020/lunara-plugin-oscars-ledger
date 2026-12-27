@@ -2,7 +2,8 @@
 /**
  * A wide still for the top of the film pages and the talent pages: the one that TMDB names,
  * asked one time by the IMDb ID, or the file of the library (includes/class-aat-film-stills.php).
- * A still that was chosen by eye (data/film-stills.php) comes before both.
+ * A still that was chosen by eye (data/film-stills.php) comes before both. A page that promises
+ * scenes asks for a frame, and takes no other picture for it (data/film-frames.php).
  * The complete plugin works here over a small ledger and a stand-in for TMDB.
  */
 
@@ -60,6 +61,9 @@ $row = function ($film_id, $id, $won = 0, $ceremony = 97) use ($wpdb) {
 };
 $chosen = require $root . '/data/film-stills.php';
 $picked = array_key_first($chosen); // A film whose still was chosen by eye.
+$frames = require $root . '/data/film-frames.php';
+$bare = array_search('', $frames, true); // A film whose still is no frame of the film.
+$framed = array_key_first(array_filter($frames));
 foreach (range(1, 9) as $number) {
     $row('tt000000' . $number, 'nm0000009');
 }
@@ -72,7 +76,7 @@ $build = new ReflectionMethod('Academy_Awards_Table', 'rebuild_reporting_tables'
 $build->setAccessible(true);
 $build->invoke(Academy_Awards_Table::get_instance());
 update_option('aat_tmdb_api_key', 'secret');
-foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg") as $id => $file) {
+foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg", 606 => "2026/03/$bare-backdrop.jpg") as $id => $file) {
     $wpdb->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => '_wp_attached_file', 'meta_value' => $file));
 }
 $file = function ($film, $picture) { return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0); };
@@ -84,12 +88,19 @@ same(AAT_Film_Stills::of('tt0000001'), array(), 'A film without a still says so'
 list($path, $width, $height) = explode(' ', $chosen[$picked]);
 $by_eye = array('film' => $picked, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height);
 same(AAT_Film_Stills::of($picked), $by_eye, 'A still that was chosen by eye comes before the file of the library');
-foreach ($chosen as $film => $choice) {
-    $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)$~', $choice, $size) ? array_map('intval', array_slice($size, 1)) : array(0, 0);
-    if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
-        same($film . ' ' . $choice, 'an IMDb ID, a path and the size of a wide still', 'Each chosen still can stand at the top of a page');
+foreach (array($chosen, array_filter($frames)) as $list) {
+    foreach ($list as $film => $choice) {
+        $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)$~', $choice, $size) ? array_map('intval', array_slice($size, 1)) : array(0, 0);
+        if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
+            same($film . ' ' . $choice, 'an IMDb ID, a path and the size of a wide still', 'Each chosen still can stand at the top of a page');
+        }
     }
 }
+
+same(array(AAT_Film_Stills::of($bare), AAT_Film_Stills::frame($bare)), array($file($bare, 606), array()), 'Its still is no frame of the film, so a page that wants a scene gets nothing');
+list($path, $width, $height) = explode(' ', $frames[$framed]);
+same(AAT_Film_Stills::frame($framed), array('film' => $framed, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height), 'The frame of the list');
+same(AAT_Film_Stills::frame('tt0000007'), $file('tt0000007', 602), 'A film that is not in this list keeps its still');
 
 /* ---- One question for each film -------------------------------------------- */
 

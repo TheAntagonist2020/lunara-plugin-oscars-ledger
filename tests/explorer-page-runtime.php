@@ -102,6 +102,32 @@ foreach (array('', 'by=person') as $query) {
 $check($ids['entity=tt0120338'][0]['id'] === 'tt0120338' && $ids['entity=nm0000658'][0]['id'] === 'nm0000658', 'The one that the reader chose hangs first');
 $check(array_column(array_slice($ids['entity=nm0000031%2Cnm0000658&compare=1'], 0, 2), 'id') === array('nm0000031', 'nm0000658'), 'Two people hang side by side');
 
+// A film of which nobody knows a frame gets no scene. Other films of the same Oscar night stand after its people, so the wall has no empty side.
+$frames = require AAT_PLUGIN_DIR . 'data/film-frames.php';
+$bare = array_search('', $frames, true);
+$night = $number("SELECT last_ceremony FROM wp_aat_entity_stats WHERE entity_id = '$bare'");
+Academy_Awards_Table::$posters += array($bare => 900007);
+$wall = aat_test_dom(aat_test_explorer("entity=$bare")['regions']['wall']);
+$hangs = $places = array();
+foreach ($wall->query('//ol/li') as $piece) {
+    $hangs[] = $piece->getAttribute('data-id');
+    $places[] = array($style($piece, 'c'), $style($piece, 'r'), $style($piece, 'k'), $style($piece, 'k'));
+}
+list($wrong, $columns) = $fit($places);
+$people = array_filter($hangs, function ($id) { return strpos($id, 'tt') !== 0; });
+$check($wall->query("//ol/li[{$has('is-scene')}]")->length === 0 && $wrong === '' && $columns >= AAT_Explorer_Wall::SCREEN, "$bare without a scene: $columns columns. $wrong");
+$check($hangs[0] === $bare && array_keys($people) === range(1, count($people)) && count($hangs) > count($people) + 1, "$bare: the film hangs first, then its people, then other films");
+foreach (array_slice($hangs, count($people) + 1) as $id) {
+    $check($number("SELECT COUNT(*) FROM wp_aat_award_facts WHERE official = 1 AND ceremony = $night AND film_entity_id = '$id'") > 0, "$bare: $id has a nomination of the same night");
+}
+$check(strpos($texts($wall, '//*[@data-wall-line]')[0], Academy_Awards_Table::get_instance()->ordinal($night)) !== false, "$bare: the line names the night of these films");
+$wall = aat_test_dom(aat_test_explorer('category=irving-g-thalberg-memorial-award&decade=1950')['regions']['wall']);
+$others = array_filter(array_map(function ($piece) { return $piece->getAttribute('data-id'); }, iterator_to_array($wall->query('//ol/li'))), function ($id) { return strpos($id, 'tt') === 0; });
+$check($others && $number('SELECT COUNT(DISTINCT f.film_entity_id) FROM wp_aat_award_facts f JOIN wp_aat_ceremonies c ON c.ceremony = f.ceremony WHERE c.sort_year BETWEEN 1950 AND 1959 AND f.film_entity_id IN ("' . implode('","', $others) . '")') === count($others), 'An award without films: the wall takes them from a night of the same decade');
+$framed = array_key_first(array_filter($frames));
+$wall = aat_test_dom(aat_test_explorer("entity=$framed")['regions']['wall']);
+$check(strpos($wall->query("//ol/li[{$has('is-scene')}]//img")->item(0)->getAttribute('src'), strtok($frames[$framed], ' ')) !== false, "$framed: the scene is the frame of the list");
+
 // The words and numbers of the wall.
 $wall = aat_test_dom(aat_test_explorer('')['regions']['wall']);
 $check($texts($wall, '//*[@data-wall-title]') === array('All 98 years'), json_encode($texts($wall, '//*[@data-wall-title]')));
