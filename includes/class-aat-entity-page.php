@@ -225,9 +225,10 @@ final class AAT_Entity_Page extends AAT_Record_Page {
 
     /**
      * The scene of each nomination: the one chosen for that race of the film, else the still of
-     * the film, else its poster. An award that names no film shows the film that the same person was
-     * nominated for in the years before, else a film that won in the same night. The page says which
-     * one it is. A film of which no picture exists borrows only from the films of the same page.
+     * the film, else its poster. An award that names no film shows the scene that was chosen for it
+     * (data/award-scenes.php), else a film that the same person was nominated for in the years before,
+     * else a film that won in the same night. The page says which one it is. A film of which no picture
+     * exists borrows only from the films of the same page.
      */
     private static function add_scenes(&$page) {
         $films = array();
@@ -245,7 +246,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                     list($best, $nom['film']) = $rank > $best ? array($rank, $film) : array($best, $nom['film']);
                 }
             }
-            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], $people);
+            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], array_merge($people, array(AAT_Film_Stills::song(self::song($nom)))));
             if ($own) {
                 $nom['scene'] = strrchr($own['url'], '/'); // The name of the picture, so 2 races with one scene are one.
                 $page['stills'][$nom['scene']] = $own;
@@ -256,15 +257,17 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             } elseif (self::pictured(array($nom['film'])) !== '') {
                 $nom['poster'] = $nom['film'];
             } else {
+                $still = array();
+                foreach ($nom['film'] === '' ? array_unique(array_merge(array($page['id']), $people)) : array() as $id) {
+                    $still = $still ?: AAT_Film_Stills::of_award($nom['slug'], $nom['ceremony'], $id);
+                }
                 $own = '';
                 foreach ($page['noms'] as $other) {
                     $own = isset($page['stills'][$other['film']]) && ($own === '' || $other['ceremony'] <= $nom['ceremony']) ? $other['film'] : $own;
                 }
-                $still = $own !== '' ? $page['stills'][$own] : (current(AAT_Film_Stills::frames(AAT_Ledger_Media::films_of(array($page['id']))[$page['id']] ?? array())) ?: array());
+                $still = $still ?: ($own !== '' ? $page['stills'][$own] : (current(AAT_Film_Stills::frames(AAT_Ledger_Media::films_of(array($page['id']))[$page['id']] ?? array())) ?: array()));
                 if ($still) {
-                    $page['stills'][$still['film']] = $still;
-                    $nom['scene'] = $still['film'];
-                    $nom['of'] = array('film' => $still['film'], 'race' => '');
+                    self::lend($page, $nom, $still);
                     continue;
                 }
                 if ($nom['film'] !== '') {
@@ -272,11 +275,9 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 }
                 $nights = $nights ?? self::scenes_of_nights();
                 foreach ($nights[$nom['ceremony']] ?? array() as $race => $film) {
-                    $still = $nom['scene'] === '' ? AAT_Film_Stills::frame($film) : array();
+                    $still = $nom['scene'] === '' ? AAT_Film_Stills::for_race($film, $race) : array();
                     if ($still) {
-                        $page['stills'][$film] = $still;
-                        $nom['scene'] = $film;
-                        $nom['of'] = array('film' => $film, 'race' => $race);
+                        self::lend($page, $nom, $still, self::SCENES_OF_A_NIGHT[$race]);
                     }
                 }
             }
@@ -291,6 +292,19 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
         }
         unset($nom);
+    }
+
+    /** The title of the song that was nominated, or ''. */
+    private static function song($nom) {
+        return $nom['slug'] === 'music-original-song' && $nom['mine']['for'] ? $nom['mine']['lead'][0]['name'] : '';
+    }
+
+    /** Gives a nomination the scene of another film. $race is the race that this film won in the same night. */
+    private static function lend(&$page, &$nom, $still, $race = '') {
+        $own = AAT_Film_Stills::frame($still['film']);
+        $nom['scene'] = $own && $own['url'] === $still['url'] ? $still['film'] : strrchr($still['url'], '/');
+        $page['stills'][$nom['scene']] = $still;
+        $nom['of'] = array('film' => $still['film'], 'race' => $race);
     }
 
     /** Each nomination has an address on this page: #oscar-costume-design, or #oscar-kramer-vs-kramer for a person. */
@@ -403,7 +417,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
 
         $people = $film ? $mine['people'] : array_values(array_filter($mine['people'], function ($person) use ($page) { return !self::is_same($person, $page); }));
         $as = $mine['as'] === '' ? '' : ' <span class="llv-nom__as">as ' . esc_html($mine['as']) . '</span>';
-        $song = $nom['slug'] === 'music-original-song' && $mine['for'] ? '<p class="llv-nom__song">' . esc_html($mine['lead'][0]['name']) . '</p>' : '';
+        $song = self::song($nom) === '' ? '' : '<p class="llv-nom__song">' . esc_html(self::song($nom)) . '</p>';
         if ($film) {
             $html .= $song . ($people ? '<p class="llv-nom__who">' . self::linked($people) . $as . '</p>' : '');
         } else {

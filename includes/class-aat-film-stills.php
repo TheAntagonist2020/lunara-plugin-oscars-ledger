@@ -82,7 +82,7 @@ final class AAT_Film_Stills {
      *
      * @param string   $film   IMDb ID.
      * @param string   $race   Slug of the race.
-     * @param string[] $people IMDb IDs of the nominees. A race with several nominees of one film has a scene for each.
+     * @param string[] $people IMDb IDs of the nominees, and song(). A race with several nominees of one film has a scene for each.
      * @return array As of() gives it, or array() when nobody chose one. Never a photo from the set, or the art of a poster.
      */
     public static function of_race($film, $race, $people = array()): array {
@@ -95,6 +95,11 @@ final class AAT_Film_Stills {
             }
         }
         return array();
+    }
+
+    /** How data/film-scenes.php calls a song, because the same people can be nominated for 3 songs of one film: "be-our-guest". */
+    public static function song($title): string {
+        return trim((string) preg_replace('~[^a-z0-9]+~', '-', strtolower(remove_accents((string) $title))), '-');
     }
 
     /**

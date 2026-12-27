@@ -20,7 +20,7 @@ return array(
     'honorary-award 27 nm0001256' => 'tt0031725 /7Sb4JxfU1Fw4XZta0VGJjGs9WXk.jpg 1480', // Greta Garbo, 1954: Ninotchka
     'honorary-award 27 nm0001414' => 'tt0047673 /kb1kT6b8jAgScd1hFpmhfF7V5yZ.jpg 2880', // Danny Kaye, 1954: White Christmas
     'honorary-award 29 nm0134662' => 'tt0021549 /fJ6VwY2biVxi4WTkWlgDD7lMPRO.jpg 1280', // Eddie Cantor, 1956: Whoopee!
-    'honorary-award 33 nm0491048' => 'tt0029747 /oAool2HnsroNOV0QOnKBGA0icDk.jpg 1920', // Stan Laurel, 1960: Way Out West
+    'honorary-award 33 nm0491048' => 'tt0029747 /w0Ep4swMvPeQB7kCNMDAgOEIhi0.jpg 1280', // Stan Laurel, 1960: Way Out West
     'honorary-award 38 nm0001362' => 'tt0053810 /f22PRRjl8NngjIhg2W27gRfQGBk.jpg 3600', // Bob Hope, 1965: The Facts of Life
     'honorary-award 39 nm0134831' => 'tt0031971 /sLdsAu7rA4F8BMIF81Ja6hLicYs.jpg 1480', // Yakima Canutt, 1966: Stagecoach
     'honorary-award 42 nm0000026' => 'tt0053125 /OR8oloCZ3klJtB7Y0i8pSqWw5a.jpg 1920', // Cary Grant, 1969: North by Northwest

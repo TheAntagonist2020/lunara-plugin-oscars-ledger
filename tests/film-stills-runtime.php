@@ -171,11 +171,13 @@ same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$photos[0]}ZZZ.j
 same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $bare)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show it');
 foreach ($scenes as $film => $races) {
     foreach ($races as $race => $scene) {
-        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^[a-z-]+( nm\d{7,9})?$~', $race) || !preg_match('~^/\w+\.jpg \d{4}$~', $scene)) {
-            same("$film $race $scene", 'an IMDb ID, a race with or without a person, a path and its width', 'Each scene has its race');
+        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^([a-z-]+( nm\d{7,9})?|music-original-song [a-z0-9-]+)$~', $race) || !preg_match('~^/\w+\.jpg \d{4}$~', $scene)) {
+            same("$film $race $scene", 'an IMDb ID, a race with or without a person or a song, a path and its width', 'Each scene has its race');
         }
     }
 }
+same(array_map(array('AAT_Film_Stills', 'song'), array("Let's Hear It For The Boy", 'Audition (The Fools Who Dream)', 'Belle', '')), array('let-s-hear-it-for-the-boy', 'audition-the-fools-who-dream', 'belle', ''), 'The name of a song in the list');
+
 same(array(count($photos), preg_grep('~^(\w{8}|tt\d{7,9})$~', $photos, PREG_GREP_INVERT)), array(count(array_unique($photos)), array()), 'Each photo stands in the list one time, by the start of its name or by its film');
 
 echo "Film stills: $checks checks passed.\n";

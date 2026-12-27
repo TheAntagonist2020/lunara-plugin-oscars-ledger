@@ -65,6 +65,10 @@ foreach ($entities as $index => $entity) {
     }
 }
 $scenes = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+$awards = (array) require AAT_PLUGIN_DIR . 'data/award-scenes.php'; // The scenes of the awards that name no film.
+$has_scene = function ($film, $scene) use ($scenes) { // Is this the still of the film, or a scene that was chosen for one of its races?
+    return $scene === $film || in_array($scene, array_map(function ($path) { return strtok($path, ' '); }, array_values($scenes[$film] ?? array())), true);
+};
 $colors = (array) require AAT_PLUGIN_DIR . 'data/still-colors.php';
 
 // The rows of the ledger, as the file has them: by race, and by film, person and company.
@@ -90,7 +94,7 @@ $known = array(
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);
 $sample = array_values(array_unique(array_merge(array_keys($known), array_column(array_filter($entities, function ($index) use ($step, $start) { return $index % $step === $start; }, ARRAY_FILTER_USE_KEY), 'entity_id'))));
-$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0);
+$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'awards' => 0);
 $together = array(); // The posters that the pages so far read in one step.
 foreach ($sample as $id) {
     $mine = $rows[$id] ?? array();
@@ -237,11 +241,18 @@ foreach ($sample as $id) {
         }
         $totals['scenes']++;
         $own = array_merge(array(), ...array_map(function ($one) use ($scenes, $row, $photos) { // The race of a winner without a frame has a photo.
-            $of = array_intersect_key($scenes[$one] ?? array(), array_flip(array_merge(array($row['slug']), array_map(function ($person) use ($row) { return $row['slug'] . ' ' . $person; }, $row['people']))));
+            $of = array_intersect_key($scenes[$one] ?? array(), array_flip(array_merge(array($row['slug']), array_map(function ($name) use ($row) { return $row['slug'] . ' ' . $name; }, array_merge($row['people'], array(AAT_Film_Stills::song($row['detail'])))))));
             return array_filter(array_map(function ($path) { return strtok($path, ' '); }, array_values($of)), function ($path) use ($photos) { return !isset($photos[substr($path, 1, 8)]); });
         }, $from));
         $lent = $texts($page, ".//p[{$has('llv-nom__note')}][starts-with(., 'The scene is from')]/a/@href", $noms[$index]);
-        $check(in_array($scene, $from, true) || in_array($scene, $own, true) || $lent === array("https://example.test/oscars/title/$scene/"), "$id, part $index: the scene $scene belongs to " . implode(', ', $from));
+        $chosen = array(); // The scene of an award that names no film. The page of this person shows the one of this person first.
+        foreach ($row['films'] ? array() : array_unique(array_merge(array($id), $row['people'])) as $person) {
+            $chosen[] = $awards["{$row['slug']} {$row['ceremony']} $person"] ?? '';
+        }
+        $chosen = explode(' ', current(array_filter($chosen)) ?: ' ');
+        $lender = count($lent) === 1 ? basename($lent[0]) : '';
+        $check(in_array($scene, $from, true) || in_array($scene, $own, true) || ($chosen[0] === '' ? $has_scene($lender, $scene) : $lender === $chosen[0] && strtok($data['stills'][$scene], ' ') === $chosen[1]), "$id, part $index: the scene $scene belongs to " . implode(', ', $from) . ", the page names $lender");
+        $totals['awards'] += $chosen[0] !== '' ? 1 : 0;
         $check($own === array() || in_array($scene, $own, true), "$id, part $index: a scene that was chosen for the race comes first");
         $rank[$index] = $lent ? 0 : 2;
     }
@@ -327,6 +338,34 @@ foreach (array('costume-design', 'visual-effects', 'best-picture') as $race) {
     $check($data['scenes'][$at] === $path && $data['stills'][$path] === $path . ' ' . explode(' ', $scenes['tt0120338'][$race])[1], "Titanic, $race: the scene $path");
 }
 $check(count(array_unique($data['scenes'])) > 10 && strpos($html, 'class="llv-show__still"') !== false && strpos($page->query("//img[{$has('llv-show__still')}]")->item(0)->getAttribute('src'), strtok($scenes['tt0120338']['best-picture'], ' ')) !== false, 'Titanic opens with its own scene, and nearly every race has another one');
+
+// Each song has the scene that was chosen for it, and each one in the list was nominated.
+$songs = array();
+foreach ($races as $race) {
+    foreach ($race as $row) {
+        foreach ($row['slug'] === 'music-original-song' ? $row['films'] : array() as $film) {
+            $songs[$film][] = AAT_Film_Stills::song($row['detail']);
+        }
+    }
+}
+$sung = 0;
+foreach ($scenes as $film => $list) {
+    foreach (preg_grep('~^music-original-song (?!nm\d)~', array_keys($list)) as $key) {
+        $sung++;
+        $check(in_array(substr($key, 20), $songs[$film] ?? array(), true) && count($songs[$film]) > 1, "$film: $key was nominated beside another song of the film");
+    }
+}
+$check($sung > 10, "$sung songs have a scene of their own");
+list(, $page) = $draw('tt0110357');
+$data = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true);
+$shown = array();
+foreach ($page->query('//div[@data-llv-nom]') as $index => $part) {
+    $song = AAT_Film_Stills::song(implode('', $texts($page, ".//p[{$has('llv-nom__song')}]", $part)));
+    if ($song !== '') {
+        $shown[$song] = $data['scenes'][$index] === strtok($scenes['tt0110357']["music-original-song $song"] ?? $scenes['tt0110357']['music-original-song'], ' ');
+    }
+}
+$check($shown === array('can-you-feel-the-love-tonight' => true, 'circle-of-life' => true, 'hakuna-matata' => true), 'The Lion King: 3 songs, 3 scenes ' . json_encode($shown));
 
 // Two who met again and again, face to face, and the way the script finds them.
 list(, $page) = $draw('nm0000658');
