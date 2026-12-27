@@ -539,6 +539,9 @@ describe('live ledger', { concurrency: 4 }, () => {
         const small = front.page.locator('[data-llv-door="race"]');
         await small.scrollIntoViewIfNeeded();
         await front.page.waitForSelector('[data-llv-door="race"].is-ready');
+        // This race takes less than 5 seconds. Without a stopped clock a slow machine is at its end before the last step.
+        await front.page.clock.pauseAt(new Date('2026-03-10T12:05:00'));
+        await small.locator('[data-llv-again]').click();
         for (let step = 0; step < 8; step++) {
             await front.pass(500);
             assert.equal(await small.locator('.llv-bar a[href]').count(), 0, 'a link in the small race');
