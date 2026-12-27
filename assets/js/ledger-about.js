@@ -506,7 +506,8 @@
             Atlas.decoded(small ? images[0].src : images[0].currentSrc).then(function (sheet) {
                 if (gone) return;
                 ready = prepare(sheet);
-                if (!ready) { if (small) images.forEach(function (image) { image.removeAttribute('srcset'); }); }
+                // Without WebGL the wall itself gets the sharp file. `sync`, or the wall is empty until the browser has unpacked it.
+                if (!ready) { if (small) images.forEach(function (image) { image.decoding = 'sync'; image.removeAttribute('srcset'); }); }
                 else if (chapter) { const next = chapter; chapter = 0; go(next); } // Somebody asked for it before the pieces were here.
                 else { draw(); show(); }
                 window.setTimeout(function () {
