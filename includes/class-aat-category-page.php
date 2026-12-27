@@ -434,16 +434,19 @@ final class AAT_Category_Page extends AAT_Record_Page {
         $html = '<div class="' . $class . '"' . ($live ? '' : ' id="' . esc_attr($night['anchor']) . '"') . ' data-llv-year="' . $index . '"' . ($still ? ' data-llv-still="' . esc_attr($still['film']) . '"' : '') . '>';
         $html .= '<h3 class="llv-year__number"><a href="' . esc_url(self::night_url($race, $night)) . '"><span class="llv-year__digits">' . esc_html($night['year']) . '</span><span class="llv-year__night">' . esc_html(self::plugin()->ordinal($night['ceremony']) . ' Academy Awards') . '</span></a></h3>';
         $html .= $front ? '<ol class="llv-year__front">' . implode('', $front) . '</ol>' : '';
-        $html .= '<div class="llv-year__words">' . self::words($race, $night, $notes) . '</div>';
+        $html .= '<div class="llv-year__words">' . self::words($race, $night, $notes, $live && count($race['nights']) > 1 ? '#' . $night['anchor'] : '') . '</div>';
         if ($others) {
-            $html .= '<ol class="llv-year__others" aria-label="' . ($won ? 'Also nominated' : 'Nominated') . '">';
+            $title = $won ? 'Also nominated' : 'Nominated';
+            $at = 0;
+            // The year that the page opens with is complete. `set()` in ledger-category.js makes the same changes to every other year that it puts on the stage.
+            $html .= '<ol class="llv-year__others" aria-label="' . $title . '"' . ($live ? ' style="--others:' . count(array_filter(array_column($others, 'key'), 'strlen')) . '"' : '') . '>';
             foreach ($others as $tile) {
                 if (in_array($tile['note'], $notes, true)) {
                     $tile['note'] = $tile['official'] ? '' : 'Not an official nominee.';
                 }
-                $html .= self::tile($tile, self::picture($tile, false, $live) . self::other($race, $tile));
+                $html .= self::tile($tile, self::picture($tile, false, $live) . self::other($race, $tile), $live && $tile['key'] !== '' ? ';--at:' . $at++ : '');
             }
-            $html .= '</ol>';
+            $html .= '</ol>' . ($live ? '<p class="llv-year__also">' . $title . ': ' . self::listed(array_map(array(__CLASS__, 'linked'), array_column($others, 'lead'))) . '</p>' : '');
         }
         foreach ($notes as $note) {
             $html .= '<p class="llv-year__note is-shared">' . esc_html($note) . '</p>';
@@ -486,13 +489,13 @@ final class AAT_Category_Page extends AAT_Record_Page {
     }
 
     /** The words of a winner stand beside the picture. Its tile carries them once more, for the moment when all nominees stand side by side. */
-    private static function tile($tile, $body) {
+    private static function tile($tile, $body, $place = '') {
         $words = '';
         if ($tile['won'] && empty($tile['more'])) {
             $film = self::listed(array_column($tile['for'] ?: $tile['second'], 'name'));
             $words = ' data-llv-name="' . esc_attr(self::listed(array_column($tile['lead'], 'name'))) . '"' . ($film === '' ? '' : ' data-llv-for="' . esc_attr($film) . '"');
         }
-        return '<li class="llv-year__tile' . ($tile['won'] ? ' is-won' : '') . (empty($tile['more']) ? '' : ' is-more') . ($tile['key'] === '' ? ' is-plain' : '') . '" style="--order:' . (int) $tile['order'] . '"' . ($tile['key'] === '' ? '' : ' data-llv-tile="' . esc_attr($tile['key']) . '"') . $words . '>' . $body . '</li>';
+        return '<li class="llv-year__tile' . ($tile['won'] ? ' is-won' : '') . (empty($tile['more']) ? '' : ' is-more') . ($tile['key'] === '' ? ' is-plain' : '') . '" style="--order:' . (int) $tile['order'] . $place . '"' . ($tile['key'] === '' ? '' : ' data-llv-tile="' . esc_attr($tile['key']) . '"') . $words . '>' . $body . '</li>';
     }
 
     /** The picture of a tile. The name beside it is the link that everybody reads, so this one is silent. */
@@ -511,20 +514,20 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if ($live) {
             $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($id));
             $html .= $large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . ($won ? '(max-width: 759px) 30vw, 24vh' : '(max-width: 759px) 17vw, 12vh') . '"';
-            $html .= $won ? ' fetchpriority="high"' : '';
+            $html .= $won ? ' fetchpriority="high"' : ' fetchpriority="low"'; // The scene and the winner come first.
             $html .= ' src="' . esc_url($large['src']) . '"';
         }
         return $html . '>';
     }
 
     /** What the winner is called, what the Oscar was for, and one fact. $notes stand below the other nominees already. */
-    private static function words($race, $night, $notes = array()) {
+    private static function words($race, $night, $notes, $all = '') {
         $winners = $night['winners'];
         if (!$winners) {
             return '<p class="llv-year__winner">' . self::OPEN . '</p>';
         }
         if ($race['science']) {
-            return self::awards($night) . self::credit($night);
+            return self::awards($night, $all) . self::credit($night);
         }
         $html = '';
         $lead = array_merge(...array_column($winners, 'lead'));
@@ -568,9 +571,11 @@ final class AAT_Category_Page extends AAT_Record_Page {
         return '<p class="llv-year__scene">The scene is from ' . self::linked(array($still['of'])) . esc_html($race . ($race === '' && preg_match('/[.?!]$/', $still['of']['name']) ? '' : '.')) . '</p>';
     }
 
-    /** The scientific awards of one year. The stage shows the first of them, and the script makes the count a link to the others. */
-    private static function awards($night) {
-        $html = '<p class="llv-year__winner"' . (count($night['winners']) > 2 ? ' data-llv-all' : '') . '>' . esc_html(self::count(count($night['winners']), 'award')) . '</p><ul class="llv-year__awards">';
+    /** The scientific awards of one year. The stage shows the first of them, and there the count is a link to the others: `$all`. */
+    private static function awards($night, $all) {
+        $many = count($night['winners']) > 2;
+        $count = esc_html(self::count(count($night['winners']), 'award'));
+        $html = '<p class="llv-year__winner"' . ($many ? ' data-llv-all' : '') . '>' . ($many && $all !== '' ? '<a href="' . esc_attr($all) . '">' . $count . '</a>' : $count) . '</p><ul class="llv-year__awards">';
         foreach ($night['winners'] as $winner) {
             $names = self::linked($winner['lead']) . ($winner['second'] ? ', ' . self::linked($winner['second']) : '');
             $html .= '<li class="llv-year__award">' . ($names === '' ? '' : '<p class="llv-year__name">' . $names . '</p>'); // 2 awards name nobody: they went to all film laboratories, and to all captioners.

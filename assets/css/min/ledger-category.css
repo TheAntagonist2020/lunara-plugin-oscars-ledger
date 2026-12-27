@@ -106,6 +106,8 @@
 .llv-stage__scene.is-quick :is(.llv-year__others,.llv-year__fact,.llv-year__note,.llv-year__also,.llv-year__awards,.llv-year__scene){visibility:hidden}
 .llv-stage__way{position:relative;display:flex;align-items:center;gap:clamp(12px,1.6vw,28px);max-width:2800px;margin:0 auto;padding:6px max(var(--llv-gutter),env(safe-area-inset-right,0px)) 0 max(var(--llv-gutter),env(safe-area-inset-left,0px))}
 .llv-stage__player{display:flex;flex:none;align-items:center}
+@media (scripting: enabled){.llv .llv-stage__player[hidden]{display:flex !important;visibility:hidden}
+}
 .llv .llv-stage__player .llv-button{min-width:138px;min-height:48px;padding:0 16px}
 .llv .llv-stage__turn{display:grid;width:48px;height:48px;min-height:0;margin:0;padding:0;place-items:center;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--llv-ink);cursor:pointer}
 .llv-stage__turn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -236,7 +238,6 @@
 .llv-stage__scene > .llv-year.is-open.is-named .llv-year__name{display:-webkit-box}
 .llv-stage__scene > .llv-year.is-open .llv-year__film{display:none}
 .llv-stage__way{--buttons:52px;position:sticky;z-index:2;bottom:calc(var(--buttons) * -1);flex-direction:column-reverse;gap:4px;align-items:stretch;padding:22px 0 0;background:linear-gradient(180deg,transparent,rgba(10,21,32,0.86) 12px,var(--llv-ground) 24px)}
-.llv-stage__way:has(> .llv-stage__player[hidden]){--buttons:0px}
 .llv-stage__player{justify-content:center;gap:8px}
 .llv .llv-reel{padding:10px var(--llv-gutter) 8px}
 .llv-lights__group{flex:none;flex-wrap:nowrap}
@@ -287,4 +288,5 @@
 }
 @media (scripting: none){.llv .llv-decade__record[hidden]{display:grid !important;content-visibility:visible}
 .llv-decade__record .llv-year__picture{display:none}
+.llv-stage__way{--buttons:0px}
 }

@@ -124,7 +124,7 @@
         function also(part) {
             const names = Array.from(part.querySelectorAll('.llv-year__others .llv-year__name'));
             const list = part.querySelector('.llv-year__others');
-            if (!names.length) return;
+            if (!names.length || part.querySelector('.llv-year__also')) return; // The first year has it from the start.
             const line = el('p', 'llv-year__also', list.getAttribute('aria-label') + ': ');
             names.forEach(function (name, index) {
                 if (index) line.append(index === names.length - 1 ? ' and ' : ', ');

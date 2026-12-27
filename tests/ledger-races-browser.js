@@ -49,7 +49,7 @@ const isStill = url => url.includes('image.tmdb.org');
  * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
  * `late` names pictures that come only after release(). `camera` is what a phone on its side takes from the left and the right.
  */
-async function open(state = 'today', { phone = false, width = phone ? 390 : 1440, height = phone ? 664 : 900, dpr = 1, still = true, javaScript = true, broken = () => false, late = null, camera = 0, stopped = true } = {}) {
+async function open(state = 'today', { phone = false, width = phone ? 390 : 1440, height = phone ? 664 : 900, dpr = 1, still = true, javaScript = true, script = true, broken = () => false, late = null, camera = 0, stopped = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
@@ -60,7 +60,7 @@ async function open(state = 'today', { phone = false, width = phone ? 390 : 1440
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Races</title><style>${base}${css.replace(/env\(safe-area-inset-(?:left|right), 0px\)/g, `${camera}px`)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[state]}</main>${scripts}</body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Races</title><style>${base}${css.replace(/env\(safe-area-inset-(?:left|right), 0px\)/g, `${camera}px`)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[state]}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
@@ -635,6 +635,21 @@ describe('page of all races', { concurrency: 4 }, () => {
         assert.ok(light(await color('.llv-button > span')) < 60, 'The button can be read');
         assert.notDeepEqual(await color('.llv-line:not(.is-on) .llv-line__name span'), await color('.llv-line.is-on .llv-line__name span'), 'The race of the lens is marked');
         await done();
+    });
+
+    test('everything stands at its place before the script comes', async () => {
+        for (const size of [{ phone: true }, { width: 820, height: 1100 }, { width: 1440, height: 900 }, { width: 2560, height: 1270 }]) {
+            const places = [];
+            for (const script of [false, true]) {
+                const { page, done } = await open('today', { ...size, script });
+                places.push(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-title, .llv-dek, .llv-lens, .llv-lens__screen, .llv-lens__words > *, .llv-line__name, .llv-line__strip, .llv-light, .llv-onward__item, h2'), part => {
+                    const box = part.getBoundingClientRect();
+                    return [part.className || part.nodeName, ...[box.left, box.top, box.width, box.height].map(Math.round)].join(' ');
+                })));
+                await done();
+            }
+            assert.deepEqual(places[1], places[0], JSON.stringify(size));
+        }
     });
 
     test('without the script every race has its link, and the strips stand there', async () => {

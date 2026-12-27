@@ -40,9 +40,10 @@ const isStill = url => url.includes('image.tmdb.org');
 
 /**
  * Opens a race with the clock stopped. `still` asks for reduced motion: then the stage changes at once and never by itself.
+ * `script: false` is the page of a browser that has no script yet, `javaScript: false` of one that never runs one.
  * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
  */
-async function open(slug, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', broken = () => false, held = false, stopped = true } = {}) {
+async function open(slug, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', broken = () => false, held = false, stopped = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
@@ -56,7 +57,7 @@ async function open(slug, { phone = false, width = phone ? 390 : 1280, height = 
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${slug}</title><style>${base}${css}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[slug]}</main>${scripts}</body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${slug}</title><style>${base}${css}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[slug]}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
@@ -878,6 +879,24 @@ describe('page of a race', { concurrency: 4 }, () => {
         assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('img:not([src])')).filter(img => img.getClientRects().length).length), 0, 'No empty frame');
         assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-later img[src]')).filter(img => !img.getClientRects().length).length), 0, 'No picture waits for the script');
         await done();
+    });
+
+    test('the first year stands at its place before the script comes', async () => {
+        const sizes = [{ phone: true }, { width: 820, height: 1100 }, { width: 1280, height: 800 }];
+        for (const slug of ['directing', 'best-picture', 'music-original-score', 'honorary-award', SCIENCE, 'casting']) {
+            for (const size of slow ? sizes.slice(0, 1) : sizes) {
+                const places = [];
+                for (const script of [false, true]) {
+                    const { page, done } = await open(slug, { ...size, script });
+                    places.push(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-stage__screen, .llv-stage__scene, .llv-stage__scene > .llv-year *, .llv-reel__link, .llv-light, .llv-decade__title, .llv-scene'), part => {
+                        const box = part.getBoundingClientRect();
+                        return [part.className || part.nodeName, ...[box.left, box.top, box.width, box.height].map(Math.round)].join(' ');
+                    })));
+                    await done();
+                }
+                assert.deepEqual(places[1], places[0], `${slug}, ${JSON.stringify(size)}`);
+            }
+        }
     });
 
     test('when the page goes away everything stops', async () => {
