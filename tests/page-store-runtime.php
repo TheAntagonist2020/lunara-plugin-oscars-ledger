@@ -171,7 +171,7 @@ same(state('/reviews/heat/', array('Cookie: _ga=1; wordpress_test_cookie=1', 'Ac
 
 /* ---- What is never kept ---------------------------------------------------------------- */
 
-foreach (array('/missing/', '/search/', '/secret/', '/moved/', '/cookie/', '/no-cache/', '/noindex/', '/form/', '/script/', '/broken/', '/busy/', '/overtaken/') as $path) {
+foreach (array('/missing/', '/search/', '/secret/', '/moved/', '/cookie/', '/no-cache/', '/noindex/', '/form/', '/script/', '/broken/', '/fails/', '/busy/', '/overtaken/') as $path) {
     visit($path);
     same(state($path), 'MISS', "Never kept: $path");
 }

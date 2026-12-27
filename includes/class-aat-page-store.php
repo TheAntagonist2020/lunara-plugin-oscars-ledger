@@ -384,7 +384,8 @@ class AAT_Page_Store {
         if (strlen($html) < self::MIN_BYTES || !preg_match('/^\s*<!doctype html/i', $html) || stripos(substr($html, -2000), '</html>') === false || (defined('DONOTCACHEPAGE') && DONOTCACHEPAGE)) {
             return;
         }
-        if (http_response_code() !== 200) {
+        // After its first piece went out, a page that fails keeps the status 200 and ends with the message of wp_die().
+        if (http_response_code() !== 200 || strpos($html, 'class="wp-die-message"') !== false) {
             return;
         }
         // The copy goes out with the headers of maybe_serve() alone, so a page that needs one of its own is not kept.

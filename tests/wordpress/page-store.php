@@ -19,12 +19,12 @@ function check($what, $right, $details = '') {
     $faults += $right ? 0 : 1;
 }
 
-/** wp-cli. */
+/** wp-cli. What it says on the side (stderr) goes to the log of the test and not into the answer. */
 function wp(...$arguments) {
     global $folder;
-    exec('wp --path=' . escapeshellarg($folder . '/wordpress') . ' ' . implode(' ', array_map('escapeshellarg', $arguments)) . ' 2>&1', $lines, $code);
+    exec('wp --path=' . escapeshellarg($folder . '/wordpress') . ' ' . implode(' ', array_map('escapeshellarg', $arguments)), $lines, $code);
     if ($code !== 0) {
-        echo 'wp ' . $arguments[0] . ': ' . implode("\n", $lines) . "\n";
+        echo 'wp ' . $arguments[0] . ' failed: ' . implode("\n", $lines) . "\n";
         exit(1);
     }
     return trim(implode("\n", $lines));
@@ -133,8 +133,6 @@ $password = wp('user', 'application-password', 'create', '1', 'test', '--porcela
 $heat = wp('post', 'list', '--name=heat', '--field=ID');
 $saved = ask('/wp-json/wp/v2/posts/' . $heat, array(CURLOPT_POST => true, CURLOPT_USERPWD => 'local_ci:' . $password, CURLOPT_HTTPHEADER => array('Content-Type: application/json'), CURLOPT_POSTFIELDS => '{"title":"Heat, corrected"}'));
 check('An edit through the REST API', $saved['code'] === 200, $saved['code'] . ' ' . substr($saved['html'], 0, 200));
-$me = ask('/wp-json/wp/v2/users/me', array(CURLOPT_USERPWD => 'local_ci:' . $password)); // TEMP
-echo '      DEBUG ', strlen($password), ' ', json_encode(substr($password, 0, 4)), ' ', $me['code'], ' ', substr($me['html'], 0, 300), "\n", wp('eval', 'var_dump(wp_is_application_passwords_available(), wp_get_environment_type(), wp_is_application_passwords_available_for_user(1), get_userdata(1)->user_login, is_wp_error(wp_authenticate_application_password(null, "local_ci", "x")));'), "\n", wp('user', 'application-password', 'list', '1'), "\n"; // TEMP
 $review = ask('/heat/');
 check('The old text never goes out again', $review['state'] === 'MISS' && strpos($review['html'], 'Heat, corrected') !== false, $review['state']);
 check('Any other page is old', state('/oscars/ceremony/98/') === 'STALE', state('/oscars/ceremony/98/'));

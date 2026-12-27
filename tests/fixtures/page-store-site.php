@@ -235,6 +235,7 @@ do_action('template_redirect');
 $wpdb->query($wpdb->prepare('INSERT INTO drawn (path, times) VALUES (%s, 1) ON CONFLICT (path) DO UPDATE SET times = times + 1', $_SERVER['REQUEST_URI']));
 echo '<!doctype html><html><head><title>', htmlspecialchars($_SERVER['REQUEST_URI']), '</title></head><body>', str_repeat('<p>Lunara Film</p>', 700);
 if ($path === '/broken/') { exit; }
+if ($path === '/fails/') { echo '<!DOCTYPE html><html><body><div class="wp-die-message">There has been a critical error on this website.</div></body></html>'; exit; }
 if ($path === '/form/') { echo '<input type="hidden" name="_wpnonce" value="0a1b2c3d4e">'; }
 if ($path === '/script/') { echo '<div data-settings="{&quot;nonce&quot;:&quot;0a1b2c3d4e&quot;}"></div>'; }
 echo '<h1>', $GLOBALS['page']['post']->post_title ?? 'List', '</h1><ul>';
