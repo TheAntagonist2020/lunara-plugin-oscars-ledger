@@ -34,6 +34,8 @@ function wanted(line, index, from = data) {
 }
 /** The winner of a year in a line. */
 const won_in = (line, year) => data.lines[line][1].findIndex(([column]) => data.years[column] === String(year));
+/** The first winner with a scene in a line, from this place on. The film of any other winner has no sure frame, so its poster stands in the lens. */
+const seen_in = (line, from) => data.lines[line][1].findIndex(([, , film, , scene], index) => index >= from && (scene || data.films[film][2].includes(' ')));
 
 let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
@@ -221,7 +223,8 @@ describe('page of all races', { concurrency: 4 }, () => {
             const opened = await open('today', { ...size, broken: isStill, stopped: false }), { page, lens, spot, done } = opened;
             await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-line__film')).slice(0, 4).every(film => film.complete && film.naturalWidth));
             await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 }); // The first scene did not come.
-            for (const [line, index] of [[0, 0], [0, 4], [1, 5], [2, 2], [3, 6]]) {
+            for (const [line, from] of [[0, 0], [0, 4], [1, 5], [2, 2], [3, 6]]) {
+                const index = seen_in(line, from);
                 if (size.phone) {
                     const { x, y, on_top } = await spot(line, index);
                     if (on_top !== 'llv-line__strip') continue; // It lies behind the names, or outside of the screen.
@@ -652,7 +655,7 @@ describe('page of all races', { concurrency: 4 }, () => {
 
     test('a picture that does not arrive leaves no empty frame', async () => {
         const opened = await open('today', { broken: url => isStill(url) || /\/media\/\d*[02468]\.jpg/.test(url) }), { page, pass, done } = opened;
-        await opened.point(8, 20);
+        await opened.point(8, seen_in(8, 20));
         await pass(200);
         await page.waitForTimeout(100);
         const left = await page.evaluate(() => ({ lens: Array.from(document.querySelector('[data-llv-screen]').children).map(part => part.tagName), broken: Array.from(document.querySelectorAll('.llv-weave img')).filter(img => img.complete && !img.naturalWidth && img.getClientRects().length).map(img => img.className), plates: document.querySelectorAll('.llv-light .llv-plate:not(:has(img))').length }));
