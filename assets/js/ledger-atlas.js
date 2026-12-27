@@ -589,6 +589,58 @@
         };
     }
 
+    /* ---- Addresses of pictures ---------------------------------------- */
+
+    const CROPS = [200, 400, 600, 780];
+    const SCENES = [300, 780, 1280];
+    const WIDE_SCENES = [1920, 2560];
+
+    /** The pictures that a page of the record names in its data (AAT_Record_Page::addresses()), each at least `need` pixels wide where the original allows it. */
+    function addresses(data) {
+        const enough = function (widths, need) { return widths.find(function (width) { return width >= need; }) || widths[widths.length - 1]; };
+        /** Some pictures come with all of their addresses. */
+        const listed = function (known, need) { return known[enough(Object.keys(known).map(Number).sort(function (a, b) { return a - b; }), need)]; };
+        const parts = function (known) { const cut = known.lastIndexOf(' '); return [known.slice(0, cut), Number(known.slice(cut + 1))]; };
+        const still = function (known, need) {
+            if (!known || typeof known !== 'string') return known ? listed(known, need) : '';
+            const file = parts(known);
+            const wide = need <= 1280 || !data.wide.length ? [] : WIDE_SCENES.filter(function (width) { return width <= file[1]; });
+            return wide.length ? data.wide[0] + file[0] + data.wide[1].replace('{w}', enough(wide, need)) : data.tmdb + 'w' + enough(SCENES, need) + file[0];
+        };
+        return {
+            /** A poster or a portrait. */
+            face: function (id, need) {
+                const known = data.files[id];
+                if (!known || typeof known !== 'string') return known ? listed(known, need) : '';
+                const file = parts(known), width = Math.min(enough(CROPS, need), file[1]);
+                return data.crop[0] + file[0] + data.crop[1].replace('{w}', width).replace('{h}', Math.round(width * 1.5));
+            },
+            still: still,
+            /** The still of a film that the data names by its film. */
+            scene: function (film, need) { return still(data.stills[film], need); }
+        };
+    }
+
+    /* ---- The way back -------------------------------------------------- */
+
+    /**
+     * What the visitor left on a page, for the way back. A browser that keeps the whole page does
+     * not need it, but no browser keeps the page of a person who is logged in.
+     */
+    function memory(name) {
+        const key = name + ':' + window.location.pathname;
+        return {
+            read: function () {
+                const way = window.performance.getEntriesByType('navigation')[0];
+                if (!way || way.type !== 'back_forward') return {};
+                try { return JSON.parse(window.sessionStorage.getItem(key)) || {}; } catch (error) { return {}; }
+            },
+            write: function (state) {
+                try { window.sessionStorage.setItem(key, JSON.stringify(state)); } catch (error) { /* The visitor allows no storage. */ }
+            }
+        };
+    }
+
     /* ---- Mounting ----------------------------------------------------- */
 
     /**
@@ -624,6 +676,6 @@
 
     window.LunaraLedgerAtlas = {
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, complete: complete, decoded: decoded
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, addresses: addresses, memory: memory, complete: complete, decoded: decoded
     };
 })();

@@ -202,6 +202,7 @@ class AAT_Ledger_Media {
             $found[$id] = self::$memo[$memo];
         }
         $films = $open ? self::films_of($open) : array();
+        self::prime(array_merge(array(), ...array_map(function ($list) { return array_slice($list, 0, 2); }, array_values($films)))); // Nearly always the first film has a poster.
         foreach ($open as $id) {
             $media = array();
             foreach ($films[$id] ?? array() as $film) {
@@ -324,6 +325,13 @@ class AAT_Ledger_Media {
     private static function small($media) {
         $plugin = Academy_Awards_Table::get_instance();
         return method_exists($plugin, 'get_attachment_crop_srcset') ? $plugin->get_attachment_crop_srcset((int) $media['attachment'], 2, 3, self::SMALL_WIDTHS, 200) : array('src' => '', 'srcset' => '');
+    }
+
+    /** The srcset for a frame that stays under 100 pixels: 2 sizes only, so a row of 100 pictures stays a short text. '' when the site holds one size. */
+    public static function tiny($media) {
+        $attachment = (int) ($media['attachment'] ?? 0);
+        $plugin = Academy_Awards_Table::get_instance();
+        return $attachment > 0 && method_exists($plugin, 'get_attachment_crop_srcset') ? $plugin->get_attachment_crop_srcset($attachment, 2, 3, array(120, 200), 200)['srcset'] : '';
     }
 
     /**

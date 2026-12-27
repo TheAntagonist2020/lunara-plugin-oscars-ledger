@@ -7,7 +7,7 @@
  * category pages linked such a name to any person who shares it, too.
  *
  * The real plugin works here over the bundled ledger, with the portraits, the tables and
- * the stored copies that the live site had, and draws its category pages.
+ * the stored copies that the live site had, and draws the pages of its races.
  */
 
 $root = dirname(__DIR__);
@@ -73,15 +73,14 @@ function record($id) {
 function awards($id) {
     return array_map(function ($row) { return $row['ceremony'] . ' ' . $row['canonical_category']; }, $GLOBALS['plugin']->get_entity_rows('name', $id));
 }
-/** The people that a category page links to: name => number. */
+/** The people that the page of a race links to: name => number. */
 function linked($category) {
     $GLOBALS['query_vars'] = array('aat_hub' => 'category', 'aat_hub_id' => sanitize_title($category));
-    ob_start();
-    include $GLOBALS['root'] . '/templates/hub-page.php';
-    preg_match_all('~<a class="aat-category-person-chip" href="[^"]*/name/(nm\d+)/">([^<]+)</a>~', ob_get_clean(), $links);
+    preg_match_all('~<a[^>]* href="[^"]*/name/(nm\d+)/"[^>]*>([^<]+)</a>~', AAT_Category_Page::render(), $links);
     return array_combine($links[2], $links[1]);
 }
 const TECHNICAL = 'SCIENTIFIC AND TECHNICAL AWARD (Technical Achievement Award)';
+const CLASS_III = 'SCIENTIFIC OR TECHNICAL AWARD (Class III)';
 
 /* ---- The tables that an older version left, and one visit ---------------------- */
 
@@ -96,7 +95,7 @@ update_option('aat_count_rules_version', 'c1');
 update_option('aat_db_version', '99.0'); // As on the live site.
 same(array_map('record', array('nm0000015', 'nm0703067', 'nm0026578')), array(array(3, 1), array(7, 3), array(1, 1)), 'What the live site said before this version');
 same(awards('nm0000015')[0], '68 ' . TECHNICAL, 'James Dean had the award of James Deas');
-same($plugin->get_name_entity_link_by_label('DAVE ANDERSON', 'SciTech')['id'], 'nm0026578', 'And a category page kept a link to the wrong Dave Anderson');
+same(linked(CLASS_III)['Dave Anderson'] ?? '', 'nm0026578', 'And the page of his race led to the wrong Dave Anderson');
 
 do_action('plugins_loaded');
 same(isset($GLOBALS['planned']['aat_recount']), true, 'The first request plans a rebuild');
@@ -117,14 +116,15 @@ same($wpdb->get_col("SELECT entity_id FROM wp_aat_entities WHERE entity_type = '
 $photoshop = $wpdb->get_row("SELECT f.nominee_count, n.entity_label FROM wp_aat_award_facts f JOIN wp_aat_award_nominees n ON n.source_award_id = f.source_award_id WHERE f.ceremony = 91 AND n.entity_id = 'nm0461306'");
 same($photoshop, array('nominee_count' => 3, 'entity_label' => 'John Knoll'), 'The award of Photoshop still names 3 people');
 
-/* ---- Two people with one name on a category page ------------------------------------ */
+/* ---- Two people with one name on the page of a race ---------------------------------- */
 
 $links = linked(TECHNICAL);
 same(array_intersect_key($links, array_flip(array('Iain Neil', 'Garrett Brown', 'Mark Rappaport'))), array('Mark Rappaport' => 'nm0710902', 'Garrett Brown' => 'nm0113593', 'Iain Neil' => 'nm7052364'), 'A technician who has an award with a number is the same person');
 same(isset($links['John Anderson']), false, 'The John Anderson of hair simulation did not design Witness');
 same(isset(linked('AWARD OF COMMENDATION')['Martin Richards']), false, 'The Martin Richards of cinema sound did not produce Chicago');
-same($plugin->get_name_entity_link_by_label('Robert Henderson', 'SciTech')['id'], '', 'The Robert Henderson of 1942 did not cut the sound of Lethal Weapon 2');
-same($plugin->get_name_entity_link_by_label('DAVE ANDERSON', 'SciTech')['id'], '', 'The old link is gone at once');
+$links = linked(CLASS_III);
+same(isset($links['Robert Henderson']), false, 'The Robert Henderson of 1942 did not cut the sound of Lethal Weapon 2');
+same(isset($links['Dave Anderson']), false, 'The old link is gone at once');
 $pdo->rollBack();
 
 echo "ok: $checks checks\n";

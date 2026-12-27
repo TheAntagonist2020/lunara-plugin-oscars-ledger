@@ -1,0 +1,707 @@
+/*
+ * The page of all races. Each race is one line: its name, and a strip of film with one cut from a
+ * scene of every winner, the newest one beside the name. A lens shows the whole scene of one cut.
+ *
+ * On a phone and on a tablet the strips slide sideways together, below a lens that stays. On a
+ * computer all lines stand on one screen, and the lens stands beside the year that the pointer is
+ * on. The script (ledger-races.js) only names a line and a year (--line, --col): every place and
+ * every size comes from this sheet, and what moves is transform and opacity.
+ */
+
+.llv.llv-weave {
+    --cq: 1vw;
+    --sv: 1vh;
+    --bar: 0px;                                 /* The header of the site, where it stays at the top. */
+    --cut: 30px;                                /* One year of a strip. AAT_Races_Page::CUT_SIZE names the same widths for the browser. */
+    --tall: calc(var(--cut) * 1.5);
+    --gap: 3px;
+    --pitch: calc(var(--tall) + var(--gap));
+    --label: 120px;                             /* The names of the races. */
+    --words: 78px;                              /* The words of the lens. */
+    --lens: 100%;                               /* AAT_Races_Page::LENS_SIZES names the same widths. */
+    --ease: cubic-bezier(0.22, 0.78, 0.2, 1);
+    container-type: inline-size;
+    position: relative;
+    max-width: none;
+    padding: 0;
+}
+
+@supports (height: 1svh) and (width: 1cqw) {
+    .llv.llv-weave {
+        --cq: 1cqw;
+        --sv: 1svh;
+    }
+}
+
+@media (min-width: 1021px) {
+    .llv.llv-weave {
+        --bar: 68px;
+    }
+}
+
+.llv-weave__head {
+    padding: 4px var(--llv-gutter) 12px;
+}
+
+.llv .llv-weave__head .llv-title {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(1.9rem, 1.2rem + 2vw, 3.6rem);
+    text-align: left;
+}
+
+.llv .llv-weave__head .llv-dek {
+    max-width: none;
+    margin: 3px 0 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.llv-weave__stage {
+    --col: 0;
+    --line: 0;
+    position: relative;
+}
+
+/* The lens */
+
+.llv-lens {
+    position: sticky;
+    z-index: 4;
+    top: var(--bar);
+    background: var(--llv-ground);
+}
+
+.llv .llv-lens__link {
+    display: block;
+    color: var(--llv-ink);
+    text-decoration: none;
+}
+
+.llv .llv-lens__link:focus-visible {
+    outline-offset: -2px;
+}
+
+@media (hover: hover) {
+    .llv-lens__link:hover .llv-lens__name {
+        color: var(--llv-gold-light);
+    }
+}
+
+.llv-lens__screen {
+    display: block;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    max-height: calc(34 * var(--sv));
+    overflow: hidden;
+    background: var(--llv-deep);
+}
+
+.llv-lens__screen > * {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* A poster comes as a whole, and its own colors fill the sides. */
+.llv-lens__screen > .is-upright {
+    object-fit: contain;
+}
+
+.llv-lens__words {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: 14px;
+    box-sizing: border-box;
+    height: var(--words);
+    padding: 0 max(var(--llv-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--llv-gutter), env(safe-area-inset-left, 0px));
+}
+
+.llv-lens__year {
+    grid-row: span 2;
+    min-width: 2.2em; /* The words beside it stay in their place from year to year. */
+    color: var(--llv-lit-won);
+    font-family: var(--llv-display);
+    font-size: 2.1rem;
+    font-variant-numeric: lining-nums tabular-nums;
+    line-height: 1;
+}
+
+.llv-lens__name,
+.llv-lens__race {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.llv-lens__race {
+    -webkit-line-clamp: 3;
+}
+
+.llv-lens__name {
+    color: var(--llv-ink);
+    font-size: 1.1rem;
+    line-height: 1.15;
+}
+
+.llv-lens__race {
+    padding-top: 2px;
+    color: var(--llv-muted);
+    font-size: 0.92rem;
+    line-height: 1.2;
+}
+
+.llv-lens__mark {
+    display: block;
+    color: var(--llv-lit-won);
+}
+
+/* The strips */
+
+.llv-weave__film {
+    position: relative;
+    padding: 2px 0 6px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.llv-weave__film::-webkit-scrollbar {
+    display: none;
+}
+
+.llv .llv-weave__lines {
+    position: relative;
+    width: calc(var(--label) + var(--columns) * var(--cut));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv .llv-line {
+    display: flex;
+    height: var(--pitch);
+    margin: 0;
+}
+
+.llv .llv-line__name {
+    display: flex;
+    position: sticky;
+    z-index: 3;
+    left: 0;
+    flex: none;
+    align-items: center;
+    box-sizing: border-box;
+    width: var(--label);
+    padding: 0 4px 0 14px;
+    background: var(--llv-ground);
+    font-size: 0.8125rem;
+    line-height: 1.16;
+    text-decoration: none;
+}
+
+/* The frame of a cut is larger than its line. Behind the names nothing of it shows. */
+.llv-line:first-child .llv-line__name {
+    box-shadow: 0 -4px 0 var(--llv-ground);
+}
+
+.llv-line__name span {
+    color: var(--llv-muted);
+}
+
+.llv-line.is-on .llv-line__name span {
+    color: var(--llv-lit-won);
+}
+
+.llv-line__strip {
+    position: relative;
+    flex: none;
+    width: calc(var(--columns) * var(--cut));
+    height: var(--tall);
+    overflow: hidden;
+}
+
+.llv-line__film,
+.llv-line__cut {
+    position: absolute;
+    top: 0;
+    left: calc(var(--at) * var(--cut));
+    display: block;
+    width: calc(var(--cuts, 1) * var(--cut));
+    max-width: none;
+    height: 100%;
+}
+
+.llv-line__film {
+    background: var(--llv-raised);
+}
+
+/* A winner that came after its strip. */
+.llv-line__cut {
+    top: calc(var(--part) / var(--parts) * 100%);
+    height: calc(100% / var(--parts));
+    object-fit: cover;
+}
+
+.llv-line__since {
+    display: flex;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--at) * var(--cut) + 10px);
+    align-items: center;
+    color: var(--llv-muted);
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+/* The film comes out of the names, one line after the other. */
+.llv-line__strip::after {
+    position: absolute;
+    inset: -1px 0;
+    background: var(--llv-ground);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    animation: llv-weave-open 0.95s var(--ease) calc(var(--n) * 26ms) backwards;
+}
+
+@keyframes llv-weave-open {
+    from { transform: scaleX(1); }
+}
+
+@keyframes llv-lens-come {
+    from { opacity: 0.01; }
+}
+
+.llv-weave__years {
+    display: none;
+}
+
+/*
+ * The light on them: 4 shades leave the line and the year of the lens in the light, a frame stands
+ * on its cut, and thin lines stand on the other Oscars of the same film.
+ */
+
+.llv-weave__shades,
+.llv-weave__marks {
+    position: absolute;
+    top: 2px;
+    left: var(--label);
+    width: calc(var(--columns) * var(--cut));
+    height: calc(var(--lines) * var(--pitch));
+    pointer-events: none;
+}
+
+.llv-weave__shades {
+    overflow: hidden;
+}
+
+.llv-weave__shades,
+.llv-weave__marks > * {
+    --x: calc(var(--col) * var(--cut));
+    --y: calc(var(--line) * var(--pitch));
+}
+
+.llv-weave__shades > i {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 11, 18, 0.56);
+    opacity: 0.5;
+    transition: transform 0.18s ease-out, opacity 0.4s ease;
+}
+
+/* While a visitor looks for a year, the rest steps back. */
+.llv-weave__stage.is-used .llv-weave__shades > i {
+    opacity: 1;
+}
+
+.llv-weave__shades > i:nth-child(1) { transform: translate(calc(var(--x) - 100%), calc(var(--y) - 100%)); }
+.llv-weave__shades > i:nth-child(2) { transform: translate(calc(var(--x) + var(--cut)), calc(var(--y) - 100%)); }
+.llv-weave__shades > i:nth-child(3) { transform: translate(calc(var(--x) - 100%), calc(var(--y) + var(--pitch))); }
+.llv-weave__shades > i:nth-child(4) { transform: translate(calc(var(--x) + var(--cut)), calc(var(--y) + var(--pitch))); }
+
+/* One dark sheet over all strips, with a hole for each winner that a button lights up. */
+.llv-weave__night {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 11, 18, 0.84);
+}
+
+.llv-weave__stage.is-lit .llv-weave__shades > i {
+    opacity: 0;
+}
+
+.llv-weave__marks > * {
+    position: absolute;
+    top: calc(var(--part, 0) / var(--parts, 1) * var(--tall));
+    left: 0;
+    width: var(--cut);
+    height: calc(var(--tall) / var(--parts, 1));
+    transform: translate(var(--x), var(--y));
+}
+
+.llv-weave__same {
+    box-shadow: inset 0 0 0 1px var(--llv-lit-won), inset 0 0 0 2px rgba(5, 11, 18, 0.55);
+}
+
+.llv-weave__frame {
+    box-shadow: 0 0 0 2px var(--llv-lit-won), 0 0 0 5px rgba(5, 11, 18, 0.6);
+    transition: transform 0.18s ease-out;
+}
+
+.llv-weave__stage.is-slow :is(.llv-weave__frame, .llv-weave__shades > i) {
+    transition: transform 0.8s var(--ease), opacity 0.4s ease;
+}
+
+.llv-weave__door {
+    pointer-events: none;
+}
+
+/* Play, and stop */
+
+.llv .llv-lens__play {
+    display: grid;
+    position: absolute;
+    right: 0;
+    bottom: calc((var(--words) - 44px) / 2);
+    width: 52px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-gold-light);
+    cursor: pointer;
+}
+
+.llv-lens__play svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.llv-lens.has-play .llv-lens__words {
+    padding-right: 56px;
+}
+
+.llv-weave .llv-lights {
+    margin: 0;
+    padding: 22px var(--llv-gutter) 0;
+}
+
+.llv-weave__words {
+    padding-top: clamp(28px, 4vw, 56px);
+}
+
+/* The other awards. Below strips as wide as the screen their rows have the same room. */
+
+.llv-races .llv-onward {
+    max-width: none;
+}
+
+/* The faces of an honor stand side by side in one frame. */
+
+.llv-onward__faces {
+    display: grid;
+    grid-template-columns: repeat(var(--faces), minmax(0, 1fr));
+    gap: 2px;
+    aspect-ratio: 16 / 9;
+}
+
+.llv-onward__face {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: 50% 18%;
+}
+
+.llv-races > .llv-links {
+    margin-top: clamp(24px, 3vw, 44px);
+}
+
+/* A tablet has room for larger cuts. */
+@media (min-width: 700px) {
+    .llv.llv-weave {
+        --cut: 40px;
+        --gap: 4px;
+        --label: calc(var(--llv-gutter) + 136px);
+    }
+
+    .llv .llv-line__name {
+        padding-left: var(--llv-gutter);
+        font-size: 1rem;
+    }
+}
+
+/* A phone or a tablet on its side: the lens stands beside the strips. */
+@media (orientation: landscape) and (max-width: 1099px), (orientation: landscape) and (hover: none) {
+    .llv.llv-weave {
+        --label: 134px;
+        --words: 104px;
+    }
+
+    .llv .llv-line__name {
+        padding-left: 14px;
+        font-size: 0.875rem;
+    }
+
+    .llv-weave__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 20px;
+        padding-top: 14px;
+    }
+
+    .llv-weave__head .llv-trail {
+        order: 3;
+        margin-left: auto;
+    }
+
+    .llv-weave__stage {
+        display: grid;
+        grid-template-columns: 36vw minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .llv-lens__screen {
+        max-height: calc(100 * var(--sv) - var(--bar) - var(--words));
+    }
+
+    .llv-lens__words {
+        padding-right: 10px;
+    }
+
+    .llv-lens__year {
+        font-size: 1.7rem;
+    }
+}
+
+/* A phone on its side is as low as the lens, so the title takes one line. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1099px) {
+    .llv-weave__head {
+        flex-wrap: nowrap;
+        padding: 8px var(--llv-gutter) 7px;
+    }
+
+    .llv .llv-weave__head .llv-title {
+        flex: none;
+        font-size: 1.5rem;
+    }
+
+    .llv .llv-weave__head .llv-dek {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.25;
+    }
+}
+
+@media (orientation: landscape) and (max-width: 859px) {
+    .llv-weave__head {
+        align-items: center;
+    }
+
+    .llv-weave__head .llv-trail {
+        display: none;
+    }
+
+    /* The lens is narrow there, so its year stands above the words, beside the button. */
+    .llv-lens__words,
+    .llv-lens.has-play .llv-lens__words {
+        grid-template-columns: minmax(0, 1fr);
+        padding-right: 8px;
+    }
+
+    .llv-lens__year {
+        grid-row: auto;
+        font-size: 1.45rem;
+    }
+
+    .llv .llv-lens__play {
+        bottom: calc(var(--words) - 44px);
+    }
+}
+
+/* A computer: all lines on one screen. */
+@media (min-width: 1100px) and (hover: hover) {
+    .llv.llv-weave {
+        --label: clamp(148px, 10.6 * var(--cq), 340px);
+        --gap: clamp(2px, 0.16 * var(--cq), 6px);
+        --head: 92px;
+        --axis: 28px;
+        --cut: max(8px, min(
+            (100 * var(--cq) - 2 * var(--llv-gutter) - var(--label)) / var(--columns),
+            ((100 * var(--sv) - var(--bar) - var(--head) - var(--axis)) / var(--lines) - var(--gap)) * 2 / 3
+        ));
+        --lens: min(28 * var(--cq), 62 * var(--sv));
+        --words: clamp(78px, 5.2 * var(--cq), 190px);
+    }
+
+    .llv-weave__head {
+        display: flex;
+        align-items: baseline;
+        gap: 0 clamp(18px, 2vw, 40px);
+        height: var(--head);
+        padding: 0 var(--llv-gutter);
+    }
+
+    .llv-weave__head .llv-trail {
+        order: 3;
+        margin-left: auto;
+    }
+
+    .llv .llv-weave__head .llv-title {
+        padding-top: 16px;
+        font-size: clamp(2.3rem, 1.4rem + 1.5vw, 5rem);
+        white-space: nowrap;
+    }
+
+    .llv .llv-weave__head .llv-dek {
+        margin: 0;
+        font-size: clamp(1rem, 0.7rem + 0.5vw, 1.7rem);
+    }
+
+    .llv-weave__stage {
+        width: calc(var(--label) + var(--columns) * var(--cut));
+        margin: 0 auto;
+    }
+
+    .llv-weave__film {
+        padding: 0;
+        overflow: visible;
+    }
+
+    .llv-weave__shades,
+    .llv-weave__marks {
+        top: 0;
+    }
+
+    .llv .llv-line__name {
+        justify-content: flex-end;
+        padding: 0 clamp(10px, 0.8 * var(--cq), 26px) 0 0;
+        background: none;
+        font-size: clamp(0.8125rem, min(0.8 * var(--pitch), 0.093 * var(--label)), 1.75rem);
+        line-height: 1;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .llv-line:first-child .llv-line__name {
+        box-shadow: none;
+    }
+
+    .llv-line__since {
+        font-size: clamp(0.8125rem, 0.62 * var(--pitch), 1.5rem);
+        line-height: 1;
+    }
+
+    .llv .llv-weave__years {
+        display: block;
+        position: relative;
+        height: var(--axis);
+        margin: 0 0 0 var(--label);
+        padding: 0;
+        list-style: none;
+    }
+
+    .llv .llv-weave__years li {
+        position: absolute;
+        left: calc((var(--at) + 0.5) * var(--cut));
+        margin: 0;
+        padding-top: 5px;
+        color: var(--llv-muted);
+        font-size: clamp(0.8125rem, 0.5rem + 0.4vw, 1.4rem);
+        font-variant-numeric: lining-nums tabular-nums;
+        line-height: 1.2;
+        transform: translateX(-50%);
+    }
+
+    /* The lens stands beside the year, on the side with more room, and never below or above the lines. */
+    .llv-lens {
+        --high: calc(var(--lens) * 9 / 16 + var(--words));
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: var(--lens);
+        box-shadow: 0 0 0 1px var(--llv-line), 0 20px 60px rgba(3, 8, 14, 0.62);
+        transform: translate(
+            calc(var(--label) + (var(--col) + 1) * var(--cut) + 14px),
+            clamp(0px, var(--line) * var(--pitch) + (var(--tall) - var(--high)) / 2, var(--lines) * var(--pitch) - var(--high))
+        );
+        transition: transform 0.34s var(--ease);
+        animation: llv-lens-come 0.5s ease 0.75s backwards;
+    }
+
+    .llv-weave__stage.is-late .llv-lens {
+        transform: translate(
+            calc(var(--label) + var(--col) * var(--cut) - var(--lens) - 14px),
+            clamp(0px, var(--line) * var(--pitch) + (var(--tall) - var(--high)) / 2, var(--lines) * var(--pitch) - var(--high))
+        );
+    }
+
+    .llv-weave__stage.is-slow .llv-lens {
+        transition-duration: 0.8s;
+    }
+
+    /* While the pointer looks for a year, the lens never stands in its way. */
+    .llv-weave__stage.is-used .llv-lens {
+        pointer-events: none;
+    }
+
+    .llv-lens__screen {
+        max-height: none;
+    }
+
+    .llv-lens__words {
+        padding: 0 16px;
+    }
+
+    .llv-lens__year {
+        font-size: clamp(2rem, 2.1 * var(--cq), 5rem);
+    }
+
+    .llv-lens__name {
+        font-size: clamp(1.05rem, 0.55rem + 0.62 * var(--cq), 2.4rem);
+    }
+
+    .llv-lens__race {
+        font-size: clamp(0.9rem, 0.5rem + 0.46 * var(--cq), 1.8rem);
+    }
+
+    .llv-weave__door {
+        pointer-events: auto;
+    }
+}
+
+@media (orientation: landscape), (min-width: 1025px) {
+    .llv-races {
+        margin-top: calc(-1 * min(4vw, 54px)); /* The theme leaves room for a title. Here the strips begin below the header. */
+    }
+}
+
+/* Colors that the visitor chose: a shadow is not painted there, so the frame is a line. */
+@media (forced-colors: active) {
+    .llv-weave__frame,
+    .llv-weave__same {
+        outline: 2px solid Highlight;
+    }
+
+    .llv-weave__same {
+        outline-width: 1px;
+    }
+}

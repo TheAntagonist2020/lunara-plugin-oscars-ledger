@@ -64,32 +64,10 @@ if (!empty($public_formatter[0]) && !empty($private_formatter[0])) {
     $assert($h->format_pipe_list('') === '', 'Empty values should stay empty.');
 }
 
-// Public hub templates must render pipe-delimited fields as prose, never raw.
-$hub = file_get_contents($root . '/templates/hub-page.php');
-$assert(strpos($hub, '$aat->format_pipe_list($value)') !== false, 'hub-page.php $aat_film_display should delegate to the shared formatter.');
-foreach (array(
-    "esc_html((string) \$ballot_row['detail'])" => 'ballot detail',
-    "esc_html((string) \$winner_row['detail'])" => 'category history detail',
-    "esc_html(' ' . \$latest_winner['detail'])" => 'category spotlight detail',
-    "esc_html((string) \$nominee_row['detail'])" => 'nominee detail',
-    "\$detail = trim((string) (\$entry['detail'] ?? ''))" => 'winner primary/secondary detail',
-) as $needle => $label) {
-    $assert(strpos($hub, $needle) === false, "hub-page.php should not print the raw {$label} field.");
-}
+// A public template must render pipe-delimited fields as prose, never raw.
 $entity_page = file_get_contents($root . '/templates/entity-page.php');
 $assert(strpos($entity_page, "esc_html((string) \$r['detail'])") === false, 'entity-page.php should not print the raw detail field.');
 $assert(strpos($entity_page, 'format_pipe_list') !== false, 'entity-page.php should format the detail field.');
-
-// Every winner helper that shows the film credit must use the prose display.
-foreach (array('$aat_winner_primary', '$aat_winner_secondary', '$aat_enrich_winner_entry_links') as $helper) {
-    $start = strpos($hub, $helper . ' = function(');
-    $assert($start !== false, "hub-page.php should define {$helper}.");
-    if ($start !== false) {
-        $head = substr($hub, $start, 600);
-        $assert(strpos($head, '$film = $aat_film_display($entry[\'film\'] ?? \'\');') !== false, "{$helper} should build its film label with \$aat_film_display.");
-        $assert(strpos($head, '$film = trim((string) ($entry[\'film\'] ?? \'\'));') === false, "{$helper} should not use the raw pipe-joined film label.");
-    }
-}
 
 if ($failures) {
     fwrite(STDERR, implode("\n", $failures) . "\n");

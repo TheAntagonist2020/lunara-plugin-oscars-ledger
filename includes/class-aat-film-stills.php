@@ -42,20 +42,65 @@ final class AAT_Film_Stills {
         if (!preg_match('/^(tt|nm|co)\d{6,10}$/', $id)) {
             return array();
         }
+        $films = strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array());
+        return current(self::of_films($films, 1)) ?: array();
+    }
+
+    /**
+     * The stills of many films at once. A page with 100 races asks for some hundred of them.
+     *
+     * @param string[] $films IMDb IDs.
+     * @param int      $most  Ends after so many stills. 0 looks for all.
+     * @return array ID => still, as of() gives it, for the films that have one.
+     */
+    public static function of_films(array $films, int $most = 0): array {
         $chosen = (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
-        $stills = $chosen + (array) get_option(self::STILLS, array());
-        $library = array_diff_key(self::library(), $chosen);
-        foreach (strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array()) as $film) {
-            list($path, $width, $height) = array_pad(explode(' ', $stills[$film] ?? ''), 3, 0);
-            $picture = $library[$film] ?? 0;
+        $asked = (array) get_option(self::STILLS, array());
+        $library = self::library();
+        $found = array();
+        foreach (array_unique($films) as $film) {
+            list($path, $width, $height) = array_pad(explode(' ', $chosen[$film] ?? $asked[$film] ?? ''), 3, 0);
+            $picture = isset($chosen[$film]) ? 0 : ($library[$film] ?? 0);
             if ($picture && (int) $width <= self::LEAST) {
-                return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
+                $found[$film] = array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
+            } elseif ($path !== '') {
+                $found[$film] = array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
             }
-            if ($path !== '') {
-                return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
+            if ($most && count($found) >= $most) {
+                break;
+            }
+        }
+        if (count($found) > 1 && function_exists('_prime_post_caches')) {
+            _prime_post_caches(array_filter(array_column($found, 'attachment')), false, true);
+        }
+        return $found;
+    }
+
+    /**
+     * The scene of a film for one of its races: the dress for Costume Design, the ship for Visual
+     * Effects. All of them were chosen by eye (data/film-scenes.php).
+     *
+     * @param string   $film   IMDb ID.
+     * @param string   $race   Slug of the race.
+     * @param string[] $people IMDb IDs of the nominees. A race with several nominees of one film has a scene for each.
+     * @return array As of() gives it, or array() when nobody chose one.
+     */
+    public static function of_race($film, $race, $people = array()) {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        foreach (isset($scenes[$film]) ? array_merge($people, array('')) : array() as $person) {
+            $scene = $scenes[$film][trim($race . ' ' . $person)] ?? '';
+            if ($scene !== '') {
+                list($path, $width) = explode(' ', $scene);
+                return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) round($width * 9 / 16));
             }
         }
         return array();
+    }
+
+    /** That scene, else the still of the film. */
+    public static function for_race($film, $race, $people = array()) {
+        return self::of_race($film, $race, $people) ?: self::of($film);
     }
 
     /** The stills of the library: ID => picture. */

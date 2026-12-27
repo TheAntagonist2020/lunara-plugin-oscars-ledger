@@ -8,7 +8,6 @@
 $root = dirname(__DIR__);
 $plugin = file_get_contents($root . '/academy-awards-table.php');
 $entity = file_get_contents($root . '/templates/entity-page.php');
-$hub = file_get_contents($root . '/templates/hub-page.php');
 $fail = array();
 $check = function ($ok, $msg) use (&$fail) { if (!$ok) { $fail[] = $msg; } };
 
@@ -37,7 +36,7 @@ $ft = substr($plugin, strpos($plugin, 'public function get_title_context_for_imd
 $check(strpos($ft, 'set_transient($cache_key, $empty, HOUR_IN_SECONDS)') !== false, 'A title with no row is remembered instead of rescanned.');
 
 // Excerpts that were never printed are no longer built.
-$check(strpos($entity . $hub, 'get_the_excerpt(') === false, 'No template builds an excerpt it never prints.');
+$check(strpos($entity, 'get_the_excerpt(') === false, 'No template builds an excerpt it never prints.');
 
 if ($fail) { fwrite(STDERR, implode("\n", $fail) . "\n"); exit(1); }
 echo "Speed pass one contract OK.\n";

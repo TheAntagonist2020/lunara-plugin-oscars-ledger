@@ -154,14 +154,13 @@ foreach ($ceremonies as $ceremony) {
 }
 $GLOBALS['transients']['aat_title_award_context_v1_' . $godfather] = $list['items'];
 same($plugin->get_title_award_context($godfather)['nominations'], 10, 'The Godfather beside its review');
-same($numbers($plugin->get_category_summary('ACTRESS IN A LEADING ROLE')), $count('category', 'actress-in-a-leading-role'), 'The summary of Best Actress');
 
-// The list of a category names everybody, and its number holds the official nominees.
-$GLOBALS['transients']['aat_category_decade_ledger_v2_' . md5('ACTRESS IN A LEADING ROLE')] = array('decades' => array(), 'decade_order' => array(), 'totals' => array('nominees' => 999));
-$listed = $plugin->get_category_decade_ledger('ACTRESS IN A LEADING ROLE');
-same($listed['totals']['winners'] + $listed['totals']['nominees'], $wanted['category']['actress-in-a-leading-role'][0], 'Winners and other nominees of Best Actress');
-$seventh = array_values(array_filter($listed['decades']['1930s']['ceremonies'], function ($night) { return $night['ceremony'] === 7; }))[0];
-same(array_column(array_filter($seventh['nominee_rows'], function ($row) { return !AAT_Read_API::is_nomination($row); }), 'name'), array('Bette Davis'), 'The write-in candidate of 1934 stays in the list');
+// The page of a race names everybody, and its number holds the official nominees.
+$race = AAT_Category_Page::race('ACTRESS IN A LEADING ROLE');
+same($numbers($race), $count('category', 'actress-in-a-leading-role'), 'The page of Best Actress');
+$seventh = array_column($race['nights'], null, 'ceremony')[7];
+$unofficial = array_filter($seventh['others'], function ($nominee) { return !$nominee['official']; });
+same(array_column(array_merge(array(), ...array_column($unofficial, 'people')), 'name'), array('Bette Davis'), 'The write-in candidate of 1934 stays in the list');
 
 // The complete table marks the same names.
 $_POST = array('category' => 'ACTRESS IN A LEADING ROLE', 'ceremony' => '7');

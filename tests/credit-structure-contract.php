@@ -3,7 +3,6 @@
 $root = dirname(__DIR__);
 $plugin = file_get_contents($root . '/academy-awards-table.php');
 $explorer = file_get_contents($root . '/assets/js/academy-awards-table.js');
-$hub = file_get_contents($root . '/templates/hub-page.php');
 $ballot = file_get_contents($root . '/templates/ballot.php');
 $csv_path = $root . '/data/oscars.csv';
 $failures = array();
@@ -45,9 +44,6 @@ foreach (array(
     $assert(strpos($explorer, $marker) !== false, "Explorer should preserve structured credit marker: {$marker}");
 }
 
-$assert(strpos($hub, '$category === \'MUSIC (ORIGINAL SONG)\' && $detail !== \'\'') !== false, 'Original Song category pages should lead with the song title from Detail.');
-$assert(strpos($hub, 'strpos($category, \'WRITING (\') === 0') !== false, 'Screenplay category pages should use structured credit framing.');
-$assert(strpos($hub, '$aat_credit_people_key') !== false && strpos($hub, '$winner_credit_is_score') !== false && strpos($hub, '$show_winner_credit_line') !== false, 'Category history should suppress conjunction-only duplicate score lines without hiding screenplay or song role prose.');
 $assert(strpos($ballot, '$is_original_song && $work_title !== \'\'') !== false, 'Original Song ballots should use Detail as the choice title.');
 
 $target_categories = array(

@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.18.0
+ * Version: 2.19.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.18.0');
+define('AAT_VERSION', '2.19.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -98,6 +98,14 @@ AAT_Ceremonies_Page::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-about-page.php';
 AAT_About_Page::init();
 
+// 2.19.0 the page of one race: a stage that goes through its years, and a wall with the scene of every winner.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-category-page.php';
+AAT_Category_Page::init();
+
+// 2.19.0 the page of all races, /{base}/categories/.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-races-page.php';
+AAT_Races_Page::init();
+
 // 2.15.0 an Oscars page in a message: its picture, its name and its address.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
 AAT_Share::init();
@@ -119,6 +127,14 @@ AAT_Film_Stills::init();
  */
 class Academy_Awards_Table {
 
+    /** The pages of the ledger beside those of one film, person or company: the value of `aat_hub`, and the class that prints it. */
+    const HUB_PAGES = array(
+        'ceremony' => 'AAT_Ceremony_Page',
+        'ceremonies' => 'AAT_Ceremonies_Page',
+        'category' => 'AAT_Category_Page',
+        'categories' => 'AAT_Races_Page',
+        'about' => 'AAT_About_Page',
+    );
     /**
      * The rules the rebuild uses to derive display names. A change here means
      * existing tables get one in-place repair (relabel_shouted_entities()).
@@ -160,15 +176,10 @@ class Academy_Awards_Table {
     const POSTER_SIZES = array(
         'hero'           => '(max-width: 540px) min(45vw, 180px), (max-width: 700px) 260px, 340px', // entity poster and portrait: the theme's profile-media rule (45vw to 180px, 260px, 340px)
         'dossier'        => '(max-width: 640px) 150px, 182px',                              // ceremony dossier hero poster
-        'index'          => '84px',                                                         // ceremonies/categories index column
         'card'           => '168px',                                                        // nominee and highlight cards (160-168px)
         'card-small'     => '160px',                                                        // category highlights, filmographies
         'winner'         => '(max-width: 599px) 132px, (max-width: 720px) 104px, 168px',   // Winner Circle media box
         'major-race'     => '(max-width: 640px) 148px, 180px',                              // 126-180px from 641px: the widest card
-        'spotlight'      => '(max-width: 560px) 132px, 148px',                              // category latest-winner spotlight: 104-108px paints live, 132px is its column's cap; both pick the same candidate
-        'category-hero'  => '72px',                                                         // category command-card poster
-        'era'            => '(max-width: 640px) 48px, 56px',                                // category era chapter poster
-        'related'        => '(max-width: 719px) calc(100vw - 64px), 280px',                 // hub related-review stills
         'related-entity' => '(max-width: 719px) calc(100vw - 52px), 280px',                 // entity related-review stills
         'status'         => '(max-width: 960px) 72px, 96px',                                // entity latest-result poster
         'history'        => '56px',                                                         // entity history row poster
@@ -1901,12 +1912,9 @@ class Academy_Awards_Table {
         update_option('aat_count_rules_version', self::COUNT_RULES, true);
 
         // An import can bring a new ceremony, and its page must not wait for the old answer to end.
-        // The totals and the summary of each category hold counts of these tables, too.
+        // The totals hold counts of these tables, too.
         delete_transient('aat_max_ceremony_v1');
         delete_transient('aat_hub_page_stats_v3');
-        foreach ($categories as $category_row) {
-            delete_transient('aat_category_summary_v2_' . md5($category_row['canonical_category']));
-        }
 
         // Listeners keep derived layers in step, such as the entity graph's
         // post titles after a display name changes.
@@ -2435,12 +2443,11 @@ class Academy_Awards_Table {
     }
 
     /**
-     * True when the current request is one of our hub pages
-     * (Ceremony / Category / Ceremonies index / Categories index / About).
+     * True when the current request is one of our hub pages (HUB_PAGES).
      */
     public function is_hub_request() {
         $hub = get_query_var('aat_hub');
-        return !empty($hub);
+        return is_string($hub) && isset(self::HUB_PAGES[$hub]);
     }
 
     /**
@@ -2551,63 +2558,6 @@ class Academy_Awards_Table {
     }
 
     /**
-     * Collect title highlights for a category page.
-     */
-    public function get_category_title_highlights($canonical_category, $limit = 18) {
-        global $wpdb;
-        $facts_table = $this->get_award_facts_table_name();
-        $categories_table = $this->get_categories_table_name();
-        $entities_table = $this->get_entities_table_name();
-        $canonical_category = trim((string) $canonical_category);
-        $limit = max(0, intval($limit));
-        if ($canonical_category === '') {
-            return array();
-        }
-
-        $cache_key = 'aat_category_title_highlights_v2_' . md5($canonical_category . '|' . $limit);
-        $cached = get_transient($cache_key);
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT f.ceremony, f.year_label AS year, e.label AS film, e.entity_id AS film_id, f.winner
-             FROM $facts_table f
-             INNER JOIN $categories_table c ON c.category_slug = f.category_slug
-             INNER JOIN $entities_table e ON e.entity_id = f.film_entity_id
-             WHERE c.canonical_category = %s AND f.film_entity_id <> ''
-             ORDER BY f.ceremony DESC, f.winner DESC, e.label ASC",
-            $canonical_category
-        ), ARRAY_A);
-        if (!is_array($rows) || empty($rows)) {
-            set_transient($cache_key, array(), 30 * MINUTE_IN_SECONDS);
-            return array();
-        }
-
-        $out = array();
-        $seen = array();
-        foreach ($rows as $r) {
-            $fid = strtolower(trim((string) ($r['film_id'] ?? '')));
-            if (!preg_match('/^tt\d+$/', $fid) || isset($seen[$fid])) {
-                continue;
-            }
-            $out[] = array(
-                'film_id' => $fid,
-                'film' => (string) ($r['film'] ?? ''),
-                'winner' => !empty($r['winner']) ? 1 : 0,
-                'ceremony' => intval($r['ceremony'] ?? 0),
-                'year' => (string) ($r['year'] ?? ''),
-            );
-            $seen[$fid] = true;
-            if ($limit > 0 && count($out) >= $limit) {
-                break;
-            }
-        }
-        set_transient($cache_key, $out, 6 * HOUR_IN_SECONDS);
-        return $out;
-    }
-
-    /**
      * Return cached top-level hub stats from projection tables first.
      */
     public function get_hub_page_stats() {
@@ -2688,71 +2638,6 @@ class Academy_Awards_Table {
 
         set_transient($cache_key, $stats, 15 * MINUTE_IN_SECONDS);
         return $stats;
-    }
-
-    /**
-     * Return cached summary stats for a category hub.
-     */
-    public function get_category_summary($canonical_category) {
-        global $wpdb;
-
-        $canonical_category = trim((string) $canonical_category);
-        $empty = array(
-            'nominations'     => 0,
-            'wins'            => 0,
-            'ceremonies'      => 0,
-            'first_ceremony'  => 0,
-            'last_ceremony'   => 0,
-        );
-
-        if ($canonical_category === '') {
-            return $empty;
-        }
-
-        $cache_key = 'aat_category_summary_v2_' . md5($canonical_category);
-        $cached = get_transient($cache_key);
-        if (is_array($cached) && isset($cached['nominations'], $cached['wins'], $cached['ceremonies'])) {
-            return array_merge($empty, $cached);
-        }
-
-        $this->ensure_projection_data_available();
-
-        $category_stats_table = $this->get_category_stats_table_name();
-        $row = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT nominations, wins, ceremonies, first_ceremony, last_ceremony FROM $category_stats_table WHERE canonical_category = %s LIMIT 1",
-                $canonical_category
-            ),
-            ARRAY_A
-        );
-
-        if (!is_array($row) || empty($row)) {
-            $source_table = $this->get_table_name();
-            $row = $wpdb->get_row(
-                $wpdb->prepare(
-                    "SELECT SUM(CASE WHEN winner = 1 OR note IS NULL OR note NOT LIKE %s THEN 1 ELSE 0 END) AS nominations, SUM(CASE WHEN winner = 1 THEN 1 ELSE 0 END) AS wins, COUNT(DISTINCT ceremony) AS ceremonies, MIN(ceremony) AS first_ceremony, MAX(ceremony) AS last_ceremony FROM $source_table WHERE canonical_category = %s",
-                    '%' . $wpdb->esc_like(AAT_Read_API::UNOFFICIAL) . '%',
-                    $canonical_category
-                ),
-                ARRAY_A
-            );
-        }
-
-        if (!is_array($row)) {
-            set_transient($cache_key, $empty, 30 * MINUTE_IN_SECONDS);
-            return $empty;
-        }
-
-        $summary = array(
-            'nominations'     => intval($row['nominations'] ?? 0),
-            'wins'            => intval($row['wins'] ?? 0),
-            'ceremonies'      => intval($row['ceremonies'] ?? 0),
-            'first_ceremony'  => intval($row['first_ceremony'] ?? 0),
-            'last_ceremony'   => intval($row['last_ceremony'] ?? 0),
-        );
-
-        set_transient($cache_key, $summary, 6 * HOUR_IN_SECONDS);
-        return $summary;
     }
 
     /**
@@ -3041,264 +2926,6 @@ class Academy_Awards_Table {
     }
 
     /**
-     * Return a category's complete history grouped by decade for category pages.
-     *
-     * Each decade bucket contains a list of ceremonies (newest first). Each
-     * ceremony entry contains its winner rows + its other-nominee rows for
-     * this category. Mirrors get_ceremony_ballot_ledger() shape but inverted
-     * (here we filter by category, group by ceremony, bucket by decade).
-     *
-     * Added 2026-05-24 for Round 2 Step 2 — Category Pages.
-     *
-     * @param string $canonical_category Canonical category name.
-     * @return array {
-     *     decades:       associative array of decade_key => decade bucket
-     *     decade_order:  ordered array of decade_keys (newest first)
-     *     decade_counts: decade_key => count of ceremonies in that decade
-     *     totals:        ['ceremonies' => N, 'winners' => N, 'nominees' => N], official nominees only
-     *     review_map:    title_id => permalink (for any cross-linkable reviews)
-     * }
-     */
-    public function get_category_decade_ledger($canonical_category) {
-        global $wpdb;
-
-        $canonical_category = trim((string) $canonical_category);
-        $empty = array(
-            'decades'       => array(),
-            'decade_order'  => array(),
-            'decade_counts' => array(),
-            'totals'        => array('ceremonies' => 0, 'winners' => 0, 'nominees' => 0),
-            'review_map'    => array(),
-        );
-
-        if ($canonical_category === '') {
-            return $empty;
-        }
-
-        $cache_key = 'aat_category_decade_ledger_v3_' . md5($canonical_category);
-        $cached = get_transient($cache_key);
-        if (is_array($cached) && isset($cached['decades'], $cached['decade_order'], $cached['totals'])) {
-            return $cached;
-        }
-
-        $rows = array();
-        $this->ensure_projection_data_available();
-
-        $facts_table = $this->get_award_facts_table_name();
-        $category_slug = sanitize_title($canonical_category);
-        if ($category_slug !== '') {
-            $fact_rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT source_award_id FROM $facts_table WHERE category_slug = %s ORDER BY ceremony DESC, winner DESC, source_award_id ASC",
-                    $category_slug
-                ),
-                ARRAY_A
-            );
-
-            if (is_array($fact_rows) && !empty($fact_rows)) {
-                $source_ids = array();
-                foreach ($fact_rows as $fact_row) {
-                    $source_id = intval($fact_row['source_award_id'] ?? 0);
-                    if ($source_id > 0) {
-                        $source_ids[] = $source_id;
-                    }
-                }
-
-                if (!empty($source_ids)) {
-                    $rows = $this->get_normalized_source_rows_by_ids(
-                        $source_ids,
-                        'ORDER BY ceremony DESC, winner DESC, film ASC, name ASC'
-                    );
-                }
-            }
-        }
-
-        if (empty($rows)) {
-            $table_name = $this->get_table_name();
-            $fields = $this->get_awards_row_fields_sql();
-            $sql = "SELECT DISTINCT $fields FROM $table_name WHERE canonical_category = %s ORDER BY ceremony DESC, winner DESC, film ASC, name ASC";
-            $sql = $wpdb->prepare($sql, $canonical_category);
-            $rows = $wpdb->get_results($sql, ARRAY_A);
-        }
-
-        if (!is_array($rows) || empty($rows)) {
-            set_transient($cache_key, $empty, 30 * MINUTE_IN_SECONDS);
-            return $empty;
-        }
-
-        $seen_fingerprints = array();
-        $deduped_rows = array();
-        foreach ($rows as $row) {
-            $fingerprint = $this->get_awards_row_fingerprint($row);
-            if (isset($seen_fingerprints[$fingerprint])) {
-                continue;
-            }
-            $seen_fingerprints[$fingerprint] = true;
-            $deduped_rows[] = $row;
-        }
-        $rows = $deduped_rows;
-
-        $review_title_ids = array();
-        $by_ceremony = array(); // ceremony_int => normalized bucket
-
-        foreach ($rows as $row) {
-            $row = $this->normalize_awards_row($row);
-            $ceremony = intval($row['ceremony'] ?? 0);
-            if ($ceremony <= 0) {
-                continue;
-            }
-
-            if (!isset($by_ceremony[$ceremony])) {
-                $by_ceremony[$ceremony] = array(
-                    'ceremony'      => $ceremony,
-                    'year'          => trim((string) ($row['year'] ?? '')),
-                    'winner_rows'   => array(),
-                    'nominee_rows'  => array(),
-                );
-            }
-
-            if (!empty($row['winner'])) {
-                $by_ceremony[$ceremony]['winner_rows'][] = $row;
-            } else {
-                $by_ceremony[$ceremony]['nominee_rows'][] = $row;
-            }
-
-            foreach ($this->extract_title_ids($row['film_id'] ?? '') as $tt_id) {
-                $review_title_ids[$tt_id] = true;
-            }
-        }
-
-        if (empty($by_ceremony)) {
-            set_transient($cache_key, $empty, 30 * MINUTE_IN_SECONDS);
-            return $empty;
-        }
-
-        // Bucket ceremonies by decade (uses the CEREMONY year, not the film year).
-        // Ceremony year falls back to the film year on the row if ceremony lookup fails.
-        $decades = array();
-        foreach ($by_ceremony as $ceremony_int => $ceremony_data) {
-            $ceremony_year = method_exists($this, 'get_ceremony_year')
-                ? $this->get_ceremony_year($ceremony_int)
-                : '';
-            if (!$ceremony_year) {
-                $ceremony_year = $ceremony_data['year']; // fallback
-            }
-            $year_int = intval($ceremony_year);
-
-            if ($year_int <= 0) {
-                $decade_key   = 'unknown';
-                $decade_label = __('Undated', 'academy-awards-table');
-                $decade_start = 0;
-            } else {
-                $decade_start = intval(floor($year_int / 10) * 10);
-                $decade_key   = $decade_start . 's';
-                $decade_label = $decade_start . 's';
-            }
-
-            if (!isset($decades[$decade_key])) {
-                $decades[$decade_key] = array(
-                    'key'         => $decade_key,
-                    'label'       => $decade_label,
-                    'start'       => $decade_start,
-                    'ceremonies'  => array(),
-                );
-            }
-            $decades[$decade_key]['ceremonies'][] = $ceremony_data;
-        }
-
-        // Decade order: newest first (2020s → 1920s → unknown bucket last).
-        uasort($decades, function($a, $b) {
-            $a_start = isset($a['start']) ? intval($a['start']) : 0;
-            $b_start = isset($b['start']) ? intval($b['start']) : 0;
-            return $b_start <=> $a_start;
-        });
-
-        $decade_order  = array_keys($decades);
-        $decade_counts = array();
-        $total_ceremonies = 0;
-        $total_winners    = 0;
-        $total_nominees   = 0;
-        foreach ($decades as $key => $bucket) {
-            $count = count($bucket['ceremonies']);
-            $decade_counts[$key] = $count;
-            $total_ceremonies   += $count;
-            foreach ($bucket['ceremonies'] as $c) {
-                $total_winners  += count($c['winner_rows']);
-                $total_nominees += count(array_filter($c['nominee_rows'], array('AAT_Read_API', 'is_nomination')));
-            }
-        }
-
-        // 2.8.13: the category template never reads a review map, and building it ran
-        // one review lookup per title (about 600 for Best Picture) on every rebuild.
-        $review_map = array();
-
-        $ledger = array(
-            'decades'       => $decades,
-            'decade_order'  => $decade_order,
-            'decade_counts' => $decade_counts,
-            'totals'        => array(
-                'ceremonies' => $total_ceremonies,
-                'winners'    => $total_winners,
-                'nominees'   => $total_nominees,
-            ),
-            'review_map'    => $review_map,
-        );
-        set_transient($cache_key, $ledger, HOUR_IN_SECONDS);
-        return $ledger;
-    }
-
-    /**
-     * Get the most recent winner for a category.
-     */
-    public function get_category_latest_winner($canonical_category) {
-        global $wpdb;
-
-        $table_name = $this->get_table_name();
-        $canonical_category = trim((string) $canonical_category);
-        if ($canonical_category === '') {
-            return array();
-        }
-
-        $cache_key = 'aat_category_latest_winner_v2_' . md5($canonical_category);
-        $cached = get_transient($cache_key);
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        $row = $wpdb->get_row(
-            $wpdb->prepare(
-                "SELECT ceremony, year, canonical_category, category, film, film_id, name, nominees, nominee_ids, detail, note FROM $table_name WHERE canonical_category = %s AND winner = 1 ORDER BY ceremony DESC, film ASC LIMIT 1",
-                $canonical_category
-            ),
-            ARRAY_A
-        );
-
-        if (!is_array($row) || empty($row)) {
-            set_transient($cache_key, array(), 30 * MINUTE_IN_SECONDS);
-            return array();
-        }
-
-        $film_ids = $this->extract_title_ids($row['film_id'] ?? '');
-        $film_id = !empty($film_ids) ? (string) $film_ids[0] : '';
-
-        $winner = array(
-            'ceremony' => intval($row['ceremony'] ?? 0),
-            'year' => trim((string) ($row['year'] ?? '')),
-            'canonical_category' => trim((string) ($row['canonical_category'] ?? $row['category'] ?? '')),
-            'film' => trim((string) ($row['film'] ?? '')),
-            'film_id' => $film_id,
-            'film_url' => $film_id !== '' ? $this->build_entity_url_from_id($film_id) : '',
-            'name' => trim((string) ($row['name'] ?? '')),
-            'nominees' => trim((string) ($row['nominees'] ?? '')),
-            'nominee_ids' => trim((string) ($row['nominee_ids'] ?? '')),
-            'detail' => trim((string) ($row['detail'] ?? '')),
-            'note' => trim((string) ($row['note'] ?? '')),
-        );
-        set_transient($cache_key, $winner, HOUR_IN_SECONDS);
-        return $winner;
-    }
-
-    /**
      * Fix 404 status for plugin-owned virtual pages.
      * WordPress marks unknown URLs as 404 before template_include fires.
      * This resets the status so entity and hub pages return 200. Valid public
@@ -3312,6 +2939,12 @@ class Academy_Awards_Table {
             $wp_query->is_page = true;
             status_header(200);
             $this->send_virtual_route_speed_headers();
+        } elseif (get_query_var('aat_hub')) {
+            // The ledger has no page of this name. WordPress alone would answer with its list of posts.
+            global $wp_query;
+            $wp_query->set_404();
+            status_header(404);
+            nocache_headers();
         }
     }
 
@@ -3444,13 +3077,8 @@ class Academy_Awards_Table {
             return $template;
         }
 
-        $own = array('ceremony' => 'ceremony-page', 'ceremonies' => 'ceremonies-page', 'about' => 'about-page');
-        $hub_template = AAT_PLUGIN_DIR . 'templates/' . ($own[sanitize_text_field((string) get_query_var('aat_hub'))] ?? 'hub-page') . '.php';
-        if (file_exists($hub_template)) {
-            return $hub_template;
-        }
-
-        return $template;
+        $templates = array('ceremony' => 'ceremony-page', 'ceremonies' => 'ceremonies-page', 'category' => 'category-page', 'categories' => 'races-page', 'about' => 'about-page');
+        return AAT_PLUGIN_DIR . 'templates/' . $templates[get_query_var('aat_hub')] . '.php';
     }
 
     /**
@@ -3459,16 +3087,13 @@ class Academy_Awards_Table {
     /**
      * The plugin stylesheets a route loads, in cascade order: handle => path under the plugin directory.
      *
-     * Every route takes the base sheet. Hub routes add the hub sheet, title/name/company routes the
-     * profile sheet, and the sortable ledger, the Awards Trackers and embedded tables the table sheet.
-     * A rule lives outside the base sheet only when every one of its selectors carries a class that the
-     * route kind's own templates print and no other template prints (2.8.29).
+     * Every route takes the base sheet. Title/name/company routes add the profile sheet, and the sortable
+     * ledger, the Awards Trackers and embedded tables the table sheet. A rule lives outside the base sheet
+     * only when every one of its selectors carries a class that the route kind's own templates print and no
+     * other template prints (2.8.29).
      */
-    public function route_stylesheets($is_hub, $is_entity, $needs_table) {
+    public function route_stylesheets($is_entity, $needs_table) {
         $sheets = array('aat-styles' => 'assets/css/ledger-base.css');
-        if ($is_hub) {
-            $sheets['aat-hub-styles'] = 'assets/css/ledger-hub.css';
-        }
         if ($is_entity) {
             $sheets['aat-profile-styles'] = 'assets/css/ledger-profile.css';
         }
@@ -6351,7 +5976,7 @@ class Academy_Awards_Table {
         //  - our internal Film/Person/Company pages, OR
         //  - our hub pages (Ceremony/Category/Index/About)
         $is_entity = $this->is_entity_request();
-        $is_hub = $this->is_hub_request();
+        $is_hub = !$is_entity && $this->is_hub_request();
         $hub = $is_hub ? sanitize_text_field(get_query_var('aat_hub')) : '';
         $hub_needs_table = false;
         $table_view_requested = isset($_GET['view']) && sanitize_key(wp_unslash($_GET['view'])) === 'table';
@@ -6425,27 +6050,19 @@ class Academy_Awards_Table {
             return;
         }
 
-        // 2.13.0: the page of a ceremony is a live view with a sheet of its own. Only its sortable table needs the sheets below.
-        if ($hub === 'ceremony') {
-            AAT_Ceremony_Page::enqueue();
+        // 2.13.0, 2.18.0, 2.19.0: each of these pages is a live view with a sheet of its own. Only a sortable table needs the sheets below.
+        if ($is_hub) {
+            call_user_func(array(self::HUB_PAGES[$hub], 'enqueue'));
             if (!$hub_needs_table) {
                 return;
             }
         }
-        if ($hub === 'ceremonies') {
-            AAT_Ceremonies_Page::enqueue();
-            return;
-        }
-        if ($hub === 'about') {
-            AAT_About_Page::enqueue();
-            return;
-        }
 
         $needs_datatables = $hub_needs_table || ($is_table_page && $table_view_requested) || $table_shortcode_autoload;
 
-        // 2.8.29: one sheet per route kind (route_stylesheets()). Every route takes the base sheet; the hub, profile and
+        // 2.8.29: one sheet per route kind (route_stylesheets()). Every route takes the base sheet; the profile and
         // table sheets carry only rules anchored to classes their own templates print.
-        $sheets = $this->route_stylesheets($is_hub, $is_entity, $needs_datatables || $is_tracker_page || $is_tracker_v2_page);
+        $sheets = $this->route_stylesheets($is_entity, $needs_datatables || $is_tracker_page || $is_tracker_v2_page);
 
         // Only load DataTables and the plugin JS when we are actually rendering a table.
         if ($needs_datatables) {
@@ -6503,7 +6120,7 @@ class Academy_Awards_Table {
                 'entityBase' => $this->get_entity_base_url(),
             ));
         } else {
-            // Entity pages + hub pages (non-table): just the plugin styling (keeps pages light and fast).
+            // Entity pages: just the plugin styling (keeps pages light and fast).
             $this->enqueue_route_stylesheets($sheets, array());
 
             // 2.9.0: /oscars/ landing route ships the grouped instant search & curated preset bar.
@@ -6556,19 +6173,6 @@ class Academy_Awards_Table {
                 'copyError' => __('Copy failed. You can still select and save picks on this device.', 'academy-awards-table'),
                 'resetConfirm' => __('Clear all saved Will Win and Should Win picks for this ballot?', 'academy-awards-table'),
             ));
-        }
-
-        if ($is_hub) {
-            $hub_polish_path = AAT_PLUGIN_DIR . 'assets/css/hub-polish.css';
-
-            // This shared polish was the final template style block. Preserve
-            // that cascade order after moving it into the document head.
-            wp_enqueue_style(
-                'aat-hub-polish',
-                AAT_PLUGIN_URL . 'assets/css/hub-polish.css',
-                array('aat-styles', 'aat-hub-styles'),
-                file_exists($hub_polish_path) ? (string) filemtime($hub_polish_path) : AAT_VERSION
-            );
         }
     }
 
@@ -8222,13 +7826,10 @@ class Academy_Awards_Table {
     }
 
     /**
-     * Resolve a visible person label to an internal name entity link.
-     *
-     * With the class of an award, only a person who has an award of that kind fits: the
-     * John Anderson of a technical award is not the one who designed Witness. A page needs
-     * this for a credit without an IMDb number, because two people can share a name.
+     * Resolve a visible person label to an internal name entity link. Two people can share a name, so
+     * this is a question for the reports of an editor, and no page prints the answer as a link.
      */
-    public function get_name_entity_link_by_label($label, $class = '') {
+    public function get_name_entity_link_by_label($label) {
         global $wpdb;
 
         $label = trim((string) wp_strip_all_tags($label));
@@ -8242,9 +7843,7 @@ class Academy_Awards_Table {
             return $empty;
         }
 
-        // Honorary awards for technical work and technical awards are one kind.
-        $kind = in_array($class, array('SciTech', 'Special'), true) ? array('SciTech', 'Special') : array($class, $class);
-        $cache_key = 'aat_name_entity_link_by_label_' . md5(implode('|', array($this->get_dataset_stamp(), (string) get_option('aat_count_rules_version', ''), $kind[0], $label)));
+        $cache_key = 'aat_name_entity_link_by_label_' . md5(implode('|', array($this->get_dataset_stamp(), (string) get_option('aat_count_rules_version', ''), $label)));
         $cached = get_transient($cache_key);
         if (is_array($cached)) {
             return $cached;
@@ -8273,7 +7872,6 @@ class Academy_Awards_Table {
 
         $entities_table = $this->get_entities_table_name();
         $entity_stats_table = $this->get_entity_stats_table_name();
-        $nominees_table = $this->get_award_nominees_table_name();
         $table_name = $this->get_table_name();
 
         $row = $wpdb->get_row(
@@ -8283,14 +7881,10 @@ class Academy_Awards_Table {
                  LEFT JOIN $entity_stats_table s ON s.entity_id = e.entity_id
                  WHERE e.entity_type = %s
                    AND e.sort_label = %s
-                   AND (%s = '' OR EXISTS (SELECT 1 FROM $nominees_table n INNER JOIN $table_name a ON a.id = n.source_award_id WHERE n.entity_id = e.entity_id AND a.class IN (%s, %s)))
                  ORDER BY CASE WHEN e.entity_id REGEXP %s THEN 0 ELSE 1 END, COALESCE(s.nominations, 0) DESC, e.entity_id ASC
                  LIMIT 1",
                 'name',
                 $normalized_label,
-                $class,
-                $kind[0],
-                $kind[1],
                 '^nm[0-9]{7,9}$'
             ),
             ARRAY_A
@@ -8312,13 +7906,9 @@ class Academy_Awards_Table {
                  FROM $table_name
                  WHERE TRIM(COALESCE(nominee_ids, '')) <> ''
                    AND (nominees LIKE %s OR name = %s)
-                   AND (%s = '' OR class IN (%s, %s))
                  LIMIT 60",
                 '%' . $wpdb->esc_like($label) . '%',
-                $label,
-                $class,
-                $kind[0],
-                $kind[1]
+                $label
             ),
             ARRAY_A
         );
@@ -17117,11 +16707,8 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
                 $canonical = (string) $this->resolve_category_slug($hub_id);
                 return array('kind' => 'category', 'id' => $canonical !== '' ? $canonical : null);
             }
-            if (in_array($hub, array('ceremonies', 'categories', 'about'), true)) {
-                return array('kind' => $hub, 'id' => null);
-            }
 
-            return array('kind' => 'none', 'id' => null);
+            return array('kind' => $hub, 'id' => null);
         }
 
         if (function_exists('is_page') && is_page()) {

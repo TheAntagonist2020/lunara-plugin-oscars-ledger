@@ -1,10 +1,10 @@
 /**
  * Academy Awards Table - Frontend Styles: the base sheet (2.8.29).
  *
- * Every public Ledger route loads this sheet: the variables, the shell, the shared cards, every rule the
- * landing (/oscars/) can print, and every rule a later shared rule overrides (those keep their place in
- * the cascade here). Hub routes add ledger-hub.css, title, name and company routes add ledger-profile.css,
- * and the sortable ledger, the trackers and embedded tables add ledger-table.css. A rule lives outside this
+ * It holds the variables, the shell, the shared cards, every rule the landing (/oscars/) can print, and
+ * every rule a later shared rule overrides (those keep their place in the cascade here). Title, name and
+ * company routes add ledger-profile.css, and the sortable ledger, the trackers and embedded tables add
+ * ledger-table.css. The pages of a ceremony and a race load all of it only with their table. A rule lives outside this
  * sheet only when every one of its selectors carries a class that its own template prints and no other
  * template prints (academy-awards-table.php, route_stylesheets(); tests/stylesheet-split-runtime.php).
  */

@@ -3,9 +3,47 @@
  *
  * Loaded after ledger-base.css wherever the sortable ledger renders (DataTables), on the Awards Tracker
  * pages and on embedded tables. Every selector here carries a DataTables class or a class only the table
- * and tracker templates print.
+ * and tracker templates print, or the shell of the table on the page of a ceremony or a race.
  */
 
+.aat-table-shell {
+    padding: 24px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.aat-table-shell .aat-container.aat-embedded {
+    gap: 20px;
+}
+.aat-table-shell .aat-table-wrapper {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.aat-table-shell .aat-filters {
+    margin-bottom: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.aat-table-shell .dataTables_wrapper .dataTables_length,
+.aat-table-shell .dataTables_wrapper .dataTables_filter,
+.aat-table-shell .dataTables_wrapper .dataTables_info,
+.aat-table-shell .dataTables_wrapper .dataTables_paginate {
+    color: rgba(235,228,212,0.82);
+}
+.aat-table-shell .dataTables_wrapper .dataTables_filter input,
+.aat-table-shell .dataTables_wrapper .dataTables_length select {
+    background: rgba(7,15,26,.88);
+    border-color: rgba(201,169,97,.24);
+}
+.aat-table-shell .dataTables_wrapper .dataTables_filter input:focus,
+.aat-table-shell .dataTables_wrapper .dataTables_length select:focus {
+    border-color: rgba(201,169,97,.42);
+    box-shadow: 0 0 0 3px rgba(201,169,97,.16);
+}
 .aat-container.aat-embedded {
     max-width: 100%;
     padding: 0;

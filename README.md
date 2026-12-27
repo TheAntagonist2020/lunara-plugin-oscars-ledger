@@ -67,10 +67,26 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - The rows come from `AAT_Read_API::ceremony_records()`, with the names that the Academy printed in that year. A write-in candidate, or a nomination that was taken back, is named as not official, and no count holds it. A Special Achievement Award counts as an Oscar of its film, and not as a nomination.
 - `tests/ledger-ceremony-runtime.php` checks all ceremonies against the ledger, and `tests/ledger-ceremony-browser.js` checks the stage in Chrome and WebKit.
 
+## The pages of the races (2.19.0)
+
+`/oscars/category/{slug}/` (`includes/class-aat-category-page.php`, `templates/category-page.php`, `assets/css/ledger-category.css`, `assets/js/ledger-category.js`) goes through one race year by year.
+
+- The stage shows one year at a time: a scene of the film that won, the winner, and the other nominees. A row with a picture of every winner leads to each year. The page plays 7 years by itself, and stops at the first use.
+- Below it a wall shows the scene of every winner, one block for each decade. "All nominees" opens the full record of a decade in place. `?history=full` opens all of them, `?view=table` adds the sortable table.
+- A year has one renderer, `AAT_Category_Page::year()`. It stands in the record of its decade, and the script puts a copy of it on the stage.
+- The rows come from `AAT_Read_API::category_records()`. A page counts official nominations only.
+- `data/film-stills.php` holds the still of a film that somebody chose by eye. `data/film-scenes.php` gives a film with many Oscars another scene for each race. Look at every picture before you add it.
+
+`/oscars/categories/` (`includes/class-aat-races-page.php`, `templates/races-page.php`, `assets/css/ledger-races.css`, `assets/js/ledger-races.js`) shows each race as a strip of film, with one cut from a scene of every winner.
+
+- The strips are files (`assets/races/`, listed in `data/race-strips.php`). A winner that came later, or whose still changed, gets a small picture of its own over its place, so a strip never shows a wrong scene.
+- `python3 tests/tools/race-strips/cut.py https://lunarafilm.com/oscars/categories/ --sheet new.jpg` cuts the strips again (it needs pillow, numpy and mediapipe). Run it after new Oscars, or when many stills changed. It reads the winners and their pictures from the live page. So the new stills go live first, with small pictures over the strips, and the new strips come with the next release. Look at the sheets before you commit. `tests/tools/race-strips/middles.txt` holds the cuts that somebody chose by eye.
+
+`tests/ledger-category-runtime.php` and `tests/ledger-races-runtime.php` check every race against the ledger. `tests/ledger-category-browser.js` and `tests/ledger-races-browser.js` check the pages in Chrome and WebKit.
+
 ## Current Public Surface
 
-- Stylesheets (2.8.29): every public route loads `assets/css/ledger-base.css`; hub routes add `ledger-hub.css`, title/name/company routes add `ledger-profile.css`, and the sortable ledger, the Awards Trackers and embedded tables add `ledger-table.css` (`route_stylesheets()` in `academy-awards-table.php`). A rule lives outside the base sheet only when every selector carries a class that its own template prints and no other template prints; `tests/stylesheet-split-runtime.php` measures that. The page of one ceremony loads `ledger-live.css` and `ledger-ceremony.css` instead, and these sheets only with its sortable table.
-- Generic Oscar category pages now use dossier-grade route framing with command-band summaries, denser ledger-card rows, and linked craft/person credit chips where the person entity can be resolved.
+- Stylesheets (2.8.29): `assets/css/ledger-base.css` holds the shared rules of the older pages; title/name/company routes add `ledger-profile.css`, and the sortable ledger, the Awards Trackers and embedded tables add `ledger-table.css` (`route_stylesheets()` in `academy-awards-table.php`). A rule lives outside the base sheet only when every selector carries a class that its own template prints and no other template prints; `tests/stylesheet-split-runtime.php` measures that. Every page of the ledger itself (a ceremony, a race, the 2 lists, the about page) loads `ledger-live.css` and a sheet of its own instead, and the older sheets only with a sortable table.
 - A credit without an IMDb number in the source stays without a person page. Only `PROVEN_CREDITS` in `academy-awards-table.php` can add a number, with the proof beside it. A category page links such a name only to a person who has an award of the same kind. Until 2.14.2 a rebuild took the number of a portrait with the same name (`PERSON_PROFILE` titles), and that joined different people.
 - Person profile route queries now hydrate joined nominee-projection rows with fully qualified source columns, so recovered person links render real profile pages instead of falling through to 404.
 - The private `wp aat profile-images person-credit-audit` command generates a read-only unresolved person credit reconciliation queue, with optional private CSV output, before any source-row correction or portrait adoption work.
@@ -80,7 +96,6 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - Multi-credit person rows now have a private full-row resolver inside the Person Portrait Queue, storing ordered source-row review proposals in `wp_aat_person_credit_row_reviews` and applying only after label/count validation plus exact source-row confirmation.
 - The company/studio credit resolver now starts with a private `wp_aat_company_credit_row_reviews` storage contract, read-only `wp aat profile-images company-credit-audit` classifier, `Company / Studio Credits` admin review lane, and preview-only validation gate for Sound Mixing company, department, mixed, source-gap, and slot-pairing rows before any source mutation.
 - Company/studio preview validation re-fetches the source row, checks stale category/labels, rejects non-`co...` or non-route-backed company IDs, enforces visible-label/proposed-ID slot parity, requires typed source-row confirmation, and still leaves source `nominee_ids` unchanged.
-- Public Oscars category/ceremony renderers keep department-style technical credits text-led while true company/studio route actions now read as `Company History`.
 - Person profile files now expose honest visual-source states for local portraits, TMDb portraits, and no-portrait cases; contextual title art is barred from the person portrait chamber.
 - A dry-run nominee portrait batch audit can use Dalton's nominee CSV roster to review all person image states safely before any import or Media Library mutation.
 - `Academy Awards > Person Portrait Queue` imports one verified TMDb person profile image at a time, marks the attachment with plugin-owned person portrait metadata, and keeps title/backdrop art barred from person portraits.

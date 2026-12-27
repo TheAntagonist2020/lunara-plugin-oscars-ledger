@@ -166,7 +166,6 @@ check(attr($eager, 'loading') === 'eager' && attr($eager, 'fetchpriority') === '
 // ---- 2. A caller's sizes wins; every slot has a measured value ---------------------------------
 $custom = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => '(max-width: 720px) 132px, 160px'));
 check(attr($custom, 'sizes') === 'auto, (max-width: 720px) 132px, 160px', 'The caller\'s sizes replaces the default (got "' . attr($custom, 'sizes') . '").');
-check(count(PosterRuntime::POSTER_SIZES) >= 12, 'The slot map covers the template slots.');
 foreach (PosterRuntime::POSTER_SIZES as $slot => $value) {
     check($plugin->poster_sizes_for($slot) === $value, 'poster_sizes_for() returns the slot\'s value for ' . $slot . '.');
     check($value !== '' && strpos($value, '100vw,') === false && preg_match('/(?:^|\s)100vw$/', $value) === 0, 'Slot ' . $slot . ' never claims a bare viewport width (got "' . $value . '").');
@@ -176,7 +175,7 @@ foreach (PosterRuntime::POSTER_SIZES as $slot => $value) {
     check(preg_match('/(\d+)px\)?$/', $value, $m) === 1 && (int) $m[1] <= 340, 'Slot ' . $slot . ' tells desktop at most the hero\'s 340px (got "' . $value . '").');
 }
 check($plugin->poster_sizes_for('no-such-slot') === PosterRuntime::POSTER_SIZES_DEFAULT, 'An unknown slot falls back to the default.');
-foreach (array('index' => 84, 'card' => 168, 'era' => 56, 'winner' => 168, 'hero' => 340, 'related' => 280) as $slot => $widest) {
+foreach (array('card' => 168, 'winner' => 168, 'hero' => 340, 'history' => 56, 'related-entity' => 280) as $slot => $widest) {
     check(preg_match('/(\d+)px\)?$/', $plugin->poster_sizes_for($slot), $m) === 1 && (int) $m[1] === $widest, 'Slot ' . $slot . ' ends at its measured desktop width ' . $widest . 'px.');
 }
 
@@ -245,22 +244,22 @@ check($plugin->get_card_backdrop_image_url('https://i0.wp.com/example.test/wp-co
 check($plugin->get_card_backdrop_image_url('https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster.jpg?fit=768%2C1152', 168) === 'https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster.jpg?w=168&ssl=1', 'An index poster with only a URL is asked for at twice its 84px column.');
 check($plugin->get_card_backdrop_image_url('https://image.tmdb.org/t/p/w780/abc.jpg') === 'https://image.tmdb.org/t/p/w500/abc.jpg', 'A TMDB poster steps down to the smallest TMDB size at or above the backdrop width (got ' . $plugin->get_card_backdrop_image_url('https://image.tmdb.org/t/p/w780/abc.jpg') . ').');
 check($plugin->get_card_backdrop_image_url('https://image.tmdb.org/t/p/original/abc.jpg', 300) === 'https://image.tmdb.org/t/p/w342/abc.jpg', 'A TMDB original steps down the same way.');
-check($plugin->get_card_backdrop_image_url('https://image.tmdb.org/t/p/w500/abc.jpg', 112) === 'https://image.tmdb.org/t/p/w185/abc.jpg', 'A TMDB poster for a 56px era chapter steps down to w185.');
+check($plugin->get_card_backdrop_image_url('https://image.tmdb.org/t/p/w500/abc.jpg', 112) === 'https://image.tmdb.org/t/p/w185/abc.jpg', 'A TMDB poster for a 56px row steps down to w185.');
 check($plugin->get_card_backdrop_image_url('https://example.test/wp-content/uploads/2026/03/tt0000001-poster-768x1152.jpg') === 'https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster-768x1152.jpg?w=' . $w, 'A plain upload URL goes through the CDN at the backdrop width.');
 check($plugin->get_card_backdrop_image_url('https://elsewhere.test/poster.jpg') === 'https://elsewhere.test/poster.jpg', 'A URL from anywhere else is left alone.');
 check($plugin->get_card_backdrop_image_url('') === '', 'An empty URL stays empty.');
 
 // ---- 9. A slot of one width -------------------------------------------------------------------------------
 $GLOBALS['poster_meta'] = array('width' => 780, 'height' => 1170, 'file' => '2026/03/tt0000001-poster.jpg');
-$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('index')));
-check(srcset_widths($index) === array(84, 168, 252) && attr($index, 'sizes') === 'auto, 84px', 'The 84px column of a list offers 84, 168 and 252 pixels (got ' . implode('/', srcset_widths($index)) . ').');
-check(strpos(attr($index, 'srcset'), 'https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster.jpg?resize=168,252 168w') !== false, 'The CDN makes them from the original, in its own shape.');
+$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('history')));
+check(srcset_widths($index) === array(56, 112, 168) && attr($index, 'sizes') === 'auto, 56px', 'The 56px column of a list offers 56, 112 and 168 pixels (got ' . implode('/', srcset_widths($index)) . ').');
+check(strpos(attr($index, 'srcset'), 'https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster.jpg?resize=112,168 112w') !== false, 'The CDN makes them from the original, in its own shape.');
 check(attr($index, 'src') === attr($cdn, 'src'), 'The src stays: only a browser without srcset reads it.');
-$GLOBALS['poster_meta'] = array('width' => 200, 'height' => 300, 'file' => '2026/07/small.jpg');
-$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('index')));
-check(srcset_widths($index) === array(84, 168, 200), 'A small original ends the list at its own width (got ' . implode('/', srcset_widths($index)) . ').');
+$GLOBALS['poster_meta'] = array('width' => 150, 'height' => 225, 'file' => '2026/07/small.jpg');
+$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('history')));
+check(srcset_widths($index) === array(56, 112, 150), 'A small original ends the list at its own width (got ' . implode('/', srcset_widths($index)) . ').');
 $GLOBALS['poster_meta'] = array('file' => '2026/07/unmeasured.jpg');
-$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('index')));
+$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('history')));
 check(srcset_widths($index) === array(200, 500), 'A poster without measurements keeps the files of WordPress (got ' . implode('/', srcset_widths($index)) . ').');
 
 echo "poster-img-sizes-runtime: $checks checks passed.\n";

@@ -1,12 +1,9 @@
-/* Behavioral contracts for the public Ledger routes, except the three pages of
- * tests/ledger-info-pages-browser.js and the ceremony pages. Every page is the real
- * template (templates/hub-page.php or templates/entity-page.php) rendered by
- * tests/fixtures/ledger-routes.php, dressed with the plugin stylesheets in
- * enqueue order and the Theme Studio variables production inlines. Everything
+/* Behavioral contracts for the public pages of one film, person or company. Every page is the real
+ * template (templates/entity-page.php) rendered by tests/fixtures/ledger-routes.php, dressed with the
+ * plugin stylesheets in enqueue order and the Theme Studio variables production inlines. Everything
  * is measured, nothing is pinned to text, and every failure on every page and
  * width is collected before the run is judged. Rendered at 320, 390, 768 and
- * 1440 with reduced motion and no JavaScript; keyboard checks get a second
- * context with scripts on. */
+ * 1440 with reduced motion and no JavaScript. The other pages of the ledger have tests of their own. */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -14,19 +11,9 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const output = process.env.LEDGER_VISUAL_OUTPUT || path.join(os.tmpdir(), 'lunara-ledger-routes');
-// 2.8.29: a route is dressed with the sheets production enqueues for its kind (route_stylesheets(), read through
-// the fixture), then the route-scoped sheets in enqueue order.
+// 2.8.29: a page is dressed with the sheets production enqueues for it (route_stylesheets(), read through
+// the fixture), then the route-scoped sheet in enqueue order.
 const read = name => fs.readFileSync(path.join(root, name.includes('/') ? name : `assets/css/${name}.css`), 'utf8');
-const extras = ['ledger-motion', 'hub-polish'].map(read).join('\n');
-const kindOf = route => ['title', 'name', 'company'].includes(route) ? 'entity' : 'hub';
-const sheetCache = new Map();
-const sheetsFor = route => {
-  const kind = kindOf(route);
-  if (!sheetCache.has(kind)) {
-    sheetCache.set(kind, JSON.parse(php(['stylesheets', kind])).map(read).join('\n') + '\n' + extras);
-  }
-  return sheetCache.get(kind);
-};
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
 // The theme sizes the entity hero through its profile-media variables (lunara-theme-blocks inc/frontend.php, the
 // Site Studio Oscars block): 340px, 260px to 700px and min(45vw, 180px) to 540px. The plugin's own sheet stops at
@@ -36,9 +23,8 @@ const themeContract = 'body.aat-shell-page .aat-profile-file .aat-entity-poster-
   + '@media (max-width:540px){body.aat-shell-page .aat-container.aat-profile-file .aat-entity-hero .aat-entity-poster-wrap,body.aat-shell-page .aat-container.aat-profile-file .aat-entity-hero .aat-entity-poster-wrap.is-person,body.aat-shell-page .aat-container.aat-profile-file .aat-entity-hero .aat-entity-poster-wrap.is-company{flex-basis:auto!important;max-width:min(100%,var(--lunara-oscars-profile-media-width),45vw,180px)!important;width:min(100%,var(--lunara-oscars-profile-media-width),45vw,180px)!important}}';
 const variables = 'body.aat-shell-page{--lunara-oscars-dossier-section-gap:48px;--lunara-oscars-dossier-card-min:280px;--lunara-oscars-dossier-density-scale:1;--lunara-oscars-dossier-hero-max:1040px;--lunara-oscars-profile-media-max:340px;--lunara-oscars-profile-media-scale-max:340px;--lunara-oscars-profile-media-width:340px;--lunara-oscars-profile-media-height:500px;--lunara-oscars-profile-media-fit:cover;--lunara-oscars-profile-media-aspect:2 / 3;--lunara-oscars-writeup-max:880px;--lunara-oscars-major-race-gap:18px;--lunara-oscars-related-review-min:280px;--lunara-oscars-related-review-media-aspect:16 / 10;--lunara-oscars-related-review-count:6;--lunara-oscars-image-focus:center center}';
 const php = args => execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-routes.php'), ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const sheets = [...JSON.parse(php(['stylesheets', 'entity'])), 'ledger-motion'].map(read).join('\n');
 const routes = [
-  ['categories'],
-  ['category', 'premium'], ['category', 'premium', 'full'], ['category', 'generic'], ['category', 'generic', 'full'],
   ['title', 'poster'], ['title', 'noposter'], ['title', 'nominee'], ['title', 'unofficial'], ['name', 'portrait'], ['name', 'noportrait'], ['name', 'unofficial'], ['company'],
 ];
 const only = process.argv.find(value => value.startsWith('--only='))?.slice(7);
@@ -46,21 +32,21 @@ const selectedRoutes = only ? routes.filter(args => args[0] === only) : routes;
 if (!selectedRoutes.length) throw new Error(`Unknown route: ${only}`);
 const pages = selectedRoutes.map(args => ({ name: args.join('-'), route: args[0], variant: args[1] || '', html: php(args) }));
 
-const controls = 'a.aat-btn, a.aat-hub-card-action, a.aat-winner-circle-action, a.aat-decade-pill, a.aat-hub-chip, a.aat-hub-chip-rich, .aat-nominee-trail-summary, .aat-tracker-tab';
-const reading = '.aat-hub-subtitle, .aat-hub-copy, .aat-section-description, .aat-entity-overview, .aat-category-history-meta, .aat-category-history-detail, .aat-nominee-trail-item, .aat-history-line';
-const metadata = '.aat-hub-card-type, .aat-hub-card-meta, .aat-stat-label, .aat-dossier-command-card > span, .aat-profile-command-card > span, .aat-timeline-meta, .aat-category-ceremony-year';
-const surfaces = '.aat-hub-card, .aat-dossier-hero, .aat-dossier-command-card, .aat-entity-hero, .aat-profile-command-card, .aat-timeline-card, .aat-history-item';
-// One class per fixture record: trail items, timeline entries, cards.
+const controls = 'a.aat-btn';
+const reading = '.aat-section-description, .aat-entity-overview, .aat-history-line';
+const metadata = '.aat-stat-label, .aat-profile-command-card > span, .aat-timeline-meta';
+const surfaces = '.aat-entity-hero, .aat-profile-command-card, .aat-timeline-card, .aat-history-item';
 /* 2.8.28 picture contract. Every artwork <img> sits in one of these frames; the frame's painted
  * width is what the picture's sizes must describe. Measured, never pinned: the sizes string is
  * resolved against the viewport the way the browser resolves it (media conditions through
  * matchMedia, lengths through a probe element), then compared with the frame the image paints in. */
-const frames = '.aat-index-poster, .aat-filmography-poster-wrap, .aat-hub-spotlight-media, .aat-category-hero-poster, .aat-era-chapter-media, .aat-related-review-media, .aat-entity-poster-wrap, .aat-history-media, .aat-entity-status-media, .aat-lunara-review-poster';
-const records = ['aat-hub-card', 'aat-filmography-card', 'aat-related-review-card', 'aat-category-ceremony-row', 'aat-category-history-winner', 'aat-nominee-trail-item', 'aat-decade-pill', 'aat-timeline-card', 'aat-history-item', 'aat-crossroad-pill', 'aat-editorial-ref-card', 'aat-motion-spoke'];
+const frames = '.aat-filmography-poster-wrap, .aat-related-review-media, .aat-entity-poster-wrap, .aat-history-media, .aat-entity-status-media, .aat-lunara-review-poster';
+// One class per fixture record: timeline entries, cards.
+const records = ['aat-filmography-card', 'aat-related-review-card', 'aat-timeline-card', 'aat-history-item', 'aat-crossroad-pill', 'aat-editorial-ref-card', 'aat-motion-spoke'];
 const countInOutput = (html, cls) => (html.match(new RegExp(`class="(?:[^"]*\\s)?${cls}(?:\\s[^"]*)?"`, 'g')) || []).length;
 const expectedRecords = html => Object.fromEntries(records.map(cls => [cls, countInOutput(html, cls)]));
 const placeholder = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#142a3d"/><path d="M0 400L400 140V600H0Z" fill="#29465a"/></svg>';
-const wrap = page => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base}${variables}${sheetsFor(page.route)}${themeContract}</style></head><body class="aat-shell-page">${page.html}</body></html>`;
+const wrap = page => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${base}${variables}${sheets}${themeContract}</style></head><body class="aat-shell-page">${page.html}</body></html>`;
 
 /* Runs inside the page. Returns [check, detail] pairs for everything that misses the contract. */
 function measure({ controls, reading, metadata, surfaces, records, frames }) {
@@ -167,11 +153,11 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
   }
   // The identity uses the viewport axis; incomplete gallery rows use their
   // container axis. Record prose below the headings deliberately remains left aligned.
-  for (const el of document.querySelectorAll('.aat-profile-file .aat-entity-title,.aat-dossier-hero .aat-hub-title')) {
+  for (const el of document.querySelectorAll('.aat-profile-file .aat-entity-title')) {
     const box = el.getBoundingClientRect();
     if (Math.abs(box.x + box.width / 2 - innerWidth / 2) > 1 || getComputedStyle(el).textAlign !== 'center') bad.push(['centered identity', label(el)]);
   }
-  for (const gallery of document.querySelectorAll('.aat-hub-page-index-grid,.aat-filmography-grid,.aat-related-reviews-grid')) {
+  for (const gallery of document.querySelectorAll('.aat-filmography-grid,.aat-related-reviews-grid')) {
     const box = gallery.getBoundingClientRect();
     const rows = [];
     for (const child of gallery.children) {
@@ -232,16 +218,6 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
           const told = await tab.evaluate(() => { const hero = document.querySelector('.aat-entity-hero'), img = hero.querySelector('.aat-entity-poster-wrap img'), line = hero.querySelector('.aat-entity-meta-line'); return img && line ? [img.alt, line.innerText.trim(), line.querySelector('a').pathname] : null; });
           check(page.name, width, 'a portrait with its name', JSON.stringify(told) === JSON.stringify(['Roy Pomeroy-Lindqvist', 'In the picture: Roy Pomeroy-Lindqvist', '/oscars/name/nm0001009/']), `the hero says ${JSON.stringify(told)}`);
         }
-        if (page.name === 'category-premium-full') {
-          // The same on the page of a category: the list names everybody, and its number holds the nominees.
-          const told = await tab.evaluate(() => [...document.querySelectorAll('.aat-nominee-trail')].map(trail => {
-            trail.open = true;
-            const marked = [...trail.querySelectorAll('.aat-nominee-detail')].filter(el => el.textContent.trim() === 'Not an official nominee' && el.getBoundingClientRect().height > 10);
-            return [trail.querySelector('summary').textContent.trim(), trail.querySelectorAll('.aat-nominee-badge').length, marked.length];
-          }).filter(([, , others]) => others));
-          const wanted = [['3 other nominees, 1 not official', 3, 1], ['4 names, no official nominees', 0, 4]];
-          check(page.name, width, 'official nominees', JSON.stringify(told) === JSON.stringify(wanted), `the page says ${JSON.stringify(told)}; expected ${JSON.stringify(wanted)}`);
-        }
         if (page.variant === 'unofficial') {
           // A write-in candidate stands in the history with a mark, and no count holds it.
           const told = await tab.evaluate(() => {
@@ -256,30 +232,6 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
         if (width === 390 || width === 1440) {
           try { await tab.screenshot({ path: path.join(output, `${page.name}-${width}.png`), fullPage: true }); }
           catch (error) { fail(page.name, width, 'screenshot', error.message.split('\n')[0]); }
-        }
-        await tab.close();
-      }
-      await context.close();
-    }
-
-    // Keyboard, with scripts on: the nominee trail opens from the keyboard and focus is visible.
-    for (const width of [390, 1440]) {
-      const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
-      for (const page of pages.filter(page => page.route === 'category')) {
-        const tab = await open(context, page);
-        const summary = 'summary.aat-nominee-trail-summary';
-        let reached = await tab.evaluate(summary => !document.querySelector(summary), summary) ? null : false;
-        for (let presses = 0; reached === false && presses < 500; presses++) {
-          await tab.keyboard.press('Tab');
-          reached = await tab.evaluate(summary => document.activeElement === document.querySelector(summary), summary);
-        }
-        check(page.name, width, 'keyboard reach', reached === true, reached === null ? `no ${summary} on the page` : 'Tab never reached the first nominee trail summary');
-        if (reached) {
-          const outline = await tab.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-          check(page.name, width, 'focus visible', outline === 'solid', `outline-style on the focused summary is ${outline}`);
-          await tab.keyboard.press('Enter');
-          const opened = await tab.evaluate(summary => document.querySelector(summary).closest('details').open, summary);
-          check(page.name, width, 'keyboard opens trail', opened === true, 'Enter on the summary did not open its details');
         }
         await tab.close();
       }

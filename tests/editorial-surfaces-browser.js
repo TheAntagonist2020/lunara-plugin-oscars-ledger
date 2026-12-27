@@ -11,20 +11,15 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
 const root = path.resolve(__dirname, '..');
 const output = process.env.LEDGER_VISUAL_OUTPUT || path.join(os.tmpdir(), 'lunara-ledger-editorial');
-const assets = ['ledger-base', 'ledger-hub', 'ledger-profile', 'ledger-table', 'ledger-motion', 'hub-polish', 'ballot'];
+const assets = ['ledger-base', 'ledger-profile', 'ledger-table', 'ledger-motion', 'ballot'];
 const css = assets.map(name => fs.readFileSync(path.join(root, 'assets/css', `${name}.css`), 'utf8')).join('\n');
 const motion = execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/editorial-surfaces.php')], { encoding: 'utf8' });
 const command = cls => `<div class="${cls}"><span>First ceremony and complete historical span</span><strong>1931–2026</strong></div>`;
-const record = `<article class="aat-ledger-card aat-category-ceremony-row"><div class="aat-category-ceremony-meta"><a href="#ceremony" class="aat-timeline-link">98th Academy Awards</a></div><div><h3 class="aat-category-history-title">The complete winning title remains readable</h3><p class="aat-category-history-meta">Nominee names and company credits remain in the record.</p><a class="aat-winner-circle-action" href="#history">Company history</a></div></article>`;
-const panels = `<main class="aat-container aat-hub-page">
-<h1>The Oscar Ledger</h1><div class="aat-hub-page-index-grid"><article class="aat-hub-card"><h2 class="aat-hub-card-title">The complete ceremony index</h2><p class="aat-hub-card-type">Ceremony · 2026</p><a href="#first" class="aat-hub-card-action">Open ceremony</a></article></div>
-<section class="aat-category-dossier aat-premium-category-dossier"><div class="aat-dossier-hero"><div class="aat-dossier-hero-copy"><h2 class="aat-hub-title">A long category name with real historical context</h2><p class="aat-hub-subtitle">The record retains the full category history and all nominees.</p></div><div class="aat-dossier-command-band">${command('aat-dossier-command-card is-latest')}${command('aat-dossier-command-card')}</div></div>${record}</section>
-<section class="aat-category-dossier aat-generic-category-dossier"><div class="aat-generic-category-hero"><h2 class="aat-hub-title">A technical category</h2><div class="aat-dossier-command-band">${command('aat-dossier-command-card')}</div></div>${record}</section></main>`;
 const entity = type => `<main class="aat-container aat-entity-page aat-profile-file is-${type}"><section class="aat-entity-hero"><div class="aat-entity-poster-wrap is-${type}"><img class="aat-entity-poster" alt="" width="200" height="300"></div><div class="aat-entity-hero-copy"><h1 class="aat-entity-title">A complete ${type} profile with a long name</h1><p class="aat-entity-overview">Complete film, company and person history remains available with every credit and result.</p><div class="aat-profile-command-band">${command('aat-profile-command-card')}${command('aat-profile-command-card')}</div><div class="aat-entity-actions"><a class="aat-btn aat-btn-primary" href="#complete">Open the complete record</a></div></div></section><section class="aat-entity-timeline"><article class="aat-timeline-card"><h2>2026</h2><div class="aat-history-item is-winner"><p class="aat-history-line">Full factual record and winner status</p></div></article></section></main>`;
 const tracker = `<main class="aat-container aat-tracker-v2"><h1>Awards tracker</h1><div class="aat-tracker-season-selector"><label for="season">Season</label><select id="season" class="aat-tracker-season-select"><option>99th Academy Awards, 2027</option></select></div><div class="aat-tracker-tabs"><button class="aat-tracker-tab active">Predictions</button><button class="aat-tracker-tab">Watchlist</button></div><section class="aat-tracker-category"><h2 class="aat-tracker-category-title">Best Picture</h2><div class="aat-tracker-picks"><article class="aat-tracker-pick"><div class="aat-tracker-poster">Film</div><div><a class="aat-tracker-pick-title" href="#film">The complete title of a future film, without truncation</a><p class="aat-tracker-panel-kicker">The reasoning stays readable.</p></div></article></div></section></main>`;
-const fixtures = { panels, title: entity('title'), person: entity('person'), company: entity('company'), tracker, motion };
-const surfaces = '.aat-hub-card,.aat-dossier-hero,.aat-dossier-command-card,.aat-entity-hero,.aat-profile-command-card,.aat-timeline-card,.aat-history-item,.aat-tracker-category,.aat-tracker-pick';
-const labels = '.aat-hub-card-type,.aat-hub-card-action,.aat-dossier-command-card > span,.aat-profile-command-card > span';
+const fixtures = { title: entity('title'), person: entity('person'), company: entity('company'), tracker, motion };
+const surfaces = '.aat-entity-hero,.aat-profile-command-card,.aat-timeline-card,.aat-history-item,.aat-tracker-category,.aat-tracker-pick';
+const labels = '.aat-profile-command-card > span';
 
 (async () => {
  fs.mkdirSync(output, { recursive: true });
@@ -51,7 +46,7 @@ const labels = '.aat-hub-card-type,.aat-hub-card-action,.aat-dossier-command-car
        const s = getComputedStyle(el);
        if(parseFloat(s.fontSize)<14||parseFloat(s.lineHeight)<parseFloat(s.fontSize)*1.3||!['normal','0px'].includes(s.letterSpacing))bad.push(`unreadable metadata ${detail(el)} ${s.fontSize}/${s.lineHeight}/${s.letterSpacing}`);
       }
-      for(const el of document.querySelectorAll('.aat-winner-circle-action,.aat-tracker-tab')){
+      for(const el of document.querySelectorAll('.aat-tracker-tab')){
        if(el.getBoundingClientRect().height<44)bad.push(`small control ${detail(el)}`);
       }
       if(document.documentElement.scrollWidth>innerWidth+1)bad.push(`page overflow ${document.documentElement.scrollWidth}/${innerWidth}`);

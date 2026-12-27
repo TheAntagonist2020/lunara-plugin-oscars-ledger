@@ -96,7 +96,6 @@ $assert(strpos($route_context, "get_query_var('aat_hub')") !== false, 'Route con
 foreach (array('portal', 'ceremony', 'category', 'title', 'person', 'company', 'none') as $kind) {
     $assert(strpos($route_context, "'kind' => '{$kind}'") !== false, "Route context should be able to report kind '{$kind}'.");
 }
-$assert(strpos($route_context, "array('ceremonies', 'categories', 'about')") !== false && strpos($route_context, "'kind' => \$hub") !== false, 'Route context should report the ceremonies/categories/about index kinds.');
 foreach (array('$_GET', '$_POST', '$_REQUEST', '$_SERVER', '$_COOKIE') as $superglobal) {
     $assert(strpos($route_context, $superglobal) === false, "Route context must not re-parse raw request data via {$superglobal}.");
 }

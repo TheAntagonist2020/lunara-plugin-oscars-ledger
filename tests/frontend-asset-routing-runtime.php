@@ -42,6 +42,8 @@ function wp_enqueue_style($handle, $url = '', $deps = array(), $version = '') { 
 function wp_dequeue_style($handle) { unset($GLOBALS['styles'][$handle]); }
 class AAT_Ceremony_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-ceremony'); } }
 class AAT_Ceremonies_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-ceremonies'); } }
+class AAT_Category_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-category'); } }
+class AAT_Races_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-races'); } }
 class AAT_About_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-about'); } }
 function wp_enqueue_script($handle, $url = '', $deps = array(), $version = '', $footer = false) { $GLOBALS['scripts'][$handle] = $deps; }
 function wp_localize_script($handle, $name, $data) { $GLOBALS['localized'][] = $handle; }
@@ -52,7 +54,8 @@ $methods = '';
 foreach (array('enqueue_scripts', 'route_stylesheets', 'enqueue_route_stylesheets', 'shortcode_requests_autoload', 'block_requests_autoload', 'is_entity_request', 'is_hub_request', 'dequeue_virtual_page_bloat', 'render_shortcode', 'render_tracker_shortcode') as $name) {
     $methods .= routing_method($source, $name);
 }
-eval('class AssetRoutingFixture {' . $methods . '
+preg_match('/    const HUB_PAGES = array\(.*?\);\n/s', $source, $pages);
+eval('class AssetRoutingFixture {' . $pages[0] . $methods . '
     public function enqueue_theme_route_assets($deps) { $GLOBALS["theme_deps"] = $deps; }
     public function get_entity_base_url() { return "https://example.test/oscars/"; }
     public function get_database_url() { return "https://example.test/oscars/"; }
@@ -77,13 +80,13 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     $GLOBALS['theme_deps'] = null;
     $_GET = $get;
     $GLOBALS['plugin']->enqueue_scripts();
-    foreach (array('aat-styles', 'aat-hub-styles', 'aat-hub-polish', 'aat-ledger-ceremony', 'aat-ledger-ceremonies', 'aat-ledger-about', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
+    foreach (array('aat-styles', 'aat-ledger-ceremony', 'aat-ledger-ceremonies', 'aat-ledger-category', 'aat-ledger-races', 'aat-ledger-about', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
         $exists = isset($GLOBALS['styles'][$handle]) || isset($GLOBALS['scripts'][$handle]);
         verify($exists === in_array($handle, $expected, true), "$name: wrong asset presence for $handle");
     }
     // 2.8.29: the plugin sheets cascade in enqueue order, the base sheet first, each depending on the one before it,
     // and the theme's Oscars sheet follows all of them.
-    $plugin_sheets = array_values(array_intersect(array_keys($GLOBALS['styles']), array('aat-styles', 'aat-hub-styles', 'aat-profile-styles', 'aat-table-styles')));
+    $plugin_sheets = array_values(array_intersect(array_keys($GLOBALS['styles']), array('aat-styles', 'aat-profile-styles', 'aat-table-styles')));
     if ($plugin_sheets) {
         verify($plugin_sheets[0] === 'aat-styles', "$name: the base sheet must come first");
         verify($GLOBALS['theme_deps'] === $plugin_sheets, "$name: the theme sheet must follow every plugin sheet");
@@ -98,10 +101,8 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     verify(isset($GLOBALS['styles']['aat-ballot-styles']) === in_array('aat-ballot', $expected, true), "$name: ballot styling must follow its script");
 }
 $base = array('aat-styles');
-$hub = array('aat-styles', 'aat-hub-styles', 'aat-hub-polish');
 $profile = array('aat-styles', 'aat-profile-styles');
 $table = array('aat-styles', 'aat-table-styles', 'aat-script');
-$hub_table = array('aat-styles', 'aat-hub-styles', 'aat-hub-polish', 'aat-table-styles', 'aat-script');
 $tracker = array('aat-styles', 'aat-table-styles');
 run_route('ordinary page', '', array(), array(), array());
 run_route('unrelated query', '', array(), array('view'=>'table'), array());
@@ -111,17 +112,12 @@ run_route('assigned portal', '', array('template'=>'page-oscars.php'), array('vi
 foreach (array('title', 'name', 'company') as $entity) {
     run_route("$entity ignores table query", '', array('aat_entity'=>$entity,'aat_entity_id'=>'record'), array('view'=>'table'), $profile);
 }
-// The list of ceremonies and the about page have a sheet of their own, and no table.
-foreach (array('ceremonies', 'about') as $hub_route) {
-    foreach (array(array(), array('view'=>'table')) as $query) run_route("$hub_route " . json_encode($query), '', array('aat_hub'=>$hub_route), $query, array("aat-ledger-$hub_route"));
+// Each page of the ledger has a sheet of its own. The older sheets come only with the sortable table of a ceremony or a race.
+foreach (array('ceremony' => 'ceremony', 'ceremonies' => 'ceremonies', 'category' => 'category', 'categories' => 'races', 'about' => 'about') as $hub_route => $sheet) {
+    run_route("$hub_route landing", '', array('aat_hub'=>$hub_route), array(), array("aat-ledger-$sheet"));
+    run_route("$hub_route query", '', array('aat_hub'=>$hub_route), array('view'=>'table'), array_merge(array("aat-ledger-$sheet"), in_array($hub_route, array('ceremony', 'category'), true) ? $table : array()));
 }
-foreach (array('category', 'categories') as $hub_route) {
-    run_route("$hub_route landing", '', array('aat_hub'=>$hub_route), array(), $hub);
-    run_route("$hub_route query", '', array('aat_hub'=>$hub_route), array('view'=>'table'), $hub_route === 'category' ? $hub_table : $hub);
-}
-// The page of one ceremony has a sheet of its own (2.13.0). The Ledger sheets come only with its sortable table.
-run_route('ceremony landing', '', array('aat_hub'=>'ceremony'), array(), array('aat-ledger-ceremony'));
-run_route('ceremony query', '', array('aat_hub'=>'ceremony'), array('view'=>'table'), array_merge(array('aat-ledger-ceremony'), $hub_table));
+run_route('unknown hub', '', array('aat_hub'=>'films'), array(), array());
 run_route('shortcode landing', '[academy_awards]', array(), array(), $base);
 run_route('shortcode explorer', '[academy_awards]', array(), array('view'=>'table'), $table);
 run_route('embedded shortcode', '[academy_awards layout="embedded"]', array(), array(), $table);

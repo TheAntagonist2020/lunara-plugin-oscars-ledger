@@ -100,7 +100,6 @@ function older_tables() {
     unset($GLOBALS['options']['aat_count_rules_version']);
     update_option('aat_db_version', '99.0'); // As on the live site.
     $plugin->get_hub_page_stats();
-    $plugin->get_category_summary('BEST PICTURE');
     list($wpdb->writes, $wpdb->smallest) = array(0, PHP_INT_MAX);
 }
 /** A request of a visitor plans the work, and the scheduled event does it. */
@@ -117,13 +116,11 @@ $pdo->beginTransaction();
 same($build->invoke($plugin)['insert_failures'], 0, 'Rows that the builder could not write');
 $right = tables();
 same(array(count($right['award_facts']), (int) $wpdb->get_var('SELECT SUM(official) FROM wp_aat_award_facts')), array($rows, $rows - 82), 'Rows and nominations');
-$best_picture = $plugin->get_category_summary('BEST PICTURE')['nominations'];
 
 /* ---- One update ------------------------------------------------------------ */
 
 older_tables();
 same($plugin->get_hub_page_stats()['total_nominations'], $rows, 'The older tables count every row');
-same($plugin->get_category_summary('BEST PICTURE')['nominations'], $best_picture + 4, 'And every row of a category');
 same(visit(), true, 'The first request plans the rebuild, although the stored database version is ahead');
 $announced = 0;
 add_action('aat_reporting_tables_rebuilt', function () use (&$announced) { $announced++; });
@@ -133,7 +130,6 @@ same($announced, 1, 'The caches hear about it');
 same($wpdb->smallest, $rows, 'Rows that a visitor could read at every moment');
 same($wpdb->writes < 600, true, "Only what differs is written ({$wpdb->writes} writes)");
 same($plugin->get_hub_page_stats()['total_nominations'], $rows - 82, 'The total of the front page is new at once');
-same($plugin->get_category_summary('BEST PICTURE')['nominations'], $best_picture, 'The count of a category too');
 same(visit(), false, 'No later request plans it again');
 $wpdb->writes = 0;
 run();

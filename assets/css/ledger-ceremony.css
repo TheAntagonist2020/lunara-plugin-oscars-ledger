@@ -19,25 +19,7 @@
 }
 
 .llv-ceremony .llv-trail {
-    display: flex;
     justify-content: center;
-    gap: 0 26px;
-}
-
-.llv-ceremony .llv-trail a {
-    display: inline-flex;
-    position: relative;
-    align-items: center;
-    min-height: 44px;
-    font-size: 1rem;
-    text-decoration: none;
-}
-
-.llv-ceremony .llv-trail a + a::before {
-    position: absolute;
-    right: calc(100% + 10px);
-    color: var(--llv-gold);
-    content: "\203A";
 }
 
 .llv-ceremony .llv-ceremony__head .llv-title {
