@@ -13,14 +13,22 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 }
 
 .llv-about-page {
+    /* The room at the 2 sides of every part. A phone on its side has its camera there. */
+    --side: max(20px, env(safe-area-inset-left, 0px));
+    --side-right: max(20px, env(safe-area-inset-right, 0px));
     padding-bottom: 12px;
+}
+
+@media (min-aspect-ratio: 1/1), (min-width: 900px) {
+    .llv-about-page {
+        --side: max(clamp(20px, 3.4vw, 80px), env(safe-area-inset-left, 0px));
+        --side-right: max(clamp(20px, 3.4vw, 80px), env(safe-area-inset-right, 0px));
+    }
 }
 
 .llv-about {
     --top: 66px; /* The header of the site. */
     --screen: 100vh;
-    --side: max(20px, env(safe-area-inset-left, 0px));
-    --side-right: max(20px, env(safe-area-inset-right, 0px));
     --big: min(29vw, 22vh);
     position: relative;
     display: grid;
@@ -348,8 +356,6 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 
 @media (min-aspect-ratio: 1/1) {
     .llv-about {
-        --side: clamp(20px, 3.4vw, 80px);
-        --side-right: clamp(20px, 3.4vw, 80px);
         --big: min(21vw, 41vh);
         --high: max(286px, calc(var(--screen) - var(--top)));
         height: var(--high);
@@ -466,7 +472,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
     z-index: 2;
     display: grid;
     align-content: space-between;
-    padding: 26px max(20px, env(safe-area-inset-right, 0px)) 24px max(20px, env(safe-area-inset-left, 0px));
+    padding: 26px var(--side-right) 24px var(--side);
 }
 
 .llv-about-page .llv-about-record .llv-about-record__title {
@@ -526,7 +532,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 
 .llv-about-record .llv-about-record__face {
     position: absolute;
-    right: max(20px, env(safe-area-inset-right, 0px));
+    right: var(--side-right);
     bottom: 24px;
     display: block;
     width: 62px;
@@ -553,7 +559,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
     }
 
     .llv-about-record__words {
-        padding: clamp(28px, 4vw, 90px) clamp(20px, 3.4vw, 80px) clamp(22px, 2.6vw, 56px);
+        padding: clamp(28px, 4vw, 90px) var(--side-right) clamp(22px, 2.6vw, 56px) var(--side);
     }
 
     .llv-about-page .llv-about-record .llv-about-record__title {
@@ -588,7 +594,6 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
     }
 
     .llv-about-record .llv-about-record__face {
-        right: clamp(20px, 3.4vw, 80px);
         bottom: clamp(22px, 2.6vw, 56px);
         width: clamp(86px, 8vw, 210px);
     }
@@ -598,7 +603,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 
 .llv-about-page .llv-about-made .llv-about-made__title {
     margin: 0;
-    padding: clamp(40px, 5vw, 96px) max(20px, env(safe-area-inset-right, 0px)) clamp(22px, 2.6vw, 48px) max(20px, env(safe-area-inset-left, 0px));
+    padding: clamp(40px, 5vw, 96px) var(--side-right) clamp(22px, 2.6vw, 48px) var(--side);
     color: var(--llv-ink);
     font-family: var(--llv-display);
     font-size: clamp(2.3rem, 6vw, 9rem);
@@ -648,7 +653,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 .llv-about-made__words {
     position: relative;
     z-index: 2;
-    padding: 0 max(20px, env(safe-area-inset-right, 0px)) 18px max(20px, env(safe-area-inset-left, 0px));
+    padding: 0 var(--side-right) 18px var(--side);
 }
 
 .llv-about-page .llv-about-made__words :is(h2, h3) {
@@ -683,7 +688,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 }
 
 .llv-about-made__note {
-    padding: 28px max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+    padding: 28px var(--side-right) 0 var(--side);
     color: var(--llv-ink);
     font-size: 1.05rem;
     line-height: 1.55;
@@ -711,9 +716,11 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
         padding: 0 clamp(20px, 2.2vw, 56px) clamp(16px, 1.8vw, 40px);
     }
 
-    .llv-about-page .llv-about-made .llv-about-made__title,
-    .llv-about-made__one:first-child .llv-about-made__words,
-    .llv-about-made__note {
-        padding-left: clamp(20px, 3.4vw, 80px);
+    .llv-about-made__one:first-child .llv-about-made__words {
+        padding-left: var(--side);
+    }
+
+    .llv-about-made__one:last-child .llv-about-made__words {
+        padding-right: var(--side-right);
     }
 }

@@ -77,7 +77,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     align-items: center;
     min-height: 46px;
     margin: 0;
-    padding: 0 calc(var(--side-right) - 4px) 0 10px;
+    padding: 0 max(var(--side-right) - 4px, env(safe-area-inset-right, 0px)) 0 10px;
     border: 0;
     border-radius: 0;
     background: none;
@@ -1038,7 +1038,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle .lle-doors__title {
     margin: 0 0 14px;
-    padding: 0 20px;
+    padding: 0 var(--side-right) 0 var(--side);
     font-family: var(--lle-display);
     font-size: 1.6rem;
     line-height: 1.15;
@@ -1049,7 +1049,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 .lle-doors__row {
     display: flex;
     gap: 10px;
-    padding: 0 20px;
+    padding: 0 var(--side-right) 0 var(--side);
     overflow: auto hidden;
     scrollbar-width: none;
 }
@@ -1134,13 +1134,11 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     }
 
     .lle .lle-doors__title {
-        padding: 0 clamp(28px, 2.4vw, 96px);
         font-size: 2rem;
     }
 
     .lle-doors__row {
         gap: 12px;
-        padding: 0 clamp(28px, 2.4vw, 96px);
     }
 
     .lle .lle-door {
@@ -1157,6 +1155,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 /* ---- The list: a picture for every nomination ---- */
 
 .lle-filters,
+.lle-attrib,
 .lle.has-mobile-drawer .lle-mobile-bar {
     max-width: none;
     padding-right: var(--side-right);
@@ -1941,16 +1940,19 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 @media (min-width: 700px) {
     .lle .lle-look {
-        width: min(620px, 92vw);
+        width: min(620px + env(safe-area-inset-right, 0px), 92vw);
         margin: 0 0 0 auto;
+        padding-right: env(safe-area-inset-right, 0px); /* The camera of a phone that lies on its other side. */
     }
 
     .lle-look__top {
         grid-template-columns: 250px minmax(0, 1fr);
     }
 
+    /* A phone on its side is lower than the picture: then the words come with it. */
     .lle .lle-look__top > img {
-        height: 375px;
+        height: min(375px, 100vh);
+        height: min(375px, 100svh);
     }
 
     .lle-look__words {
@@ -1964,5 +1966,10 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
     .lle .lle-look__row li {
         flex-basis: 126px;
+    }
+
+    .lle .lle-look__row ul {
+        margin-right: calc(-1 * env(safe-area-inset-right, 0px));
+        padding-right: max(20px, env(safe-area-inset-right, 0px));
     }
 }

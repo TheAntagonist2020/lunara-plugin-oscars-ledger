@@ -256,6 +256,18 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('a tap on an example brings the answer into view, at every size', async () => {
+        for (const [phone, width, height] of [[true, 390, 664], [true, 874, 292], [false, 1280, 800]]) {
+            const { page, done } = await open('connect', { phone, width, height });
+            await page.waitForSelector('.llv-chain');
+            await page.locator('[data-llv-example]').nth(2).click();
+            await page.waitForFunction(() => /Meryl Streep and Chadwick Boseman/.test(document.querySelector('.llv-subtitle.is-answer').textContent));
+            const face = await page.locator('.llv-chain img').first().boundingBox();
+            assert.ok(face.y >= 0 && face.y + face.height <= height, `${width}x${height}: the first face of the chain is from ${Math.round(face.y)} to ${Math.round(face.y + face.height)}`);
+            await done();
+        }
+    });
+
     test('Surprise me fills both names and draws their chain', async () => {
         const { page, pass, done } = await open('connect', { still: false });
         await page.waitForSelector('.llv-chain');

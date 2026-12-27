@@ -739,6 +739,12 @@
     padding-top: clamp(24px, 3vw, 40px);
 }
 
+@media (min-width: 1000px) {
+    .llv-result {
+        scroll-margin-top: 66px; /* The site header stays on top. */
+    }
+}
+
 .llv .llv-chain {
     display: grid;
     width: fit-content;

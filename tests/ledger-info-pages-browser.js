@@ -391,3 +391,40 @@ describe('the about page', () => {
         }
     });
 });
+
+describe('a phone that lies on its side', () => {
+    const CAMERA = 62; // What an iPhone keeps for its camera at the left and at the right.
+    /** Words that begin or end there. A row that slides brings its words out. The box of a very large number begins up to 6px before its ink. */
+    const behind = page => page.evaluate(camera => {
+        const wrong = [], main = document.querySelector('#main'), walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+        const slides = node => { for (; node !== main; node = node.parentElement) if (/auto|scroll/.test(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth + 1) return true; return false; };
+        for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+            const node = text.parentElement, style = getComputedStyle(node), range = document.createRange();
+            if (!text.data.trim() || node.closest('script, style, noscript, option') || /rect|inset/.test(style.clip + style.clipPath) || !node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || slides(node)) continue;
+            range.selectNodeContents(text);
+            const { left, right, width } = range.getBoundingClientRect();
+            if (width > 1 && (left < camera - 6 || right > document.documentElement.clientWidth - camera + 6)) wrong.push(`"${text.data.trim().slice(0, 40)}" from ${Math.round(left)} to ${Math.round(right)}`);
+        }
+        return wrong;
+    }, CAMERA);
+    const PAGES = {
+        'the list of ceremonies': ['/oscars/ceremonies/'],
+        'all 98 scenes': ['/oscars/ceremonies/', page => page.getByRole('button', { name: /all 98/i }).tap()],
+        'the about page': ['/oscars/about/'],
+        'the Explorer': ['/oscars/explore/'],
+        'the filters of the Explorer': ['/oscars/explore/', async page => { await page.locator('.lle-mobile-bar__btn').tap(); await page.locator('.lle.is-drawer-open').waitFor(); }],
+        'a closer look at a film': ['/oscars/explore/?by=film', async page => { await page.locator('.lle-group .lle-media').first().tap(); await page.locator('dialog .lle-look__races li').first().waitFor(); }]
+    };
+
+    for (const [name, [address, step]] of Object.entries(PAGES)) {
+        test(`${name}: no word stands behind the camera`, async () => {
+            const { page, done } = await open(address, { phone: true, width: 874, height: 292, camera: CAMERA }); // An iPhone 17 Pro.
+            if (step) await step(page);
+            for (const width of [874, 956]) { // The largest iPhone is 956 wide.
+                await resize(page, width, 292);
+                assert.deepEqual(await behind(page), [], `${width} wide`);
+            }
+            await done();
+        });
+    }
+});
