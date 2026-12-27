@@ -66,6 +66,7 @@
     --col: 0;
     --line: 0;
     position: relative;
+    overflow-anchor: none; /* When a picture arrives, the browser keeps a part of the page in its place. The lens moves, so it is not that part. */
 }
 
 /* The lens */

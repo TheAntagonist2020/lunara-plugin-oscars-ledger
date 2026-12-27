@@ -156,7 +156,7 @@ const likeness = (page, line, index) => page.evaluate(async ([line, column]) => 
     const film = document.querySelectorAll('.llv-line')[line].querySelector('.llv-line__film'), at = column - Number(film.style.getPropertyValue('--at')), file = new Image();
     file.src = film.src.replace(/-\d+\.webp.*/, '-36.webp?look');
     await file.decode();
-    const shown = mean(document.querySelector('[data-llv-screen] > canvas'), 0, 0, 32, 18);
+    const lens = document.querySelector('[data-llv-screen] > canvas'), shown = mean(lens, 0, 0, lens.width, lens.height);
     const far = cut => { const wanted = mean(file, cut * 36, (54 - 20.25) * .3, 36, 20.25); return Math.max(...shown.flatMap((part, i) => part.map((value, c) => Math.abs(value - wanted[i][c])))); };
     return { own: far(at), others: Math.min(...[-1, 1].filter(step => at + step >= 0).map(step => far(at + step))) };
 }, [line, data.lines[line][1][index][0]]);

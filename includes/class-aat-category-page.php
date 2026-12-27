@@ -612,7 +612,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
                 $sources[] = esc_url($url) . ' ' . $width . 'w';
             }
         }
-        return '<img class="llv-stage__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async">';
+        return '<img class="llv-stage__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 32%') . '>';
     }
 
     /* ------------------------------------------------------------------
@@ -639,7 +639,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if (!self::has_stage($race)) {
             return '<section class="llv llv-stage is-plain">' . self::heading($race) . '</section>';
         }
-        $ids = $stills = array();
+        $ids = $stills = $colors = array();
         $reel = '';
         foreach ($race['nights'] as $index => $night) {
             foreach ($race['science'] ? array() : array_merge($night['winners'], $night['others']) as $nominee) {
@@ -650,6 +650,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
             }
             if ($night['still']) {
                 $stills[$night['still']['film']] = self::still_address($night['still']);
+                $colors[$night['still']['film']] = AAT_Film_Stills::colors($night['still']);
             }
             $name = $night['year'] . ': ' . self::spoken($night);
             $picture = $race['science'] ? '' : ($night['winners'][0]['picture'] ?? '');
@@ -657,7 +658,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
             $reel .= '<li class="llv-reel__item"><a class="llv-reel__link" href="#' . esc_attr($night['anchor']) . '" title="' . esc_attr($name) . '" data-llv-go="' . $index . '" data-llv-hash="' . esc_attr($night['hash']) . '"' . ($index === 0 ? ' aria-current="true"' : '') . '>'
                 . self::plate($picture, $slice) . '<span class="llv-reel__year" aria-hidden="true">' . esc_html($night['year']) . '</span><span class="llv-sr">' . esc_html($name) . '</span></a></li>';
         }
-        $data = self::addresses($ids) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills);
+        $data = self::addresses($ids) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors));
         ob_start();
         ?>
 <section class="llv llv-stage" data-ledger-race aria-label="<?php echo esc_attr($race['name']); ?>, year by year">

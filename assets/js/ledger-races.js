@@ -173,10 +173,10 @@
                 const wide_cut = file.naturalWidth / count, high = file.naturalHeight / (own ? 1 : of_year.length);
                 const part_high = Math.min(high, wide_cut * 9 / 16);
                 const canvas = el('canvas');
-                canvas.width = 32;
-                canvas.height = 18;
-                canvas.getContext('2d').drawImage(file, place * wide_cut, (own ? 0 : part * high) + (high - part_high) * .3, wide_cut, part_high, 0, 0, 32, 18);
-                screen.replaceChildren(canvas);
+                canvas.width = 16;
+                canvas.height = 9;
+                canvas.getContext('2d').drawImage(file, place * wide_cut, (own ? 0 : part * high) + (high - part_high) * .3, wide_cut, part_high, 0, 0, 16, 9);
+                screen.replaceChildren(Atlas.enlarge(canvas));
             };
             if (file.complete && file.naturalWidth) draw(); else file.decode().then(draw, function () {});
         }

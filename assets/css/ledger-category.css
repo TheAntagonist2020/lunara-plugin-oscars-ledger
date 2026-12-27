@@ -29,6 +29,8 @@
     isolation: isolate;
     max-width: none;
     padding: 0;
+    overflow-x: clip;                                   /* A year comes in from the side. The page never gets wider for it. */
+    overflow-anchor: none;                              /* What moves here never takes the page with it. */
 }
 
 /* A second declaration is no fallback for a property like --sv, because a browser keeps the last one also when it cannot read it. */
@@ -235,6 +237,12 @@
     width: 100%;
     height: auto;
     aspect-ratio: 2 / 3;
+    transition: opacity 0.25s ease;
+}
+
+/* A frame comes with its picture, never before it. */
+.llv-year__picture .llv-plate.is-coming {
+    opacity: 0.01;
 }
 
 .llv-year__winner a,
@@ -1687,6 +1695,7 @@
 
     .llv-stage__screen,
     .llv .llv-scene,
+    .llv-year__picture .llv-plate,
     .llv-reel__link .llv-plate {
         transition: none !important;
     }

@@ -98,6 +98,62 @@ final class AAT_Film_Stills {
         return array();
     }
 
+    /** The light and the colors of a still, for the moment before it is there. Empty for one that is newer than data/still-colors.php. */
+    public static function colors(array $still): string {
+        static $colors = null;
+        $colors = $colors ?? (array) require AAT_PLUGIN_DIR . 'data/still-colors.php';
+        return (string) ($colors[$still['url'] === '' ? $still['film'] : substr(basename($still['url']), 0, 8)] ?? '');
+    }
+
+    /**
+     * The same as a small picture that stands in the page itself. So the first scene of a page is there at once, out of
+     * focus, while its file is on its way. tests/tools/still-colors/mix.py tells what each letter means.
+     */
+    public static function soft(array $still): string {
+        $code = self::colors($still);
+        if ($code === '' || !function_exists('gzcompress')) {
+            return '';
+        }
+        $numbers = array_map(function ($letter) { return strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', $letter) / 63; }, str_split($code));
+        list($wide, $high, $at, $planes) = array(48, 27, 6, array());
+        $wave = function ($count, $size) { return array_map(function ($pixel) use ($count, $size) { return cos(M_PI * $count * ($pixel + 0.5) / $size); }, range(0, $size - 1)); };
+        foreach (array(array(10, 6), array(4, 3), array(4, 3)) as $channel => list($across, $down)) {
+            $plane = array_fill(0, $high, array_fill(0, $wide, $channel ? $numbers[$channel] * 2 - 1 : $numbers[0]));
+            for ($row = 0; $row < $down; $row++) {
+                $line = array_fill(0, $wide, 0);
+                for ($column = $row ? 0 : 1; $column * $down < $across * ($down - $row); $column++) {
+                    $strength = ($numbers[$at++] * 2 - 1) * $numbers[$channel + 3] ** 2;
+                    foreach ($wave($column, $wide) as $x => $value) {
+                        $line[$x] += $strength * $value;
+                    }
+                }
+                foreach ($wave($row, $high) as $y => $value) {
+                    foreach ($line as $x => $strength) {
+                        $plane[$y][$x] += $strength * $value;
+                    }
+                }
+            }
+            $planes[] = $plane;
+        }
+        $lines = '';
+        $byte = function ($value) { return max(0, min(255, (int) round($value * 255))); };
+        for ($y = 0; $y < $high; $y++) {
+            $lines .= "\1"; // Each pixel is the difference from the one at its left. That makes the picture small.
+            $before = array(0, 0, 0);
+            for ($x = 0; $x < $wide; $x++) {
+                $blue = $planes[0][$y][$x] - $planes[1][$y][$x] * 2 / 3;
+                $red = (3 * $planes[0][$y][$x] - $blue + $planes[2][$y][$x]) / 2;
+                $pixel = array($byte($red), $byte($red - $planes[2][$y][$x]), $byte($blue));
+                foreach ($pixel as $channel => $value) {
+                    $lines .= chr(($value - $before[$channel]) & 255);
+                }
+                $before = $pixel;
+            }
+        }
+        $part = function ($name, $data) { return pack('N', strlen($data)) . $name . $data . pack('N', crc32($name . $data)); };
+        return 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1a\n" . $part('IHDR', pack('NNC5', $wide, $high, 8, 2, 0, 0, 0)) . $part('IDAT', gzcompress($lines, 9)) . $part('IEND', ''));
+    }
+
     /** That scene, else the still of the film. */
     public static function for_race($film, $race, $people = array()) {
         return self::of_race($film, $race, $people) ?: self::of($film);

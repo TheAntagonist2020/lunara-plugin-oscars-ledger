@@ -65,6 +65,11 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT entity_id, entity_type FROM wp_aa
 
 $chosen = require dirname(__DIR__) . '/data/film-stills.php';
 $of_races = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+$mixed = require dirname(__DIR__) . '/data/still-colors.php';
+$check(!preg_grep('/^[\w-]{58}$/', $mixed, PREG_GREP_INVERT), 'The code of a scene has 58 letters');
+$files = array_map(function ($still) { return substr($still, 1, 8); }, array_merge(array_values($chosen), ...array_map('array_values', array_values($of_races))));
+$check(!array_diff($files, array_map('strval', array_keys($mixed))), 'A chosen scene has no colors yet. Run tests/tools/still-colors/mix.py: ' . implode(' ', array_slice(array_diff($files, array_map('strval', array_keys($mixed))), 0, 9)));
+
 /** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else the still of the film. A film that did not win here (a film of the person, or of another race of that night) shows its still. */
 $scenes_of = function ($film, $slug, $night) use ($chosen, $of_races) {
     $won = array_filter($night, function ($row) use ($film) { return (int) $row['winner'] === 1 && in_array($film, $row['films'], true); });
@@ -164,6 +169,9 @@ foreach ($rows as $slug => $nights) {
     $used = $texts($page, "//img[@data-llv-picture]/@data-llv-picture");
     $check(!array_diff($used, array_keys($data['files'] ?? array())) && !array_diff(array_keys($data['files'] ?? array()), $used), "$slug: the script knows the address of every picture, and of no other");
     $check($page->query("//div[{$has('llv-decade__record')}]//img[@src or @srcset]")->length === 0, "$slug: a record that waits loads nothing");
+    $first = $page->query("//img[{$has('llv-stage__still')}]")->item(0);
+    $colors = $first ? $data['colors'][$page->query("//div[@data-llv-scene]/div[{$has('llv-year')}]")->item(0)->getAttribute('data-llv-still')] ?? '' : '';
+    $check(!$first || (strpos($first->getAttribute('style'), 'url(data:image/png;base64,') !== false) === ($colors !== ''), "$slug: the first scene has its colors behind it, until its file is there");
     $check($page->query("//*[{$has('llv-plate')} and not(.//img)]")->length === 0, "$slug: no frame is empty");
     $order = array();
     $together = array_flip(array_merge(array(), ...($GLOBALS['primed'] ?? array()))); // What the page read in one step.
@@ -186,6 +194,8 @@ foreach ($rows as $slug => $nights) {
             if ($still !== '') {
                 $totals['scenes']++;
                 $check(isset($data['stills'][$still]), "$slug, ceremony $ceremony: the scene has an address");
+                $file = strtok((string) (is_string($data['stills'][$still]) ? $data['stills'][$still] : ''), ' ');
+                $check(($data['colors'][$still] ?? '') === ($mixed[substr($file, 1, 8)] ?? ''), "$slug, ceremony $ceremony: until the scene is there, its own colors stand in its place");
                 $credit = $texts($page, ".//p[{$has('llv-year__scene')}]", $year);
                 $check(in_array($still, $won, true) ? $class === 'SciTech' || !$credit : count($credit) === 1, "$slug, ceremony $ceremony: the scene is from $still, and the page says: " . json_encode($credit));
                 $check(!$credit || $page->query(".//p[{$has('llv-year__scene')}]/a[contains(@href, '$still')]", $year)->length === 1, "$slug, ceremony $ceremony: the film of the scene is a link");
@@ -263,6 +273,10 @@ foreach ($rows as $slug => $nights) {
         $check($sentence !== '' && preg_match('/ [,;:]| \.(?!\.)|\(\)|&amp;|NOTE:|\||(?<!\.)\.\.(?!\.)/', $sentence) === 0, "$slug: a sentence is not clean: $sentence");
     }
 }
+$soft = base64_decode(substr(AAT_Film_Stills::soft(array('url' => 'https://image.tmdb.org/t/p/original' . strtok($chosen['tt0031381'], ' '), 'film' => 'tt0031381')), 22));
+$check(getimagesizefromstring($soft)[3] === 'width="48" height="27"', 'The colors of a scene are a small picture');
+$check(AAT_Film_Stills::soft(array('url' => 'https://image.tmdb.org/t/p/original/notknown.jpg', 'film' => 'tt0031381')) === '', 'A scene that nobody mixed has no colors');
+
 $check($totals['years'] > 2000 && $totals['pictures'] > 9000 && $totals['scenes'] > 1500 && $totals['lights'] > 100 && $totals['doors'] > 800, 'The pages hold what the ledger holds: ' . json_encode($totals));
 
 /* ---- What a page says ------------------------------------------------------- */
