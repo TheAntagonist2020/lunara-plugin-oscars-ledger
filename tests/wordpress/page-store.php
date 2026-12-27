@@ -137,6 +137,7 @@ check('An edit through the REST API', $saved['code'] === 200, $saved['code'] . '
 $review = ask('/heat/');
 check('The old text never goes out again', $review['state'] === 'MISS' && strpos($review['html'], 'Heat, corrected') !== false, $review['state']);
 check('Any other page is old', state('/oscars/ceremony/98/') === 'STALE', state('/oscars/ceremony/98/'));
+sleep(1); // The run comes 20 seconds after an edit. No page from the second of the edit is kept.
 wp('cron', 'event', 'run', 'aat_page_store_warm');
 $home = ask('/');
 check('The next run draws Home, with the edit', $home['state'] === 'HIT' && strpos($home['html'], 'Heat, corrected') !== false, $home['state']);
