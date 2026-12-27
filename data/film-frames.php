@@ -3698,7 +3698,7 @@ return array(
     'tt8097030' => '/nqktqnH0Rif8XAP9d8kdLBg3rfJ.jpg 3681 2071', // Turning Red (2022)
     'tt14444726' => '/jZgDNmChJX7hVIj0Ow9jO0YwiOw.jpg 3040 1710', // Tár (2022)
     'tt11394200' => '/kPcHlv01JBFgCPemQuMgH3YoUNc.jpg 3840 2160', // Welcome to Chechnya (2022)
-    'tt13669038' => '/4kYrxycoNT2VFLYXb7B9ulnJYON.jpg 3840 2160', // Women Talking (2022)
+    'tt13669038' => '', // Women Talking (2022)
     'tt24082438' => '', // 20 Days in Mariupol (2023)
     'tt23561236' => '/uJSIDJy92oDDqZJftrGRhWXHoow.jpg 1451 816', // American Fiction (2023)
     'tt28865980' => '', // American Symphony (2023)

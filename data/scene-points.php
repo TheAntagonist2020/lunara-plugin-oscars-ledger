@@ -2245,7 +2245,6 @@ return array(
     'ndaARSKq' => 55, // Top Gun: Maverick (2022)
     'nqktqnH0' => 55, // Turning Red (2022)
     'kPcHlv01' => 55, // Welcome to Chechnya (2022)
-    '4kYrxyco' => 75, // Women Talking (2022)
     'uJSIDJy9' => 60, // American Fiction (2023)
     'n47trh6S' => 59, // El Conde (2023)
     'bFa4AxkP' => 65, // Elemental (2023)
