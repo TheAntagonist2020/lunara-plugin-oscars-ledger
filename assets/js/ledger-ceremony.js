@@ -532,21 +532,7 @@
         };
     }
 
-    /**
-     * What the visitor left on this page, for the way back. A browser that keeps the whole page does
-     * not need it, but no browser keeps the page of a person who is logged in.
-     */
-    const memory = {
-        key: 'lunara-ceremony:' + window.location.pathname,
-        read: function () {
-            const way = window.performance.getEntriesByType('navigation')[0];
-            if (!way || way.type !== 'back_forward') return {};
-            try { return JSON.parse(window.sessionStorage.getItem(memory.key)) || {}; } catch (error) { return {}; }
-        },
-        write: function (state) {
-            try { window.sessionStorage.setItem(memory.key, JSON.stringify(state)); } catch (error) { /* The visitor allows no storage. */ }
-        }
-    };
+    const memory = Atlas.memory('lunara-ceremony');
 
     function create(page) {
         const row = page.querySelector('[data-llv-time]');
@@ -556,6 +542,7 @@
         const full = page.querySelector('[data-ledger-record]');
         const left = memory.read();
         const parts = [night && stage(night, left), full && record(full, left)].filter(Boolean);
+        memory.stand(left);
         const keep = function () { memory.write(Object.assign.apply(null, [{}].concat(parts.map(function (part) { return part.state(); })))); };
         window.addEventListener('pagehide', keep);
         return function () {

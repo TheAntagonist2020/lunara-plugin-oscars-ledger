@@ -64,6 +64,13 @@ function register_rest_route($namespace, $route, $args) { $GLOBALS['rest'][$name
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function rest_ensure_response($data) { return new WP_REST_Response($data); }
 function wp_get_attachment_image_url($id, $size) { return $GLOBALS['attachments'][$id] ?? ($id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false); }
+function wp_get_attachment_image($id, $size, $icon, $attributes) {
+    $html = '<img src="' . esc_attr(wp_get_attachment_image_url($id, $size)) . '" width="200" height="300"';
+    foreach ($attributes as $name => $value) {
+        $html .= ' ' . $name . '="' . esc_attr($value) . '"';
+    }
+    return $html . '>';
+}
 function wp_attachment_is_image($id) { return $id > 0; }
 function remove_accents($text) { return strtr((string) $text, array('À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Å' => 'A', 'Ä' => 'A', 'Ç' => 'C', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ö' => 'O', 'Ø' => 'O', 'Ü' => 'U', 'Š' => 'S', 'Ž' => 'Z', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'å' => 'a', 'ä' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ñ' => 'n', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'ø' => 'o', 'ü' => 'u', 'š' => 's', 'ž' => 'z')); }
 function get_permalink($id) { return 'https://example.test/reviews/' . (int) $id . '/'; }

@@ -1134,6 +1134,7 @@
         const screen = show && theater(show, scenes);
         if (screen && window.HTMLDialogElement) show.enlarge(function () { screen.open(null); });
         const parts = [show, scenes && wall(scenes, show, screen, left)].filter(Boolean);
+        memory.stand(left);
         const keep = function () { memory.write(Object.assign.apply(null, [{}].concat(parts.map(function (part) { return part.state(); })))); };
         window.addEventListener('pagehide', keep);
         return function () {

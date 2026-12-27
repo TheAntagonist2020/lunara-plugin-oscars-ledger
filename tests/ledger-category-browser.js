@@ -666,7 +666,11 @@ describe('page of a race', { concurrency: 4 }, () => {
         await page.waitForSelector('.llv-stage__scene > .llv-year:not(.is-open)');
         await page.locator('[data-llv-light]').filter({ hasText: 'William Wyler' }).click();
         await page.click('#aat-decade-2000s .llv-decade__open');
-        await page.locator('#aat-decade-2000s-record .llv-year__winner a').first().click();
+        const name = page.locator('#aat-decade-2000s-record .llv-year__winner a').first();
+        await name.scrollIntoViewIfNeeded();
+        const place = await page.evaluate(() => scrollY);
+        assert.ok(place > 300, `The visitor is far down on the page, at ${place}`);
+        await name.click();
         await page.waitForURL(/\/oscars\/name\//);
         assert.equal(await year(), '2025', 'Another page starts at its own beginning');
         await page.goBack();
@@ -675,7 +679,9 @@ describe('page of a race', { concurrency: 4 }, () => {
         assert.equal(await play(), 'Play', 'What the visitor stopped does not start again by itself');
         assert.equal(await page.locator('[data-llv-light][aria-pressed="true"] .llv-light__label').textContent(), 'William Wyler');
         assert.equal(await page.locator('#aat-decade-2000s .llv-decade__open').getAttribute('aria-expanded'), 'true');
-        await page.waitForFunction(() => scrollY > 300); // The page stands where it was. Safari puts it there a moment later.
+        await page.waitForLoadState('load'); // Until then the browser itself can put the page to a place.
+        const now = await page.evaluate(() => scrollY);
+        assert.ok(Math.abs(now - place) < 3, `The page stands where it was: ${place} and ${now}`);
         await done();
     });
 

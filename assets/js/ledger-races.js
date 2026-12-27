@@ -540,8 +540,9 @@
         if (left.line >= 0 && cells[left.line] && cells[left.line][left.index]) { // The way back: everything stands as the visitor left it.
             if (left.light >= 0 && lights) shine(lights.querySelectorAll('[data-llv-light]')[left.light], true);
             show(left.line, left.index, 'quick');
-            reading = left.reading; // The browser puts the page back where it was: then the same line stands there.
+            reading = left.reading; // The page stands where it was: then the same line stands there.
             if (sliding()) film.scrollLeft = place_of(cell()[0]);
+            memory.stand(left);
         } else if (button) {
             play(FIRST_MS);
         }

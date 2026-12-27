@@ -243,6 +243,18 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('each example of Connect shows its 2 people, and a tap on a face connects them', async () => {
+        const { page, done } = await open('connect', { phone: true });
+        await page.waitForSelector('.llv-chain');
+        const examples = await page.locator('[data-llv-example]').evaluateAll(links => links.map(link => ({ faces: link.querySelectorAll('img').length, name: link.innerText.replace(/\s+/g, ' ').trim() })));
+        assert.deepEqual(examples.map(one => one.faces), [0, 2, 2, 2, 2, 2, 2, 2], 'One portrait is missing: that pair has its names alone');
+        assert.equal(examples[2].name, 'Meryl Streep to Chadwick Boseman');
+        await page.locator('[data-llv-example]').nth(2).locator('img').last().tap();
+        await page.waitForFunction(() => /Meryl Streep and Chadwick Boseman/.test(document.querySelector('.llv-subtitle.is-answer').textContent));
+        assert.match(page.url(), /\?from=nm0000658&to=nm1569276$/);
+        await done();
+    });
+
     test('Surprise me fills both names and draws their chain', async () => {
         const { page, pass, done } = await open('connect', { still: false });
         await page.waitForSelector('.llv-chain');
@@ -323,6 +335,43 @@ describe('live ledger', { concurrency: 4 }, () => {
         assert.equal(await page.evaluate(() => localStorage.length), 0, 'Only the ballot of the day is remembered');
         await page.click('[data-llv-more]');
         assert.ok(await page.locator('.llv-marks__mark').count() > 5);
+        await done();
+    });
+
+    test('the years of the game are a wall of scenes that fills the page', async () => {
+        const { page, done } = await open('play/41', { width: 1440 });
+        const rows = await page.locator('.llv-years__row').evaluateAll(list => list.map(row => {
+            const boxes = Array.from(row.children, cell => cell.getBoundingClientRect());
+            return { from: Math.round(boxes[0].left), to: Math.round(boxes[boxes.length - 1].right), high: boxes[0].height };
+        }));
+        const frame = await page.evaluate(() => { const box = document.querySelector('.llv-page').getBoundingClientRect(); return { from: box.left, to: box.right, over: document.documentElement.scrollWidth - innerWidth }; });
+        assert.ok(frame.over <= 0, 'The wall makes the page no wider');
+        rows.forEach(row => assert.ok(row.from === frame.from && row.to === frame.to && row.high >= 44, JSON.stringify([row, frame])));
+        assert.equal(await page.locator('.llv-years__item[aria-current="page"]').getAttribute('href'), 'https://example.test/oscars/play/41/');
+        // The picture under the pointer grows, and says which film it is.
+        const year = page.locator('.llv-years__item[href$="/play/14/"]');
+        const look = () => year.evaluate(link => ({ wide: link.getBoundingClientRect().width, film: link.querySelector('.llv-years__film').offsetHeight }));
+        const before = await look();
+        await year.hover();
+        const after = await look();
+        assert.ok(before.film < 2 && after.film > 13 && after.wide > before.wide * 1.5, JSON.stringify([before, after]));
+        assert.equal(await year.innerText().then(words => words.replace(/\s+/g, ' ').trim()), '1941 Citizen Kane');
+        await done();
+    });
+
+    test('on a phone a row of years slides, and the year of the page is in sight', async () => {
+        const { page, done } = await open('play/41', { phone: true, still: false });
+        await page.waitForSelector('[data-llv-card]');
+        // The foot of the page, as the theme prints it.
+        await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<footer style="height:200px"></footer>'); window.scrollTo(0, document.documentElement.scrollHeight); });
+        const place = () => page.locator('.llv-years__row').evaluateAll(rows => rows.map(row => Math.round(new DOMMatrix(getComputedStyle(row.firstElementChild).transform).m41)));
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-years__row')).every(row => Math.abs(new DOMMatrix(getComputedStyle(row.firstElementChild).transform).m41) < 1), null, { timeout: 5000 }).catch(() => {});
+        assert.deepEqual([...new Set(await place())], [0], 'At the end of the page each row stands at its place');
+        const seen = await page.locator('.llv-years__item[aria-current="page"]').evaluate(link => {
+            const box = link.getBoundingClientRect(), row = link.closest('ul');
+            return { left: box.left, right: innerWidth - box.right, slides: row.scrollWidth > row.clientWidth * 2, film: link.querySelector('.llv-years__film').offsetHeight };
+        });
+        assert.ok(seen.left >= 0 && seen.right >= 0 && seen.slides && seen.film > 13, JSON.stringify(seen));
         await done();
     });
 
