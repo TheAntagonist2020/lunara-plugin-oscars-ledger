@@ -50,24 +50,17 @@ $assert(
 );
 
 // The pipe-delimited source fields have ONE shared prose formatter.
-preg_match('/public function format_pipe_list.*?\n    \}/s', $source, $public_formatter);
-preg_match('/private function humanize_pipe_list.*?\n    \}/s', $source, $private_formatter);
-$assert(!empty($public_formatter[0]), 'format_pipe_list should be a public formatter templates can call.');
-$assert(!empty($private_formatter[0]), 'humanize_pipe_list should exist.');
-if (!empty($public_formatter[0]) && !empty($private_formatter[0])) {
-    eval('class AAT_Pipe_List_Harness { ' . $public_formatter[0] . $private_formatter[0] . ' }');
+preg_match('/private function humanize_pipe_list.*?\n    \}/s', $source, $formatter);
+$assert(!empty($formatter[0]), 'humanize_pipe_list should exist.');
+if (!empty($formatter[0])) {
+    eval('class AAT_Pipe_List_Harness { ' . str_replace('private function', 'public function', $formatter[0]) . ' }');
     $h = new AAT_Pipe_List_Harness();
-    $assert($h->format_pipe_list('7th Heaven|Street Angel|Sunrise') === '7th Heaven, Street Angel and Sunrise', 'Three values should read "A, B and C".');
-    $assert($h->format_pipe_list('Diane|Angela|The Wife') === 'Diane, Angela and The Wife', 'Multi-character detail should read as prose.');
-    $assert($h->format_pipe_list('The Noose|The Patent Leather Kid') === 'The Noose and The Patent Leather Kid', 'Two values should read "A and B".');
-    $assert($h->format_pipe_list(' Sunrise ') === 'Sunrise', 'Single values should pass through trimmed.');
-    $assert($h->format_pipe_list('') === '', 'Empty values should stay empty.');
+    $assert($h->humanize_pipe_list('7th Heaven|Street Angel|Sunrise') === '7th Heaven, Street Angel and Sunrise', 'Three values should read "A, B and C".');
+    $assert($h->humanize_pipe_list('Diane|Angela|The Wife') === 'Diane, Angela and The Wife', 'Multi-character detail should read as prose.');
+    $assert($h->humanize_pipe_list('The Noose|The Patent Leather Kid') === 'The Noose and The Patent Leather Kid', 'Two values should read "A and B".');
+    $assert($h->humanize_pipe_list(' Sunrise ') === 'Sunrise', 'Single values should pass through trimmed.');
+    $assert($h->humanize_pipe_list('') === '', 'Empty values should stay empty.');
 }
-
-// A public template must render pipe-delimited fields as prose, never raw.
-$entity_page = file_get_contents($root . '/templates/entity-page.php');
-$assert(strpos($entity_page, "esc_html((string) \$r['detail'])") === false, 'entity-page.php should not print the raw detail field.');
-$assert(strpos($entity_page, 'format_pipe_list') !== false, 'entity-page.php should format the detail field.');
 
 if ($failures) {
     fwrite(STDERR, implode("\n", $failures) . "\n");

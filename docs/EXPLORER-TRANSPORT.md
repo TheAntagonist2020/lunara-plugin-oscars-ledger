@@ -63,12 +63,12 @@ underlying awards data unavailable.
 
 ## Lifecycle and history
 
-`aat-ledger-explorer` and `aat-ledger-motion` mount through
-`window.LunaraApp.register()` when the theme provides it, and otherwise work on
+`aat-ledger-explorer` mounts through
+`window.LunaraApp.register()` when the theme provides it, and otherwise works on
 initial load plus `lunara:page:mount`/`lunara:page:teardown` window events.
 `detail.root` scopes each lifecycle. Repeated mounts are idempotent. Cleanup removes
 listeners/captions, aborts requests and cancels timers, animation frames and
-observers. Motion teardown restores final counts and visible server content.
+observers.
 
 Explorer history merges existing state and updates both top-level `url` and
 `lle:{base,url}`. It only owns a popstate when an attached Explorer root matches
@@ -84,11 +84,10 @@ Local behavior checks:
 - `php tests/explorer-snapshot-runtime.php`
 - `php tests/explorer-page-runtime.php`
 - `node tests/explorer-lifecycle-runtime.js`
-- `node tests/ledger-motion-lifecycle-runtime.js`
 - Existing read-API, Explorer media and page-store tests.
 
 CI runs every PHP test and every top-level JS browser test. Fixture browsers test
-production scripts and real motion markup, with deterministic transport/WordPress
+production scripts and real markup, with deterministic transport/WordPress
 stubs; they do not establish deployed WordPress.com behavior.
 
 After plugin-first deployment, the release check must confirm the expected plugin

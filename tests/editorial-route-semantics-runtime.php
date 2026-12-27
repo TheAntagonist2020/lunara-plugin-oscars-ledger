@@ -6,8 +6,8 @@ function verify_route_semantics($condition, $message) {
     $checks++;
     if (!$condition) { throw new RuntimeException($message); }
 }
-function render_route_semantics($route, $variant = '') {
-    $process = proc_open(array(PHP_BINARY, __DIR__ . '/fixtures/ledger-routes.php', $route, $variant), array(
+function render_route_semantics($atts) {
+    $process = proc_open(array(PHP_BINARY, __DIR__ . '/fixtures/ledger-table.php', base64_encode(json_encode($atts))), array(
         1 => array('pipe', 'w'), 2 => array('pipe', 'w'),
     ), $pipes, null, null, array('bypass_shell' => true));
     if (!is_resource($process)) { throw new RuntimeException('Could not render route fixture'); }
@@ -37,7 +37,7 @@ $cases = array(
 );
 foreach ($cases as $case) {
     list($label, $atts, $expected) = $case;
-    $xpath = render_route_semantics('table', base64_encode(json_encode($atts)));
+    $xpath = render_route_semantics($atts);
     $links = $xpath->query('//noscript//a');
     verify_route_semantics($links->length === count($expected), $label . ': no-JS destinations must preserve the exact ceremony scope');
     foreach ($links as $index => $link) {

@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__);
-$css = implode("\n", array_map(static function ($sheet) use ($root) { return (string) file_get_contents($root . '/assets/css/' . $sheet); }, array('ledger-base.css', 'ledger-profile.css', 'ledger-table.css'))); // 2.8.29: the route sheets in cascade order
+$css = implode("\n", array_map(static function ($sheet) use ($root) { return (string) file_get_contents($root . '/assets/css/' . $sheet); }, array('ledger-base.css', 'ledger-table.css'))); // 2.8.29: the route sheets in cascade order
 $failures = array();
 
 $assert = function ($condition, $message) use (&$failures) {

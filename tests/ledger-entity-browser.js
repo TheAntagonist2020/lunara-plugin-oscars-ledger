@@ -1,0 +1,513 @@
+/* The page of one film, person or company in a real browser. The pages come from the shipped PHP
+ * over data/oscars.csv, the scripts and the stylesheets are the shipped files, and the clock is
+ * the test's own. Every check is about what a visitor sees or can do. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { after, before, describe, test } = require('node:test');
+const { execFileSync } = require('node:child_process');
+// LEDGER_ENGINE=webkit runs the same checks in the engine of Safari, which every browser on an iPhone uses.
+const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
+const slow = engine.name() === 'webkit'; // 3 times slower, so it gets fewer sizes and more time.
+const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+
+const root = path.resolve(__dirname, '..');
+const site = 'https://example.test';
+const draw = (...what) => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-entity.php'), ...what], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+const TITANIC = 'tt0120338', STREEP = 'nm0000658', WILLIAMS = 'nm0002354', ONE_STILL = 'tt0045793', ONE_NOMINATION = 'tt19770238', POSTER = 'tt0076843', BARE = 'tt0069946', FACELESS = 'nm0000706', HONOR = 'nm0000036', STUDIO = 'co0007143', REMARK = 'nm0933858', FACT = 'tt0070510';
+const pages = draw([TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, FACELESS, HONOR, STUDIO, REMARK, FACT].join(','));
+const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
+const css = read('css/ledger-live.css') + read('css/ledger-entity.css');
+const scripts = ['atlas', 'entity'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
+const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
+// The theme colours every link gold, whatever a component says.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+const drawing = (width, height, color) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
+
+let browser;
+before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
+after(() => browser.close());
+
+/** How wide a picture is, from its address. */
+const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
+const isStill = url => url.includes('image.tmdb.org');
+
+/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. */
+async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', broken = () => false, html = pages[id] } = {}) {
+    const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+    const page = await session.newPage();
+    page.setDefaultTimeout(slow ? 25000 : 8000);
+    const errors = [], loaded = [];
+    let gate = null;
+    page.on('pageerror', error => errors.push(error.message));
+    if (javaScript) {
+        await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
+        await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
+    }
+    const document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${id}</title><style>${base}${css}${themeLinks}</style></head><body><main>${html}</main>${scripts}</body></html>`;
+    await page.route('**/*', async route => {
+        const url = route.request().url();
+        if (route.request().resourceType() === 'image') {
+            loaded.push(url);
+            await gate;
+            if (broken(url)) return route.abort().catch(() => {});
+            return route.fulfill({ contentType: 'image/svg+xml', body: isStill(url) ? drawing(1280, 720, '#a04628') : drawing(200, 300, '#29465a') }).catch(() => {});
+        }
+        return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: document }) : route.abort();
+    });
+    await page.goto(`${site}/oscars/${{ t: 'title', n: 'name', c: 'company' }[id[0]]}/${id}/${hash}`);
+    if (javaScript) await page.waitForFunction(() => document.querySelector('.llv-show__light')); // The script stands.
+    const data = javaScript ? await page.evaluate(() => JSON.parse(document.querySelector('[data-llv-pictures]').textContent)) : null;
+    /** Waits until a nomination is on the stage with its scene. */
+    const stands = index => page.waitForFunction(([i, key]) => {
+        const open = Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => !nom.hidden), scenes = document.querySelectorAll('.llv-show__scene:not(.is-beside)');
+        return open === i && (!key || (scenes.length && scenes[scenes.length - 1].dataset.key === key));
+    }, [index, data.scenes[index]]);
+    return {
+        page, errors, loaded, data, stands,
+        count: await page.locator('[data-llv-nom]').count(),
+        words: () => page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).find(nom => !nom.hidden).querySelector('.llv-nom__title').textContent),
+        go: async index => { await page.locator('[data-llv-go]').nth(index).evaluate(slice => slice.click()); await stands(index); },
+        pass: ms => page.clock.runFor(ms),
+        rest: () => page.evaluate(() => document.getAnimations().forEach(animation => animation.finish())),
+        /** From now on no picture arrives, until the test calls what this returns. */
+        hold: () => { let open; gate = new Promise(resolve => { open = resolve; }); return () => { gate = null; open(); }; },
+        done: async () => { assert.deepEqual(errors, []); await session.close(); }
+    };
+}
+
+/** What is wrong with the places of the words, the strip and the race, for the nomination on the stage. */
+const faults = page => page.evaluate(() => {
+    const seen = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden', wide = document.documentElement.clientWidth, wrong = [];
+    const nom = Array.from(document.querySelectorAll('[data-llv-nom]')).find(one => !one.hidden), way = document.querySelector('.llv-show__way');
+    const lines = node => {
+        const range = document.createRange(), size = parseFloat(getComputedStyle(node).fontSize) * .16, box = node.getBoundingClientRect(), cut = getComputedStyle(node).overflowY === 'hidden';
+        range.selectNodeContents(node);
+        return Array.from(range.getClientRects()).filter(line => line.width > 1 && !(cut && line.top > box.bottom - 4)).map(line => ({ node, text: node.textContent.trim().slice(0, 40), left: line.left, right: line.right, top: line.top + size, bottom: line.bottom - size }));
+    };
+    const cross = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    if (document.documentElement.scrollWidth > wide) wrong.push(`the page is ${document.documentElement.scrollWidth - wide}px too wide`);
+    const texts = [...document.querySelectorAll('.llv-show__head :is(.llv-trail, h1, .llv-show__tally)'), ...nom.querySelectorAll('.llv-nom__words > :is(p, h2)')].filter(seen).flatMap(lines);
+    const strip = way ? way.getBoundingClientRect() : null;
+    texts.forEach((line, i) => {
+        if (line.left < -1 || line.right > wide + 1) wrong.push(`"${line.text}" leaves the screen`);
+        if (strip && line.top < strip.bottom - 1 && line.bottom > strip.top + 6 && innerWidth > 860) wrong.push(`"${line.text}" runs into the strip`);
+        texts.slice(i + 1).filter(other => other.node !== line.node && cross(line, other)).forEach(other => wrong.push(`"${line.text}" runs into "${other.text}"`));
+    });
+    // The labels below the strip and the names of a race: next to each other, and never one over the other.
+    ['.llv-reel__label', '.llv-band__name'].forEach(kind => {
+        const labels = Array.from((kind === '.llv-reel__label' ? document : nom).querySelectorAll(kind)).filter(seen).flatMap(lines);
+        labels.forEach((line, i) => labels.slice(i + 1).filter(other => other.node !== line.node && cross(line, other)).forEach(other => wrong.push(`"${line.text}" touches "${other.text}"`)));
+    });
+    return Array.from(new Set(wrong));
+});
+const place = (page, what) => page.evaluate(what => { const box = document.querySelector(what).getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height }; }, what);
+
+describe('page of a film or a person', { concurrency: 4 }, () => {
+    test('a film opens with Best Picture, and the first screen holds its name, its scene and the strip of all nominations', async () => {
+        for (const id of [TITANIC, STREEP, POSTER]) {
+            for (const [width, height] of slow ? [[390, 664], [1280, 680]] : [[390, 664], [393, 659], [430, 739], [768, 954], [1280, 680], [1366, 650], [1440, 900], [1920, 940], [2560, 1270]]) {
+                const { page, count, done } = await open(id, { phone: width < 760, width, height });
+                const screen = await place(page, '.llv-show__screen'), title = await place(page, '.llv-title'), strip = await place(page, '.llv-reel');
+                assert.ok(title.top >= 0 && title.bottom < height && strip.bottom <= height + 1 && screen.top < height / 3, `${id}, ${width}x${height}: ${JSON.stringify({ screen, title, strip })}`);
+                assert.ok(screen.width >= width * .7 && strip.width >= width - 1, `${id}, ${width}x${height}: the scene and the strip fill the width`);
+                assert.equal(await page.locator('[data-llv-go]').count(), count);
+                assert.deepEqual(await faults(page), [], `${id}, ${width}x${height}`);
+                await done();
+            }
+        }
+        const { page, words, done } = await open(TITANIC);
+        assert.equal(await words(), 'Best Picture');
+        assert.equal(await page.locator('[data-llv-go][aria-current="true"]').getAttribute('data-llv-go'), '0');
+        await done();
+    });
+
+    test('only the first scene loads in full, in the size in which it is painted', async () => {
+        for (const [width, height, dpr] of [[390, 664, 3], [820, 1100, 2], [1280, 800, 1], [1920, 940, 1], [2560, 1270, 1.5]]) {
+            const { page, loaded, data, done } = await open(TITANIC, { phone: width < 760, width, height, dpr });
+            const need = await page.evaluate(phone => { const box = document.querySelector('.llv-show__still').getBoundingClientRect(); return Math.max(box.width, box.height * 16 / 9); }, width < 861) * Math.min(dpr, 2);
+            const first = width_of(loaded.find(isStill)), sizes = [780, 1280, 1920, 2560];
+            assert.ok(first >= need * .8 || first === 2560 || first === Number(data.stills[data.scenes[0]].split(' ')[1]), `${width}x${height}, ${dpr} pixels for each point: painted ${Math.round(need)} pixels wide, the file has ${first}`);
+            assert.ok(first <= (sizes.find(size => size >= need * .94) || 2560), `${width}x${height}: the file is not too large: ${first} for ${Math.round(need)}`);
+            await page.waitForFunction(() => document.querySelector('.llv-nom__race img[src]')); // The first nomination has its race.
+            const large = data.scenes.filter((scene, i) => data.scenes.indexOf(scene) === i && loaded.some(url => width_of(url) > 780 && url.includes(scene)));
+            assert.ok(large.length <= 2, `This scene and the next one: ${large.join(' ')}`);
+            assert.equal(await page.locator('[data-llv-nom][hidden] img[src]').count(), 0, 'Everything else waits');
+            await done();
+        }
+    });
+
+    test('a tap on a slice brings its nomination: the words, the scene, the race and an address', async () => {
+        for (const size of [{ phone: true }, {}]) {
+            const { page, data, words, go, done } = await open(TITANIC, size);
+            const names = await page.locator('[data-llv-go]').evaluateAll(all => all.map(slice => slice.querySelector('.llv-sr').textContent));
+            const costumes = names.indexOf('Costume Design. Won');
+            assert.ok(costumes > 0);
+            await go(costumes);
+            assert.equal(await words(), 'Costume Design');
+            assert.equal(await page.locator('[data-llv-go][aria-current="true"]').getAttribute('data-llv-go'), String(costumes));
+            assert.equal(await page.textContent('[data-llv-spoken]'), 'Costume Design. Won', 'A screen reader hears it');
+            assert.ok(page.url().endsWith('#oscar-costume-design'), 'The address names the nomination');
+            assert.equal(await page.evaluate(() => window.history.length), 2, 'The way back leaves the page with one step'); // about:blank and the page
+            assert.equal(await page.evaluate(() => window.scrollY), 0, 'The page stays where it is');
+            const scene = await page.evaluate(() => { const all = document.querySelectorAll('.llv-show__scene'); return all[all.length - 1].querySelector('img').src; });
+            assert.ok(scene.includes(data.scenes[costumes]), 'The scene is the one of this race');
+            await page.waitForFunction(() => { const race = document.querySelectorAll('[data-llv-nom]:not([hidden]) .llv-nom__race img'); return race.length === 5 && Array.from(race).every(img => img.naturalWidth); });
+            assert.deepEqual(await faults(page), []);
+            await done();
+        }
+    });
+
+    test('arrows, keys and buttons go through all nominations, and around the ends', async () => {
+        const { page, count, stands, done } = await open(TITANIC);
+        await page.click('[data-llv-turn="1"]');
+        await stands(1);
+        await page.click('[data-llv-turn="-1"]');
+        await page.click('[data-llv-turn="-1"]');
+        await stands(count - 1);
+        await page.locator('[data-llv-go]').nth(count - 1).focus();
+        for (const [key, index] of [['ArrowRight', 0], ['ArrowRight', 1], ['ArrowLeft', 0]]) {
+            await page.keyboard.press(key);
+            await stands(index);
+            assert.equal(await page.evaluate(() => document.activeElement.dataset.llvGo), String(index), 'The focus goes with it');
+        }
+        await done();
+    });
+
+    test('the strip stands still while the words change', async () => {
+        for (const id of [TITANIC, STREEP, STUDIO]) {
+            for (const size of [{ phone: true }, {}, { width: 1366, height: 650 }]) {
+                const { page, count, done } = await open(id, size);
+                const moved = await page.evaluate(() => {
+                    const noms = Array.from(document.querySelectorAll('[data-llv-nom]')), was = noms.findIndex(nom => !nom.hidden), top = () => Math.round(document.querySelector('.llv-show__way').getBoundingClientRect().top), start = top();
+                    const all = noms.map((nom, i) => { noms.forEach((other, k) => { other.hidden = k !== i; }); return nom.classList.contains('is-tall') ? 0 : Math.abs(top() - start); });
+                    noms.forEach((nom, i) => { nom.hidden = i !== was; });
+                    return all.filter(way => way > 1);
+                });
+                assert.ok(moved.length <= count * .03, `${id}, ${JSON.stringify(size)}: the strip moves ${moved.length} times: ${moved}`);
+                await done();
+            }
+        }
+    });
+
+    test('every nomination has room for its words, on a phone and on a computer', async () => {
+        for (const id of [TITANIC, STREEP, ONE_STILL, REMARK, HONOR, FACELESS]) {
+            for (const [width, height] of slow ? [[390, 664]] : [[320, 568], [390, 664], [874, 292], [1024, 700], [1366, 620]]) {
+                const { page, count, done } = await open(id, { phone: width < 760, width, height });
+                for (let index = 0; index < count; index++) {
+                    await page.evaluate(index => document.querySelectorAll('[data-llv-nom]').forEach((nom, i) => { nom.hidden = i !== index; }), index);
+                    assert.deepEqual(await faults(page), [], `${id}, ${width}x${height}, nomination ${index}`);
+                }
+                await done();
+            }
+        }
+    });
+
+    test('a finger moves through the strip as through a film', async () => {
+        const { page, data, stands, words, pass, done } = await open(STREEP, { phone: true, still: false, dpr: 3 });
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.complete));
+        const strip = await place(page, '.llv-reel'), count = data.scenes.length, y = strip.top + strip.height / 2;
+        const touch = (type, x) => page.evaluate(([type, x, y]) => (type === 'pointerdown' ? document.elementFromPoint(x, y) : window).dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 5, pointerType: 'touch', clientX: x, clientY: y })), [type, x, y]);
+        const middle = index => strip.left + strip.width * (index + .5) / count;
+        const first = await words();
+        await touch('pointerdown', middle(2));
+        await touch('pointermove', middle(2) + 3);
+        assert.equal(await words(), first, 'A finger that only shakes changes nothing');
+        for (const index of [6, 12, count - 1, 9]) {
+            await touch('pointermove', middle(index));
+            await stands(index);
+            assert.ok(Math.abs((await place(page, '.llv-reel')).top - strip.top) < 1, 'The strip does not move away from the finger');
+            assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-nom__race img[src]').count(), 0, 'The race waits until the finger rests');
+            assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]:not([hidden]) img')).filter(img => getComputedStyle(img).visibility === 'visible').length), 0, 'A face that did not come yet shows no empty frame');
+        }
+        await pass(200);
+        await page.waitForFunction(() => document.querySelector('[data-llv-nom]:not([hidden]) .llv-nom__race img[src]')); // The finger is still down.
+        assert.equal(await page.locator('[data-llv-nom] img[src]').count(), await page.locator('[data-llv-nom]:not([hidden]) img[src], [data-llv-nom="1"] img[src]').count(), 'The nominations under a quick finger load nothing');
+        await touch('pointerup', middle(9));
+        await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene .llv-show__still'); const last = all[all.length - 1]; return last.src.includes(key) && !last.src.includes('/w300/') && !last.src.includes('/w500/'); }, data.scenes[9]);
+        assert.equal(await page.locator('.is-playing').count(), 0, 'The page stopped to turn by itself');
+        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.llv-reel')).touchAction), 'pan-y pinch-zoom', 'Up and down still scroll the page, and 2 fingers still make it larger');
+        await done();
+    });
+
+    test('a finger that goes sideways over the scene pulls the next one in', async () => {
+        const { page, data, stands, words, rest, done } = await open(TITANIC, { phone: true, still: false });
+        const screen = await place(page, '.llv-show__screen'), y = screen.top + screen.height / 2;
+        const send = (type, x, dy = 0) => page.evaluate(([type, x, y]) => document.querySelector('[data-llv-screen]').dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y })), [type, x, y + dy]);
+        const left = what => page.evaluate(what => { const node = document.querySelector(what); return node ? Math.round(node.getBoundingClientRect().left) : null; }, what);
+        await send('pointerdown', 300);
+        await send('pointermove', 200);
+        assert.equal(await left('.is-beside'), 290, 'The next scene comes with the finger');
+        await send('pointermove', 280);
+        await page.waitForTimeout(80); // A slow finger that turns back.
+        await page.clock.runFor(500);
+        await send('pointercancel', 280);
+        await rest();
+        await page.waitForFunction(() => !document.querySelector('.is-beside'));
+        assert.equal(await words(), 'Best Picture', 'A finger that goes back changes nothing');
+        await send('pointerdown', 300);
+        for (const x of [260, 180, 120]) await send('pointermove', x);
+        await send('pointerup', 120);
+        await stands(1);
+        await rest();
+        await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
+        assert.equal(await left('.llv-show__scene'), 0, 'It fills the screen');
+        assert.ok(page.url().endsWith('#oscar-best-director'));
+        // The other way, and from the edge of the phone: that is the way back of the browser.
+        await send('pointerdown', 100);
+        for (const x of [140, 220, 300]) await send('pointermove', x);
+        await send('pointerup', 300);
+        await stands(0);
+        await rest();
+        await send('pointerdown', 10);
+        for (const x of [60, 200, 330]) await send('pointermove', x);
+        await send('pointerup', 330);
+        assert.equal(await words(), 'Best Picture');
+        assert.equal(data.scenes.length, 14);
+        await done();
+    });
+
+    test('by itself the page turns to the next nomination, and the first touch stops it', async () => {
+        const { page, stands, pass, rest, words, done } = await open(TITANIC, { still: false });
+        await page.waitForFunction(() => document.querySelector('.llv-show.is-playing'));
+        await page.evaluate(() => new Promise(resolve => new IntersectionObserver(([entry], io) => { if (entry.isIntersecting) { io.disconnect(); resolve(); } }, { threshold: .4 }).observe(document.querySelector('[data-llv-screen]'))));
+        await page.waitForTimeout(100);
+        await pass(5300);
+        await stands(1);
+        await pass(5300);
+        await stands(2);
+        assert.ok(!page.url().includes('#'), 'The address changes only when the visitor asks for something');
+        await rest();
+        await page.click('[data-llv-play]');
+        assert.equal(await page.getAttribute('[data-llv-play]', 'aria-label'), 'Play');
+        await pass(20000);
+        assert.equal(await words(), 'Best Actress');
+        await page.click('[data-llv-play]');
+        await stands(3);
+        assert.equal(await page.getAttribute('[data-llv-play]', 'aria-label'), 'Pause');
+        await page.locator('[data-llv-go]').nth(7).click();
+        await stands(7);
+        await pass(20000);
+        await stands(7);
+        await done();
+    });
+
+    test('with less motion nothing turns by itself, and nothing slides', async () => {
+        const { page, go, pass, words, done } = await open(TITANIC);
+        await pass(30000);
+        assert.equal(await words(), 'Best Picture');
+        await go(5);
+        assert.equal(await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length), 0);
+        assert.equal(await page.locator('.llv-show__scene').count(), 1);
+        await done();
+    });
+
+    test('an address opens its nomination, and the page does not jump', async () => {
+        for (const still of [true, false]) {
+            const { page, words, pass, done } = await open(TITANIC, { hash: '#oscar-visual-effects', still, phone: true });
+            await page.waitForFunction(() => location.hash === '#oscar-visual-effects' && !document.querySelector('#oscar-visual-effects').hidden);
+            assert.equal(await words(), 'Visual Effects');
+            assert.equal(await page.evaluate(() => window.scrollY), 0, 'The name and the scene stay on the screen');
+            await pass(20000);
+            assert.equal(await words(), 'Visual Effects', 'It stays until the visitor goes on');
+            await done();
+        }
+        const { words, done } = await open(TITANIC, { hash: '#oscar-no-such-race' });
+        assert.equal(await words(), 'Best Picture');
+        await done();
+    });
+
+    test('without the script every nomination stands on the page, and the strip leads to it', async () => {
+        const { page, count, done } = await open(TITANIC, { javaScript: false });
+        assert.equal(await page.locator('.llv-show__still').isVisible(), true);
+        for (let index = 0; index < count; index++) assert.equal(await page.locator('.llv-nom__title').nth(index).isVisible(), true, `Nomination ${index}`);
+        assert.equal(await page.locator('[data-llv-player]').isVisible(), false, 'A button that can do nothing is not there');
+        await page.locator('[data-llv-go]').nth(10).click();
+        assert.ok(page.url().includes('#oscar-'));
+        await done();
+    });
+
+    test('a film with one still: the slices show the people, and the camera looks at another part of the scene', async () => {
+        const { page, count, go, done } = await open(ONE_STILL, { still: false });
+        assert.ok(await page.locator('.llv-reel__item.is-face img').count() > count / 2, 'Faces stand on the strip');
+        const looks = new Set();
+        for (const index of [1, 2, 3]) {
+            await go(index);
+            looks.add(await page.evaluate(() => document.querySelector('.llv-show__scene:last-child .llv-show__still').style.transform));
+        }
+        assert.equal(looks.size, 3);
+        assert.equal(await page.locator('.llv-show__scene').count(), 1, 'It is one and the same picture');
+        await done();
+    });
+
+    test('one nomination: no strip and no buttons, and the race stands in their place', async () => {
+        for (const id of [ONE_NOMINATION, FACELESS, HONOR]) {
+            for (const [width, height] of [[390, 664], [1280, 720]]) {
+                const { page, count, done } = await open(id, { phone: width < 760, width, height });
+                assert.equal(count, 1);
+                assert.equal(await page.locator('.llv-reel, [data-llv-player]').count(), 0);
+                assert.deepEqual(await faults(page), [], `${id}, ${width}x${height}`);
+                if (id !== HONOR) {
+                    const race = await place(page, '.llv-nom__race');
+                    assert.ok(race.top < height && race.height > 100, `${id}, ${width}x${height}: the race begins on the first screen: ${race.top}`);
+                    await page.waitForFunction(() => document.querySelector('.llv-nom__race img').naturalWidth);
+                }
+                await done();
+            }
+        }
+    });
+
+    test('under the mouse a rival opens and shows the scene of the film', async () => {
+        const { page, data, go, pass, done } = await open(STREEP, { still: false });
+        await go(3);
+        const rival = page.locator('[data-llv-nom]:not([hidden]) .llv-band__item[data-llv-film]').nth(1);
+        const before = (await rival.boundingBox()).width;
+        await rival.hover();
+        await pass(200);
+        await page.waitForFunction(() => document.querySelector('.is-open .llv-band__film.is-here'));
+        await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
+        assert.ok((await rival.boundingBox()).width > before * 1.3, 'It is wider now');
+        assert.ok((await page.locator('.is-open .llv-band__film').getAttribute('src')).includes(data.stills[await rival.getAttribute('data-llv-film')].split(' ')[0]), 'The scene of the film');
+        await page.mouse.move(5, 5);
+        await page.waitForFunction(() => !document.querySelector('.llv-band__item.is-open'));
+        await done();
+    });
+
+    test('face to face: a rival, and each year in which the two met', async () => {
+        for (const size of [{ phone: true }, {}]) {
+            const { page, done } = await open(STREEP, size);
+            const told = () => page.locator('.llv-duel__meet:not([hidden]) .llv-duel__told').innerText();
+            await page.locator('[data-ledger-duel]').scrollIntoViewIfNeeded();
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-duel__meet:not([hidden]) img')).every(img => img.naturalWidth));
+            const first = await told();
+            await page.locator('[data-llv-years] button').nth(1).click();
+            assert.notEqual(await told(), first, 'Another year');
+            assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true', 'The focus stays on the year');
+            await page.locator('[data-llv-rival]').nth(1).click();
+            assert.equal(await page.locator('[data-llv-rival][aria-pressed="true"]').getAttribute('data-llv-rival'), '1');
+            assert.equal(await page.locator('.llv-duel__meet:not([hidden])').count(), 1);
+            await page.locator('[data-llv-rival]').nth(2).focus();
+            await page.keyboard.press('Space');
+            assert.equal(await page.locator('[data-llv-rival][aria-pressed="true"]').getAttribute('data-llv-rival'), '2', 'The space key picks one too');
+            const halves = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-duel__meet:not([hidden]) .llv-duel__half')).map(half => { const box = half.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.right), Math.round(box.top)]; }));
+            assert.ok(halves[0][1] - halves[1][0] < (size.phone ? 390 : 1280) * .12 && halves[0][2] === halves[1][2], `The two stand side by side, with a slanted cut: ${JSON.stringify(halves)}`);
+            await done();
+        }
+    });
+
+    test('a fact stands in large letters, with a picture of each film and person', async () => {
+        for (const [id, count] of [[TITANIC, 3], [FACT, 2]]) {
+            for (const size of [{ phone: true }, {}]) {
+                const { page, done } = await open(id, size);
+                await page.locator('.is-fact').scrollIntoViewIfNeeded();
+                assert.equal(await page.locator('.is-fact .llv-band__item').count(), count);
+                await page.waitForFunction(() => Array.from(document.querySelectorAll('.is-fact img')).slice(0, 2).every(img => img.naturalWidth));
+                assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.is-fact h2')).fontSize)) >= (size.phone ? 20 : 30));
+                const words = await place(page, '.is-fact h2'), band = await place(page, '.is-fact .llv-band');
+                if (id === FACT && !size.phone) assert.ok(band.left >= words.right - 1 && words.top > band.top, 'Beside 2 pictures the words stand on the left');
+                else assert.ok(band.top >= words.bottom, 'The pictures stand below the words');
+                await done();
+            }
+        }
+    });
+
+    test('a long remark of the Academy is closed, and opens with a tap', async () => {
+        const { page, go, done } = await open(REMARK, { phone: true });
+        await go(await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => nom.querySelector('details'))));
+        const remark = page.locator('[data-llv-nom]:not([hidden]) details.llv-nom__remark');
+        assert.equal(await remark.locator('p').isVisible(), false);
+        await remark.locator('summary').click();
+        assert.ok((await remark.locator('p').innerText()).length > 600);
+        assert.deepEqual(await faults(page), []);
+        await done();
+    });
+
+    test('a picture that does not arrive leaves no empty frame', async () => {
+        const { page, go, done } = await open(STREEP, { broken: url => !isStill(url) || width_of(url) < 780 });
+        await go(4);
+        await page.waitForFunction(() => !document.querySelector('[data-llv-nom]:not([hidden]) .llv-nom__race img'));
+        assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-band__picture').count(), 0);
+        assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-nom__race .llv-band__name').count(), 5, 'The names stay');
+        await done();
+        const dark = await open(TITANIC, { broken: isStill });
+        await dark.page.locator('[data-llv-go]').nth(4).click();
+        assert.equal(await dark.words(), 'Cinematography', 'Also without any scene the page goes on');
+        await dark.done();
+    });
+
+    test('while a scene is on its way the small one of its slice stands in, and a quick visitor gets the last one', async () => {
+        const { page, data, stands, hold, pass, done } = await open(STREEP, { still: false });
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.complete));
+        const release = hold();
+        await page.locator('[data-llv-go]').nth(8).click();
+        await pass(950);
+        await stands(8);
+        assert.ok(/\/w(300|500)\//.test(await page.evaluate(() => document.querySelector('.llv-show__scene:last-child img').src)), 'The small picture');
+        await page.locator('[data-llv-go]').nth(12).click();
+        await page.locator('[data-llv-go]').nth(15).click();
+        release();
+        await stands(15);
+        await page.waitForFunction(key => document.querySelector('.llv-show__scene:last-child img:last-child').src.includes(key), data.scenes[15]);
+        await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
+        await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
+        await done();
+    });
+
+    test('a film without a scene shows its poster, and one without any picture its words alone', async () => {
+        for (const size of [{ phone: true }, {}]) {
+            const poster = await open(POSTER, size);
+            assert.equal(await poster.page.locator('.llv-show.has-poster .llv-show__screen img').count() > 0, true);
+            assert.deepEqual(await faults(poster.page), []);
+            await poster.done();
+            const bare = await open(BARE, size);
+            assert.equal(await bare.page.locator('.llv-show.is-bare .llv-show__screen').evaluate(screen => screen.children.length), 0);
+            assert.deepEqual(await faults(bare.page), []);
+            assert.ok((await place(bare.page, '.llv-nom__title')).bottom < 664, 'The words begin at the top');
+            await bare.done();
+        }
+    });
+
+    test('60 nominations fit into the strip, with a word for each decade', async () => {
+        const { page, count, go, done } = await open(WILLIAMS, { phone: true });
+        assert.ok(count > 50);
+        const strip = await place(page, '.llv-reel');
+        assert.ok(strip.left >= -1 && strip.right <= 391);
+        assert.deepEqual(await page.locator('.llv-reel__label').evaluateAll(all => all.map(label => label.textContent).filter(Boolean)), ['1960s', '1970s', '1980s', '1990s', '2000s', '2010s', '2020s']);
+        assert.deepEqual(await faults(page), []);
+        await go(count - 1);
+        await done();
+    });
+
+    test('the page has square corners, large letters and room for a finger', async () => {
+        for (const id of [TITANIC, STREEP, FACT]) {
+            for (const size of [{ phone: true }, {}]) {
+                const { page, done } = await open(id, size);
+                await assertSquareSurfaces(page, id);
+                const small = await page.evaluate(() => {
+                    const wrong = [];
+                    document.querySelectorAll('.llv-entity *').forEach(node => {
+                        if (!node.getClientRects().length || !Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim()) || node.closest('.llv-sr, script, style, noscript')) return;
+                        if (parseFloat(getComputedStyle(node).fontSize) < 13) wrong.push(`${node.className || node.tagName}: ${getComputedStyle(node).fontSize}`);
+                    });
+                    document.querySelectorAll('.llv-entity :is(button, .llv-button, .llv-link, .llv-reel__link, .llv-band__link, summary)').forEach(node => {
+                        const box = node.getBoundingClientRect();
+                        if (box.width && box.height < 43.5) wrong.push(`${node.className || node.tagName} is ${Math.round(box.height)}px high`);
+                    });
+                    return Array.from(new Set(wrong));
+                });
+                assert.deepEqual(small, [], `${id}, ${JSON.stringify(size)}`);
+                await done();
+            }
+        }
+    });
+
+    test('when the page goes away everything stops', async () => {
+        const { page, pass, words, done } = await open(TITANIC, { still: false });
+        await page.waitForFunction(() => document.querySelector('.llv-show.is-playing'));
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('lunara:page:teardown', { detail: { root: document } })));
+        await pass(30000);
+        assert.equal(await words(), 'Best Picture');
+        assert.equal(await page.locator('.llv-show__light').count(), 0);
+        await done();
+    });
+});

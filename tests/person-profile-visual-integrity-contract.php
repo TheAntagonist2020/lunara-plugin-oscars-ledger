@@ -4,7 +4,6 @@ $root = dirname(__DIR__);
 
 $files = array(
     'academy-awards-table.php',
-    'templates/entity-page.php',
     'templates/poster-admin.php',
 );
 
@@ -24,7 +23,6 @@ foreach ($files as $relative_path) {
 }
 
 $plugin = $source['academy-awards-table.php'];
-$entity_template = $source['templates/entity-page.php'];
 $poster_admin = $source['templates/poster-admin.php'];
 
 foreach (array(
@@ -59,15 +57,6 @@ foreach (array(
     'contextual-fallback',
 ) as $forbidden) {
     $assert(strpos($person_visual_method, $forbidden) === false, "Person visual package should not use title-context imagery as a portrait state: {$forbidden}.");
-}
-
-foreach (array(
-    '$aat_person_visual_state',
-    '$aat_person_visual_source',
-    'has-person-visual-state-',
-    'has-person-visual-source-',
-) as $needle) {
-    $assert(strpos($entity_template, $needle) !== false, "Entity template should render person visual state hook {$needle}.");
 }
 
 foreach (array(

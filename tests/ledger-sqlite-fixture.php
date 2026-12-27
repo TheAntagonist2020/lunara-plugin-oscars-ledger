@@ -26,12 +26,19 @@ require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';
 require_once dirname(__DIR__) . '/includes/class-aat-atlas.php';
 require_once dirname(__DIR__) . '/includes/class-aat-film-stills.php';
 
+/** The fields of a post, from the table below. */
+function get_post_meta($id, $key, $single = false) { global $wpdb; return (string) $wpdb->get_var($wpdb->prepare('SELECT meta_value FROM wp_postmeta WHERE post_id = %d AND meta_key = %s', $id, $key)); }
+function update_meta_cache($type, $ids) { return array(); }
+function get_post_thumbnail_id($id) { return (int) get_post_meta($id, '_thumbnail_id', true); }
+
 /** The public helpers of the main plugin class that the ledger classes call. */
 class Academy_Awards_Table {
     public static $posters = array();
     public static $portraits = array();
     public static $reviews = array();
     public static $guides = array();
+    public static $scores = array();
+    public static $debriefs = array();
     /** Set to 0, it stands for a database that gives no answer. */
     public static $last = null;
     public static function get_instance() { static $instance; return $instance ??= new self(); }
@@ -62,6 +69,10 @@ class Academy_Awards_Table {
     public function get_categories_index_url() { return $this->get_entity_base_url() . 'categories/'; }
     public function get_about_url() { return $this->get_entity_base_url() . 'about/'; }
     public function get_route_context() {
+        $kind = array('title' => 'title', 'name' => 'person', 'company' => 'company')[get_query_var('aat_entity')] ?? '';
+        if ($kind !== '') {
+            return array('kind' => $kind, 'id' => strtolower(get_query_var('aat_entity_id')));
+        }
         $id = get_query_var('aat_hub_id');
         return get_query_var('aat_hub') === 'category' ? array('kind' => 'category', 'id' => $this->resolve_category_slug($id)) : array('kind' => 'ceremony', 'id' => (int) $id);
     }
@@ -73,6 +84,16 @@ class Academy_Awards_Table {
     public function get_review_post_type() { return 'review'; }
     public function get_review_imdb_meta_key() { return '_lunara_imdb_title_id'; }
     public function image_cdn_url($url, $args) { return 'https://i0.wp.com/' . preg_replace('~^https://~', '', $url) . '?' . http_build_query($args) . '&ssl=1'; }
+    public function get_entity_display_name($entity, $id) {
+        global $wpdb;
+        $label = (string) $wpdb->get_var($wpdb->prepare('SELECT label FROM wp_aat_entities WHERE entity_id = %s', $id));
+        if ($label === '' && ($row = $wpdb->get_results($wpdb->prepare("SELECT film, film_id FROM wp_academy_awards WHERE '|' || film_id || '|' LIKE %s LIMIT 1", '%|' . $id . '|%'), ARRAY_A))) {
+            $label = array_combine(explode('|', $row[0]['film_id']), explode('|', $row[0]['film']))[$id]; // The second film of one nomination has no row of its own.
+        }
+        return $label;
+    }
+    public function get_debrief_appearances_for_title_id($id, $limit = 6) { return array_slice(self::$debriefs[$id] ?? array(), 0, $limit); }
+    public function get_review_score_display($review) { return self::$scores[$review] ?? ''; }
     public function get_review_ids_for_title_id($id, $limit = 5) { return isset(self::$reviews[$id]) ? array(self::$reviews[$id]) : array(); }
     public function get_approved_ceremony_writeup($n) { return self::$guides[(int) $n] ?? array(); }
     public function render_shortcode($attributes) { return isset($attributes['category']) ? '<table data-category="' . esc_attr($attributes['category']) . '"></table>' : '<table data-ceremony="' . (int) $attributes['ceremony'] . '"></table>'; }
@@ -107,7 +128,7 @@ class Academy_Awards_Table {
         CREATE TABLE wp_aat_entities (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, sort_label TEXT);
         CREATE TABLE wp_aat_entity_stats (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, nominations INTEGER, wins INTEGER, ceremonies INTEGER, first_ceremony INTEGER, last_ceremony INTEGER);
         CREATE TABLE wp_aat_award_facts (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER UNIQUE, ceremony INTEGER, year_label TEXT, category_slug TEXT, winner INTEGER, official INTEGER, film_entity_id TEXT, primary_entity_id TEXT, primary_label TEXT);
-        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_status TEXT, post_mime_type TEXT, post_date TEXT);
+        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_status TEXT, post_mime_type TEXT, post_date TEXT, post_excerpt TEXT, post_content TEXT);
         CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
         CREATE TABLE wp_aat_award_nominees (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER, ceremony INTEGER, category_slug TEXT, entity_id TEXT, entity_type TEXT, entity_label TEXT, nominee_ordinal INTEGER, is_primary INTEGER, winner INTEGER);
     ');

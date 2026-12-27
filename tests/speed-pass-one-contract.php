@@ -7,7 +7,7 @@
  */
 $root = dirname(__DIR__);
 $plugin = file_get_contents($root . '/academy-awards-table.php');
-$entity = file_get_contents($root . '/templates/entity-page.php');
+$entity = file_get_contents($root . '/includes/class-aat-entity-page.php');
 $fail = array();
 $check = function ($ok, $msg) use (&$fail) { if (!$ok) { $fail[] = $msg; } };
 

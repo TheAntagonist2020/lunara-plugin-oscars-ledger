@@ -4,7 +4,6 @@ $root = dirname(__DIR__);
 
 $files = array(
     'academy-awards-table.php',
-    'templates/entity-page.php',
     'templates/poster-admin.php',
     'tools/person-portrait-batch-audit.php',
 );
@@ -25,7 +24,6 @@ foreach ($files as $relative_path) {
 }
 
 $plugin = is_string($source['academy-awards-table.php']) ? $source['academy-awards-table.php'] : '';
-$entity_template = is_string($source['templates/entity-page.php']) ? $source['templates/entity-page.php'] : '';
 $poster_admin = is_string($source['templates/poster-admin.php']) ? $source['templates/poster-admin.php'] : '';
 $batch_script = is_string($source['tools/person-portrait-batch-audit.php']) ? $source['tools/person-portrait-batch-audit.php'] : '';
 
@@ -61,13 +59,6 @@ foreach (array(
     "__('Contextual fallback'",
 ) as $forbidden) {
     $assert(strpos($person_audit_method, $forbidden) === false, "Person audit should not treat title backdrops as person portraits: {$forbidden}");
-}
-
-foreach (array(
-    '$aat_person_visual_state',
-    'no-portrait',
-) as $needle) {
-    $assert(strpos($entity_template, $needle) !== false, "Entity template should still expose honest no-portrait hooks: {$needle}");
 }
 
 foreach (array(
