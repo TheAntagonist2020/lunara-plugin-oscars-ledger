@@ -227,7 +227,7 @@
         const wall = root.querySelector('.llv-years') || root;
         const rows = Array.from(wall.querySelectorAll('.llv-years__row'));
         const memory = Atlas.memory('lunara-play');
-        const left = memory.read();
+        const left = memory.read(true);
         window.addEventListener('pagehide', function () {
             memory.write({ wall: wall.getBoundingClientRect().top, rows: rows.map(function (row) { return row.scrollLeft; }) });
         }, on);

@@ -734,6 +734,7 @@
                         regions[name].innerHTML = fresh[name];
                     }
                 });
+                complete();
                 if (data.title) {
                     document.title = data.title;
                 }
@@ -1062,7 +1063,7 @@
             ready: ready
         }) : null;
 
-        /* On a slow line the wall comes first. The pictures below it wait until it is complete (ledger-mosaic.css), or until the visitor goes on. */
+        /* On a slow line the wall comes first. The pictures below it wait until it is complete (ledger-mosaic.css), or until the visitor goes on or chooses another wall. */
         function complete() { root.classList.add('is-complete'); }
         if (wall) {
             wall.first.then(complete);

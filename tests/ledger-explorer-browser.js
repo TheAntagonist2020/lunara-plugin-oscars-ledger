@@ -225,6 +225,17 @@ describe('the wall', () => {
             assert.deepEqual(await stand(), before, `${state}: a part below the wall moved`);
             await done();
         }
+        // A visitor who chooses another wall before that gets all its pictures. The pictures of the first wall never come here.
+        let first = true;
+        const early = await open(HOME, { phone: true, complete: false, answer: async url => { if (first && /\.jpg$/.test(url.pathname)) await new Promise(() => {}); } });
+        await early.page.waitForSelector('[data-lle-stage].is-live');
+        first = false;
+        await early.page.locator('[data-wall-when] a', { hasText: '1940s' }).tap();
+        const place = () => early.page.evaluate(() => Array.from(document.querySelectorAll('.lle-results img'), image => getComputedStyle(image).translate).filter(place => place !== 'none').length);
+        await early.page.waitForFunction(() => /1940s/.test(document.querySelector('.lle-results').closest('.lle').textContent) && /decade=1940/.test(location.search));
+        await until(async () => !await place());
+        assert.equal(await place(), 0, 'The pictures below the wall still wait after a choice');
+        await early.done();
         const { page, asked, done } = await open(HOME, { answer: url => url.pathname.endsWith('/ledger-explorer.js') ? { status: 503, body: '' } : null }); // The script does not come at all.
         const doors = await page.evaluate(() => Array.from(document.querySelectorAll('.lle-door img'), image => image.src)), come = () => asked.filter(file => doors.includes(file)).length;
         assert.equal(come(), 0);

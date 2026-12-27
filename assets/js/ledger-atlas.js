@@ -94,6 +94,16 @@
         node.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
     }
 
+    /**
+     * What the visitor sees first comes first on a slow line. The pictures below it wait for `work`, or until the visitor
+     * goes on (.is-complete in ledger-live.css and ledger-mosaic.css). Their frames stand from the start.
+     */
+    function first(root, work, signal) {
+        const go = function () { root.classList.add('is-complete'); };
+        work.then(go, go);
+        window.addEventListener('scroll', go, { once: true, passive: true, signal: signal });
+    }
+
     const finger = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
 
     /** The keyboard of a phone covers half the page. It goes away when the answer comes. */
@@ -123,16 +133,6 @@
         if (document.readyState === 'complete') { tell(); return; }
         window.addEventListener('load', tell, { once: true });
         window.setTimeout(tell, 5000); // A script of another site can hold that event back.
-    }
-
-    /**
-     * What the visitor sees first comes first on a slow line. The pictures below it wait for `work`, or until the visitor
-     * goes on (.is-complete in ledger-live.css and ledger-mosaic.css). Their frames stand from the start.
-     */
-    function first(root, work, signal) {
-        const go = function () { root.classList.add('is-complete'); };
-        work.then(go, go);
-        window.addEventListener('scroll', go, { once: true, passive: true, signal: signal });
     }
 
     /**
@@ -615,9 +615,10 @@
     function memory(name) {
         const key = function () { return name + ':' + window.location.pathname + window.location.search; };
         return {
-            read: function () {
+            /** What the visitor left. `reload`: also after a new load. A phone does that by itself when it needs the room. */
+            read: function (reload) {
                 const way = window.performance.getEntriesByType('navigation')[0];
-                if (!way || !/^(back_forward|reload)$/.test(way.type)) return {};
+                if (!way || !(way.type === 'back_forward' || (reload && way.type === 'reload'))) return {};
                 try { return JSON.parse(window.sessionStorage.getItem(key())) || {}; } catch (error) { return {}; }
             },
             write: function (state) {
@@ -685,8 +686,8 @@
     }
 
     window.LunaraLedgerAtlas = {
-        bring: bring,
+        bring: bring, first: first,
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, first: first, decoded: decoded
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, decoded: decoded
     };
 })();

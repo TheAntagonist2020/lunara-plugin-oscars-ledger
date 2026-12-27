@@ -327,7 +327,7 @@
 
         // The way back: the chain comes after the browser has put the page back, so the page goes to its place again.
         const memory = Atlas.memory('lunara-connect');
-        const left = memory.read();
+        const left = memory.read(true);
         window.addEventListener('pagehide', function () { memory.write({ part: result.getBoundingClientRect().top }); }, on);
 
         const example = ready().then(function (answer) {
