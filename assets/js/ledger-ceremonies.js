@@ -584,7 +584,8 @@
             if (told === index) return;
             told = index;
             const night = nights[index];
-            when.textContent = night.year;
+            when.textContent = night.year.slice(0, 4);
+            when.appendChild(el('span', 'llv-reel__second', night.year.slice(4))); // As small as in the rolling year, which stands over it.
             title.firstElementChild.textContent = night.film;
             title.href = base + 'title/' + night.id + '/';
             line.textContent = night.line;

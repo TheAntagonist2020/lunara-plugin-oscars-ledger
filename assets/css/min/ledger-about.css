@@ -39,7 +39,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about__label{pointer-events:none}
 .llv-about .llv-about__tab:hover b{color:var(--llv-gold-light)}
 }
-@media (min-aspect-ratio: 1/1){.llv-about{--side:clamp(20px,3.4vw,80px);--side-right:clamp(20px,3.4vw,80px);--big:min(21vw,41vh);--high:max(300px,calc(var(--screen) - var(--top)));height:var(--high)}
+@media (min-aspect-ratio: 1/1){.llv-about{--side:clamp(20px,3.4vw,80px);--side-right:clamp(20px,3.4vw,80px);--big:min(21vw,41vh);--high:max(286px,calc(var(--screen) - var(--top)));height:var(--high)}
 .llv-about__wall{right:auto;left:50%;grid-template-columns:repeat(2,minmax(0,1fr));width:max(100%,calc(var(--high) * 2.3));transform:translateX(-50%)}
 .llv-about__numbers{grid-template-columns:repeat(4,minmax(0,1fr))}
 .llv-about .llv-about__play{font-size:clamp(1rem,0.95vw,1.9rem)}

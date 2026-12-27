@@ -25,13 +25,18 @@ const waiting = [], known = new Map();
 /** What the site answers for one name, see tests/fixtures/ledger-info-pages.php. */
 function draw(name) {
     if (!known.has(name)) {
-        known.set(name, new Promise((resolve, reject) => { waiting.push({ resolve, reject, name }); worker.stdin.write(name + '\n'); }));
+        known.set(name, new Promise((resolve, reject) => {
+            if (worker.exitCode !== null) throw new Error(`${name}: PHP stopped`);
+            waiting.push({ resolve, reject, name });
+            worker.stdin.write(name + '\n');
+        }));
     }
     return known.get(name);
 }
 
 async function start() {
-    worker = spawn(process.env.PHP_BINARY || 'php', [path.join(root, 'tests/fixtures/ledger-info-pages.php')], { stdio: ['pipe', 'pipe', 'inherit'] });
+    // Node gives PHP a socket to read from, and PHP leaves a socket that is quiet for 60 seconds. Tests that need no new page take longer.
+    worker = spawn(process.env.PHP_BINARY || 'php', ['-d', 'default_socket_timeout=-1', path.join(root, 'tests/fixtures/ledger-info-pages.php')], { stdio: ['pipe', 'pipe', 'inherit'] });
     readline.createInterface({ input: worker.stdout }).on('line', line => { const next = waiting.shift(); try { next.resolve(JSON.parse(line)); } catch { next.reject(new Error(`${next.name}: ${line.slice(0, 400)}`)); } });
     worker.on('exit', () => waiting.splice(0).forEach(one => one.reject(new Error(`${one.name}: PHP stopped`))));
     // The about page draws with WebGL. A test machine has no graphics card, and Chrome asks for this word before it draws without one.

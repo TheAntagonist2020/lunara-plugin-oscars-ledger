@@ -351,7 +351,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
         --side: clamp(20px, 3.4vw, 80px);
         --side-right: clamp(20px, 3.4vw, 80px);
         --big: min(21vw, 41vh);
-        --high: max(300px, calc(var(--screen) - var(--top)));
+        --high: max(286px, calc(var(--screen) - var(--top)));
         height: var(--high);
     }
 

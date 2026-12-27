@@ -28,6 +28,8 @@ const flaws = page => page.evaluate(() => {
         if (!boxes.some(box => x > box.left - 5 && x < box.right + 5 && y > box.top - 5 && y < box.bottom + 5)) wrong.push(`no picture at ${Math.round(x)}, ${Math.round(y - frame.top)}`);
     }
     if (frame.height < innerHeight * 0.3) wrong.push(`the wall is only ${Math.round(frame.height)}px high`);
+    const name = document.querySelector('[data-wall-title]').getBoundingClientRect().bottom + scrollY;
+    if (name > innerHeight) wrong.push(`the name of the wall ends at ${Math.round(name)}px, below the first screen`);
     return wrong.slice(0, 6);
 });
 
@@ -35,7 +37,7 @@ before(start);
 after(stop);
 
 describe('at every size', () => {
-    const SIZES = [[320, 568], [390, 664], [664, 390], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]];
+    const SIZES = [[320, 568], [390, 664], [664, 390], [874, 292], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]]; // Safari on an iPhone on its side, with its row of tabs, leaves 874 x 292.
     const STATES = {
         'all films': '', 'people': '?by=person', 'one person': `?entity=${STREEP}`, 'two people': `?entity=${STREEP},${HEPBURN}&compare=1`,
         'the winners of a night': '?ceremony=98&winner=1&by=film', 'a race': '?category=best-picture&decade=1930', 'a studio': '?by=company', 'years': '?by=year&pg=2'
@@ -103,15 +105,15 @@ describe('the wall', () => {
     });
 
     test('the words change and nothing below them moves', async () => {
-        for (const phone of [true, false]) {
-            const { page, done } = await open(`${HOME}?by=film`, { phone });
+        for (const view of [{ phone: true }, { phone: true, width: 874, height: 292 }, {}]) {
+            const { page, done } = await open(`${HOME}?by=film`, view);
             const top = () => page.locator('[data-wall-when]').evaluate(node => Math.round(node.getBoundingClientRect().top + scrollY));
             const before = await top();
             const names = await piece(page).evaluateAll(all => all.map(one => one.querySelector('img').alt).sort((a, b) => a.length - b.length));
             for (const name of [names[0], names.find(name => name.length > 15), names.find(name => name.length > 26), names.at(-1)]) {
                 await piece(page).evaluateAll((all, name) => all.find(one => one.querySelector('img').alt === name).querySelector('a').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })), name);
                 assert.equal(await title(page).innerText(), name);
-                assert.equal(await top(), before, `${name}, ${phone ? 'phone' : 'computer'}`);
+                assert.equal(await top(), before, `${name}, ${JSON.stringify(view)}`);
             }
             await done();
         }
