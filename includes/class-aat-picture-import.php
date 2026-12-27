@@ -313,11 +313,19 @@ final class AAT_Picture_Import {
 
     /** @return array|WP_Error What TMDB says. The values of $args are ready for an address. */
     public static function ask($path, $args) {
-        $args['api_key'] = Academy_Awards_Table::get_instance()->get_tmdb_api_key();
-        $response = wp_remote_get(add_query_arg($args, self::TMDB . $path), array('timeout' => 15));
-        $answer = is_wp_error($response) ? null : json_decode((string) wp_remote_retrieve_body($response), true);
-        // A page of errors and a request too many are no answer. An unknown number is one.
-        return is_array($answer) && in_array((int) wp_remote_retrieve_response_code($response), array(200, 404), true) ? $answer : new WP_Error('aat_silent', 'TMDB did not answer.');
+        $response = wp_remote_get(self::address($path, $args), array('timeout' => 15));
+        $answer = is_wp_error($response) ? null : self::read((int) wp_remote_retrieve_response_code($response), wp_remote_retrieve_body($response));
+        return $answer === null ? new WP_Error('aat_silent', 'TMDB did not answer.') : $answer;
+    }
+
+    public static function address($path, $args) {
+        return add_query_arg($args + array('api_key' => Academy_Awards_Table::get_instance()->get_tmdb_api_key()), self::TMDB . $path);
+    }
+
+    /** @return array|null A page of errors and a request too many are no answer. An unknown number is one. */
+    public static function read($code, $body) {
+        $answer = json_decode((string) $body, true);
+        return is_array($answer) && in_array($code, array(200, 404), true) ? $answer : null;
     }
 
     /** "Bong Joon Ho" and "Bong Joon-ho", "Mrs. Patrick Campbell" and "Patrick Campbell", "Joe Letteri" and "Joseph Letteri". */
