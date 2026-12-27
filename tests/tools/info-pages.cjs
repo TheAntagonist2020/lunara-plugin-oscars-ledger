@@ -63,8 +63,9 @@ async function stop() {
  * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts. `density` is
  * how many pixels the screen has for each point. `camera` is how much of the screen a phone on its side keeps for its
  * camera, at the left and at the right. `state` is "nominations" for the site in the weeks before an Oscar night.
+ * `complete` waits for all pictures of the page. A test that holds them back says no.
  */
-async function open(address, { state = '', phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1, camera = 0 } = {}) {
+async function open(address, { state = '', phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1, camera = 0, complete = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(10000);
@@ -106,7 +107,7 @@ async function open(address, { state = '', phone = false, width = phone ? 390 : 
         const scripts = files.filter(file => file.endsWith('.js')).map(file => `<script src="${file}" defer></script>`).join('');
         return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>${links}<style>${THEME}</style></head><body class="aat-shell-page"><header></header><main id="main">${html}</main><footer style="height:300px"></footer>${scripts}</body></html>` });
     }
-    await page.goto(SITE + address).catch(error => { throw new Error(`${address} did not load: ${error.message.split('\n')[0]} It asked for ${asked.length} files. No answer yet: ${Array.from(pending).join(', ') || 'none'}`); });
+    await page.goto(SITE + address, { waitUntil: complete ? 'load' : 'domcontentloaded' }).catch(error => { throw new Error(`${address} did not load: ${error.message.split('\n')[0]} It asked for ${asked.length} files. No answer yet: ${Array.from(pending).join(', ') || 'none'}`); });
     return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };
 }
 

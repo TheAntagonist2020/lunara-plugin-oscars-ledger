@@ -234,6 +234,41 @@ describe('the wall', () => {
         await done();
     });
 
+    test('by itself the wall never goes where it has nothing to show', async () => {
+        const gates = [0, 1].map(() => { let open; const pass = new Promise(go => { open = go; }); return { open, pass }; });
+        let gate = 0, broken = false;
+        const { page, pass, done } = await open(HOME, { still: false, stopped: true, complete: false, answer: async url => {
+            if (url.pathname.startsWith('/media/')) await gates[gate].pass; // On a slow line the pictures come late.
+            return broken && url.searchParams.has('fragment') ? { status: 500, body: '' } : null;
+        } });
+        const play = page.locator('[data-wall-play]');
+        await page.waitForSelector('[data-lle-stage].is-live');
+        await pass(12000);
+        assert.deepEqual([await play.innerText(), query(page)], ['Play', ''], 'It starts when the first wall has its pictures');
+        gate = 1;
+        gates[0].open();
+        await until(async () => await play.innerText() === 'Pause', () => pass(300));
+        await pass(12000);
+        assert.deepEqual([await play.innerText(), query(page)], ['Pause', ''], 'The next wall comes when it has its pictures');
+        broken = true;
+        gates[1].open();
+        await until(() => query(page) === '?decade=1920', () => pass(300));
+        await says(page, '1920s');
+        await until(async () => await play.innerText() === 'Play', () => pass(500));
+        await pass(12000);
+        assert.deepEqual([await play.innerText(), query(page)], ['Play', '?decade=1920'], 'Without a connection the wall stays, and so does the page');
+        await says(page, '1920s');
+        await play.click();
+        assert.equal(await play.innerText(), 'Pause');
+        await until(async () => await play.innerText() === 'Play', () => pass(300));
+        assert.deepEqual([await play.innerText(), query(page)], ['Play', '?decade=1920'], 'Also when a visitor asks it to go on');
+        broken = false;
+        await play.click();
+        await until(() => query(page) === '?decade=1930', () => pass(300));
+        await says(page, '1930s');
+        await done();
+    });
+
     test('it never moves by itself with a filter, or for a visitor who asked for less motion', async () => {
         for (const [state, still] of [['?by=person&decade=1950', false], ['', true]]) {
             const { page, pass, done } = await open(HOME + state, { still, stopped: true });

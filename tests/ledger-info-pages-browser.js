@@ -301,6 +301,21 @@ describe('the list of ceremonies', () => {
         await done();
     });
 
+    test('on a slow line the journey stays at a year until its scene is there', async () => {
+        let come;
+        const later = new Promise(go => { come = go; });
+        const answer = async url => { if (/\.jpg$/.test(url.pathname) && !/\/w300\//.test(url.pathname)) await later; };
+        const { page, pass, done } = await open(HOME, { phone: true, still: false, stopped: true, answer });
+        await page.waitForSelector('[data-ledger-reel].is-live');
+        await until(async () => await film(page) === 'Wings', () => pass(500));
+        await pass(12000);
+        assert.equal(await film(page), 'Wings');
+        come();
+        await until(async () => await film(page) !== 'Wings', () => pass(300));
+        assert.equal(await film(page), 'The Broadway Melody');
+        await done();
+    });
+
     test('a phone that turns ends the movement, and the words come back', async () => {
         const { page, pass, done } = await open(HOME, { phone: true, still: false, stopped: true });
         const words = page.locator('.llv-reel__title'), seen = () => words.evaluate(node => { let clear = 1; for (let one = node; one; one = one.parentElement) clear *= getComputedStyle(one).opacity; return clear > 0.9 && node.checkVisibility({ visibilityProperty: true }); });
