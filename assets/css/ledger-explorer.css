@@ -551,6 +551,12 @@
     line-height: 1.55;
 }
 
+.lle .lle-attrib a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
 /* Phones: each suggestion stacks its kind, name and counts beside the
    thumbnail, so a title reads in full instead of "The God...". */
 

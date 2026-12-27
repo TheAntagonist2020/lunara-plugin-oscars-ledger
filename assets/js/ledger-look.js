@@ -117,8 +117,7 @@
                 if (data.url) links.prepend(link(film ? 'Open the film' : id.indexOf('co') === 0 ? 'Open the studio' : 'Open the person', data.url));
                 (data.categories || []).slice(0, 8).forEach(function (race) {
                     const item = el('li'), door = link('', explorer.base + '?entity=' + id + '&category=' + encodeURIComponent(race.slug), true);
-                    door.append(el('span', '', race.name), el('strong', '', +race.wins ? race.wins + ' of ' + race.nominations + ' won' : many(race.nominations, 'nomination', 'nominations')));
-                    door.setAttribute('aria-label', race.name + ': ' + counts(race.wins, race.nominations));
+                    door.append(el('span', '', race.name), ' ', el('strong', '', +race.wins ? race.wins + ' of ' + race.nominations + ' won' : many(race.nominations, 'nomination', 'nominations')));
                     if (+race.wins) door.className = 'is-won';
                     item.appendChild(door);
                     races.appendChild(item);

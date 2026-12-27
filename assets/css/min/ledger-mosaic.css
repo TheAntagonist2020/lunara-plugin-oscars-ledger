@@ -216,18 +216,21 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle-row__main :is(.lle-row__result,.lle-row__sub,.lle-row__race) a,.lle-record{position:relative;z-index:1}
 .lle .lle-row p{margin:0;font-size:0.95rem;line-height:1.32;text-align:left;overflow-wrap:anywhere}
 .lle .lle-row p a{text-decoration:none}
+.lle .lle-row__main :is(p,.lle-row__races) a{padding-block:4px}
+.lle .lle-row .lle-row__result:has(a) + .lle-row__lead{margin-top:6px}
+.lle .lle-row p:has(.lle-name ~ .lle-name){line-height:1.5}
 .lle .lle-row .lle-row__result{color:var(--lle-muted)}
 .lle-row__result strong{color:var(--lle-gold)}
 .lle .lle-row .lle-row__lead{font-size:1.05rem;line-height:1.25}
 .lle .has-winner > .is-won .lle-row__lead{font-family:var(--lle-display);font-size:1.3rem;font-weight:700}
-.lle .lle-row .lle-row__sub{margin-top:3px;color:var(--lle-muted)}
+.lle .lle-row .lle-row__sub{padding-block:4px;color:var(--lle-muted)}
 .lle-row:not(:has(.lle-record[open]),:focus-within) .lle-row__sub{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .lle-film{font-style:italic}
-.lle .lle-row__races{margin:3px 0 0;padding:0;list-style:none}
-.lle .lle-row__races li{margin:0;padding:2px 0;font-size:0.95rem;line-height:1.28}
+.lle .lle-row__races{margin:6px 0 0;padding:0;list-style:none}
+.lle .lle-row__races li{margin:0;padding:3px 0;font-size:0.95rem;line-height:1.28}
 .lle .lle-row__races a:not(#lle-never){color:var(--lle-muted) !important;text-decoration:none}
 .lle-row__races strong{color:var(--lle-gold)}
-.lle-record summary{display:inline-flex;align-items:center;min-height:44px;margin:-5px 0;color:var(--lle-muted);font-size:0.9rem;list-style:none;cursor:pointer}
+.lle-record summary{display:inline-flex;align-items:center;min-height:44px;margin:0 0 -5px;color:var(--lle-muted);font-size:0.9rem;list-style:none;cursor:pointer}
 .lle-record summary::-webkit-details-marker{display:none}
 .lle-record summary::after{margin-left:6px;content:"+"}
 .lle-record[open] summary::after{content:"\2013"}

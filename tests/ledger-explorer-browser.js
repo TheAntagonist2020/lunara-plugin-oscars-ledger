@@ -274,6 +274,21 @@ describe('below the wall', () => {
         await done();
     });
 
+    test('each link below a picture has room for a finger', async () => {
+        for (const view of ['?entity=nm0000658', '?ceremony=45']) {
+            const { page, done } = await open(HOME + view, { phone: true });
+            const links = page.locator('.lle-row__main a');
+            assert.ok(await links.count() > 20, view);
+            const narrow = await links.evaluateAll(all => all.slice(0, 200).filter(link => {
+                link.scrollIntoView({ block: 'center', behavior: 'instant' });
+                const { left, top, width, height } = link.getClientRects()[0];
+                return ![-10, 10].every(away => link.contains(document.elementFromPoint(left + Math.min(width, 20) / 2, top + height / 2 + away)));
+            }).map(link => link.textContent));
+            assert.deepEqual(narrow, [], view);
+            await done();
+        }
+    });
+
     test('a closer look gives the focus back', async () => {
         const { page, done } = await open(`${HOME}?by=film`);
         const peek = page.locator('[data-lle-quick-peek]').first();
