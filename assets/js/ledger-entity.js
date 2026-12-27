@@ -555,6 +555,8 @@
         duel(root, dress, on);
         rivals();
 
+        const memory = Atlas.memory('lunara-entity'), left = memory.read();
+        window.addEventListener('pagehide', function () { memory.write({ index: index }); }, on);
         const first = screen.querySelector('.llv-show__still');
         const begin = function () {
             const ready = first && first.naturalWidth > 0;
@@ -572,6 +574,12 @@
                 shine(first, false);
             }
             settle();
+            stop();
+            if (noms[left.index]) { // The way back: the page stands as the visitor left it.
+                go(left.index);
+                memory.stand(left);
+                return;
+            }
             overture();
             const wanted = noms.findIndex(function (nom) { return '#' + nom.id === window.location.hash; });
             if (wanted >= 0 && wanted !== index) go(wanted);

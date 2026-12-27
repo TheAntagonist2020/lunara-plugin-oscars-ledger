@@ -33,8 +33,8 @@ after(() => browser.close());
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
 
-/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). */
-async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', held = false, broken = () => false, html = pages[id] } = {}) {
+/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
+async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', held = false, stopped = true, broken = () => false, html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
@@ -43,7 +43,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
     const hold = () => { gate = new Promise(resolve => { arrive = () => { gate = null; resolve(); }; }); return arrive; };
     if (held) hold();
     page.on('pageerror', error => errors.push(error.message));
-    if (javaScript) {
+    if (javaScript && stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
@@ -320,6 +320,34 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('the way back shows the nomination and the place that the visitor left', async () => {
+        // The page came to the next nomination by itself, or the visitor chose one that has a longer race.
+        for (const [id, chosen] of [[STREEP, 0], [TITANIC, 13]]) {
+            for (const size of [{ phone: true }, {}]) {
+                const { page, stands, words, go, done } = await open(id, { ...size, still: false, stopped: false });
+                const shown = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => !nom.hidden));
+                const first = await shown(), index = chosen || first + 1;
+                if (chosen) await go(chosen);
+                await stands(index);
+                const title = await words(), link = page.locator('.llv-later li a').last();
+                await link.scrollIntoViewIfNeeded();
+                const place = await page.evaluate(() => scrollY);
+                await link.click();
+                await page.waitForURL(url => !url.pathname.endsWith(`${id}/`));
+                assert.deepEqual([await page.evaluate(() => scrollY), await shown()], [0, first], 'Another page starts at its own beginning');
+                await page.goBack();
+                await stands(index);
+                await page.waitForLoadState('load'); // Until then the browser itself can put the page to a place.
+                assert.equal(await words(), title);
+                const now = await page.evaluate(() => scrollY);
+                assert.ok(place > 300 && Math.abs(now - place) < 3, `${id}: the page stands where it was: ${place} and ${now}`);
+                assert.equal(await page.getAttribute('[data-llv-play]', 'aria-label'), 'Play');
+                assert.equal(await page.locator('.llv-show.is-playing').count(), 0, 'It does not start again by itself');
+                await done();
+            }
+        }
+    });
+
     test('with less motion nothing turns by itself, and nothing slides', async () => {
         const { page, go, pass, words, done } = await open(TITANIC);
         await pass(30000);
@@ -338,6 +366,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.equal(await page.evaluate(() => window.scrollY), 0, 'The name and the scene stay on the screen');
             await pass(20000);
             assert.equal(await words(), 'Visual Effects', 'It stays until the visitor goes on');
+            assert.equal(await page.getAttribute('[data-llv-play]', 'aria-label'), 'Play', 'The button says what a tap does');
             await done();
         }
         const { words, done } = await open(TITANIC, { hash: '#oscar-no-such-race' });
