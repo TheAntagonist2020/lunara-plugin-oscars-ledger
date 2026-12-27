@@ -57,6 +57,17 @@ foreach (array(780, 1280, 1920) as $width) {
 }
 $check(strpos(AAT_Scenes::src(reset($scenes), 780), AAT_Scenes::TMDB . 'w780/') === 0, 'An older scene comes from TMDB');
 
+/* ---- A scene for each year of Beat the Academy ------------------------------- */
+
+$years = AAT_Scenes::years();
+$check(array_keys($years) === array_map('intval', $wpdb->get_col('SELECT DISTINCT ceremony FROM wp_aat_award_facts ORDER BY ceremony')), 'Each ceremony has a scene for Beat the Academy (data/year-scenes.php)');
+$check(count(array_unique(array_column($years, 'film'))) === count($years), 'No film stands for 2 years');
+foreach ($years as $ceremony => $scene) {
+    $check(preg_match('~^/\w+\.jpg$~', $scene['path']) === 1, "{$scene['film']}: a picture");
+    $check($number($wpdb->prepare('SELECT COUNT(*) FROM wp_aat_award_facts WHERE ceremony = %d AND film_entity_id = %s', $ceremony, $scene['film'])) > 0, "{$scene['film']} was nominated at ceremony $ceremony");
+    $check(!in_array($scene['film'], array_column($winners, 'id'), true), "{$scene['film']} is no Best Picture, so it does not tell the answer");
+}
+
 /* ---- The page of all ceremonies --------------------------------------------- */
 
 $page = aat_test_dom(AAT_Ceremonies_Page::render());

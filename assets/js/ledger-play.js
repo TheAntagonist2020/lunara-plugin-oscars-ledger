@@ -215,6 +215,13 @@
             choose(Number(event.key) - 1);
         }, on);
 
+        // On a phone a row of years is wider than the screen, so the year of this page comes to its middle.
+        const now = root.querySelector('.llv-years__item[aria-current]');
+        if (now) {
+            const cell = now.parentNode, row = cell.parentNode;
+            row.scrollLeft = cell.offsetLeft - (row.clientWidth - cell.offsetWidth) / 2;
+        }
+
         Atlas.load(root.dataset.atlas).then(function (answer) {
             if (!alive) return;
             atlas = answer;

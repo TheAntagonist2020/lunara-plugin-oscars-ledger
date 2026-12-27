@@ -67,6 +67,21 @@ final class AAT_Scenes {
         return $all;
     }
 
+    /**
+     * A scene for each year of the game, from a film that was nominated at that ceremony and is not its Best Picture
+     * (data/year-scenes.php). Ceremony => film (IMDb ID), path, url.
+     */
+    public static function years() {
+        static $years = null;
+        if ($years === null) {
+            $years = array_map(function ($line) {
+                list($film, $path) = explode(' ', $line);
+                return array('film' => $film, 'path' => $path, 'url' => '');
+            }, (array) require AAT_PLUGIN_DIR . 'data/year-scenes.php');
+        }
+        return $years;
+    }
+
     /** The files of a scene in this plugin, width => address. tools/build-scenes.py makes them for the newest one. */
     public static function own($scene) {
         static $files = null;
@@ -86,7 +101,7 @@ final class AAT_Scenes {
             return $scene['url'];
         }
         $own = self::own($scene);
-        foreach (array(300, 780, 1280) as $size) {
+        foreach (array(300, 500, 780, 1280) as $size) {
             if ($width <= $size) {
                 return isset($own[$size]) ? $own[$size] : self::TMDB . 'w' . $size . $scene['path'];
             }

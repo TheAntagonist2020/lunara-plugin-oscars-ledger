@@ -430,7 +430,9 @@ final class AAT_Ledger_Live {
         $view = self::views()['connect'];
         $names = self::named_pair();
         $ids = $names ? array(self::requested_id('from'), self::requested_id('to')) : array('', '');
-        $known = self::names_of(array_unique(array_merge(...self::PAIRS)));
+        $people = array_unique(array_merge(...self::PAIRS));
+        $known = self::names_of($people);
+        AAT_Ledger_Media::prime($people);
         $fields = array('from' => array('From', 'Marlon Brando'), 'to' => array('To', 'Leonardo DiCaprio'));
         ob_start();
         ?>
@@ -455,7 +457,7 @@ final class AAT_Ledger_Live {
         <ul class="llv-pairs">
             <?php foreach (self::PAIRS as $pair) : ?>
             <?php if (isset($known[$pair[0]], $known[$pair[1]])) : ?>
-            <li><a class="llv-link" data-llv-example="<?php echo esc_attr($pair[0] . ',' . $pair[1]); ?>" href="<?php echo esc_url(add_query_arg(array('from' => $pair[0], 'to' => $pair[1]), self::url('connect'))); ?>"><?php echo esc_html($known[$pair[0]] . ' to ' . $known[$pair[1]]); ?></a></li>
+            <li><a class="llv-pairs__item" data-llv-example="<?php echo esc_attr($pair[0] . ',' . $pair[1]); ?>" href="<?php echo esc_url(add_query_arg(array('from' => $pair[0], 'to' => $pair[1]), self::url('connect'))); ?>"><?php echo self::two_faces($pair); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in AAT_Ledger_Media::img(). ?><span class="llv-pairs__names"><?php echo esc_html($known[$pair[0]]); ?> to&nbsp;<?php echo esc_html($known[$pair[1]]); ?></span></a></li>
             <?php endif; ?>
             <?php endforeach; ?>
         </ul>
@@ -463,6 +465,14 @@ final class AAT_Ledger_Live {
 </section>
         <?php
         return (string) ob_get_clean();
+    }
+
+    /** The portraits of a pair side by side, or '' when one of them has none. */
+    private static function two_faces($pair) {
+        $faces = array_filter(array_map(function ($id) {
+            return AAT_Ledger_Media::img(AAT_Ledger_Media::for_id($id), 'llv-pairs__face', '(min-width: 760px) 140px, 58px');
+        }, $pair));
+        return count($faces) === count($pair) ? '<span class="llv-pairs__faces">' . implode('', $faces) . '</span>' : '';
     }
 
     /** The Race: the standings after every ceremony, played from the first to the last. */
@@ -533,15 +543,59 @@ final class AAT_Ledger_Live {
     </div>
     <div class="llv-more" id="llv-years">
         <h2 class="llv-subtitle">Play any year</h2>
-        <ul class="llv-years">
-            <?php foreach ($years as $number => $year) : ?>
-            <li><a class="llv-years__item" href="<?php echo esc_url(self::url('play', $number)); ?>"<?php echo $number === $ceremony ? ' aria-current="page"' : ''; ?>><?php echo esc_html($year); ?></a></li>
-            <?php endforeach; ?>
-        </ul>
+        <p class="llv-note">Each scene is from a film that was nominated that year.</p>
+        <?php echo self::year_wall($years, $ceremony); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in year_wall(). ?>
     </div>
 </section>
         <?php
         return (string) ob_get_clean();
+    }
+
+    /** The years of the game as a wall of film scenes, one row for each decade. */
+    private static function year_wall($years, $now) {
+        $scenes = AAT_Scenes::years();
+        $names = self::names_of(array_column($scenes, 'film'));
+        $html = '';
+        foreach (self::decades($years) as $row) {
+            $label = implode(' and ', array_unique(array(substr(reset($row), 0, 3) . '0s', substr(end($row), 0, 3) . '0s')));
+            // On a computer the pictures of a row share the width of the window, and the one under the pointer grows.
+            $sizes = '(min-width: 1025px) ' . (int) ceil(120 / count($row)) . 'vw, 100px';
+            $html .= '<ul class="llv-years__row" aria-label="' . esc_attr($label) . '">';
+            foreach ($row as $number => $year) {
+                $scene = $scenes[$number] ?? null;
+                $film = $scene ? (string) ($names[$scene['film']] ?? '') : '';
+                $html .= '<li><a class="llv-years__item" href="' . esc_url(self::url('play', $number)) . '"' . ($number === $now ? ' aria-current="page"' : '') . '>';
+                if ($scene) {
+                    $set = array_map(function ($width) use ($scene) { return AAT_Scenes::src($scene, $width) . ' ' . $width . 'w'; }, array(300, 500, 780));
+                    $html .= '<img src="' . esc_url(AAT_Scenes::src($scene, 300)) . '" srcset="' . esc_attr(implode(', ', $set)) . '" sizes="' . esc_attr($sizes) . '" alt="" width="300" height="169" loading="lazy" decoding="async">';
+                }
+                $html .= '<span class="llv-years__words"><span class="llv-years__year">' . esc_html($year) . '</span>'
+                    . ($film !== '' ? ' <span class="llv-years__film">' . esc_html($film) . '</span>' : '') . '</span></a></li>';
+            }
+            $html .= '</ul>';
+        }
+        return '<div class="llv-years">' . $html . '</div>';
+    }
+
+    /**
+     * The years in rows of one decade. A decade with fewer than 5 years stands in the row beside it, because
+     * the pictures of a row share its width: 2 of them would be as high as the window.
+     */
+    private static function decades($years) {
+        $rows = array();
+        $decade = '';
+        foreach ($years as $number => $year) {
+            if (!$rows || (substr($year, 0, 3) !== $decade && count(end($rows)) >= 5)) {
+                $rows[] = array();
+            }
+            $decade = substr($year, 0, 3);
+            $rows[count($rows) - 1][$number] = $year;
+        }
+        if (count($rows) > 1 && count(end($rows)) < 5) {
+            $rest = array_pop($rows);
+            $rows[count($rows) - 1] += $rest;
+        }
+        return $rows;
     }
 
     /**
