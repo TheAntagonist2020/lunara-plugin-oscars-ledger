@@ -1044,14 +1044,7 @@ class Academy_Awards_Table {
         $this->rebuild_reporting_tables();
 
         update_option('aat_db_version', AAT_VERSION);
-
-        // Keep rewrites healthy on upgrades
-        $rewrite_version = get_option('aat_rewrite_version', '0');
-        if (version_compare((string) $rewrite_version, AAT_VERSION, '<')) {
-            $this->register_rewrite_rules();
-            flush_rewrite_rules();
-            update_option('aat_rewrite_version', AAT_VERSION, false);
-        }
+        // The addresses of the pages follow in init(). WordPress cannot take a rule this early, and a try ends the request.
     }
 
     private function split_pipe_tokens($value) {
