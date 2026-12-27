@@ -140,7 +140,8 @@ describe('the list of ceremonies', () => {
         const { page, asked, done } = await open(HOME, { width: 1920, height: 940, answer: url => url.host === 'i0.wp.com' ? { status: 503 } : null });
         await page.waitForSelector('[data-ledger-reel].is-live');
         asked.length = 0;
-        await wind(page, 60);
+        // Only a scene with a large original needs the image CDN.
+        await wind(page, 1 + await page.locator('[data-reel-nights]').evaluate(node => JSON.parse(node.textContent).nights.findIndex(night => night.scene[1] >= 1920)));
         await until(() => asked.some(one => one.includes('/w1280/')));
         assert.ok(asked.some(one => one.includes('i0.wp.com')) && asked.some(one => one.includes('/w1280/')), asked.join(' '));
         await done();

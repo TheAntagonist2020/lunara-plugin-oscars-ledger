@@ -52,6 +52,11 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     display: none !important;
 }
 
+/* The theme gives every link and every span the font of the text. */
+.llv-reel :is(.llv-reel__title, .llv-reel__year, .llv-reel__when b, .llv-reel__that) :is(a, span) {
+    font-family: inherit;
+}
+
 .llv-reel :is(a, button):focus-visible {
     outline: 2px solid var(--llv-gold-light);
     outline-offset: 3px;
@@ -229,13 +234,13 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     justify-content: center;
     min-height: 46px;
     margin: 0;
-    padding: 0 18px;
+    padding: 3px 18px 0; /* The letters of the titles stand higher in their line. */
     border: 1px solid var(--llv-gold);
     border-radius: 0;
     background: var(--llv-gold);
     box-shadow: none;
     color: var(--llv-deep);
-    font-family: var(--llv-text);
+    font-family: var(--llv-display); /* The bold file of the titles is there already. The one of the text costs 46 KB more. */
     font-size: 1rem;
     font-weight: 600;
     letter-spacing: normal;
