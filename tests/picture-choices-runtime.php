@@ -86,20 +86,24 @@ same($data['pictures']['movie/? Heat (1995)']['number'], 949, 'And it takes the 
 same($data['pictures']['movie/? Locke (2014)'], array(), 'TMDB does not know this film');
 same($data['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
 
-/* A site that has the answers for the first 2 lists in one row asks only for the films of the third one. */
-$third = array_slice($lines, array_search('movie/tt28479262 Sing Sing (2024)', $lines, true));
+/* The live site has the answers of the first 3 lists, in rows of 100 (and of the first 2 lists also in the one old row). It asks only for the films of the newest list. */
+$newest = array_slice($lines, array_search('movie/tt5294550 All the Money in the World (2017)', $lines, true));
 $rows = array_map(function ($row) { return AAT_Picture_Choices::ANSWERS . '_' . $row; }, array_keys(array_chunk($lines, 100)));
 same(array_sum(array_map('count', array_map('get_option', $rows))), count($lines), 'Each answer stands in one of the rows');
 same(max(array_map('count', array_map('get_option', $rows))), 100, 'No row grows too large for the cache of a host');
 array_map('delete_option', $rows);
-update_option(AAT_Picture_Choices::ANSWERS, array_diff_key($data['pictures'], array_flip($third)));
-update_option(AAT_Picture_Choices::RUNS, 120);
+foreach (array_chunk(array_diff($lines, $newest), 100) as $row => $known) {
+    update_option(AAT_Picture_Choices::ANSWERS . '_' . $row, array_intersect_key($data['pictures'], array_flip($known)));
+}
+$first_two = array_slice($lines, 0, array_search('movie/tt28479262 Sing Sing (2024)', $lines, true));
+update_option(AAT_Picture_Choices::ANSWERS, array_intersect_key($data['pictures'], array_flip($first_two)));
+update_option(AAT_Picture_Choices::RUNS, 180); // As its last run left it.
 $asked = array();
 $stills = 100;
 same(next_run(), 0, 'One run');
-same($asked, array_map(function ($line) { return strtok($line, ' '); }, $third), 'It asks for each film of the third list by its IMDb ID, and for nothing else');
+same($asked, array_map(function ($line) { return strtok($line, ' '); }, $newest), 'It asks for each film of the newest list by its IMDb ID, and for nothing else');
 $data = AAT_Picture_Choices::route()->get_data()['pictures'];
-same(array(count($data), count($data[$third[0]]['wide'])), array(count($lines), 60), 'The route shows the answers of all 3 lists, and the first 60 stills of a film that has more');
+same(array(count($data), count($data[$newest[0]]['wide'])), array(count($lines), 60), 'The route shows the answers of all 4 lists, and the first 60 stills of a film that has more');
 same(next_run(), false, 'Then that work ends too');
 
 echo "Picture choices: $checks checks passed.\n";
