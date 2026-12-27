@@ -396,7 +396,7 @@ final class AAT_Explorer_Wall {
         if (!empty($scene['path'])) {
             $file = basename($scene['path']);
             return '<img src="https://image.tmdb.org/t/p/w780/' . esc_attr($file) . '" srcset="https://image.tmdb.org/t/p/w300/' . esc_attr($file) . ' 300w, https://image.tmdb.org/t/p/w780/' . esc_attr($file) . ' 780w, https://image.tmdb.org/t/p/w1280/'
-                . esc_attr($file) . ' 1280w" sizes="(min-width: 1000px) 480px, 420px" style="object-position:' . (int) $scene['face'] . '% 50%" alt="" width="780" height="439" loading="lazy" decoding="async">';
+                . esc_attr($file) . ' 1280w" sizes="(min-width: 1000px) 480px, 260px" style="object-position:' . (int) $scene['face'] . '% 50%" alt="" width="780" height="439" loading="lazy" decoding="async">';
         }
         $media = AAT_Ledger_Media::for_id($id);
         return self::picture($media, '(min-width: 1000px) 260px, 172px');

@@ -237,7 +237,7 @@ final class AAT_About_Page {
         ob_start();
         ?>
 <section class="llv-about-record" aria-labelledby="llv-about-record">
-    <?php echo self::later($scene, 'llv-about-record__scene', '(max-width: 900px) 68vh, 100vw', $row['film']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in later(). ?>
+    <?php echo self::later($scene, 'llv-about-record__scene', '(max-width: 999px) and (max-height: 500px) 45vw, (max-width: 900px) 68vh, 100vw', $row['film']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in later(). ?>
     <div class="llv-about-record__words">
         <h2 id="llv-about-record" class="llv-about-record__title"><?php echo esc_html('One of the ' . number_format($counts['nominations'])); ?></h2>
         <dl class="llv-about-record__parts">
