@@ -48,14 +48,16 @@ const isStill = url => url.includes('image.tmdb.org');
 /**
  * Opens the page with the clock stopped. `still` asks for reduced motion: then nothing moves by itself.
  * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
- * `late` names pictures that come only after release(). `camera` is what a phone on its side takes from the left and the right.
+ * `late` says which pictures come only after release(), or after release(name) when it gives them a name.
+ * `camera` is what a phone on its side takes from the left and the right.
  */
 async function open(state = 'today', { phone = false, width = phone ? 390 : 1440, height = phone ? 664 : 900, dpr = 1, still = true, javaScript = true, script = true, broken = () => false, late = null, camera = 0, stopped = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
     const errors = [], loaded = [];
-    let release, gate = new Promise(resolve => { release = resolve; });
+    const gates = {}, gate = name => { if (!gates[name]) { let open; gates[name] = { opens: new Promise(resolve => { open = resolve; }), open }; } return gates[name]; };
+    const release = (name = 'true') => gate(name).open();
     page.on('pageerror', error => errors.push(error.message));
     if (javaScript && stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
@@ -66,7 +68,8 @@ async function open(state = 'today', { phone = false, width = phone ? 390 : 1440
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
             loaded.push(url);
-            if (late && late(url)) await gate;
+            const waits = late && late(url);
+            if (waits) await gate(String(waits)).opens;
             if (broken(url)) return route.abort().catch(() => {});
             const strip = url.match(/\/assets\/races\/([\w-]+\.webp)/);
             if (strip) return route.fulfill({ contentType: 'image/webp', body: fs.readFileSync(path.join(root, 'assets/races', strip[1])) }).catch(() => {});
@@ -258,18 +261,32 @@ describe('page of all races', { concurrency: 4 }, () => {
     });
 
     test('while a strip is on its way, the lens shows no scene of another film', async () => {
-        const { page, lens, slides, pass, release, done } = await open('today', { phone: true, broken: isStill, late: isStrip });
-        await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 }); // The first scene did not come.
-        assert.ok((await likeness(page, 0, 0)).own < 14, 'The newest winner is in the file of the first look');
+        // No scene arrives. On a phone the first cuts of a strip have a file of their own, and here each file waits until the test wants it.
+        const late = url => isStart(url) ? (url.includes('/best-picture-') ? 'first' : 'others') : isStrip(url);
+        const { page, loaded, lens, spot, slides, pass, release, done } = await open('today', { phone: true, broken: isStill, late });
+        const shown = () => page.locator('[data-llv-screen] > *').count(), cut = () => page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 });
+        const is_of = async (line, index) => { const seen = await likeness(page, line, index); assert.ok(seen.own < 14 && seen.own < seen.others, `${wanted(line, index).words}: ${JSON.stringify(seen)}`); };
+        await page.waitForFunction(() => !document.querySelector('[data-llv-screen] > img'), null, { polling: 50 });
+        assert.equal(loaded.filter(isStrip).length, 0, 'The lens waits for the file that the strip shows, and asks for no other one');
+        release('first');
+        await cut();
+        await is_of(0, 0);
+        const { x, y } = await spot(1, 3);
+        await page.touchscreen.tap(x, y);
+        assert.deepEqual(await lens(), wanted(1, 3));
+        await pass(300);
+        assert.equal(await shown(), 0, 'Better no scene than a wrong one');
+        release('others');
+        await cut();
+        await is_of(1, 3);
         await slides(() => { const film = document.querySelector('[data-llv-film]'); film.scrollLeft = (film.scrollWidth - film.clientWidth) * .6; });
         await pass(300);
-        const { words } = await lens(), index = data.lines[0][1].findIndex((cell, i) => wanted(0, i).words.join() === words.join());
+        const { words } = await lens(), index = data.lines[1][1].findIndex((cell, i) => wanted(1, i).words.join() === words.join());
         assert.ok(index > 22, `${words}`);
-        assert.equal(await page.locator('[data-llv-screen] > *').count(), 0, 'Better no scene than a wrong one');
+        assert.equal(await shown(), 0, 'Its cut is not in the file of the first look');
         release();
-        await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 });
-        const seen = await likeness(page, 0, index);
-        assert.ok(seen.own < 14 && seen.own < seen.others, `${words}: ${JSON.stringify(seen)}`);
+        await cut();
+        await is_of(1, index);
         await done();
     });
 

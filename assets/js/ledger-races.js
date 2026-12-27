@@ -26,6 +26,7 @@
     const LOAD_MS = 1500;   // The time that the next scene has, before the lens looks again.
     const REST_MS = 80;     // The lens stands still for so long: then the whole scene loads.
     const LEAVE_MS = 260;   // The mouse is gone for so long: then the lens itself is a link again.
+    const LATE_MS = 150;    // A cut that needs longer: until it comes the lens is dark, because the scene in it is of another film.
     const FADE_MS = 260;
     const SLIDE_MS = 760;
     const MANY = 24;        // A light with more cuts shows each film once.
@@ -69,7 +70,7 @@
         let stops = [], stop = 0;      // Where the lens goes by itself.
         let playing = false, inView = false, reading = 0;
         let asked = false;             // The visitor pressed Play: then a mouse on the lens does not hold it.
-        let timer = 0, resting = 0, leaving = 0, shot = 0, slide = 0, look = 0;
+        let timer = 0, resting = 0, leaving = 0, late = 0, shot = 0, slide = 0, look = 0;
         let mouse = null;              // Where the mouse is, while it is on the strips.
         let over = false;              // It is on the lens.
         let whole = null;              // The winner whose whole scene stands in the lens.
@@ -148,15 +149,24 @@
             return img;
         }
 
-        /** The file of a strip in its own pixels: an image with a choice of files only knows the size in which it is painted. */
-        function pixels(img) {
-            const url = img.currentSrc || img.src;
+        /**
+         * Gives the file of a strip in its own pixels: an image with a choice of files only knows the size in which it
+         * is painted. Chrome names that file only when it is there.
+         */
+        function pixels(img, give) {
+            const url = img.currentSrc;
+            if (!url) {
+                img.loading = 'eager';
+                img.addEventListener('load', function () { pixels(img, give); }, { once: true });
+                return;
+            }
             if (!files.has(url)) {
                 const file = new Image();
                 file.src = url;
                 files.set(url, file);
             }
-            return files.get(url);
+            const file = files.get(url), here = function () { give(file); };
+            if (file.complete && file.naturalWidth) here(); else file.decode().then(here, function () {});
         }
 
         /** The cut itself stands in the lens at once, large and soft, until the whole scene is there. */
@@ -164,10 +174,14 @@
             const one = cell(), of_year = cells[line].filter(function (other) { return other[0] === one[0]; }), part = of_year.indexOf(one);
             const own = lines[line].querySelector('[data-llv-cut="' + one[0] + '.' + part + '"]');
             const strip = own || lines[line].querySelector('.llv-line__film');
+            const due = function () { return one === cell() && whole !== one; };
+            window.clearTimeout(late);
+            late = later(function () { if (due()) screen.replaceChildren(); }, LATE_MS);
             if (!strip) return;
-            const file = pixels(strip), place = own ? 0 : one[0] - Number(strip.style.getPropertyValue('--at'));
-            const draw = function () {
-                if (one !== cell() || whole === one) return;
+            pixels(strip, function (file) {
+                if (!due() || !strip.isConnected) return;
+                window.clearTimeout(late);
+                const place = own ? 0 : one[0] - Number(strip.style.getPropertyValue('--at'));
                 const count = own ? 1 : Math.round(file.naturalWidth / file.naturalHeight * 1.5); // Each cut is 2 wide and 3 high.
                 if (place >= count) { screen.replaceChildren(); return; } // It comes with the rest of the strip.
                 const wide_cut = file.naturalWidth / count, high = file.naturalHeight / (own ? 1 : of_year.length);
@@ -177,8 +191,7 @@
                 canvas.height = 9;
                 canvas.getContext('2d').drawImage(file, place * wide_cut, (own ? 0 : part * high) + (high - part_high) * .3, wide_cut, part_high, 0, 0, 16, 9);
                 screen.replaceChildren(Atlas.enlarge(canvas));
-            };
-            if (file.complete && file.naturalWidth) draw(); else file.decode().then(draw, function () {});
+            });
         }
 
         /** Where the strips slide, a line has only its first cuts (AAT_Races_Page::START). The whole strip takes their place. */
@@ -193,7 +206,7 @@
             strip.decode().then(function () {
                 start.replaceWith(strip);
                 done();
-                if (one === lines[line] && !screen.firstChild) wash();
+                if (one === lines[line] && whole !== cell()) wash();
             }, done);
         }
 
@@ -554,6 +567,7 @@
             halt();
             window.clearTimeout(resting);
             window.clearTimeout(leaving);
+            window.clearTimeout(late);
             window.cancelAnimationFrame(slide);
             window.cancelAnimationFrame(look);
             shot++;
