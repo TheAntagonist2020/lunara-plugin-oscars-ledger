@@ -233,6 +233,8 @@
             }
             draw(route);
             result.querySelector('[data-llv-another]').focus({ preventScroll: true });
+            // On a phone the button stands below the chain, and the first face of the new one is above the screen.
+            if (result.querySelector('.llv-chain').getBoundingClientRect().top < 0) result.scrollIntoView({ block: 'start', behavior: Atlas.reducedMotion() ? 'auto' : 'smooth' });
         }
 
         /** Names run past in both fields for half a second, then two of them stay. A finger on the glass keeps them running. */

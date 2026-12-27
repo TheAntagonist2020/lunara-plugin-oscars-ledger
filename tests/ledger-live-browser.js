@@ -256,15 +256,27 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
-    test('a tap on an example brings the answer into view, at every size', async () => {
+    test('a tap that draws a chain shows its first face, at every size', async () => {
+        const inView = async (page, height, what) => {
+            const { y, height: high } = await page.locator('.llv-chain img').first().boundingBox();
+            assert.ok(y >= 0 && y + high <= height, `${what}: the first face of the chain is from ${Math.round(y)} to ${Math.round(y + high)}, on a screen of ${height}`);
+        };
         for (const [phone, width, height] of [[true, 390, 664], [true, 874, 292], [false, 1280, 800]]) {
-            const { page, done } = await open('connect', { phone, width, height });
-            await page.waitForSelector('.llv-chain');
-            await page.locator('[data-llv-example]').nth(2).click();
-            await page.waitForFunction(() => /Meryl Streep and Chadwick Boseman/.test(document.querySelector('.llv-subtitle.is-answer').textContent));
-            const face = await page.locator('.llv-chain img').first().boundingBox();
-            assert.ok(face.y >= 0 && face.y + face.height <= height, `${width}x${height}: the first face of the chain is from ${Math.round(face.y)} to ${Math.round(face.y + face.height)}`);
-            await done();
+            const example = await open('connect', { phone, width, height });
+            await example.page.waitForSelector('.llv-chain');
+            await example.page.locator('[data-llv-example]').nth(2).click();
+            await example.page.waitForFunction(() => /Meryl Streep and Chadwick Boseman/.test(document.querySelector('.llv-subtitle.is-answer').textContent));
+            await inView(example.page, height, 'a tap on an example');
+            await example.done();
+
+            const route = await open('connect', { phone, width, height, query: '?from=nm0000658&to=nm0000217' });
+            const films = () => route.page.locator('.llv-chain__title').allInnerTexts();
+            await route.page.waitForSelector('.llv-chain');
+            const before = await films();
+            await route.page.locator('[data-llv-another]').click();
+            assert.notDeepEqual(await films(), before);
+            await inView(route.page, height, 'a tap on "Another route"');
+            await route.done();
         }
     });
 
