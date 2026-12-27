@@ -174,15 +174,19 @@ function next_run() {
     return true;
 }
 
-$pages = AAT_Page_Store::generation();
 $lists = get_option('aat_explorer_snapshot_revision');
+/** Whether the import made the stored pages old. */
+function pages_are_old() {
+    update_option('aat_page_store_changed', '0');
+    AAT_Page_Store::flush();
+    return get_option('aat_page_store_changed') !== '0';
+}
 next_run();
 same($GLOBALS['asked'], array('nm0000001', 'nm0000006', 'tt0000002', 'nm0000002'), 'The most Oscars come first, and the run ends when TMDB does not answer');
 same($GLOBALS['downloads'], array('https://image.tmdb.org/t/p/w780/anna.jpg', 'https://image.tmdb.org/t/p/w780/dalton.jpg', 'https://image.tmdb.org/t/p/w780/brave.jpg'), 'The pictures of TMDB');
-same(AAT_Page_Store::generation() !== $pages, true, 'The stored pages are built again');
+same(pages_are_old(), true, 'The stored pages are drawn again');
 same(get_option('aat_explorer_snapshot_revision'), $lists, 'One picture does not retire the stored lists');
 
-$pages = AAT_Page_Store::generation();
 same(array(next_run(), next_run(), next_run()), array_fill(0, 3, 'The server ended this run.'), 'One picture ends 3 runs');
 next_run();
 same($GLOBALS['downloads'], array(
@@ -196,7 +200,7 @@ same($GLOBALS['downloads'], array(
 next_run();
 next_run();
 same($GLOBALS['asked'], array('tt0000008'), 'A film whose poster does not come has 3 tries');
-same(AAT_Page_Store::generation() !== $pages, true, 'At the end the stored pages are built again');
+same(pages_are_old(), true, 'At the end the stored pages are drawn again');
 same($refreshed, 1, 'At the end everything that keeps a copy reads the pictures again, one time');
 same(next_run(), false, 'Nothing is planned after it');
 

@@ -1,20 +1,18 @@
 <?php
 /**
- * 2.8.28: a portrait import reaches the page at once.
+ * A portrait import reaches the page of its person at once.
  *
  * Run: php tests/portrait-import-retires-pages-runtime.php
  *
  * The three portrait importers (manual batch, adoption of an existing
- * attachment, TMDB profile) end in retire_person_portrait_caches(). Before
- * 2.8.28 they only deleted the resolver's transient, so a stored name,
- * ceremony or category page kept the old portrait, or its plate, for up to
- * twelve hours (AAT_Page_Store::MAX_AGE) or until an unrelated bump.
- *
- * Exercised against the real helper and the real page store with the
- * store's own stubs: the transient goes, the store's generation moves (so
- * every stored page is retired), and a warm run is queued.
+ * attachment, TMDB profile) end in retire_person_portrait_caches(): the
+ * resolver's transient goes, and the page store takes out the page of the
+ * person (tests/page-store-runtime.php checks what the store does then).
  */
-require __DIR__ . '/page-store-stubs.inc'; // loads the real AAT_Page_Store with the store's own stubs
+class AAT_Page_Store {
+    public static $gone = array();
+    public static function content_changed($gone = array()) { self::$gone[] = $gone; }
+}
 
 $GLOBALS['deleted_transients'] = array();
 function delete_transient($key) { $GLOBALS['deleted_transients'][] = $key; return true; }
@@ -34,16 +32,13 @@ $checks = 0;
 function pr_assert($ok, $message) { global $checks; ++$checks; if (!$ok) { fwrite(STDERR, "FAIL: $message\n"); exit(1); } }
 
 $importer = new Portrait_Importer();
-$before = AAT_Page_Store::generation();
 $importer->retire(' NM0000759 ');
 pr_assert($GLOBALS['deleted_transients'] === array('aat_person_profile_attachment_v2_nm0000759'), 'The resolver\'s transient for the person goes (id normalised).');
-pr_assert(AAT_Page_Store::generation() !== $before, 'The page store\'s generation moves, so every stored page built with the old portrait is retired.');
-pr_assert(!empty($GLOBALS['scheduled']['aat_page_store_warm']) || !empty($GLOBALS['options']['aat_page_store_warm_queue']), 'A warm run is queued for the retired pages.');
+pr_assert(AAT_Page_Store::$gone === array(array('/oscars/name/nm0000759/')), 'The stored page of the person goes, and all others are old.');
 
 $GLOBALS['deleted_transients'] = array();
-$after = AAT_Page_Store::generation();
 $importer->retire('');
-pr_assert($GLOBALS['deleted_transients'] === array() && AAT_Page_Store::generation() === $after, 'An empty person id retires nothing.');
+pr_assert($GLOBALS['deleted_transients'] === array() && count(AAT_Page_Store::$gone) === 1, 'An empty person id retires nothing.');
 
 // Every importer ends in the helper: the three methods that write a verified portrait.
 foreach (array('import_manual_person_profile_image', 'adopt_existing_person_portrait_attachment', 'import_tmdb_person_profile_portrait') as $name) {

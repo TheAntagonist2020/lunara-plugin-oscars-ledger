@@ -110,6 +110,7 @@ function answer($route, $params = array()) {
 $count = function ($kind, $id) use ($wanted) { return array('nominations' => $wanted[$kind][$id][0], 'wins' => $wanted[$kind][$id][1]); };
 $numbers = function ($data) { return array('nominations' => (int) ($data['nominations'] ?? -1), 'wins' => (int) ($data['wins'] ?? -1)); };
 
+AAT_Page_Store::ensure_table();
 $status = answer('status');
 same($numbers($status['dataset'] ?? array()), array('nominations' => $total, 'wins' => array_sum(array_column($source, 'winner'))), 'The whole ledger');
 $hub = $plugin->get_hub_page_stats();
