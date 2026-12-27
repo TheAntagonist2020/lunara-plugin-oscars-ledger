@@ -2,9 +2,9 @@
 /**
  * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), of 297
  * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed and
- * 181 Oscar winners (2.16.0: about half of the reviews open with the art of a poster, and these
- * winners have no better picture for the pages of the categories), so that an editor can look at
- * them and choose. Only the site has a key for TMDB. No page changes.
+ * 710 films of the Oscars (2.16.0: about half of the reviews open with the art of a poster, and the
+ * pages of the categories and of the films need more scenes), so that an editor can look at them and
+ * choose. Only the site has a key for TMDB. No page changes.
  *
  * A scheduled event works for 25 seconds in each minute and asks for each line of
  * data/picture-choices.txt one time. The answers stand at /wp-json/lunara-ledger/v1/pictures,
@@ -19,7 +19,8 @@ if (!defined('ABSPATH')) {
 final class AAT_Picture_Choices {
 
     const HOOK = 'aat_picture_choices';
-    const ANSWERS = 'aat_picture_choices';
+    const ANSWERS = 'aat_picture_choices';   // One row until 2.15.5.
+    const ROW = 100;                         // Lines of the list in each row since then (aat_picture_choices_0 …): the cache of a host takes no row above 1 MB.
     const RUNS = 'aat_picture_choices_runs'; // How many there were. The last one sets it to MOST_RUNS.
     const MOST_RUNS = 180;                   // 60 for each list. Then the work ends, also when TMDB never answers.
     const SECONDS = 25;                      // Of work in each run.
@@ -40,7 +41,7 @@ final class AAT_Picture_Choices {
     public static function run() {
         $runs = (int) get_option(self::RUNS, 0) + 1;
         update_option(self::RUNS, $runs);
-        $answers = (array) get_option(self::ANSWERS, array());
+        $answers = self::answers();
         $left = array_values(array_diff(self::wanted(), array_keys($answers)));
         $stop = microtime(true) + self::SECONDS;
         while ($left && microtime(true) < $stop) {
@@ -50,7 +51,9 @@ final class AAT_Picture_Choices {
             }
             $answers[array_shift($left)] = $answer;
         }
-        update_option(self::ANSWERS, $answers, false);
+        foreach (array_chunk(self::wanted(), self::ROW) as $row => $lines) {
+            update_option(self::ANSWERS . '_' . $row, array_intersect_key($answers, array_flip($lines)), false);
+        }
         if (!$left) {
             update_option(self::RUNS, self::MOST_RUNS);
         }
@@ -66,12 +69,20 @@ final class AAT_Picture_Choices {
     }
 
     public static function route() {
-        $answers = (array) get_option(self::ANSWERS, array());
+        $answers = self::answers();
         return rest_ensure_response(array(
             'left' => count(array_diff(self::wanted(), array_keys($answers))),
             'pictures' => $answers,
             'import' => AAT_Picture_Import::report(),
         ));
+    }
+
+    private static function answers() {
+        $answers = (array) get_option(self::ANSWERS, array());
+        foreach (array_keys(array_chunk(self::wanted(), self::ROW)) as $row) {
+            $answers = (array) get_option(self::ANSWERS . '_' . $row, array()) + $answers;
+        }
+        return $answers;
     }
 
     /** One film, series or person in each line: "movie/1401459 Fjord (2026)", "movie/tt0060086 Alfie (1966)" with the IMDb ID, or "movie/? Heat (1995)". */

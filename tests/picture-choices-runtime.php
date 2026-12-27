@@ -86,15 +86,20 @@ same($data['pictures']['movie/? Heat (1995)']['number'], 949, 'And it takes the 
 same($data['pictures']['movie/? Locke (2014)'], array(), 'TMDB does not know this film');
 same($data['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
 
-/* A site that has the answers for the first 2 lists asks only for the films of the third one. */
+/* A site that has the answers for the first 2 lists in one row asks only for the films of the third one. */
 $third = array_slice($lines, array_search('movie/tt28479262 Sing Sing (2024)', $lines, true));
-update_option(AAT_Picture_Choices::ANSWERS, array_diff_key(get_option(AAT_Picture_Choices::ANSWERS), array_flip($third)));
+$rows = array_map(function ($row) { return AAT_Picture_Choices::ANSWERS . '_' . $row; }, array_keys(array_chunk($lines, 100)));
+same(array_sum(array_map('count', array_map('get_option', $rows))), count($lines), 'Each answer stands in one of the rows');
+same(max(array_map('count', array_map('get_option', $rows))), 100, 'No row grows too large for the cache of a host');
+array_map('delete_option', $rows);
+update_option(AAT_Picture_Choices::ANSWERS, array_diff_key($data['pictures'], array_flip($third)));
 update_option(AAT_Picture_Choices::RUNS, 120);
 $asked = array();
 $stills = 100;
 same(next_run(), 0, 'One run');
 same($asked, array_map(function ($line) { return strtok($line, ' '); }, $third), 'It asks for each film of the third list by its IMDb ID, and for nothing else');
-same(count(AAT_Picture_Choices::route()->get_data()['pictures'][$third[0]]['wide']), 60, 'It keeps the first 60 stills of a film that has more');
+$data = AAT_Picture_Choices::route()->get_data()['pictures'];
+same(array(count($data), count($data[$third[0]]['wide'])), array(count($lines), 60), 'The route shows the answers of all 3 lists, and the first 60 stills of a film that has more');
 same(next_run(), false, 'Then that work ends too');
 
 echo "Picture choices: $checks checks passed.\n";
