@@ -26,6 +26,9 @@ require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';
 require_once dirname(__DIR__) . '/includes/class-aat-atlas.php';
 require_once dirname(__DIR__) . '/includes/class-aat-film-stills.php';
 
+/** The library has every poster 780 pixels wide, but a test can say that a file is smaller. */
+function wp_get_attachment_metadata($id) { return $GLOBALS['sizes'][$id] ?? array('width' => 780, 'height' => 1170); }
+
 /** The public helpers of the main plugin class that the ledger classes call. */
 class Academy_Awards_Table {
     public static $posters = array();

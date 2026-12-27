@@ -63,7 +63,6 @@ function flush_rewrite_rules($hard = true) { $GLOBALS['flushes'] = ($GLOBALS['fl
 function register_rest_route($namespace, $route, $args) { $GLOBALS['rest'][$namespace . $route] = $args; }
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function rest_ensure_response($data) { return new WP_REST_Response($data); }
-function wp_get_attachment_metadata($id) { return $GLOBALS['sizes'][$id] ?? array('width' => 780, 'height' => 1170); }
 function wp_get_attachment_image_url($id, $size) { return $GLOBALS['attachments'][$id] ?? ($id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false); }
 function wp_get_attachment_image($id, $size, $icon, $attributes) {
     $html = '<img src="' . esc_attr(wp_get_attachment_image_url($id, $size)) . '" width="200" height="300"';
