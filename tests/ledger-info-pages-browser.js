@@ -425,6 +425,21 @@ describe('the about page', () => {
         await done();
     });
 
+    test('on a slow line the numbers count up when the wall is there at last', async () => {
+        // The page waits 5 seconds for its first look and then goes on. The wall comes only after that.
+        let come;
+        const over = new Promise(go => { come = go; });
+        const { page, done } = await open(HOME, {
+            phone: true, still: false,
+            before: () => document.addEventListener('DOMContentLoaded', () => new MutationObserver((_, eye) => { if (!document.querySelector('[data-about-later]')) { eye.disconnect(); fetch('/goes-on').catch(() => {}); } }).observe(document, { childList: true, subtree: true })),
+            answer: async url => { if (url.pathname === '/goes-on') come(); if (/scenes-sheet/.test(url.pathname)) await over; },
+        });
+        const play = page.locator('[data-about-play]');
+        await until(async () => await play.innerText() !== 'Play');
+        assert.equal(await play.innerText(), 'Pause');
+        await done();
+    });
+
     test('a finger on a piece names its film', async t => {
         const { page, done } = await open(HOME, { phone: true });
         if (!await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl')))) { await done(); return t.skip('This browser draws no WebGL'); }

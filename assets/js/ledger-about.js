@@ -502,19 +502,23 @@
         // The scenes further down waited for the wall in a <noscript>.
         Atlas.complete(function () {
             document.querySelectorAll('[data-about-later]').forEach(function (node) { node.outerHTML = node.textContent; });
-            const images = Array.from(wall.querySelectorAll('img')), small = images[0].currentSrc.indexOf('-small.') > 0;
-            Atlas.decoded(small ? images[0].src : images[0].currentSrc).then(function (sheet) {
-                if (gone) return;
-                ready = prepare(sheet);
-                // Without WebGL the wall itself gets the sharp file. `sync`, or the wall is empty until the browser has unpacked it.
-                if (!ready) { if (small) images.forEach(function (image) { image.decoding = 'sync'; image.removeAttribute('srcset'); }); }
-                else if (chapter) { const next = chapter; chapter = 0; go(next); } // Somebody asked for it before the pieces were here.
-                else { draw(); show(); }
-                window.setTimeout(function () {
-                    if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || calm()) return;
-                    play();
-                }, WAIT);
-            }).catch(function () {});
+            const images = Array.from(wall.querySelectorAll('img')), named = function () {
+                const small = images[0].currentSrc.indexOf('-small.') > 0;
+                Atlas.decoded(small ? images[0].src : images[0].currentSrc).then(function (sheet) {
+                    if (gone) return;
+                    ready = prepare(sheet);
+                    // Without WebGL the wall itself gets the sharp file. `sync`, or the wall is empty until the browser has unpacked it.
+                    if (!ready) { if (small) images.forEach(function (image) { image.decoding = 'sync'; image.removeAttribute('srcset'); }); }
+                    else if (chapter) { const next = chapter; chapter = 0; go(next); } // Somebody asked for it before the pieces were here.
+                    else { draw(); show(); }
+                    window.setTimeout(function () {
+                        if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || calm()) return;
+                        play();
+                    }, WAIT);
+                }).catch(function () {});
+            };
+            // On a slow line the wall is not here yet, and Chrome names its file only when it is.
+            if (images[0].currentSrc) named(); else images[0].addEventListener('load', named, { once: true, signal: controller.signal });
         });
 
         // A phone can empty the canvas while the page is out of sight.
