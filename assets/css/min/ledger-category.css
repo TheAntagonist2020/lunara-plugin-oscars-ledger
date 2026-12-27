@@ -43,7 +43,7 @@
 .llv .llv-year__award{margin:0}
 .llv-stage__scene > .llv-year{--lines:calc(var(--tall) - 8 * var(--cq));display:grid;grid-template-columns:var(--won) minmax(0,1fr);grid-template-rows:auto minmax(var(--lines),1fr) auto;column-gap:clamp(18px,1.8vw,44px);width:min(100%,45 * var(--cq))}
 @media (min-width: 560px) and (orientation: landscape),(min-width: 1025px){.llv-stage__head .llv-title,.llv-stage__scene .llv-year__words,.llv-stage__scene .llv-year__also{position:relative}
-.llv-stage__head .llv-title::before,.llv-stage__scene .llv-year__words::before,.llv-stage__scene .llv-year__also::before{--soft:clamp(22px,2 * var(--cq),54px);position:absolute;z-index:-1;top:0;right:calc(100vw + 0.5 * var(--soft));bottom:calc(0.5 * var(--soft));left:calc(0.5 * var(--soft) - 100vw);box-shadow:100vw 0 calc(1.5 * var(--soft)) calc(1.2 * var(--soft)) rgba(10,21,32,0.46),100vw 0 calc(4 * var(--soft)) calc(2.1 * var(--soft)) rgba(10,21,32,0.54);content:"";pointer-events:none}
+.llv-stage__head .llv-title::before,.llv-stage__scene .llv-year__words::before,.llv-stage__scene .llv-year__also::before{--soft:clamp(22px,2 * var(--cq),54px);position:absolute;z-index:-1;top:0;right:calc(100vw + 0.5 * var(--soft));bottom:calc(0.5 * var(--soft));left:calc(0.5 * var(--soft) - 100vw);box-shadow:100vw 0 calc(1.5 * var(--soft)) calc(1.2 * var(--soft)) rgba(10,21,32,0.5),100vw 0 calc(4 * var(--soft)) calc(2.1 * var(--soft)) rgba(10,21,32,0.54);content:"";pointer-events:none}
 }
 .llv-stage__scene .llv-year__number{grid-column:2;align-self:end}
 .llv-stage__scene .llv-year__digits{font-size:clamp(3rem,5 * var(--cq),7.4rem);line-height:0.95}

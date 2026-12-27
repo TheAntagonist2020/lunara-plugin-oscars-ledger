@@ -839,10 +839,10 @@ describe('page of a race', { concurrency: 4 }, () => {
         }
     });
 
-    test('on a white scene the words can still be read', async () => {
-        for (const [slug, width, height] of [['best-picture', 1280, 800], ['best-picture', 874, 330], ['directing', 667, 331]]) {
+    test('each word on the stage is clear, on a white scene too', async () => {
+        for (const [slug, width, height] of [['best-picture', 1280, 800], ['best-picture', 874, 330], ['directing', 667, 331], [SCIENCE, 1280, 800]]) {
             const { page, go, done } = await open(slug, { phone: width < 1000, width, height, color: '#fff' });
-            await page.addStyleTag({ content: '.is-asked .llv-stage__scene * { color: transparent !important; }' }); // The ground of the letters, without the letters.
+            await page.addStyleTag({ content: '.is-asked .llv-stage__inner * { -webkit-text-fill-color: transparent !important; }' }); // The ground of the letters, without the letters.
             for (const whole of [false, true]) {
                 if (whole) {
                     await page.locator('.llv-stage__open').evaluate(open => open.click());
@@ -853,23 +853,34 @@ describe('page of a race', { concurrency: 4 }, () => {
                     const lines = await page.evaluate(() => {
                         document.querySelector('.llv-stage').scrollIntoView({ block: 'end', behavior: 'instant' });
                         const lines = [], one = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
-                        document.querySelectorAll('.llv-stage__scene .llv-year__words :is(p, a)').forEach(node => Array.from(node.childNodes).filter(part => part.nodeType === 3 && part.data.trim().length > 2).forEach(part => {
-                            const range = document.createRange(), [r, g, b] = getComputedStyle(node).color.match(/[\d.]+/g).map(Number);
+                        document.querySelectorAll('.llv-stage__inner :is(h1, h3, p, a, span)').forEach(node => Array.from(node.childNodes).filter(part => part.nodeType === 3 && part.data.trim().length > 2 && node.checkVisibility({ visibilityProperty: true }) && !node.closest('.llv-sr')).forEach(part => {
+                            const range = document.createRange(), style = getComputedStyle(node), [r, g, b] = style.color.match(/[\d.]+/g).map(Number);
                             range.selectNodeContents(part);
-                            Array.from(range.getClientRects()).filter(box => box.width > 20 && box.top >= 0 && box.bottom <= innerHeight).forEach(box => lines.push({ words: part.data.trim(), ink: .2126 * one(r) + .7152 * one(g) + .0722 * one(b), x: box.left, y: box.top, width: box.width, height: box.height }));
+                            Array.from(range.getClientRects()).filter(box => box.width > 20 && box.top >= 0 && box.bottom <= innerHeight).forEach(box => lines.push({ words: part.data.trim(), large: parseFloat(style.fontSize) >= 24, ink: .2126 * one(r) + .7152 * one(g) + .0722 * one(b), x: box.left, y: box.top, width: box.width, height: box.height }));
                         }));
                         document.documentElement.classList.add('is-asked');
                         return lines;
                     });
-                    assert.ok(lines.length > 1);
-                    for (const { words, ink, x, y, width: long, height: high } of lines) {
-                        const rows = await light(page, { x: x + long - high, y, width: high, height: high }); // The end of a line stands farthest in the scene.
+                    assert.ok(lines.length > 2);
+                    for (const { words, large, ink, x, y, width: long, height: high } of lines) {
+                        const part = Math.min(long, high), rows = await light(page, { x: x + long - part, y, width: part, height: high }); // The end of a line stands farthest in the scene.
                         const ground = rows.flat().reduce((sum, value) => sum + value, 0) / rows.flat().length, contrast = (ink + .05) / (ground + .05);
-                        assert.ok(contrast >= (whole ? 2 : 2.5), `${slug}, ${width}x${height}, ${whole ? 'the whole screen' : 'the page'}, year ${index}: "${words}" has a contrast of ${contrast.toFixed(2)}`);
+                        assert.ok(contrast >= (large ? 3 : 4.5), `${slug}, ${width}x${height}, ${whole ? 'the whole screen' : 'the page'}, year ${index}: "${words}" has a contrast of ${contrast.toFixed(2)}`);
                     }
                     await page.evaluate(() => document.documentElement.classList.remove('is-asked'));
                 }
             }
+            await done();
+        }
+    });
+
+    test('the dark ground of the words does not show where the stage is dark itself', async () => {
+        for (const [width, height] of [[1280, 800], [874, 330]]) {
+            const { page, done } = await open('directing', { phone: width < 1000, width, height, color: '#0a1520' });
+            await page.addStyleTag({ content: '.llv-stage__inner * { -webkit-text-fill-color: transparent !important; } .llv-year__picture * { visibility: hidden !important; }' });
+            const rows = await light(page, await page.evaluate(() => { const box = document.querySelector('.llv-stage__inner').getBoundingClientRect(); return { x: 0, y: box.top, width: innerWidth, height: Math.min(box.bottom, innerHeight) - box.top }; }));
+            const all = rows.flat().sort((a, b) => a - b), own = rows[0].at(-1), dark = all[Math.round(all.length / 20)];
+            assert.ok(own > .006 && dark > own * .75, `${width}x${height}: the stage has a light of ${own.toFixed(4)}, its dark places ${dark.toFixed(4)}`); // Many soft shadows on top of each other make a black stain.
             await done();
         }
     });

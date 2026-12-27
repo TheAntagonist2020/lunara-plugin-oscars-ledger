@@ -342,7 +342,7 @@
         bottom: calc(0.5 * var(--soft));
         left: calc(0.5 * var(--soft) - 100vw);
         box-shadow:
-            100vw 0 calc(1.5 * var(--soft)) calc(1.2 * var(--soft)) rgba(10, 21, 32, 0.46),
+            100vw 0 calc(1.5 * var(--soft)) calc(1.2 * var(--soft)) rgba(10, 21, 32, 0.5),
             100vw 0 calc(4 * var(--soft)) calc(2.1 * var(--soft)) rgba(10, 21, 32, 0.54);
         content: "";
         pointer-events: none;
