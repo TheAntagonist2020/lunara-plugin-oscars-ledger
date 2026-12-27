@@ -45,9 +45,8 @@ final class AAT_Film_Stills {
         $stills = (array) get_option(self::STILLS, array());
         $library = self::library();
         foreach (strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array()) as $film) {
-            $chosen = self::chosen($film);
-            if ($chosen) {
-                return $chosen;
+            if (self::row($film) !== '') {
+                return self::at_tmdb($film, self::row($film));
             }
             $still = $stills[$film] ?? '';
             $picture = $library[$film] ?? 0;
@@ -62,15 +61,24 @@ final class AAT_Film_Stills {
     }
 
     /**
-     * 2.18.0: the still that somebody chose by eye for a film (data/film-stills.php). The review of the
+     * 2.21.0: the frame that somebody chose by eye for a film (data/film-stills.php). The review of the
      * film opens with it, too: Core asks here before it takes a picture that a program brought.
+     *
+     * A row with the word "photo" at its end is no frame of the film. TMDB has only photos of the set
+     * for it. The page of the film shows that photo, but a place that promises a scene does not get it.
      *
      * @return array As of(), or array() when nobody chose one.
      */
     public static function chosen($film) {
-        static $chosen = null;
-        $chosen = $chosen ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
-        return isset($chosen[$film]) ? self::at_tmdb($film, $chosen[$film]) : array();
+        $still = self::row($film);
+        return $still === '' || substr($still, -6) === ' photo' ? array() : self::at_tmdb($film, $still);
+    }
+
+    /** @return string What data/film-stills.php says about a film, or ''. */
+    private static function row($film) {
+        static $rows = null;
+        $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
+        return $rows[$film] ?? '';
     }
 
     /** @param string $still The path at TMDB, the width and the height. */
