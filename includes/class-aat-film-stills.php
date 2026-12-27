@@ -54,17 +54,17 @@ final class AAT_Film_Stills {
      * @return array ID => still, as of() gives it, for the films that have one.
      */
     public static function of_films(array $films, int $most = 0): array {
-        $chosen = (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
-        $asked = (array) get_option(self::STILLS, array());
+        $stills = (array) get_option(self::STILLS, array());
         $library = self::library();
         $found = array();
         foreach (array_unique($films) as $film) {
-            $row = $chosen[$film] ?? $asked[$film] ?? '';
-            $picture = isset($chosen[$film]) ? 0 : ($library[$film] ?? 0);
-            if ($picture && (int) (explode(' ', $row)[1] ?? 0) <= self::LEAST) {
+            $chosen = self::row($film);
+            $still = $chosen !== '' ? $chosen : ($stills[$film] ?? '');
+            $picture = $chosen !== '' ? 0 : ($library[$film] ?? 0);
+            if ($picture && (int) (explode(' ', $still)[1] ?? 0) <= self::LEAST) {
                 $found[$film] = array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
-            } elseif ($row !== '') {
-                $found[$film] = self::still($film, $row);
+            } elseif ($still !== '') {
+                $found[$film] = self::at_tmdb($film, $still);
             }
             if ($most && count($found) >= $most) {
                 break;
@@ -74,6 +74,33 @@ final class AAT_Film_Stills {
             _prime_post_caches(array_filter(array_column($found, 'attachment')), false, true);
         }
         return $found;
+    }
+
+    /**
+     * 2.21.0: the frame that somebody chose by eye for a film (data/film-stills.php). The review of the
+     * film opens with it, too: Core asks here before it takes a picture that a program brought.
+     *
+     * A row with the word "photo" at its end is no frame of the film. TMDB has only photos of the set
+     * for it. The page of the film shows that photo, but a place that promises a scene does not get it.
+     *
+     * @return array As of(), or array() when nobody chose one.
+     */
+    public static function chosen($film) {
+        $still = self::row($film);
+        return $still === '' || substr($still, -6) === ' photo' ? array() : self::at_tmdb($film, $still);
+    }
+
+    /** @return string What data/film-stills.php says about a film, or ''. */
+    private static function row($film) {
+        static $rows = null;
+        $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
+        return $rows[$film] ?? '';
+    }
+
+    /** @param string $still The path at TMDB, the width and the height. */
+    private static function at_tmdb($film, $still) {
+        list($path, $width, $height) = explode(' ', $still);
+        return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
     }
 
     /**
@@ -111,7 +138,7 @@ final class AAT_Film_Stills {
 
     /** @param string $scene "/path width" of a scene in 16:9, or '' for none. */
     private static function scene($film, string $scene): array {
-        return $scene === '' ? array() : self::still($film, $scene . ' ' . (int) round((int) explode(' ', $scene)[1] * 9 / 16));
+        return $scene === '' ? array() : self::at_tmdb($film, $scene . ' ' . (int) round((int) explode(' ', $scene)[1] * 9 / 16));
     }
 
     /** The light and the colors of a still, for the moment before it is there. Empty for one that is newer than data/still-colors.php. */
@@ -128,11 +155,15 @@ final class AAT_Film_Stills {
         return (int) ($places[self::key($still)] ?? 50);
     }
 
-    /** No frame of the film, but a photo from the set or the art of a poster. A page that promises scenes shows none of them. */
+    /**
+     * No frame of the film, but a photo from the set or the art of a poster: data/film-photos.php names them, and the word
+     * "photo" in data/film-stills.php does. A page that promises scenes shows none of them.
+     */
     public static function is_photo(array $still): bool {
         static $photos = null;
         $photos = $photos ?? array_fill_keys((array) require AAT_PLUGIN_DIR . 'data/film-photos.php', true);
-        return isset($photos[self::key($still)]);
+        $chosen = self::row($still['film']);
+        return isset($photos[self::key($still)]) || (substr($chosen, -6) === ' photo' && self::ORIGINAL . strtok($chosen, ' ') === $still['url']);
     }
 
     /** The name of a still in these three lists: its film for a file of the library, else the start of its own name. */
@@ -220,16 +251,11 @@ final class AAT_Film_Stills {
             if (!isset($frames[$film])) {
                 $others[] = $film;
             } elseif ($frames[$film] !== '') {
-                $found[$film] = self::still($film, $frames[$film]);
+                $found[$film] = self::at_tmdb($film, $frames[$film]);
             }
         }
         $found += $others ? self::of_films($others) : array();
         return array_filter($found, function ($still) { return !self::is_photo($still); });
-    }
-
-    private static function still($film, string $row): array {
-        list($path, $width, $height) = array_pad(explode(' ', $row), 3, 0);
-        return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
     }
 
     /** The stills of the library: ID => picture. */

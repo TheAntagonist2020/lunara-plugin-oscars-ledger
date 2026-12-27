@@ -1183,7 +1183,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
         );
     }
 
-    /** The whole page for templates/category-page.php. */
+    /** The whole page for templates/hub-page.php. */
     public static function render() {
         $canonical = self::canonical();
         $race = $canonical === '' ? array('nights' => array()) : self::race($canonical);

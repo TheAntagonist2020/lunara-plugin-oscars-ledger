@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.19.0
+ * Version: 2.24.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.19.0');
+define('AAT_VERSION', '2.24.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -91,18 +91,18 @@ AAT_Ledger_Live::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
 AAT_Ceremony_Page::init();
 
-// 2.18.0 the list of all ceremonies as a journey through the scenes of the Best Pictures, and the about page in front of all of them.
+// 2.23.0 the list of all ceremonies as a journey through the scenes of the Best Pictures, and the about page in front of all of them.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-scenes.php';
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremonies-page.php';
 AAT_Ceremonies_Page::init();
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-about-page.php';
 AAT_About_Page::init();
 
-// 2.19.0 the page of one race: a stage that goes through its years, and a wall with the scene of every winner.
+// 2.24.0 the page of one race: a stage that goes through its years, and a wall with the scene of every winner.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-category-page.php';
 AAT_Category_Page::init();
 
-// 2.19.0 the page of all races, /{base}/categories/.
+// 2.24.0 the page of all races, /{base}/categories/.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-races-page.php';
 AAT_Races_Page::init();
 
@@ -3077,8 +3077,7 @@ class Academy_Awards_Table {
             return $template;
         }
 
-        $templates = array('ceremony' => 'ceremony-page', 'ceremonies' => 'ceremonies-page', 'category' => 'category-page', 'categories' => 'races-page', 'about' => 'about-page');
-        return AAT_PLUGIN_DIR . 'templates/' . $templates[get_query_var('aat_hub')] . '.php';
+        return AAT_PLUGIN_DIR . 'templates/' . (AAT_Ceremony_Page::is_request() ? 'ceremony-page' : 'hub-page') . '.php';
     }
 
     /**
@@ -6050,7 +6049,7 @@ class Academy_Awards_Table {
             return;
         }
 
-        // 2.13.0, 2.18.0, 2.19.0: each of these pages is a live view with a sheet of its own. Only a sortable table needs the sheets below.
+        // 2.13.0, 2.23.0, 2.24.0: each of these pages is a live view with a sheet of its own. Only a sortable table needs the sheets below.
         if ($is_hub) {
             call_user_func(array(self::HUB_PAGES[$hub], 'enqueue'));
             if (!$hub_needs_table) {

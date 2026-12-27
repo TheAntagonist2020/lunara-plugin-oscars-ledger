@@ -5,7 +5,7 @@ Writes data/still-colors.php: the light and the colors of every scene of the rac
     python3 tests/tools/still-colors/mix.py
     python3 tests/tools/still-colors/mix.py https://lunarafilm.com/oscars/categories/
 
-The first line adds the scenes that somebody chose by eye (data/film-stills.php, data/film-scenes.php and
+The first line adds the scenes that somebody chose by eye for a race (data/film-scenes.php and
 data/award-scenes.php). The second one also reads the list of all races, and the page of each race that the list links
 to. A folder with saved pages (directing.html, best-picture.html and so on) does as well. It needs pillow and numpy,
 and it keeps the codes of the scenes that it knows.
@@ -24,7 +24,7 @@ WAVES = ((10, 6), (4, 3), (4, 3))  # Across and down, as in ledger-atlas.js.
 WIDE, HIGH = 64, 36
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DATA = ROOT / 'data/still-colors.php'
-CHOSEN = [ROOT / 'data/film-stills.php', ROOT / 'data/film-scenes.php', ROOT / 'data/award-scenes.php']
+CHOSEN = [ROOT / 'data/film-scenes.php', ROOT / 'data/award-scenes.php']
 TMDB = 'https://image.tmdb.org/t/p/w300'
 
 

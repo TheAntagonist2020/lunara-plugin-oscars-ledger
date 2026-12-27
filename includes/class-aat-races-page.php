@@ -622,7 +622,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
     }
 
     /**
-     * The whole page for templates/races-page.php.
+     * The whole page for templates/hub-page.php.
      *
      * @param string $words What an editor wrote on the WordPress page of this address, ready to print.
      */
