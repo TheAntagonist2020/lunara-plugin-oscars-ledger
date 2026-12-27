@@ -1,15 +1,18 @@
 <?php
 /**
- * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), of 297
- * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed and
- * 710 films of the Oscars (2.16.0: about half of the reviews open with the art of a poster, and the
- * pages of the categories and of the films need more scenes), so that an editor can look at them and
- * choose. Only the site has a key for TMDB. No page changes.
+ * What pictures TMDB has of a film or a person, so that an editor can look at them and choose. Only
+ * the site has a key for TMDB. No page changes.
  *
- * A scheduled event works for 25 seconds in each minute and asks for each line of
- * data/picture-choices.txt one time. The answers stand at /wp-json/lunara-ledger/v1/pictures,
- * together with what came of the import of 2.15.0. This file goes together with
- * class-aat-picture-import.php.
+ * data/picture-choices.txt has one line for each question: the films and people of the Journal
+ * (2.15.1), 297 films whose own page needs a better still (2.15.4), the films that Lunara reviewed
+ * and 710 films of the Oscars (2.16.0), and every other film of the Oscars (2.16.1: a scene on this
+ * site has to be a frame of the film, and TMDB keeps the frames behind posters and photos from the
+ * set, so an editor needs the whole list). A new line goes to the end of the file, because the place
+ * of a line says where its answer is stored.
+ *
+ * A scheduled event works for 25 seconds in each minute until all answers are there. They stand at
+ * /wp-json/lunara-ledger/v1/pictures?part=0 and so on, with what came of the import of 2.15.0. This
+ * file goes together with class-aat-picture-import.php.
  */
 
 if (!defined('ABSPATH')) {
@@ -19,11 +22,14 @@ if (!defined('ABSPATH')) {
 final class AAT_Picture_Choices {
 
     const HOOK = 'aat_picture_choices';
-    const ANSWERS = 'aat_picture_choices';   // One row until 2.15.5.
-    const ROW = 100;                         // Lines of the list in each row since then (aat_picture_choices_0 …): the cache of a host takes no row above 1 MB.
-    const RUNS = 'aat_picture_choices_runs'; // How many there were. The last one sets it to MOST_RUNS.
-    const MOST_RUNS = 180;                   // 60 for each list. Then the work ends, also when TMDB never answers.
+    const ANSWERS = 'aat_picture_choices';   // aat_picture_choices_0 and so on: the answers for each ROW lines. The cache of a host takes no row above 1 MB.
+    const ROW = 100;
+    const FULL = 'aat_picture_choices_full'; // How many of these rows are complete, from the first one.
+    const RUNS = 'aat_picture_choices_runs'; // How many runs there were. The last one sets it to MOST_RUNS.
+    const MOST_RUNS = 300;                   // A release with a new list raises it. Then the work ends, also when TMDB never answers.
     const SECONDS = 25;                      // Of work in each run.
+    const TOGETHER = 10;                     // Questions at the same time.
+    const STILLS = 120;                      // Of one film. The first 2 lists ended after 24 and the third after 60.
 
     public static function init() {
         add_action('init', array(__CLASS__, 'plan'), 20);
@@ -39,25 +45,40 @@ final class AAT_Picture_Choices {
     }
 
     public static function run() {
-        $runs = (int) get_option(self::RUNS, 0) + 1;
-        update_option(self::RUNS, $runs);
-        $answers = self::answers();
-        $left = array_values(array_diff(self::wanted(), array_keys($answers)));
+        update_option(self::RUNS, (int) get_option(self::RUNS, 0) + 1);
         $stop = microtime(true) + self::SECONDS;
-        while ($left && microtime(true) < $stop) {
-            $answer = self::look($left[0]);
-            if (is_wp_error($answer)) {
-                break; // The next run asks again.
-            }
-            $answers[array_shift($left)] = $answer;
+        $rows = self::rows();
+        $full = (int) get_option(self::FULL, 0);
+        while ($full < count($rows) && self::fill($full, $rows[$full], $stop)) {
+            update_option(self::FULL, ++$full);
         }
-        foreach (array_chunk(self::wanted(), self::ROW) as $row => $lines) {
-            update_option(self::ANSWERS . '_' . $row, array_intersect_key($answers, array_flip($lines)), false);
-        }
-        if (!$left) {
+        if ($full >= count($rows)) {
             update_option(self::RUNS, self::MOST_RUNS);
         }
         self::plan();
+    }
+
+    /** Asks for what one row still needs. @return bool Whether the row is complete now. */
+    private static function fill($row, $lines, $stop) {
+        $answers = self::answers($row);
+        $open = array_filter($lines, function ($line) use ($answers) {
+            return self::is_open($answers[$line] ?? null);
+        });
+        while ($open && microtime(true) < $stop) {
+            $came = self::look(array_slice($open, 0, self::TOGETHER), $answers);
+            $answers = $came + $answers;
+            if (count($came) < min(count($open), self::TOGETHER)) {
+                break; // TMDB left a question open. The next run asks again.
+            }
+            $open = array_slice($open, self::TOGETHER);
+        }
+        update_option(self::ANSWERS . '_' . $row, $answers, false);
+        return !$open;
+    }
+
+    /** A line without an answer, or with one from the time when the stills ended after 24 or after 60. */
+    private static function is_open($answer) {
+        return !is_array($answer) || (empty($answer['most']) && in_array(count($answer['wide'] ?? array()), array(24, 60), true));
     }
 
     public static function register_route() {
@@ -65,76 +86,103 @@ final class AAT_Picture_Choices {
             'methods' => WP_REST_Server::READABLE,
             'callback' => array(__CLASS__, 'route'),
             'permission_callback' => '__return_true',
+            'args' => array('part' => array('type' => 'integer', 'minimum' => 0, 'default' => 0)),
         ));
     }
 
-    public static function route() {
-        $answers = self::answers();
+    /** Each part is one row of answers, and "full" says how many parts are complete. */
+    public static function route($request) {
         return rest_ensure_response(array(
-            'left' => count(array_diff(self::wanted(), array_keys($answers))),
-            'pictures' => $answers,
+            'parts' => count(self::rows()),
+            'full' => (int) get_option(self::FULL, 0),
+            'pictures' => self::answers((int) $request['part']),
             'import' => AAT_Picture_Import::report(),
         ));
     }
 
-    private static function answers() {
-        $answers = (array) get_option(self::ANSWERS, array());
-        foreach (array_keys(array_chunk(self::wanted(), self::ROW)) as $row) {
-            $answers = (array) get_option(self::ANSWERS . '_' . $row, array()) + $answers;
-        }
-        return $answers;
+    private static function answers($row) {
+        return (array) get_option(self::ANSWERS . '_' . $row, array());
     }
 
     /** One film, series or person in each line: "movie/1401459 Fjord (2026)", "movie/tt0060086 Alfie (1966)" with the IMDb ID, or "movie/? Heat (1995)". */
-    private static function wanted() {
-        return (array) file(AAT_PLUGIN_DIR . 'data/picture-choices.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    private static function rows() {
+        return array_chunk((array) file(AAT_PLUGIN_DIR . 'data/picture-choices.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES), self::ROW);
     }
 
-    /** @return array|WP_Error The name and the date, so that the editor sees who it is, and the pictures. */
-    private static function look($line) {
-        preg_match('~^(movie|tv|person)/((?:tt)?\d+|\?) (.+?)(?: \((\d{4})\))?$~', $line, $of);
-        list(, $kind, $number, $name) = $of;
-        if ($number === '?') {
-            $found = AAT_Picture_Import::ask('search/' . $kind, array(
-                'query' => rawurlencode($name),
-                ($kind === 'tv' ? 'first_air_date_year' : 'primary_release_year') => $of[4],
+    /** @return array Line => the name and the date, so that the editor sees who it is, and the pictures. A line that TMDB left open is not in it. */
+    private static function look($lines, $known) {
+        $films = $searches = $came = array();
+        foreach ($lines as $line) {
+            preg_match('~^(movie|tv|person)/((?:tt)?\d+|\?) (.+?)(?: \((\d{4})\))?$~', $line, $of);
+            list(, $kind, $number, $name) = $of;
+            if ($number === '?') {
+                $number = $known[$line]['number'] ?? 0;
+            }
+            $films[$line] = array('kind' => $kind, 'number' => $number, 'name' => $name);
+            if (!$number) {
+                $searches[$line] = array('search/' . $kind, array(
+                    'query' => rawurlencode($name),
+                    ($kind === 'tv' ? 'first_air_date_year' : 'primary_release_year') => $of[4],
+                    'language' => 'en-US',
+                ));
+            }
+        }
+        foreach (self::ask($searches) as $line => $found) {
+            $films[$line]['number'] = self::choose((array) ($found['results'] ?? array()), $films[$line]['name']);
+            if (!$films[$line]['number']) {
+                $came[$line] = array(); // TMDB does not know it.
+            }
+        }
+        $films = array_filter($films, function ($film) {
+            return $film['number'];
+        });
+        $answers = self::ask(array_map(function ($film) {
+            return array($film['kind'] . '/' . $film['number'], array(
+                'append_to_response' => $film['kind'] === 'person' ? 'images,tagged_images' : 'images',
+                'include_image_language' => 'en,null',
                 'language' => 'en-US',
             ));
-            if (is_wp_error($found)) {
-                return $found;
-            }
-            $films = (array) ($found['results'] ?? array());
-            $same = array_filter($films, function ($film) use ($name) {
-                return AAT_Picture_Import::fold($film['title'] ?? $film['name'] ?? '') === AAT_Picture_Import::fold($name);
+        }, $films));
+        foreach ($answers as $line => $answer) {
+            $wide = (array) ($answer['images']['backdrops'] ?? array());
+            usort($wide, function ($a, $b) { // A still without a title on it comes first.
+                return (int) !empty($a['iso_639_1']) - (int) !empty($b['iso_639_1']);
             });
-            $film = reset($same) ?: reset($films);
-            if (!$film) {
-                return array();
-            }
-            $number = (int) $film['id'];
+            $came[$line] = array(
+                'number' => $films[$line]['number'],
+                'name' => $answer['title'] ?? $answer['name'] ?? '',
+                'date' => $answer['release_date'] ?? $answer['first_air_date'] ?? $answer['birthday'] ?? '',
+                'about' => mb_substr((string) ($answer['overview'] ?? $answer['known_for_department'] ?? ''), 0, 160),
+                'most' => self::STILLS,
+                'wide' => self::brief($wide, self::STILLS), // TMDB puts the poster art of a large film first, and its scenes far behind.
+                'tall' => self::brief($answer['images']['posters'] ?? array(), 3),
+                'face' => self::brief($answer['images']['profiles'] ?? array(), 8),
+                'seen' => self::brief($answer['tagged_images']['results'] ?? array(), 20), // Stills that show the person.
+            );
         }
-        $answer = AAT_Picture_Import::ask($kind . '/' . $number, array(
-            'append_to_response' => $kind === 'person' ? 'images,tagged_images' : 'images',
-            'include_image_language' => 'en,null',
-            'language' => 'en-US',
-        ));
-        if (is_wp_error($answer)) {
-            return $answer;
-        }
-        $wide = (array) ($answer['images']['backdrops'] ?? array());
-        usort($wide, function ($a, $b) { // A still without a title on it comes first.
-            return (int) !empty($a['iso_639_1']) - (int) !empty($b['iso_639_1']);
+        return $came;
+    }
+
+    /** @return int The number of the film with the same title, else of the first one, else 0. */
+    private static function choose($films, $name) {
+        $same = array_filter($films, function ($film) use ($name) {
+            return AAT_Picture_Import::fold($film['title'] ?? $film['name'] ?? '') === AAT_Picture_Import::fold($name);
         });
-        return array(
-            'number' => $number,
-            'name' => $answer['title'] ?? $answer['name'] ?? '',
-            'date' => $answer['release_date'] ?? $answer['first_air_date'] ?? $answer['birthday'] ?? '',
-            'about' => mb_substr((string) ($answer['overview'] ?? $answer['known_for_department'] ?? ''), 0, 160),
-            'wide' => self::brief($wide, 60), // TMDB puts the poster art of a large film first, and its scenes far behind.
-            'tall' => self::brief($answer['images']['posters'] ?? array(), 3),
-            'face' => self::brief($answer['images']['profiles'] ?? array(), 8),
-            'seen' => self::brief($answer['tagged_images']['results'] ?? array(), 20), // Stills that show the person.
-        );
+        $film = reset($same) ?: reset($films);
+        return (int) ($film['id'] ?? 0);
+    }
+
+    /** Asks all questions (line => path, words of the address) at the same time. @return array Line => answer. A line that got none is not in it. */
+    private static function ask($questions) {
+        if (!$questions) {
+            return array();
+        }
+        $responses = \WpOrg\Requests\Requests::request_multiple(array_map(function ($question) {
+            return array('url' => AAT_Picture_Import::address($question[0], $question[1]));
+        }, $questions), array('timeout' => 15));
+        return array_filter(array_map(function ($response) { // A line that failed has an exception here.
+            return $response instanceof \WpOrg\Requests\Response ? AAT_Picture_Import::read((int) $response->status_code, $response->body) : null;
+        }, $responses), 'is_array');
     }
 
     /** Each picture as "path width height votes language film". */
