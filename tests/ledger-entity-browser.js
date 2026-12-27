@@ -38,7 +38,7 @@ const isStill = url => url.includes('image.tmdb.org');
 async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, camera = 0, broken = () => false, html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
-    page.setDefaultTimeout(slow ? 25000 : 8000);
+    page.setDefaultTimeout(25000); // GitHub has only 2 processors for all tests.
     const errors = [], loaded = [];
     let gate = null, arrive = () => {};
     const hold = () => { gate = new Promise(resolve => { arrive = () => { gate = null; resolve(); }; }); return arrive; };
