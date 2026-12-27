@@ -27,14 +27,15 @@ let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
 after(() => browser.close());
 
-/** Opens /oscars/{view}/ with the clock stopped at noon. `phone` is a touch screen; `edit` changes the page before the browser reads it. */
-async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, status = 200, edit = html => html, context } = {}) {
+/** Opens /oscars/{view}/ with the clock stopped at noon. `phone` is a touch screen; `edit` changes the page before the browser reads it.
+ * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`). */
+async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, stopped = true, status = 200, edit = html => html, context } = {}) {
     const session = context || await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {}) });
     const page = await session.newPage();
     await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: text => { window.copied = text; return Promise.resolve(); } } }));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
+    if (stopped) await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
     const name = view.split('/')[0];
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${view}</title><style>${base}${css}${themeLinks}</style></head><body><main style="max-width:1200px;margin:0 auto;padding:24px 20px">${edit(data.pages[view])}</main>${modules[name].map(file => `<script>${script(file)}</script>`).join('')}</body></html>`;
     await page.route('**/*', route => {
@@ -372,6 +373,29 @@ describe('live ledger', { concurrency: 4 }, () => {
             return { left: box.left, right: innerWidth - box.right, slides: row.scrollWidth > row.clientWidth * 2, film: link.querySelector('.llv-years__film').offsetHeight };
         });
         assert.ok(seen.left >= 0 && seen.right >= 0 && seen.slides && seen.film > 13, JSON.stringify(seen));
+        await done();
+    });
+
+    test('the way back from another year finds the same scenes at the same place', async () => {
+        const { page, done } = await open('play/97', { phone: true, still: false, stopped: false });
+        await page.waitForSelector('[data-llv-card]');
+        const year = page.locator('.llv-years__item[href$="/play/57/"]');
+        const place = () => year.evaluate(link => { const box = link.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.top)]; });
+        await year.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
+        // The rows arrive from the sides, so the place is known when the row stands still.
+        let left = [], next = await place();
+        while (String(left) !== String(next)) { left = next; await new Promise(resolve => setTimeout(resolve, 150)); next = await place(); }
+        await year.click();
+        await page.waitForURL(/\/play\/57\/$/);
+        await page.waitForSelector('[data-llv-card]');
+        assert.ok(await page.evaluate(() => scrollY) < 40, 'Another year starts at its own beginning');
+        await page.goBack();
+        await page.waitForSelector('[data-llv-card]');
+        const near = now => now.every((at, index) => Math.abs(at - left[index]) <= 4);
+        const end = Date.now() + 8000;
+        let now = await place();
+        while (!near(now) && Date.now() < end) { await new Promise(resolve => setTimeout(resolve, 100)); now = await place(); }
+        assert.ok(near(now), JSON.stringify({ left, now }));
         await done();
     });
 

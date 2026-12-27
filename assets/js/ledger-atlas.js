@@ -589,6 +589,38 @@
         };
     }
 
+    /* ---- The way back -------------------------------------------------- */
+
+    /**
+     * What the visitor left on a page, for the way back. A browser that keeps the whole page does
+     * not need it, but no browser keeps the page of a person who is logged in.
+     */
+    function memory(name) {
+        const key = name + ':' + window.location.pathname;
+        return {
+            read: function () {
+                const way = window.performance.getEntriesByType('navigation')[0];
+                if (!way || way.type !== 'back_forward') return {};
+                try { return JSON.parse(window.sessionStorage.getItem(key)) || {}; } catch (error) { return {}; }
+            },
+            write: function (state) {
+                try { window.sessionStorage.setItem(key, JSON.stringify(Object.assign({ top: window.scrollY }, state))); } catch (error) { /* The visitor allows no storage. */ }
+            },
+            /**
+             * Puts the page back to its place. Call it when all parts are as the visitor left them. The browser does it
+             * too early: the parts above are still closed then. Safari cuts a place that the page does not reach yet, and
+             * goes to that wrong place again when the last picture is there. So it gets no turn until then.
+             */
+            stand: function (left) {
+                if (typeof left.top !== 'number') return;
+                const free = function () { window.setTimeout(function () { window.history.scrollRestoration = 'auto'; }, 500); };
+                window.history.scrollRestoration = 'manual';
+                window.scrollTo({ top: left.top, behavior: 'instant' });
+                if (document.readyState === 'complete') free(); else window.addEventListener('load', free, { once: true });
+            }
+        };
+    }
+
     /* ---- Mounting ----------------------------------------------------- */
 
     /**
@@ -624,6 +656,6 @@
 
     window.LunaraLedgerAtlas = {
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, complete: complete, decoded: decoded
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, decoded: decoded
     };
 })();
