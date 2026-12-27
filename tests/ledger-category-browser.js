@@ -965,12 +965,11 @@ describe('page of a race', { concurrency: 4 }, () => {
     test('a poster flies from its place on the wall without a change of its shape', async () => {
         const { page, pass, done } = await open('documentary-feature', { still: false });
         const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-poster a:not([data-llv-lost])')));
-        await page.locator('[data-llv-light]').nth(which).evaluate(button => button.click());
-        const off = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-lit > li')).slice(0, 4).map((card, index) => {
+        const off = await page.evaluate(which => document.querySelectorAll('[data-llv-light]')[which].click() || Array.from(document.querySelectorAll('.llv-lit > li')).slice(0, 4).map((card, index) => { // In one step: the flight starts at once.
             const guest = document.querySelectorAll('.llv-lit__guest')[index], place = document.querySelector(`.llv-decade [data-llv-scene="${card.querySelector('a').dataset.llvScene}"]`).getBoundingClientRect();
             const now = guest.getBoundingClientRect(), shape = card.classList.contains('is-poster') ? 2 / 3 : 16 / 9;
             return [now.width / now.height / shape - 1, (now.left + now.right - place.left - place.right) / 2, now.top - Math.min(place.top, innerHeight + 60), now.height - place.height].map(value => Math.round(value * 100) / 100);
-        }));
+        }), which);
         assert.ok(off.every(values => Math.abs(values[0]) < .02 && values.slice(1).every(value => Math.abs(value) < 2)), JSON.stringify(off));
         await pass(3000);
         await done();
