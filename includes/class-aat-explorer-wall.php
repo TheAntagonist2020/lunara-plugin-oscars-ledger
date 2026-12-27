@@ -55,20 +55,23 @@ final class AAT_Explorer_Wall {
             $items += array($item['value'] => $item);
         }
         $items = self::pictured(array_slice($items, 0, self::PIECES + count($first), true));
-        $chosen = count(array_intersect_key($items, $first));
-        $sizes = self::sizes(count($items), $chosen);
-        if (count($items) - $chosen >= self::LONG) { // The last column is full, too.
-            $over = array_sum(array_map(function ($size) { return $size * $size; }, $sizes)) % self::ROWS;
-            $items = array_slice($items, 0, count($items) - $over, true);
-            $sizes = array_slice($sizes, 0, count($items));
-        }
-        $pieces = self::places($sizes);
-        $columns = $pieces ? max(array_map(function ($place) { return $place[0] + $place[2] - 1; }, $pieces)) : 0;
+        list($items, $pieces, $columns) = self::hung($items, $first);
         $films = $first + array_column(array_merge($wall['items'], $beside['items']), null, 'value');
         if ($columns < self::FULL && $kind === 'person' && !$beside['items']) { // Only people: their films with the same filters give the scene.
             $films += array_column(self::top('film', $filters, 'wins')['items'], null, 'value');
         }
-        foreach (self::scenes($films, $columns) as $id => $item) {
+        $scenes = self::scenes($films, $columns);
+        $then = '';
+        $room = $scenes || $columns >= self::FULL ? 0 : self::PLENTY - count($items);
+        if ($room > 0 && $films && ($night = self::night($state, $facets))) { // No scene of these films is known, so films of the same Oscar night fill the wall.
+            $more = array_diff_key(array_column(self::top('film', array('ceremony' => $night), 'wins')['items'], null, 'value'), $items);
+            $more = array_slice(self::pictured($more), 0, $room, true);
+            if ($more) {
+                $then = ($items ? ' Then come ' : ' The wall shows ') . (preg_grep('/^tt/', array_keys($films)) ? 'other films' : 'films') . ' of the ' . Academy_Awards_Table::get_instance()->ordinal($night) . ' Academy Awards.';
+                list($items, $pieces, $columns) = self::hung($items + $more, $first);
+            }
+        }
+        foreach ($scenes as $id => $item) {
             $pieces[] = array($columns + 1, 1, $item['wide']);
             $columns += $item['wide'];
             $items[$id . ' scene'] = $item;
@@ -76,7 +79,7 @@ final class AAT_Explorer_Wall {
 
         $length = self::length($title = self::title($state, $entities, $ceremonies));
         $html = '<h2 class="lle-wall__title' . ($length > 24 ? ' is-longer' : ($length > 12 ? ' is-long' : '')) . '" data-wall-title>' . esc_html($title) . '</h2>'; // As in ledger-mosaic.js.
-        $html .= '<p class="lle-wall__line" data-wall-line>' . ($first ? self::chosen_line(array_intersect_key($items, $first) + $first) : esc_html(self::line($wall['items'], $kind, $by, $state))) . '</p>';
+        $html .= '<p class="lle-wall__line" data-wall-line>' . ($first ? self::chosen_line(array_intersect_key($items, $first) + $first, $then) : esc_html(self::line($wall['items'], $kind, $by, $state) . $then)) . '</p>';
         $html .= '<p class="lle-wall__kinds" role="group" aria-label="What the wall shows">' . self::kind_link($state, 'film', $kind, $total) . self::kind_link($state, 'person', $kind, $total) . '</p>';
         $html .= '<nav class="lle-wall__when" aria-label="Decades and years" data-wall-when>' . self::when($state, $facets) . '</nav>';
         $html .= '<ol class="lle-wall__pieces" aria-label="' . esc_attr($kind === 'film' ? 'Films' : 'People') . '" data-wall-pieces="' . esc_attr(substr(md5(implode(' ', array_keys($items))), 0, 12)) . '">' . self::pieces($items, $pieces, $state) . '</ol>';
@@ -87,6 +90,19 @@ final class AAT_Explorer_Wall {
      * What hangs on the wall
      * ------------------------------------------------------------------ */
 
+    /** @return array What hangs there (a long wall leaves out a few, so its last column is full, too), the places, and how many columns they take. */
+    private static function hung($items, $first) {
+        $chosen = count(array_intersect_key($items, $first));
+        $sizes = self::sizes(count($items), $chosen);
+        if (count($items) - $chosen >= self::LONG) {
+            $over = array_sum(array_map(function ($size) { return $size * $size; }, $sizes)) % self::ROWS;
+            $items = array_slice($items, 0, count($items) - $over, true);
+            $sizes = array_slice($sizes, 0, count($items));
+        }
+        $places = self::places($sizes);
+        return array($items, $places, $places ? max(array_map(function ($place) { return $place[0] + $place[2] - 1; }, $places)) : 0);
+    }
+
     /** Films or people: the view that the reader chose, else what the filters are about. */
     private static function kind($state, $entities) {
         if (in_array($state['by'], array('film', 'person'), true)) {
@@ -95,6 +111,17 @@ final class AAT_Explorer_Wall {
         $about_people = in_array(self::class_of($state), array('Acting', 'Directing', 'SciTech', 'Special'), true);
         $one_film = count($entities) === 1 && strpos((string) key($entities), 'tt') === 0;
         return $about_people || $one_film ? 'person' : 'film';
+    }
+
+    /** The newest Oscar night of the filters. */
+    private static function night($state, $facets) {
+        foreach ((array) ($facets['ceremony'] ?? array()) as $night) { // The newest one comes first.
+            $year = (int) substr($night['year_label'], 0, 4);
+            if ($state['ceremony'] ? (int) $night['value'] === (int) $state['ceremony'] : !$state['decade'] || ($year >= $state['decade'] && $year < $state['decade'] + 10)) {
+                return (int) $night['value'];
+            }
+        }
+        return 0;
     }
 
     private static function class_of($state) {
@@ -348,13 +375,17 @@ final class AAT_Explorer_Wall {
         return sprintf('%s has the most %s%s: %s.', $items[0]['label'], $what, $lost, number_format_i18n($most)) . $size;
     }
 
-    /** The film or the person that the reader chose, and the way to its page; or what 2 to 4 of them have. */
-    private static function chosen_line($chosen) {
+    /**
+     * The film or the person that the reader chose, and the way to its page; or what 2 to 4 of them have.
+     *
+     * @param string $then What else hangs there.
+     */
+    private static function chosen_line($chosen, $then) {
         if (count($chosen) > 1) {
-            return esc_html(implode('. ', array_map(function ($item) { return $item['label'] . ': ' . self::counts($item); }, $chosen)) . '.');
+            return esc_html(implode('. ', array_map(function ($item) { return $item['label'] . ': ' . self::counts($item); }, $chosen)) . '.' . $then);
         }
         $item = reset($chosen);
-        return esc_html((isset($item['years']) ? $item['years'] . '. ' : '') . self::counts($item) . '.')
+        return esc_html((isset($item['years']) ? $item['years'] . '. ' : '') . self::counts($item) . '.' . $then)
             . '<span class="lle-wall__links"><a href="' . esc_url($item['url']) . '">' . (strpos($item['value'], 'tt') === 0 ? 'Open the film' : (strpos($item['value'], 'nm') === 0 ? 'Open the person' : 'Open the studio')) . '</a></span>';
     }
 

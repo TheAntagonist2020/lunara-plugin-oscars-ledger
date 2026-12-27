@@ -93,8 +93,11 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - Below it a wall shows the scene of every winner, one block for each decade. "All nominees" opens the full record of a decade in place. `?history=full` opens all of them, `?view=table` adds the sortable table.
 - A year has one renderer, `AAT_Category_Page::year()`. It stands in the record of its decade, and the script puts a copy of it on the stage.
 - The rows come from `AAT_Read_API::category_records()`. A page counts official nominations only.
-- `data/film-stills.php` holds the still of a film that somebody chose by eye. `data/film-scenes.php` gives a film with many Oscars another scene for each race. Look at every picture before you add it.
+- A scene is a frame of the film, never its poster and never a photo from the set. `data/film-scenes.php` has the frame for one race of a film, or for one person in it. For every other film `data/film-frames.php` has a frame, or an empty line for a film without one, and `data/film-stills.php` has the still of its own page. `data/film-photos.php` names the stills that are no frames: no race shows them. Look at a picture in full size before you add it.
+- An award that names no film shows a film that the person made before it. `data/award-scenes.php` has the ones that somebody chose. The page names the film of such a scene.
+- A year without a frame shows a whole poster on its own colors: the poster of the film beside the face of the winner, or in the other races the picture of the winner itself (`is-bare`).
 - `data/still-colors.php` holds the light and the colors of each scene, 58 letters for each. The page draws them in place of a scene that is still on its way, like a camera that is out of focus. After a new scene run `python3 tests/tools/still-colors/mix.py` (it needs pillow and numpy). A scene without colors comes out of the dark.
+- `data/scene-places.php` holds the main point of a scene, in percent from the left. A stage that is narrower than the scene stands there. `cut.py` (below) writes it with `--races` and a folder with the saved pages of the races, and `tests/tools/race-strips/places.txt` holds the places that somebody chose by eye.
 
 `/oscars/categories/` (`includes/class-aat-races-page.php`, `templates/races-page.php`, `assets/css/ledger-races.css`, `assets/js/ledger-races.js`) shows each race as a strip of film, with one cut from a scene of every winner.
 

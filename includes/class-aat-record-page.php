@@ -32,6 +32,8 @@ abstract class AAT_Record_Page {
     const SCENES_OF_A_NIGHT = array(
         'visual-effects' => 'Visual Effects', 'cinematography' => 'Cinematography', 'cinematography-color' => 'Cinematography (Color)',
         'cinematography-black-and-white' => 'Cinematography (Black-and-White)', 'best-picture' => 'Best Picture',
+        'directing' => 'Directing', 'actor-in-a-leading-role' => 'Best Actor', 'actress-in-a-leading-role' => 'Best Actress',
+        'short-film-animated' => 'Animated Short Film', // For 1932/33: no other winner of these races has a frame.
     );
 
     /** The first ceremony with nominees for a film in another language. The awards before it were honorary. */
@@ -420,12 +422,12 @@ abstract class AAT_Record_Page {
         return array('crop' => $crop, 'files' => (object) $files);
     }
 
-    /** @return array ceremony => array(race => film that won it), the best scene first */
+    /** @return array ceremony => array(slug of the race => film that won it), the best scene first */
     protected static function scenes_of_nights() {
         $scenes = array();
-        foreach (self::SCENES_OF_A_NIGHT as $slug => $name) {
+        foreach (array_keys(self::SCENES_OF_A_NIGHT) as $slug) {
             foreach (self::winning_films($slug) as $ceremony => $films) {
-                $scenes[$ceremony][$name] = $films[0];
+                $scenes[$ceremony][$slug] = $films[0];
             }
         }
         return $scenes;

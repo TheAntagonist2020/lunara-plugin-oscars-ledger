@@ -32,6 +32,8 @@
     --won: calc(var(--tall) * 2 / 3);
     --small: calc(var(--tall) * 0.35);                  /* The picture of another nominee. */
     --under: 64px;                                      /* The scene goes on below the row of winners. */
+    --poster: min(100 * var(--sv) - var(--bar) - var(--row) - 46px, 60 * var(--cq)); /* The height of a poster in the place of a scene. */
+    --foot: calc(var(--under) + 22px);                  /* So far it stands above the end of the scene. */
     --side: max(var(--llv-gutter), env(safe-area-inset-left, 0px)); /* A phone on its side has its camera there. */
     --side-right: max(var(--llv-gutter), env(safe-area-inset-right, 0px));
     --inside: calc(min(100 * var(--cq), 2800px) - var(--side) - var(--side-right)); /* What is left between the 2 sides. */
@@ -72,14 +74,15 @@
     opacity: 0;
 }
 
+/* A little larger than its screen: many frames of a film have a thin black edge. */
 .llv .llv-stage__still {
     position: absolute;
-    top: 0;
-    left: 0;
+    top: -2.2%;
+    left: -2.2%;
     display: block;
-    width: 100%;
+    width: 104.4%;
     max-width: none;
-    height: 100%;
+    height: 104.4%;
     object-fit: cover;
     object-position: var(--from, 50%) 32%; /* data/scene-places.php: the face stays in the picture, and it does not stand behind the words. */
 }
@@ -96,14 +99,58 @@
 }
 
 /* The words need a dark ground, and the scene needs its light. So only its edge fades. */
-.llv-stage__screen::after {
-    position: absolute;
-    inset: 0;
-    background:
+.llv-stage__screen {
+    --shade:
         linear-gradient(90deg, #0a1520, rgba(10, 21, 32, 0.84) 10%, rgba(10, 21, 32, 0.45) 22%, rgba(10, 21, 32, 0.1) 36%, transparent 48%),
         linear-gradient(0deg, #0a1520 4%, rgba(10, 21, 32, 0.72) 15%, rgba(10, 21, 32, 0.2) 30%, transparent 42%);
+}
+
+.llv-stage__screen::after,
+.llv-stage__poster::after {
+    position: absolute;
+    inset: 0;
+    background: var(--shade);
     content: "";
     pointer-events: none;
+}
+
+/*
+ * A year without a scene: its poster, whole and without a shade, on its own colors. In a race of
+ * people it stands beside the face of the winner. Everywhere else this picture is the winner, so
+ * the winner itself takes the place of the scene (`is-bare`).
+ */
+.llv-stage__poster {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    overflow: hidden;
+    background: var(--llv-ground);
+}
+
+.llv .llv-stage__ground {
+    position: absolute;
+    inset: -14%;
+    width: 128%;
+    max-width: none;
+    height: 128%;
+    object-fit: cover;
+    filter: blur(calc(4 * var(--cq))) contrast(0.75) brightness(var(--glow, 0.66)) saturate(1.5); /* A white poster is no lamp, and a black one is no hole. */
+}
+
+.llv .llv-stage__whole {
+    position: absolute;
+    z-index: 1;
+    right: calc(28 * var(--cq) - var(--poster) / 3); /* As far from this side as the middle of a scene that the words leave free. */
+    bottom: var(--foot);
+    width: calc(var(--poster) * 2 / 3);
+    max-width: none;
+    height: var(--poster);
+    object-fit: cover;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.llv .llv-stage__poster.is-live .llv-stage__whole {
+    animation: llv-settle 7s cubic-bezier(0.2, 0.6, 0.3, 1) both;
 }
 
 /* On many screens the scene ends between 2 rows of pixels, and a thin line of its light would stand there. This covers the line. */
@@ -570,11 +617,6 @@
     .llv .llv-stage__scene > .llv-year.is-many:not(.is-open) .llv-year__also {
         width: var(--inside);
     }
-
-    /* A year without a scene stands in the middle, and it is narrower than its names. */
-    .llv .llv-stage__scene > .llv-year.is-many.is-bare .llv-year__also {
-        justify-self: center;
-    }
 }
 
 /* A year without a winner's picture: the words take the whole width. */
@@ -607,13 +649,31 @@
     margin-top: calc(var(--small) * 0.5);
 }
 
-/* A year without a scene: its picture is larger, and it stands in the middle. */
+/* Without a scene the winner stands there, and the words have the left side for themselves. */
 @media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-stage__scene > .llv-year.is-bare:not(.is-open) {
-        --tall: clamp(250px, 42 * var(--sv), 860px);
-        --won: calc(var(--tall) * 2 / 3);
-        width: min(100%, 58 * var(--cq));
-        margin-inline: auto;
+        --front: min(var(--poster) * 2 / 3, var(--file, 800px) * 1.6); /* A small file does not grow without an end. */
+        --beside: calc((100 * var(--cq) - var(--inside)) / 2);
+        grid-template-columns: minmax(0, 1fr);
+        width: calc(72 * var(--cq) - var(--front) / 2 - var(--beside) - 2.4 * var(--cq)); /* What the winner leaves free. */
+    }
+
+    .llv-stage__scene > .llv-year.is-bare:not(.is-open):has(> .llv-year__front > :nth-child(2)) {
+        --front: calc(var(--poster) * 0.94);
+    }
+
+    .llv-stage__scene > .llv-year.is-bare:not(.is-open) > .llv-year__front {
+        position: absolute;
+        right: calc(28 * var(--cq) - var(--front) / 2 - var(--beside));
+        bottom: calc(var(--foot) - var(--under));
+        align-content: center;
+        width: var(--front);
+        height: var(--poster);
+    }
+
+    .llv .llv-stage__scene > .llv-year.is-bare:not(.is-open) > :not(.llv-year__front) {
+        grid-column: 1;
+        max-width: 100%;
     }
 }
 
@@ -1420,6 +1480,8 @@
         --small: clamp(66px, 17.5 * var(--cq), 132px);
         --scene: min(56.25 * var(--cq), max(180px, 31 * var(--sv))); /* The faces of all winners stand on the first screen too. */
         --lift: calc(var(--tall) * 0.36);
+        --poster: calc(var(--scene) - 28px);
+        --foot: 19px;
     }
 
     .llv-stage__frame {
@@ -1462,8 +1524,8 @@
         height: var(--scene);
     }
 
-    .llv-stage__screen::after {
-        background: linear-gradient(0deg, #0a1520, rgba(10, 21, 32, 0.35) 12%, transparent 30%);
+    .llv-stage__screen {
+        --shade: linear-gradient(0deg, #0a1520, rgba(10, 21, 32, 0.35) 12%, transparent 30%);
     }
 
     .llv-stage__frame::after {
@@ -1521,7 +1583,15 @@
         margin-top: 8px;
     }
 
-    /* Without a scene, a larger picture of the winner takes its room. */
+    .llv-stage__poster {
+        --shade: linear-gradient(0deg, #0a1520 1%, rgba(10, 21, 32, 0.5) 22%, transparent 60%);
+    }
+
+    /* Without a scene, a larger picture of the winner takes its room, and the words stand beside it on its colors. */
+    .llv .llv-stage__ground:only-child {
+        --glow: 0.36;
+    }
+
     .llv-stage__scene > .llv-year.is-bare:not(.is-open) {
         --won: calc(44 * var(--cq));
         --tall: calc(66 * var(--cq));
@@ -1715,10 +1785,12 @@
         --names: 0px;
         --low: clamp(128px, 100 * var(--sv) - var(--row) - 34px, 300px);
         --tall: var(--low);
+        --poster: calc(var(--low) + 28px);
+        --foot: calc(var(--under) + 12px);
     }
 
     .llv-stage__scene > .llv-year.is-bare:not(.is-open) {
-        --tall: var(--low);
+        min-height: var(--low);
     }
 
     .llv-stage__inner {
@@ -1742,8 +1814,8 @@
     }
 
     /* The words reach farther into the scene here. */
-    .llv-stage__screen::after {
-        background:
+    .llv-stage__screen {
+        --shade:
             linear-gradient(90deg, #0a1520, rgba(10, 21, 32, 0.86) 14%, rgba(10, 21, 32, 0.56) 28%, rgba(10, 21, 32, 0.14) 42%, transparent 54%),
             linear-gradient(0deg, #0a1520 4%, rgba(10, 21, 32, 0.72) 15%, rgba(10, 21, 32, 0.2) 30%, transparent 42%);
     }
@@ -1883,14 +1955,18 @@
         display: none;
     }
 
-    .llv-theater .llv-stage__screen::after {
-        background:
+    .llv-theater .llv-stage__screen {
+        --shade:
             linear-gradient(90deg, rgba(10, 21, 32, 0.94), rgba(10, 21, 32, 0.76) 22%, rgba(10, 21, 32, 0.36) 40%, transparent 58%),
             linear-gradient(0deg, #0a1520 5%, rgba(10, 21, 32, 0.7) 17%, rgba(10, 21, 32, 0.16) 36%, transparent 48%);
     }
 
     .llv-theater .llv-stage__inner {
         min-height: calc(100 * var(--sv) - var(--row));
+    }
+
+    .llv-theater .llv.llv-stage {
+        --poster: min(100 * var(--sv) - var(--row) - 46px, 60 * var(--cq));
     }
 }
 
@@ -1913,14 +1989,18 @@
         left: calc(36% - 1px);
     }
 
-    .llv-theater .llv-stage__screen::after {
-        background:
+    .llv-theater .llv-stage__screen {
+        --shade:
             linear-gradient(90deg, #0a1520, rgba(10, 21, 32, 0.86) 14%, rgba(10, 21, 32, 0.56) 28%, rgba(10, 21, 32, 0.14) 42%, transparent 54%),
             linear-gradient(0deg, #0a1520 4%, rgba(10, 21, 32, 0.72) 15%, rgba(10, 21, 32, 0.2) 30%, transparent 42%);
     }
 
     .llv-theater .llv-stage__inner {
         grid-template-rows: 1fr;
+    }
+
+    .llv-theater .llv.llv-stage {
+        --poster: calc(100 * var(--sv) - var(--row) - 24px);
     }
 }
 
@@ -1940,6 +2020,15 @@
         display: none;
     }
 
+    /* The way out stands in the corner. */
+    .llv-theater .llv .llv-stage__whole {
+        right: max(28 * var(--cq) - var(--poster) / 3, 72px);
+    }
+
+    .llv-theater .llv-stage__scene > .llv-year.is-bare:not(.is-open) {
+        margin-top: calc(var(--lift) - var(--scene) + 64px);
+    }
+
     .llv-theater .llv-stage__way {
         --buttons: 0px;
         padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
@@ -1948,6 +2037,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .llv .llv-stage__still.is-live,
+    .llv .llv-stage__poster.is-live .llv-stage__whole,
     .llv-decade__record:not([hidden]) > .llv-year {
         animation: none !important;
     }

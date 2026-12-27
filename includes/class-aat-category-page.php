@@ -26,6 +26,8 @@ final class AAT_Category_Page extends AAT_Record_Page {
     const SCENE_SIZES = '(min-resolution: 2.5dppx) and (min-width: 760px) 6vw, (min-resolution: 2.5dppx) 15vw, (min-width: 2400px) 215px, (min-width: 1025px) 9vw, (min-width: 760px) and (orientation: landscape) 9vw, 23vw';
     const HIGH_HEADS = array('nm0122344', 'nm1033952'); // Charles Burnett and Joseph I. Breen stand at the upper edge of their portraits.
     const FACE_SIZES = '(min-resolution: 2.5dppx) 40px, (min-width: 3334px) 140px, (min-width: 1381px) 3.9vw, 58px';
+    const POSTER_SIZES = '(max-width: 559px) 44vw, 48vh'; // A picture in the place of a scene.
+    const POSTER_FILE = 780; // So wide is the file of nearly every poster.
     const OTHER_SIZES = '(min-resolution: 2.5dppx) 40px, (orientation: portrait) 12vw, 8.4vh'; // The nominees beside the winner.
     const LIGHTS_MAX = 5; // Names with the most wins, and as many that never won.
 
@@ -245,60 +247,53 @@ final class AAT_Category_Page extends AAT_Record_Page {
     }
 
     /**
-     * The scene of each year: from the film that won, else from a film of the person who got the
-     * award, else from the film that won for its effects or its images in the same night. The
+     * The scene of each year: from the film that won. An award without a film borrows one: the scene that was chosen for
+     * it, else one of a film that the person had in the running before, else one of a film that won in the same night. The
      * page names a film that did not win here.
      */
     private static function add_stills(&$race) {
-        $ids = array();
-        foreach ($race['nights'] as $night) {
-            foreach ($night['winners'] as $winner) {
-                $ids = array_merge($ids, $winner['films'] ? array() : array_column($winner['people'], 'id'));
-            }
-        }
-        $ids = array_values(array_unique(array_filter($race['science'] ? array() : $ids)));
-        $films_of = $ids ? AAT_Ledger_Media::films_of($ids) : array();
-        $borrowed = array();
+        $ids = $borrowed = array();
         foreach ($race['nights'] as &$night) {
             $night['turns'] = self::turns($race, $night);
             $night['still'] = $night['turns'][0]['still'] ?? array();
             foreach ($night['winners'] as $winner) {
                 $night['still'] = $night['still'] ?: self::still_for($race, $winner);
             }
-            if ($night['still']) {
-                if ($race['science']) {
-                    $borrowed[] = $night['still']['film'];
-                    $night['still']['of'] = $night['still']['film'];
-                }
-                continue;
+            if ($night['still'] && $race['science']) {
+                self::borrow($night, $night['still'], $borrowed);
             }
-            foreach ($night['winners'] as $winner) {
-                foreach ($winner['films'] ? array() : array_filter(array_column($winner['people'], 'id')) as $person) {
-                    // Two awards never show the same film when the person has another one.
-                    $films = $films_of[$person] ?? array();
-                    foreach (array_merge(array_diff($films, $borrowed), array_intersect($films, $borrowed)) as $film) {
-                        $still = $night['still'] ? array() : AAT_Film_Stills::of($film);
-                        if ($still) {
-                            $borrowed[] = $film;
-                            $night['still'] = $still + array('of' => $film);
-                        }
-                    }
+            foreach ($night['still'] || $race['science'] ? array() : self::without_film($night) as $person) {
+                $ids[] = $person;
+                self::borrow($night, AAT_Film_Stills::of_award($race['slug'], $night['ceremony'], $person), $borrowed);
+            }
+        }
+        unset($night);
+        $films_of = $ids ? AAT_Ledger_Media::films_of(array_values(array_unique($ids))) : array();
+        $works = $ids ? self::works_of(array_values(array_unique($ids))) : array();
+        foreach ($race['nights'] as &$night) {
+            foreach ($night['still'] || $race['science'] ? array() : self::without_film($night) as $person) {
+                // An award is for the work before it. Two awards never show the same film when the person has another one.
+                $films = array_filter($films_of[$person] ?? array(), function ($film) use ($works, $person, $night) {
+                    return ($works[$person][$film]['since'] ?? 0) <= $night['ceremony'];
+                });
+                foreach (array_merge(array_diff($films, $borrowed), array_intersect($films, $borrowed)) as $film) {
+                    $slug = $works[$person][$film]['race'] ?? '';
+                    // Only a scene that was chosen for an actor surely shows this actor.
+                    self::borrow($night, strpos($slug, 'act') === 0 ? AAT_Film_Stills::of_race($film, $slug, array($person)) : AAT_Film_Stills::for_race($film, $slug, array($person)), $borrowed);
                 }
             }
         }
         unset($night);
         $scenes = null;
         foreach ($race['nights'] as &$night) {
-            if ($night['still'] || !$night['given'] || array_filter(array_column($night['winners'], 'films')) || array_filter(array_column($night['winners'], 'picture'))) {
+            $own = array_filter(array_merge(array_column($night['winners'], 'films'), array_column($night['winners'], 'picture'))); // Then a poster or a portrait stands there.
+            if ($night['still'] || !$night['given'] || ($own && !$race['science'])) {
                 continue;
             }
             $scenes = $scenes ?? self::scenes_of_nights();
-            foreach ($scenes[$night['ceremony']] ?? array() as $name => $film) {
-                $still = $night['still'] ? array() : AAT_Film_Stills::of($film);
-                if ($still) {
-                    $borrowed[] = $film;
-                    $night['still'] = $still + array('of' => $film, 'race' => $name);
-                }
+            $films = $scenes[$night['ceremony']] ?? array();
+            foreach (array_diff($films, $borrowed) + $films as $slug => $film) {
+                self::borrow($night, AAT_Film_Stills::for_race($film, $slug), $borrowed, self::SCENES_OF_A_NIGHT[$slug]);
             }
         }
         unset($night);
@@ -310,6 +305,65 @@ final class AAT_Category_Page extends AAT_Record_Page {
             }
         }
         unset($night);
+        $files = array();
+        foreach ($race['nights'] as &$night) {
+            $night['still'] = self::keyed($night['still'], $files);
+            foreach ($night['turns'] as $at => $turn) {
+                $night['turns'][$at]['still'] = self::keyed($turn['still'], $files);
+            }
+        }
+        unset($night);
+    }
+
+    /**
+     * How the script calls a scene: by its film. Two people of one film can have a scene each, and then the second one
+     * gets a number. $files has the scenes of each film on this page.
+     */
+    private static function keyed($still, &$files) {
+        if (!$still) {
+            return $still;
+        }
+        $file = $still['url'] . '#' . $still['attachment'];
+        $files[$still['film']] = array_values(array_unique(array_merge($files[$still['film']] ?? array(), array($file))));
+        $place = array_search($file, $files[$still['film']], true);
+        return array('key' => $still['film'] . ($place ? '-' . ($place + 1) : '')) + $still;
+    }
+
+    /** The people who got an award that names no film. */
+    private static function without_film($night) {
+        $people = array();
+        foreach ($night['winners'] as $winner) {
+            $people = array_merge($people, $winner['films'] ? array() : array_filter(array_column($winner['people'], 'id')));
+        }
+        return $people;
+    }
+
+    /** Gives a year the scene of a film that did not win there. The first one stays. */
+    private static function borrow(&$night, $still, &$borrowed, $race = '') {
+        if ($still && empty($night['still']['of'])) {
+            $borrowed[] = $still['film'];
+            $night['still'] = $still + array('of' => $still['film']) + ($race === '' ? array() : array('race' => $race));
+        }
+    }
+
+    /**
+     * What a person had in the running: the race of each film, and the first night of the film. Acting comes first, because
+     * the scene that was chosen for it shows this person.
+     *
+     * @return array ID => film => array('race' => slug, 'since' => ceremony)
+     */
+    private static function works_of($ids) {
+        global $wpdb;
+        $works = array();
+        foreach ((array) $wpdb->get_results($wpdb->prepare(
+            "SELECT n.entity_id AS id, f.film_entity_id AS film, f.category_slug AS race, f.ceremony FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
+            WHERE n.entity_id IN (" . implode(',', array_fill(0, count($ids), '%s')) . ") AND f.film_entity_id <> '' ORDER BY CASE WHEN f.category_slug LIKE 'act%%' THEN 0 ELSE 1 END, f.winner DESC, f.source_award_id",
+            $ids
+        ), ARRAY_A) as $row) {
+            $work = $works[$row['id']][$row['film']] ?? array('race' => $row['race'], 'since' => (int) $row['ceremony']);
+            $works[$row['id']][$row['film']] = array('race' => $work['race'], 'since' => min($work['since'], (int) $row['ceremony']));
+        }
+        return $works;
     }
 
     /** One true sentence about each winner, as on the page of the ceremony. */
@@ -489,14 +543,20 @@ final class AAT_Category_Page extends AAT_Record_Page {
         $others = array_diff_key($tiles, $first);
         $notes = self::shared_notes($others);
         $still = $turn ? $turn['still'] : ($night['winners'] ? $night['still'] : array());
+        $winner = reset($first) ?: array('picture' => '', 'films' => array());
+        $poster = $still || $race['science'] ? '' : self::poster_of($race, $winner);
+        $bare = !$still && $poster === $winner['picture'];
         $front = array();
         foreach ($first as $tile) {
             foreach ($tile['key'] === '' ? array() : array_merge(array($tile), self::partners($race, $tile)) as $face) {
-                $front[] = self::tile($face, self::picture($face, true, $live));
+                $front[] = self::tile($face, self::picture($face, true, $live, $bare));
             }
         }
-        $class = 'llv-year' . ($still ? '' : ' is-bare') . (count($others) > 6 ? ' is-many' : '') . ($night['given'] ? ' is-given' : '');
-        $html = '<div class="' . $class . '"' . ($live || $turn ? '' : ' id="' . esc_attr($night['anchor']) . '"') . ' data-llv-year="' . $index . '"' . ($still ? ' data-llv-still="' . esc_attr($still['film']) . '"' : '') . '>';
+        $class = 'llv-year' . ($bare ? ' is-bare' : '') . (count($others) > 6 ? ' is-many' : '') . ($night['given'] ? ' is-given' : '');
+        $scene = $still ? ' data-llv-still="' . esc_attr($still['key']) . '"' : ($poster === '' ? '' : ' data-llv-poster="' . esc_attr($poster) . '"');
+        $file = $bare && $poster !== '' ? AAT_Ledger_Media::file_width(AAT_Ledger_Media::for_id($poster)) : 0;
+        $scene .= $file > 0 && $file < self::POSTER_FILE ? ' style="--file:' . $file . 'px"' : '';
+        $html = '<div class="' . $class . '"' . ($live || $turn ? '' : ' id="' . esc_attr($night['anchor']) . '"') . ' data-llv-year="' . $index . '"' . $scene . '>';
         $html .= '<h3 class="llv-year__number"><a href="' . esc_url(self::night_url($race, $night)) . '"><span class="llv-year__digits">' . esc_html($night['year']) . '</span><span class="llv-year__night">' . esc_html(self::plugin()->ordinal($night['ceremony']) . ' Academy Awards') . '</span></a></h3>';
         $html .= $front ? '<ol class="llv-year__front">' . implode('', $front) . '</ol>' : '';
         $html .= '<div class="llv-year__words">' . self::words($race, $night, $turn ? $first : $night['winners'], $notes, $live && count($race['nights']) > 1 ? '#' . $night['anchor'] : '') . '</div>';
@@ -568,23 +628,23 @@ final class AAT_Category_Page extends AAT_Record_Page {
         return '<li class="llv-year__tile' . ($tile['won'] ? ' is-won' : '') . (empty($tile['more']) ? '' : ' is-more') . ($tile['key'] === '' ? ' is-plain' : '') . '" style="--order:' . (int) $tile['order'] . $place . '"' . ($tile['key'] === '' ? '' : ' data-llv-tile="' . esc_attr($tile['key']) . '"') . $words . '>' . $body . '</li>';
     }
 
-    /** The picture of a tile. The name beside it is the link that everybody reads, so this one is silent. */
-    private static function picture($tile, $won, $live) {
+    /** The picture of a tile. The name beside it is the link that everybody reads, so this one is silent. $bare: it stands in the place of the scene. */
+    private static function picture($tile, $won, $live, $bare = false) {
         if ($tile['picture'] === '') {
             return '';
         }
         $url = $tile['lead'][0]['url'] ?? '';
         $open = $url === '' ? '<span class="llv-year__picture">' : '<a class="llv-year__picture" href="' . esc_url($url) . '" tabindex="-1" aria-hidden="true">';
-        return $open . '<span class="llv-plate has-image" aria-hidden="true">' . self::large($tile['picture'], $won, $live) . '</span>' . ($url === '' ? '</span>' : '</a>');
+        return $open . '<span class="llv-plate has-image" aria-hidden="true">' . self::large($tile['picture'], $won, $live, $bare) . '</span>' . ($url === '' ? '</span>' : '</a>');
     }
 
     /** A picture on the stage or in a record. One that waits has no address yet, so nothing loads before its turn. */
-    private static function large($id, $won, $live) {
+    private static function large($id, $won, $live, $bare) {
         $html = '<img class="llv-plate__img" data-llv-picture="' . esc_attr($id) . '" alt="" width="400" height="600"';
         if ($live) {
             $media = AAT_Ledger_Media::for_id($id);
             $file = $won ? AAT_Ledger_Media::large($media) : array('src' => AAT_Ledger_Media::url($media), 'srcset' => AAT_Ledger_Media::tiny($media));
-            $html .= $file['srcset'] === '' ? '' : ' srcset="' . esc_attr($file['srcset']) . '" sizes="' . ($won ? '(max-width: 759px) 30vw, 24vh' : self::OTHER_SIZES) . '"';
+            $html .= $file['srcset'] === '' ? '' : ' srcset="' . esc_attr($file['srcset']) . '" sizes="' . ($bare ? self::POSTER_SIZES : ($won ? '(max-width: 759px) 30vw, 24vh' : self::OTHER_SIZES)) . '"';
             $html .= $won ? ' fetchpriority="high"' : ' loading="lazy"'; // The scene and the winner come first.
             $html .= ' src="' . esc_url($file['src']) . '"';
         }
@@ -692,9 +752,6 @@ final class AAT_Category_Page extends AAT_Record_Page {
 
     /** The scene of the first year. It is the largest picture of the first screen, so it comes before everything else. */
     private static function first_still($still) {
-        if (!$still) {
-            return '';
-        }
         $set = self::still_set($still);
         $place = AAT_Film_Stills::place($still);
         $sources = array();
@@ -704,6 +761,30 @@ final class AAT_Category_Page extends AAT_Record_Page {
             }
         }
         return '<img class="llv-stage__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, $place . '% 32%', $place === 50 ? '' : '--from:' . $place . '%;') . '>';
+    }
+
+    /**
+     * A year without a scene shows a poster, whole and on its own colors. In a race of people it is the poster of the film,
+     * beside the face of the winner. Everywhere else what stands in front already takes this place: the poster, or the
+     * portrait of a person whose award names no film.
+     */
+    private static function poster_of($race, $nominee) {
+        return ($race['face'] ? self::pictured(array_filter(array_column($nominee['films'], 'id'))) : '') ?: $nominee['picture'];
+    }
+
+    /** The same for the year that the page opens with. `poster()` in ledger-category.js makes it for every other year. */
+    private static function first_poster($race, $nominee) {
+        $id = self::poster_of($race, $nominee);
+        if ($id === '') {
+            return '';
+        }
+        $media = AAT_Ledger_Media::for_id($id);
+        $html = '<img class="llv-stage__ground" src="' . esc_url(AAT_Ledger_Media::url($media)) . '" width="200" height="300" alt="">';
+        if ($id !== $nominee['picture']) {
+            $file = AAT_Ledger_Media::large($media);
+            $html .= '<img class="llv-stage__whole" src="' . esc_url($file['src']) . '"' . ($file['srcset'] === '' ? '' : ' srcset="' . esc_attr($file['srcset']) . '" sizes="' . self::POSTER_SIZES . '"') . ' width="400" height="600" alt="" fetchpriority="high">';
+        }
+        return '<span class="llv-stage__poster">' . $html . '</span>';
     }
 
     /* ------------------------------------------------------------------
@@ -747,10 +828,13 @@ final class AAT_Category_Page extends AAT_Record_Page {
             foreach ($night['winners'] ?: $night['others'] as $nominee) {
                 $ids = array_merge($ids, array_column(self::partners($race, $nominee), 'picture'));
             }
+            foreach ($night['winners'] ? array($night) : $night['turns'] as $turn) {
+                $ids[] = $turn['still'] || $race['science'] ? '' : self::poster_of($race, $night['winners'][0] ?? $night['others'][$turn['at']]);
+            }
             foreach (array_filter(array_merge(array($night['still']), array_column($night['turns'], 'still'))) as $still) {
-                $stills[$still['film']] = self::still_address($still);
-                $colors[$still['film']] = AAT_Film_Stills::colors($still);
-                $places[$still['film']] = AAT_Film_Stills::place($still);
+                $stills[$still['key']] = self::still_address($still);
+                $colors[$still['key']] = AAT_Film_Stills::colors($still);
+                $places[$still['key']] = AAT_Film_Stills::place($still);
             }
             foreach ($night['turns'] as $at => $turn) {
                 $nominee = $night['others'][$turn['at']];
@@ -762,12 +846,13 @@ final class AAT_Category_Page extends AAT_Record_Page {
             }
         }
         $first = $race['nights'][0];
+        $ahead = $first['winners'][0] ?? $first['others'][$first['turns'][0]['at']];
         $data = self::addresses($ids) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors), 'places' => (object) array_diff($places, array(50)));
         ob_start();
         ?>
 <section class="llv llv-stage" data-ledger-race aria-label="<?php echo esc_attr($race['name']); ?>, year by year">
     <div class="llv-stage__frame">
-        <div class="llv-stage__screen" data-llv-screen aria-hidden="true"><?php echo self::first_still($first['still']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in first_still(). ?></div>
+        <div class="llv-stage__screen" data-llv-screen aria-hidden="true"><?php echo $first['still'] ? self::first_still($first['still']) : self::first_poster($race, $ahead); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in both. ?></div>
         <div class="llv-stage__inner">
             <?php echo self::heading($race); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in heading(). ?>
             <h2 class="llv-sr">Year by year</h2>
@@ -938,7 +1023,6 @@ final class AAT_Category_Page extends AAT_Record_Page {
             // An award without a film: the wall has a scene for its year already, from another film of this studio.
             $borrows = $film === '' && $nominee['won'] && count($night['winners']) === 1 && self::has_poster($nominee);
             $still = $borrows ? $night['still'] : AAT_Film_Stills::for_race($film, $race['slug'], array_column($nominee['people'], 'id'));
-            $still = $still && !$nominee['won'] && AAT_Film_Stills::is_photo($still) ? array() : $still;
             $nominee['picture'] = $still || $film === '' ? $nominee['picture'] : (self::pictured(array($film)) ?: $nominee['picture']);
             $html .= self::scene($race, $index, self::listed(array_column($race['face'] ? $nominee['films'] : $nominee['lead'], 'name')), $still, $nominee, true, !$nominee['won']);
         }

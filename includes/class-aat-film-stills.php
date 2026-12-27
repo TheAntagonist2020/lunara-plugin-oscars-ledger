@@ -59,12 +59,12 @@ final class AAT_Film_Stills {
         $library = self::library();
         $found = array();
         foreach (array_unique($films) as $film) {
-            list($path, $width, $height) = array_pad(explode(' ', $chosen[$film] ?? $asked[$film] ?? ''), 3, 0);
+            $row = $chosen[$film] ?? $asked[$film] ?? '';
             $picture = isset($chosen[$film]) ? 0 : ($library[$film] ?? 0);
-            if ($picture && (int) $width <= self::LEAST) {
+            if ($picture && (int) (explode(' ', $row)[1] ?? 0) <= self::LEAST) {
                 $found[$film] = array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
-            } elseif ($path !== '') {
-                $found[$film] = array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
+            } elseif ($row !== '') {
+                $found[$film] = self::still($film, $row);
             }
             if ($most && count($found) >= $most) {
                 break;
@@ -83,19 +83,35 @@ final class AAT_Film_Stills {
      * @param string   $film   IMDb ID.
      * @param string   $race   Slug of the race.
      * @param string[] $people IMDb IDs of the nominees. A race with several nominees of one film has a scene for each.
-     * @return array As of() gives it, or array() when nobody chose one.
+     * @return array As of() gives it, or array() when nobody chose one. Never a photo from the set, or the art of a poster.
      */
-    public static function of_race($film, $race, $people = array()) {
+    public static function of_race($film, $race, $people = array()): array {
         static $scenes = null;
         $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
         foreach (isset($scenes[$film]) ? array_merge($people, array('')) : array() as $person) {
-            $scene = $scenes[$film][trim($race . ' ' . $person)] ?? '';
-            if ($scene !== '') {
-                list($path, $width) = explode(' ', $scene);
-                return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) round($width * 9 / 16));
+            $still = self::scene($film, $scenes[$film][trim($race . ' ' . $person)] ?? '');
+            if ($still && !self::is_photo($still)) {
+                return $still;
             }
         }
         return array();
+    }
+
+    /**
+     * The scene of an award that names no film: an honorary Oscar, the Thalberg award. It is from a film of the person who
+     * got it (data/award-scenes.php).
+     *
+     * @return array As of() gives it, or array() when nobody chose one.
+     */
+    public static function of_award($race, $ceremony, $person): array {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/award-scenes.php';
+        return self::scene(...array_pad(explode(' ', $scenes["$race $ceremony $person"] ?? '', 2), 2, ''));
+    }
+
+    /** @param string $scene "/path width" of a scene in 16:9, or '' for none. */
+    private static function scene($film, string $scene): array {
+        return $scene === '' ? array() : self::still($film, $scene . ' ' . (int) round((int) explode(' ', $scene)[1] * 9 / 16));
     }
 
     /** The light and the colors of a still, for the moment before it is there. Empty for one that is newer than data/still-colors.php. */
@@ -112,7 +128,7 @@ final class AAT_Film_Stills {
         return (int) ($places[self::key($still)] ?? 50);
     }
 
-    /** No frame of the film, but a photo from the set or the art of a poster. TMDB had nothing else when somebody looked. */
+    /** No frame of the film, but a photo from the set or the art of a poster. A page that promises scenes shows none of them. */
     public static function is_photo(array $still): bool {
         static $photos = null;
         $photos = $photos ?? array_fill_keys((array) require AAT_PLUGIN_DIR . 'data/film-photos.php', true);
@@ -173,9 +189,47 @@ final class AAT_Film_Stills {
         return 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1a\n" . $part('IHDR', pack('NNC5', $wide, $high, 8, 2, 0, 0, 0)) . $part('IDAT', gzcompress($lines, 9)) . $part('IEND', ''));
     }
 
-    /** That scene, else the still of the film. */
-    public static function for_race($film, $race, $people = array()) {
-        return self::of_race($film, $race, $people) ?: self::of($film);
+    /**
+     * That scene, else a frame of the film. Without one the page shows the whole poster of the film, or the face of
+     * the winner.
+     */
+    public static function for_race($film, $race, $people = array()): array {
+        return self::of_race($film, $race, $people) ?: self::frame($film);
+    }
+
+    /**
+     * The still of a film for a page that promises scenes. TMDB also calls the art of a poster a still,
+     * or a photo that somebody took on the set. data/film-frames.php has a frame of the film in its
+     * place, or nothing where nobody knows one. Then the poster of the film says more than the photo.
+     */
+    public static function frame($film): array {
+        return self::frames(array($film))[$film] ?? array();
+    }
+
+    /**
+     * The same for many films at once.
+     *
+     * @param string[] $films IMDb IDs.
+     * @return array ID => still, for the films that have one.
+     */
+    public static function frames(array $films): array {
+        static $frames = null;
+        $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php'; // ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame.
+        $found = $others = array();
+        foreach ($films as $film) {
+            if (!isset($frames[$film])) {
+                $others[] = $film;
+            } elseif ($frames[$film] !== '') {
+                $found[$film] = self::still($film, $frames[$film]);
+            }
+        }
+        $found += $others ? self::of_films($others) : array();
+        return array_filter($found, function ($still) { return !self::is_photo($still); });
+    }
+
+    private static function still($film, string $row): array {
+        list($path, $width, $height) = array_pad(explode(' ', $row), 3, 0);
+        return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
     }
 
     /** The stills of the library: ID => picture. */

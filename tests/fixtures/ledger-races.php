@@ -63,7 +63,7 @@ foreach (require dirname(__DIR__, 2) . '/data/race-strips.php' as $slug => list(
 $GLOBALS['options'][AAT_Film_Stills::STILLS] = $stills;
 
 if ($state === 'changed') {
-    $own = (require dirname(__DIR__, 2) . '/data/film-stills.php') + (require dirname(__DIR__, 2) . '/data/film-scenes.php');
+    $own = array_merge(...array_map(function ($list) { return require dirname(__DIR__, 2) . "/data/$list.php"; }, array('film-stills', 'film-scenes', 'film-frames'))); // Films with a scene that somebody chose.
     $films = array_count_values(array_diff(array_column(array_merge(...array_values($won)), 'film'), array_keys($own), array('')));
     arsort($films);
     foreach (array_slice(array_keys($films), 0, 2) as $film) {

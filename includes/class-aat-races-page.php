@@ -249,7 +249,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
             "SELECT f.source_award_id AS award, a.detail FROM {$wpdb->prefix}aat_award_facts f INNER JOIN {$wpdb->prefix}academy_awards a ON a.id = f.source_award_id WHERE f.winner = 1 AND f.category_slug = %s",
             'music-original-song'
         ), ARRAY_A), 'detail', 'award');
-        $stills = AAT_Film_Stills::of_films(array_values(array_unique(array_filter(array_column(self::winners(), 'film')))));
+        $stills = AAT_Film_Stills::frames(array_values(array_unique(array_filter(array_column(self::winners(), 'film')))));
         $bare = array_filter(self::winners(), function ($winner) use ($stills) { return $winner['film'] !== '' && !isset($stills[$winner['film']]); });
         AAT_Ledger_Media::prime(array_merge(array_column($bare, 'film'), array_column($bare, 'who')));
         $oscars = self::oscars();
@@ -595,7 +595,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
             $films[$winner['film']] = $films[$winner['film']] ?? $winner;
         }
         unset($films['']);
-        $stills = AAT_Film_Stills::of_films(array_keys($films));
+        $stills = AAT_Film_Stills::frames(array_keys($films));
         $films = array_intersect_key($films, $stills);
         $oscars = self::oscars();
         uasort($films, function ($a, $b) use ($shown, $of_science, $oscars) {
@@ -607,7 +607,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
             return array();
         }
         $shown[$film['film']] = true;
-        $still = AAT_Film_Stills::of_race($film['film'], $film['race'], array($film['who'])) ?: $stills[$film['film']];
+        $still = AAT_Film_Stills::for_race($film['film'], $film['race'], array($film['who']));
         return array(self::thumb('llv-onward__img', self::still_set($still), array(300, 500, 780), self::DOOR_SIZES), ($of_science || !$race['last'] ? 'Scene from ' : '') . self::plain($film['title']) . ', ' . $film['year']);
     }
 

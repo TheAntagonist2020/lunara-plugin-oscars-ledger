@@ -110,8 +110,10 @@
         /** How wide a picture of the stage is, in pixels of the screen. */
         function width(img) {
             const tall = parseFloat(window.getComputedStyle(probe()).height) || 340;
+            if (front(img) && img.closest('.is-bare')) return Math.max(tall * 2 / 3, widest()); // It stands in the place of the scene.
             return (front(img) ? tall * 2 / 3 : tall * .55 * 2 / 3) * density();
         }
+        const widest = function () { return screen.offsetHeight * 2 / 3 * density(); };
         let ruler = null;
         function probe() {
             if (!ruler) {
@@ -166,10 +168,31 @@
             return set(part, index);
         }
 
-        const scenery = function (index) {
+        function image(name, url) {
+            const img = el('img', name);
+            img.alt = '';
+            img.src = url;
+            return img;
+        }
+
+        /**
+         * What a year without a scene has on the screen: its poster, whole and on its own colors. Where that picture stands
+         * in front already, only the colors do. With the address of a `near` picture nothing has to load.
+         */
+        function poster(index, near) {
+            const year = years[index], id = year.dataset.llvPoster, part = el('span', 'llv-stage__poster');
+            part.appendChild(image('llv-stage__ground', near || address.face(id, 200)));
+            if (!near && !year.classList.contains('is-bare')) part.appendChild(image('llv-stage__whole', address.face(id, widest())));
+            return part;
+        }
+
+        /** What stands behind the words of a year. */
+        function backdrop(index) {
             const film = years[index].dataset.llvStill;
-            return film ? address.scene(film, Math.max(screen.offsetWidth, screen.offsetHeight * 16 / 9) * density()) : '';
-        };
+            if (film) return held(image('llv-stage__still', address.scene(film, Math.max(screen.offsetWidth, screen.offsetHeight * 16 / 9) * density())), index);
+            return years[index].dataset.llvPoster ? poster(index) : null;
+        }
+        const files = function (still) { return !still ? [] : still.tagName === 'IMG' ? [still] : Array.from(still.querySelectorAll('img')); };
 
         /** The stage of a computer is narrower than a scene. So the scene gets the place where its faces stay in the picture. */
         const held = function (part, index) {
@@ -179,9 +202,13 @@
 
         /** The row shows the winner of a year already: the same picture, cut to another size. */
         const small = function (index) {
-            const near = steps[index] && steps[index].querySelector('img');
+            const near = beside(index);
             const file = function (url) { return url.split('?')[0]; };
-            return function (img) { return near && near.complete && near.naturalWidth && file(near.src) === file(address.face(img.dataset.llvPicture, 200)) ? near.currentSrc : ''; };
+            return function (img) { return near && file(near.src) === file(address.face(img.dataset.llvPicture, 200)) ? near.currentSrc : ''; };
+        };
+        const beside = function (index) {
+            const near = steps[index] && steps[index].querySelector('img');
+            return near && near.complete && near.naturalWidth ? near : null;
         };
 
         /** A copy of a year with all of its pictures on their way. */
@@ -189,15 +216,8 @@
             if (!waiting.has(index)) {
                 const part = copy(index);
                 dress(undressed(part), address, width, small(index));
-                const loads = Array.from(part.querySelectorAll('img[src]')).map(decoded);
-                const url = scenery(index);
-                let still = null;
-                if (url) {
-                    still = held(el('img', 'llv-stage__still'), index);
-                    still.alt = '';
-                    still.src = url;
-                    loads.push(decoded(still));
-                }
+                const still = backdrop(index);
+                const loads = Array.from(part.querySelectorAll('img[src]')).concat(files(still)).map(decoded);
                 waiting.set(index, { part: part, still: still, loads: Promise.all(loads) });
             }
             return waiting.get(index);
@@ -217,13 +237,15 @@
         /** A picture of this year is still on its way. */
         function loading(index) {
             const next = prepare(index);
-            return Array.from(next.part.querySelectorAll('img[src]')).concat(next.still || []).some(function (img) { return !img.complete; });
+            return Array.from(next.part.querySelectorAll('img[src]')).concat(files(next.still)).some(function (img) { return !img.complete; });
         }
 
         /* ---- The scene behind it ---------------------------------------- */
 
-        /** The scene of a year as a camera sees it that is out of focus. It is in the page already. */
+        /** The scene of a year as a camera sees it that is out of focus. It is in the page already. Without a scene the picture of the row has the colors. */
         function tint(index) {
+            const near = years[index].dataset.llvPoster && beside(index);
+            if (near) return poster(index, near.currentSrc);
             const colors = address.soft(years[index].dataset.llvStill), canvas = colors && Atlas.enlarge(colors);
             if (canvas) held(canvas, index).className = 'llv-stage__still';
             return canvas;
@@ -247,11 +269,11 @@
             };
             if (!still) { empty(); return; }
             still.classList.toggle('is-live', time > 0 && !Atlas.reducedMotion());
-            const colors = still.complete ? null : tint(index);
-            if (colors) put(colors);
-            decoded(still).then(function () {
+            const all = files(still), here = all.every(function (img) { return img.complete; }), colors = here ? null : tint(index);
+            if (colors) put(colors); else if (!here) empty();
+            Promise.all(all.map(decoded)).then(function () {
                 if (mine !== shot || controller.signal.aborted) return;
-                if (still.complete && !still.naturalWidth) empty(); else put(still); // One that does not arrive leaves nothing behind.
+                if (all.some(function (img) { return img.complete && !img.naturalWidth; })) empty(); else put(still); // One that does not arrive leaves nothing behind.
             });
         }
 
@@ -821,12 +843,18 @@
             return door && door.isConnected && Number(door.dataset.llvScene) === index ? door : wall && wall.querySelector('.llv-decade [data-llv-scene="' + index + '"]');
         };
 
+        /** The box of the scene on the stage, without the movement that it comes to rest with. It is a little larger than its screen. */
+        const bounds = function (img) {
+            const box = show.screen.getBoundingClientRect();
+            return img ? { left: box.left + img.offsetLeft, top: box.top + img.offsetTop, width: img.offsetWidth, height: img.offsetHeight } : box;
+        };
+
         /** The still travels between its tile and the screen, as a guest above both. */
         function fly(index, out) {
             const from = tile(index), img = from && from.querySelector('img');
             if (!img || from.hasAttribute('data-llv-lost') || upright(from) || Atlas.reducedMotion()) return; // A film that lost is not the scene of that year, and a poster is no scene.
-            const small = img.getBoundingClientRect(), big = show.screen.getBoundingClientRect();
-            const large = show.screen.querySelector('img');
+            const large = show.screen.querySelector('img.llv-stage__still');
+            const small = img.getBoundingClientRect(), big = bounds(large);
             const guest = show.held(el('img', 'llv-theater__guest'), index);
             guest.alt = '';
             guest.src = out && large ? large.currentSrc || large.src : img.currentSrc || img.src;
@@ -842,9 +870,9 @@
 
         /** Where the picture of the stage is painted: its first point and its scale. It fills its box, so its edges can lie outside. */
         function painted() {
-            const img = show.screen.querySelector('img');
+            const img = show.screen.querySelector('img.llv-stage__still');
             if (!img || !img.naturalWidth || Atlas.reducedMotion()) return null;
-            const box = show.screen.getBoundingClientRect(), at = window.getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+            const box = bounds(img), at = window.getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
             const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
             return { img: img, box: box, scale: scale, x: box.left + (box.width - img.naturalWidth * scale) * at[0] / 100, y: box.top + (box.height - img.naturalHeight * scale) * at[1] / 100 };
         }

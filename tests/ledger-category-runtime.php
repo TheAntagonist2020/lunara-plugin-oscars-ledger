@@ -3,7 +3,8 @@
  * The page of one race, for all of them, over the bundled dataset: the record holds every
  * row of the ledger once, every year has one place and one address, a picture belongs to the
  * film or the person beside it, a scene belongs to the film that won or the page names its
- * film, nothing that waits loads, and what the lights say agrees with the rows.
+ * film, a year without a frame of its film shows a whole poster, nothing that waits loads, and
+ * what the lights say agrees with the rows.
  *
  * Run: php tests/ledger-category-runtime.php
  */
@@ -50,13 +51,14 @@ $who = function ($row) use ($flat) { return $row['slug'] === 'international-feat
 
 /* ---- What the site has ---------------------------------------------------- */
 
-// 1 film in 9 has no poster, 1 in 11 no still, and 1 person in 6 no portrait.
-$known = array();
+// 1 film in 9 has no poster, 1 in 11 no still, and 1 person in 6 no portrait. 1 poster in 5 is a small file.
+$known = $GLOBALS['sizes'] = array();
 foreach ($GLOBALS['wpdb']->get_results('SELECT entity_id, entity_type FROM wp_aat_entities ORDER BY entity_id') as $index => $entity) {
     $id = $entity['entity_id'];
     $known[$id] = true;
     if ($entity['entity_type'] === 'title') {
         Academy_Awards_Table::$posters += $index % 9 ? array($id => $index) : array();
+        $GLOBALS['sizes'] += $index % 5 ? array() : array($index => array('width' => 400, 'height' => 600));
         $GLOBALS['options'][AAT_Film_Stills::STILLS][$id] = $index % 11 ? "/$id.jpg 3840 2160" : '';
     } elseif ($entity['entity_type'] === 'name' && $index % 6) {
         Academy_Awards_Table::$portraits[$id] = $index;
@@ -64,26 +66,32 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT entity_id, entity_type FROM wp_aa
 }
 
 $chosen = require dirname(__DIR__) . '/data/film-stills.php';
+$frames = require dirname(__DIR__) . '/data/film-frames.php'; // A frame in place of the still of a film, or '' for a film without any.
 $of_races = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+$of_awards = require dirname(__DIR__) . '/data/award-scenes.php'; // "race ceremony person" => "film /path width", for the awards that name no film.
 $mixed = require dirname(__DIR__) . '/data/still-colors.php';
 $check(!preg_grep('/^[\w-]{58}$/', $mixed, PREG_GREP_INVERT), 'The code of a scene has 58 letters');
 $held = require dirname(__DIR__) . '/data/scene-places.php'; // The first 8 letters of a scene => where a narrow box holds it, in percent from the left.
 $check($held && !array_filter($held, function ($place) { return !is_int($place) || $place < 0 || $place > 100 || $place === 50; }), 'The place of a scene is a percent, and one in the middle needs no line');
-$files = array_map(function ($still) { return substr($still, 1, 8); }, array_filter(array_merge(array_values($chosen), ...array_map('array_values', array_values($of_races)))));
+$files = array_map(function ($still) { return substr($still, 1, 8); }, array_filter(array_merge(array_values($chosen), array_map(function ($row) { return explode(' ', $row)[1]; }, array_values($of_awards)), ...array_map('array_values', array_values($of_races)))));
 $photos = require dirname(__DIR__) . '/data/film-photos.php';
+$is_photo = array_fill_keys($photos, true);
 $check(!array_diff($files, array_map('strval', array_keys($mixed))), 'A chosen scene has no colors yet. Run tests/tools/still-colors/mix.py: ' . implode(' ', array_slice(array_diff($files, array_map('strval', array_keys($mixed))), 0, 9)));
 
-/** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else the still of the film. */
-$scenes_of = function ($film, $slug, $night) use ($chosen, $of_races) {
+/** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else a frame of the film. A film can have none, and a photo from the set is none. */
+$scenes_of = function ($film, $slug, $night) use ($chosen, $frames, $of_races, $is_photo) {
+    $scene = function ($still) use ($is_photo) { return $still === '' || isset($is_photo[substr($still, 1, 8)]) ? '' : explode(' ', $still)[0]; };
+    $frame = $scene($frames[$film] ?? $chosen[$film] ?? $GLOBALS['options'][AAT_Film_Stills::STILLS][$film] ?? '');
     $won = array_filter($night, function ($row) use ($film) { return (int) $row['winner'] === 1 && in_array($film, $row['films'], true); });
-    return array_map(function ($row) use ($film, $slug, $chosen, $of_races) {
+    return array_filter(array_map(function ($row) use ($film, $slug, $frame, $of_races, $scene) {
         foreach (array_merge($row['people'], array('')) as $person) {
-            if (isset($of_races[$film][trim("$slug $person")])) {
-                return strtok($of_races[$film][trim("$slug $person")], ' ');
+            $own = $scene($of_races[$film][trim("$slug $person")] ?? '');
+            if ($own !== '') {
+                return $own;
             }
         }
-        return strtok($chosen[$film] ?? "/$film.jpg", ' ');
-    }, $won) ?: array(strtok($chosen[$film] ?? "/$film.jpg", ' ')); // The film of a person, or of another race of that night.
+        return $frame;
+    }, $won) ?: array($frame)); // The film of a person, or of another race of that night.
 };
 
 $rows = array();
@@ -93,6 +101,20 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT f.category_slug AS slug, f.offici
     $rows[$row['slug']][(int) $row['ceremony']][] = $row;
 }
 $check(count($rows) > 60, 'The ledger holds every race');
+
+// The films of a person, each with the first night that names both.
+$works = array();
+foreach ($rows as $nights) {
+    foreach ($nights as $ceremony => $records) {
+        foreach ($records as $row) {
+            foreach ($row['people'] as $person) {
+                foreach ($row['films'] as $film) {
+                    $works[$person][$film] = min($works[$person][$film] ?? $ceremony, $ceremony);
+                }
+            }
+        }
+    }
+}
 
 // Who won which craft, whatever the race was called that year.
 $group = function ($slug, $class) { return AAT_Atlas::place($slug, $class)[0]; };
@@ -105,7 +127,7 @@ foreach ($rows as $slug => $nights) {
 
 /* ---- Every race ----------------------------------------------------------- */
 
-$totals = array('years' => 0, 'pictures' => 0, 'scenes' => 0, 'lights' => 0, 'posters' => 0, 'doors' => 0);
+$totals = array('years' => 0, 'pictures' => 0, 'scenes' => 0, 'chosen' => 0, 'of a night' => 0, 'whole' => 0, 'bare' => 0, 'opens with a poster' => 0, 'lights' => 0, 'posters' => 0, 'doors' => 0);
 foreach ($rows as $slug => $nights) {
     $asked = $GLOBALS['wpdb']->queries;
     list($html, $page) = $draw($slug);
@@ -168,7 +190,7 @@ foreach ($rows as $slug => $nights) {
 
     // Pictures: only of the films and the people of that year, each with an address for the script, and nothing loads before its turn.
     $data = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent ?? '{}', true);
-    $used = $texts($page, "//img[@data-llv-picture]/@data-llv-picture");
+    $used = $texts($page, '//img/@data-llv-picture | //div/@data-llv-poster');
     $check(!array_diff($used, array_keys($data['files'] ?? array())) && !array_diff(array_keys($data['files'] ?? array()), $used), "$slug: the script knows the address of every picture, and of no other");
     $check($page->query("//div[{$has('llv-decade__record')}]//img[@src or @srcset]")->length === 0, "$slug: a record that waits loads nothing");
     $first = $page->query("//img[{$has('llv-stage__still')}]")->item(0);
@@ -177,12 +199,25 @@ foreach ($rows as $slug => $nights) {
     $place = $first ? $data['places'][$page->query("//div[@data-llv-scene]/div[{$has('llv-year')}]")->item(0)->getAttribute('data-llv-still')] ?? 50 : 50;
     $check(!$first || (strpos($first->getAttribute('style'), "--from:$place%;") !== false) === ($place !== 50), "$slug: the first scene stands at its main point before the script comes");
     $check($page->query("//*[{$has('llv-plate')} and not(.//img)]")->length === 0, "$slug: no frame is empty");
+
+    // The page opens with a scene. Without one a poster stands there on its own colors: the picture in front itself, or beside a face the poster of the film.
+    $opens = $page->query("//div[@data-llv-scene]/div[{$has('llv-year')}]")->item(0);
+    if ($opens) {
+        $poster = $opens->getAttribute('data-llv-poster');
+        $bare = $page->query("self::*[{$has('is-bare')}]", $opens)->length;
+        $check($page->query("//div[@data-llv-screen]/img[{$has('llv-stage__still')}]")->length === ($opens->getAttribute('data-llv-still') === '' ? 0 : 1), "$slug: the stage has the scene of its first year");
+        $grounds = $texts($page, "//div[@data-llv-screen]/span[{$has('llv-stage__poster')}]/img[{$has('llv-stage__ground')}]/@src");
+        $whole = $texts($page, "//div[@data-llv-screen]/span[{$has('llv-stage__poster')}]/img[{$has('llv-stage__whole')}]/@src");
+        $check(count($grounds) === ($poster === '' ? 0 : 1) && count($whole) === ($poster === '' || $bare ? 0 : 1) && (!$grounds || strpos($grounds[0], (string) (Academy_Awards_Table::$posters[$poster] ?? Academy_Awards_Table::$portraits[$poster])) !== false), "$slug: the stage has the poster of its first year: " . json_encode(array($poster, $grounds, $whole)));
+        $check(!$bare || $poster === '' || $texts($page, "./ol[{$has('llv-year__front')}]//img/@sizes", $opens)[0] === AAT_Category_Page::POSTER_SIZES, "$slug: a picture in the place of a scene comes in a large file");
+        $totals['opens with a poster'] += $poster === '' ? 0 : 1;
+    }
     $order = array();
     $together = array_flip(array_merge(array(), ...($GLOBALS['primed'] ?? array()))); // What the page read in one step.
     foreach ($years as $ceremony => $parts) {
         $mine = array_merge(...array_column($nights[$ceremony], 'films'), ...array_column($nights[$ceremony], 'people'));
         $won = array_merge(array(), ...array_column(array_filter($nights[$ceremony], function ($row) { return $row['winner']; }), 'films'));
-        foreach ($parts as $year) {
+        foreach ($parts as $part => $year) {
             $order[(int) $year->getAttribute('data-llv-year')] = array($ceremony, $year);
             foreach ($page->query(".//li[.//img[@data-llv-picture]]", $year) as $tile) {
                 $picture = $page->query('.//img', $tile)->item(0)->getAttribute('data-llv-picture');
@@ -194,17 +229,43 @@ foreach ($rows as $slug => $nights) {
                 }
             }
             // The scene is from the film that won, or the page names its film.
-            $still = $year->getAttribute('data-llv-still');
+            $key = $year->getAttribute('data-llv-still'); // The film. Where one film has 2 scenes on a page, the second one is "film-2".
+            $still = explode('-', $key)[0];
             if ($still !== '') {
                 $totals['scenes']++;
-                $check(isset($data['stills'][$still]), "$slug, ceremony $ceremony: the scene has an address");
-                $file = strtok((string) (is_string($data['stills'][$still]) ? $data['stills'][$still] : ''), ' ');
-                $check(($data['colors'][$still] ?? '') === ($mixed[substr($file, 1, 8)] ?? ''), "$slug, ceremony $ceremony: until the scene is there, its own colors stand in its place");
-                $check(($data['places'][$still] ?? 50) === ($held[substr($file, 1, 8)] ?? 50), "$slug, ceremony $ceremony: the stage holds the scene at its main point");
+                $check(isset($data['stills'][$key]), "$slug, ceremony $ceremony: the scene has an address");
+                $file = strtok((string) (is_string($data['stills'][$key]) ? $data['stills'][$key] : ''), ' ');
+                $check(($data['colors'][$key] ?? '') === ($mixed[substr($file, 1, 8)] ?? ''), "$slug, ceremony $ceremony: until the scene is there, its own colors stand in its place");
+                $check(($data['places'][$key] ?? 50) === ($held[substr($file, 1, 8)] ?? 50), "$slug, ceremony $ceremony: the stage holds the scene at its main point");
                 $credit = $texts($page, ".//p[{$has('llv-year__scene')}]", $year);
-                $check(in_array($still, $won, true) ? $class === 'SciTech' || !$credit : count($credit) === 1, "$slug, ceremony $ceremony: the scene is from $still, and the page says: " . json_encode($credit));
+                $check($credit || in_array($file, $scenes_of($still, $slug, $nights[$ceremony]), true), "$slug, ceremony $ceremony: the stage shows $file, not the scene of this winner");
+                $own = count($parts) > 1 ? $page->query("./div[{$has('llv-year__words')}]/p[not({$has('llv-year__scene')})]//a[contains(@href, '$still')]", $year)->length > 0 : in_array($still, $won, true);
+                $check($own ? $class === 'SciTech' || !$credit : count($credit) === 1, "$slug, ceremony $ceremony: the scene is from $still, and the page says: " . json_encode($credit));
                 $check(!$credit || $page->query(".//p[{$has('llv-year__scene')}]/a[contains(@href, '$still')]", $year)->length === 1, "$slug, ceremony $ceremony: the film of the scene is a link");
+                $check(!isset($is_photo[substr($file, 1, 8)]), "$slug, ceremony $ceremony: the scene is a photo from the set, $file");
+                if ($credit && $class !== 'SciTech') { // The film of a scene that belongs to the person, or to the night.
+                    $people = array_merge(...array_column(array_filter($nights[$ceremony], function ($row) { return $row['winner'] && !$row['films']; }), 'people'));
+                    $picked = array_filter($people, function ($person) use ($of_awards, $slug, $ceremony, $still, $file) { return strpos($of_awards["$slug $ceremony $person"] ?? '', "$still $file ") === 0; });
+                    $theirs = array_filter($people, function ($person) use ($works, $still, $ceremony) { return ($works[$person][$still] ?? 999) <= $ceremony || (AAT_Ledger_Media::KNOWN_FILMS[$person] ?? '') === $still; });
+                    $race = preg_match('/, which won (.+) that night\.$/', $credit[0], $named) ? array_search($named[1], AAT_Record_Page::SCENES_OF_A_NIGHT, true) : '';
+                    $winners = array_filter($rows[$race][$ceremony] ?? array(), function ($row) use ($still) { return $row['winner'] && in_array($still, $row['films'], true); });
+                    $check($race === '' ? $picked || $theirs : (bool) $winners, "$slug, ceremony $ceremony: $still has nothing to do with this award: {$credit[0]}");
+                    $totals['chosen'] += $picked ? 1 : 0;
+                    $totals['of a night'] += $race === '' ? 0 : 1;
+                }
+            } elseif ($class !== 'SciTech') {
+                // Only a year without any frame of its film has no scene. A poster stands there whole.
+                $frame = count($parts) > 1 ? array() : array_merge(array(), ...array_map(function ($film) use ($scenes_of, $slug, $nights, $ceremony) { return $scenes_of($film, $slug, $nights[$ceremony]); }, $won));
+                $check(!$frame, "$slug, ceremony $ceremony: there is a frame, and the page does not show it: " . implode(' ', $frame));
+                $poster = $year->getAttribute('data-llv-poster');
+                $front = $texts($page, "./ol[{$has('llv-year__front')}]//img/@data-llv-picture", $year)[0] ?? '';
+                $bare = $page->query("self::*[{$has('is-bare')}]", $year)->length === 1;
+                $of_film = array_filter($won, function ($film) { return isset(Academy_Awards_Table::$posters[$film]); });
+                $check($bare ? $poster === $front && (strpos($front, 'nm') !== 0 || !$of_film || count($parts) > 1) : strpos($front, 'nm') === 0 && in_array($poster, $of_film, true), "$slug, ceremony $ceremony: beside a face stands the poster of the film, not $poster beside $front");
+                $check(strpos($year->getAttribute('style'), '--file:400px') === ($bare && isset(Academy_Awards_Table::$posters[$poster]) && Academy_Awards_Table::$posters[$poster] % 5 === 0 ? 0 : false), "$slug, ceremony $ceremony: a small file never stands larger than it is");
+                $totals[$bare ? 'bare' : 'whole'] += $poster === '' ? 0 : 1;
             }
+            $check($still === '' ? $class !== 'SciTech' : $year->getAttribute('data-llv-poster') === '', "$slug, ceremony $ceremony: a year has a scene or a poster, and a technical award has no poster");
         }
     }
     ksort($order);
@@ -220,7 +281,7 @@ foreach ($rows as $slug => $nights) {
         $still = $year->getAttribute('data-llv-still');
         $source = $page->query('.//img/@src', $scene)->item(0)->nodeValue ?? '';
         $upright = strpos($scene->parentNode->getAttribute('class'), 'is-upright') !== false;
-        $check($still === '' || ($upright && $tall) || in_array($source, preg_filter('/^/', 'https://image.tmdb.org/t/p/w300', $scenes_of($still, $slug, $rows[$slug][$ceremony])), true), "$slug: scene $index shows the still of its year: $source");
+        $check($still === '' || ($upright && $tall) || $source === 'https://image.tmdb.org/t/p/w300' . strtok($data['stills'][$still], ' '), "$slug: scene $index shows the still of its year: $source");
         $posters += $upright ? 1 : 0;
     }
     $check(!$tall || $posters * 2 > count($scenes), "$slug: a wall of posters has mostly posters: $posters of " . count($scenes));
@@ -275,7 +336,7 @@ foreach ($rows as $slug => $nights) {
         $totals['doors']++;
     }
     $views = $texts($page, "//img[{$has('llv-onward__img')}]/@src");
-    $first = isset($order[0]) ? $order[0][1]->getAttribute('data-llv-still') : '';
+    $first = isset($order[0]) ? explode('-', $order[0][1]->getAttribute('data-llv-still'))[0] : '';
     $check(count($views) === count($doors) && $views === array_unique($views) && !array_intersect(array_map('basename', $views), array_map('basename', $first === '' ? array() : $scenes_of($first, $slug, $rows[$slug][$order[0][0]]))), "$slug: no scene comes twice at the end of the page");
 
     // Every sentence is clean, and no link is empty.
@@ -304,7 +365,7 @@ foreach (array(
     array('actress-in-a-leading-role', '41', array('Katharine Hepburn', 'The Lion in Winter, as Queen Eleanor of Aquitaine', 'Barbra Streisand', 'Funny Girl, as Fanny Brice', 'A tie.')),
     array('actress-in-a-leading-role', '1', array('Janet Gaynor', '7th Heaven, Street Angel and Sunrise, as Diane, Angela and The Wife', 'Nominated for the first time.')),
     array('music-original-song', '15', array("\u{201C}White Christmas\u{201D}", 'Irving Berlin, for Holiday Inn', 'First win, after 5 earlier nominations.')),
-    array('assistant-director', '6', array('William Tummel', 'Charles Dorian', 'Charles Barton', 'Dewey Starkey', 'Fred Fox', 'Scott Beal', 'Gordon Hollingshead', '7 winners.', 'The scene is from Cavalcade.')),
+    array('assistant-director', '6', array('William Tummel', 'Charles Dorian', 'Charles Barton', 'Dewey Starkey', 'Fred Fox', 'Scott Beal', 'Gordon Hollingshead', '7 winners.', 'The scene is from A Free Soul.')),
     array('international-feature-film', '52', array('The Tin Drum', 'Federal Republic of Germany', 'Its only nomination that night.')),
     array('international-feature-film', '29', array('La Strada', 'Italy (Dino De Laurentiis and Carlo Ponti)', '1 win from 2 nominations.')),
 ) as list($slug, $address, $expected)) {
@@ -397,6 +458,7 @@ foreach ($rows as $slug => $nights) {
     list($html, $page) = $draw($slug);
     $many = count($records);
     $words = function ($year) use ($page, $texts, $has) { return $texts($page, "./div[{$has('llv-year__words')}]/*", $year); };
+    $stills = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true)['stills'];
     $steps = iterator_to_array($page->query('//a[@data-llv-go]'));
     $turns = iterator_to_array($page->query("//template[@data-llv-turns]/div[{$has('llv-year')}]"));
     $front = array();
@@ -406,8 +468,13 @@ foreach ($rows as $slug => $nights) {
         $row = $records[$front[$place]] ?? array('films' => array(), 'people' => array());
         $check($said[0] === 'Nominated. No winner yet.' && strpos($steps[$place]->getAttribute('title'), '2026: ' . $said[1]) === 0 && substr($steps[$place]->getAttribute('title'), -15) === '. No winner yet', "$slug: step $place says who stands in front: " . $steps[$place]->getAttribute('title'));
         $check((int) $steps[$place]->getAttribute('data-llv-go') === $place && $steps[$place]->getAttribute('href') === "#ceremony-$next", "$slug: step $place has its place, and without the script it leads to the record");
-        $still = $turn->getAttribute('data-llv-still');
+        $key = $turn->getAttribute('data-llv-still');
+        $still = explode('-', $key)[0];
         $check($still === '' || in_array($still, $row['films'], true), "$slug: behind {$said[1]} stands a scene of their film, not of $still");
+        $scenes = $still === '' ? array() : $scenes_of($still, $slug, array(array('winner' => 1) + $row));
+        $check($still === '' || strpos((string) $stills[$key], (string) reset($scenes) . ' ') === 0, "$slug: behind {$said[1]} stands the scene that was chosen for them, not " . json_encode($stills[$key] ?? null));
+        $poster = $turn->getAttribute('data-llv-poster');
+        $check($still !== '' || $poster !== '' && (in_array($poster, $row['films'], true) || in_array($poster, $row['people'], true)), "$slug: without a scene the poster of their film stands behind {$said[1]}, not of $poster");
         $others = array_map(function ($text) use ($row_of, $records) { return $row_of($text, $records); }, $texts($page, "./ol[{$has('llv-year__others')}]/li", $turn));
         sort($others);
         $check($others === array_values(array_diff(array_keys($records), array($front[$place]))), "$slug: all others stand beside {$said[1]}");
@@ -446,7 +513,7 @@ foreach ($rows as $slug => $nights) {
 $check($races > 20, "$races races stand before a night");
 $turn = function ($slug, $place) use ($draw, $texts, $has) { return $texts($draw($slug)[1], "//template[@data-llv-turns]/div[$place]/div[{$has('llv-year__words')}]/*"); };
 foreach (array(
-    array('music-original-song', 1, array('Nominated. No winner yet.', "\u{201C}Dear Me\u{201D}", 'Diane Warren, for Diane Warren: Relentless', '17 earlier nominations, none of them won.')),
+    array('music-original-song', 5, array('Nominated. No winner yet.', "\u{201C}Dear Me\u{201D}", 'Diane Warren, for Diane Warren: Relentless', '17 earlier nominations, none of them won.')),
     array('directing', 1, array('Nominated. No winner yet.', "Chlo\u{E9} Zhao", 'Hamnet', '2 earlier wins from 6 earlier nominations.')),
     array('sound-mixing', 1, array('Nominated. No winner yet.', 'F1', 'Gareth John, Al Nelson, Gwendolyn Yates Whittle, Gary A. Rizzo and Juan Peralta', '4 nominations this year.')),
     array('documentary-feature', 1, array('Nominated. No winner yet.', 'Come See Me in the Good Light', 'Ryan White, Jessica Hargrave, Tig Notaro and Stef Willen')),
@@ -486,8 +553,19 @@ Academy_Awards_Table::$posters = Academy_Awards_Table::$portraits = array();
 $GLOBALS['options'][AAT_Film_Stills::STILLS] = array();
 $GLOBALS['options']['aat_dataset_stamp'] = 'no pictures';
 array_map(array('AAT_Ledger_Media', 'forget'), array_keys($known));
-list($html, $page) = $draw('short-subject-novelty');
+$dark = array_keys(array_filter($rows, function ($nights, $slug) use ($scenes_of) { // The races of films without a frame.
+    foreach ($nights as $records) {
+        foreach ($records as $row) {
+            if (!$row['films'] || in_array($row['class'], array('Special', 'SciTech'), true) || $scenes_of($row['films'][0], $slug, $records)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}, ARRAY_FILTER_USE_BOTH));
+$check(count($dark) > 0, 'A race without any picture is there for this test');
+list($html, $page) = $draw($dark[0]);
 $check($page->query('//img')->length === count($texts($page, "//img[{$has('llv-onward__img')}]")) && $page->query('//div[@data-llv-scene] | //*[@data-llv-reel]')->length === 0, 'Without a picture there is no stage and no frame: ' . json_encode($texts($page, '//img/@src')));
-$check($page->query("//div[{$has('llv-decade__record')} and @hidden]")->length === 0 && $page->query("//div[{$has('llv-decade__record')}]/div[{$has('llv-year')}]")->length === count($rows['short-subject-novelty']), 'Then the record stands open');
+$check($page->query("//div[{$has('llv-decade__record')} and @hidden]")->length === 0 && $page->query("//div[{$has('llv-decade__record')}]/div[{$has('llv-year')}]")->length === count($rows[$dark[0]]), 'Then the record stands open');
 
 echo "Category pages passed: $checks checks. " . json_encode($totals) . "\n";

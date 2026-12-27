@@ -40,7 +40,7 @@ final class AAT_Scenes {
         if (isset($all[$film])) {
             return $all[$film];
         }
-        $still = AAT_Film_Stills::of($film);
+        $still = AAT_Film_Stills::frame($film);
         if (!$still) {
             return array();
         }
