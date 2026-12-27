@@ -445,6 +445,11 @@ list(, $page) = $draw('tt30144839');
 $check($page->query('//div[@data-llv-nom]')->length === 2 * count($rows['tt30144839']), 'The new nominations stand beside those of the year before');
 $open = $texts($page, "//div[@data-llv-nom][.//p[{$has('llv-nom__result')} and contains(., '2026')]]//p[{$has('llv-nom__fact')}]");
 $check(count($open) > 5 && array_unique($open) === array('The winner is not known yet.'), 'An open race says so: ' . json_encode($open));
+$due = $page->query("//li[{$has('is-due')}]")->length;
+$check($due === count($open) && $page->query("//li[{$has('is-lost')}]")->length < count($rows['tt30144839']) && $page->query("//div[{$has('llv-nom__race')} and {$has('is-due')}]")->length === $due, "Nobody has lost an open race: $due of " . count($open));
+// Leonardo DiCaprio won years ago. A visitor of these weeks wants to see the new nomination.
+list(, $page) = $draw('nm0000138');
+$check($texts($page, "//div[@data-llv-nom and not(@hidden)]//p[{$has('llv-nom__result')}]") === array('Nominated, 2026'), 'A person opens with the open race');
 
 Academy_Awards_Table::$posters = Academy_Awards_Table::$portraits = array();
 $GLOBALS['options'][AAT_Film_Stills::STILLS] = array();

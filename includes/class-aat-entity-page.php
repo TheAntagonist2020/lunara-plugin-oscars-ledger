@@ -165,10 +165,10 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         }
         self::add_scenes($page);
         self::add_anchors($page);
-        // A film opens with Best Picture, and a person with the first win. An award that borrows its scene comes last.
+        // A film opens with Best Picture and a person with the first win, but a race that is still open comes before them. An award that borrows its scene comes last.
         $best = 0;
         foreach ($page['noms'] as $index => $nom) {
-            $rank = ($nom['scene'] !== '' && !$nom['of'] ? 8 : 0) + ($nom['poster'] !== '' ? 4 : 0) + ($kind === 'film' && $nom['slug'] === 'best-picture' ? 4 : 0) + ($nom['won'] ? 3 : ($nom['mine']['official'] ? 1 : 0));
+            $rank = ($nom['scene'] !== '' && !$nom['of'] ? 8 : 0) + ($nom['poster'] !== '' ? 4 : 0) + ($kind === 'film' && $nom['slug'] === 'best-picture' ? 4 : 0) + ($nom['open'] ? 4 : 0) + ($nom['won'] ? 3 : ($nom['mine']['official'] ? 1 : 0));
             if ($rank > $best) {
                 $page['first'] = $index;
                 $best = $rank;
@@ -210,10 +210,12 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
         }
         usort($rivals, function ($a, $b) { return $b['won'] <=> $a['won']; });
+        $given = self::is_given($record);
         return array(
+            'open' => !$given && !$mine['won'] && $rivals && !$rivals[0]['won'], // The weeks between the nominations and the night: nobody has won or lost.
             'ceremony' => (int) $record['ceremony'], 'year' => (string) $record['year_label'],
             'race' => self::called($category['name']), 'slug' => $category['slug'], 'group' => $group, 'place' => $place,
-            'given' => self::is_given($record), 'won' => $mine['won'], 'mine' => $mine, 'rivals' => $rivals,
+            'given' => $given, 'won' => $mine['won'], 'mine' => $mine, 'rivals' => $rivals,
             'film' => $kind === 'film' ? $id : (string) (array_values(array_filter(array_column($mine['films'], 'id')))[0] ?? ''), // Some of the first nominations name 3 films.
             'scene' => '', 'poster' => '', 'of' => null, 'anchor' => '',
         );
@@ -398,7 +400,6 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     private static function words($page, $nom) {
         $mine = $nom['mine'];
         $film = $page['kind'] === 'film';
-        $open = !$nom['given'] && !$nom['won'] && $nom['rivals'] && !$nom['rivals'][0]['won'];
         $result = $nom['won'] ? 'Won' : ($mine['official'] ? 'Nominated' : 'Not an official nominee');
         $race = '<a href="' . esc_url(self::night_url($nom)) . '">' . esc_html($nom['race']) . '</a>';
         $lead = $film || !$mine['films'] ? $race : self::linked($mine['films']);
@@ -418,7 +419,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         }
         $html .= $mine['detail'] === '' || $mine['detail'] === $mine['as'] ? '' : '<p class="llv-nom__note">' . esc_html($mine['detail']) . '</p>';
         $html .= $mine['citation'] === '' ? '' : '<p class="llv-nom__note">' . esc_html(self::brief(self::reason($mine['citation']))) . '</p>';
-        $fact = $open ? 'The winner is not known yet.' : self::outcome($nom);
+        $fact = $nom['open'] ? 'The winner is not known yet.' : self::outcome($nom);
         $html .= $fact === '' ? '' : '<p class="llv-nom__fact">' . $fact . '</p>';
         $html .= $mine['note'] === '' || $mine['citation'] !== '' || mb_strlen($mine['note']) > self::BRIEF ? '' : '<p class="llv-nom__note">' . esc_html($mine['note']) . '</p>';
         if ($nom['of']) {
@@ -530,7 +531,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
         }
         // A nominee without any picture stands as words behind the others, not as an empty frame.
-        return '<div class="llv-nom__race"><h3 class="llv-band__heading">' . esc_html($title) . '</h3>'
+        return '<div class="llv-nom__race' . ($nom['open'] ? ' is-due' : '') . '"><h3 class="llv-band__heading">' . esc_html($title) . '</h3>'
             . (!$items ? '' : '<ol class="llv-band' . (count($items) > 5 ? ' is-many' : (count($items) < 4 ? ' is-few' : '')) . '">' . implode('', $items) . '</ol>')
             . ($plain ? '<ul class="llv-band-also">' . implode('', $plain) . '</ul>' : '') . $remark . '</div>';
     }
@@ -576,7 +577,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
             $said = ($film ? $nom['race'] : $nom['year'] . ': ' . self::listed(array_column($nom['mine']['films'] ?: array(self::name($nom['race'])), 'name')) . ($nom['mine']['films'] ? ', ' . $nom['race'] : '')) . ($nom['won'] ? '. Won' : ($nom['given'] ? '' : '. Nominated'));
             $slice = self::slice($page, $nom, $count);
-            $html .= '<li class="llv-reel__item ' . ($nom['won'] ? 'is-won' : 'is-lost') . (strpos($slice, 'is-upright') ? ' is-face' : '') . '"><a class="llv-reel__link" href="#' . esc_attr($nom['anchor']) . '" data-llv-go="' . $index . '" title="' . esc_attr($said) . '"' . ($index === $page['first'] ? ' aria-current="true"' : '') . '>'
+            $html .= '<li class="llv-reel__item ' . ($nom['won'] ? 'is-won' : ($nom['open'] ? 'is-due' : 'is-lost')) . (strpos($slice, 'is-upright') ? ' is-face' : '') . '"><a class="llv-reel__link" href="#' . esc_attr($nom['anchor']) . '" data-llv-go="' . $index . '" title="' . esc_attr($said) . '"' . ($index === $page['first'] ? ' aria-current="true"' : '') . '>'
                 . $slice . '<span class="llv-reel__bar"></span>' . ($label === '' ? '' : '<span class="llv-reel__label" aria-hidden="true">' . esc_html($label) . '</span>') . '<span class="llv-sr">' . esc_html($said) . '</span></a></li>';
         }
         $class = 'llv-reel' . ($count >= self::MANY ? ' is-many' : '') . ($count < self::FEW ? ' is-few' : '') . ($page['one'] ? ' is-parts' : '');
@@ -781,7 +782,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 $nom = $page['noms'][$meet['nom']];
                 $film = array_values(array_filter($nom['mine']['films'], function ($film) use ($nom) { return $film['id'] === $nom['film']; }))[0] ?? $nom['mine']['films'][0];
                 $winner = $nom['won'] ? esc_html($page['name']) : ($meet['won'] ? esc_html($rival['name']) : '');
-                $told = $winner !== '' ? 'The Oscar went to ' . $winner . self::stop($winner) : (self::outcome($nom) ?: 'The winner is not known yet.');
+                $told = $winner !== '' ? 'The Oscar went to ' . $winner . self::stop($winner) : ($nom['open'] ? 'The winner is not known yet.' : self::outcome($nom));
                 $meets .= '<div class="llv-duel__meet" data-llv-meet="' . $index . '" data-llv-year="' . esc_attr($nom['year']) . '"' . ($meets === '' ? '' : ' hidden') . '>'
                     . self::half('is-mine', $nom['scene'], $page['name'], $film, $nom['won']) . self::half('is-theirs', $meet['film']['id'], $rival['name'], $meet['film'], $meet['won'])
                     . '<p class="llv-duel__told"><a class="llv-duel__race" href="' . esc_url(self::night_url($nom)) . '">' . esc_html($nom['race'] . ', ' . $nom['year']) . '</a> ' . $told . '</p></div>';

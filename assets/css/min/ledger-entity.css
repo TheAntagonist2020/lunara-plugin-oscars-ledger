@@ -117,6 +117,7 @@ to{transform:scale(1.07)}
 .llv .llv-band__picture img{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:50% 28%}
 .llv .llv-band__picture img.is-upright{object-position:50% 22%}
 .llv-band__item:not(.is-won,.is-me) .llv-band__picture img{filter:grayscale(1) brightness(0.7)}
+.llv-nom__race.is-due .llv-band__item .llv-band__picture img{filter:none}
 .llv-band__bar{display:block;height:6px;margin-top:3px;transform-origin:0 50%}
 .is-won > .llv-band__link .llv-band__bar{background:var(--llv-gold)}
 .llv-band__name,.llv-band__more{display:-webkit-box;padding:0 8px 0 6px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:clamp(0.8125rem,0.76rem + 0.28vw,1.0625rem);line-height:1.28}

@@ -16,7 +16,7 @@ const { faint } = require('./tools/faint.cjs');
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
 const draw = (...what) => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-entity.php'), ...what], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
-const TITANIC = 'tt0120338', STREEP = 'nm0000658', WILLIAMS = 'nm0002354', ONE_NOMINATION = 'tt19770238', FACELESS = 'nm0000706', HONOR = 'nm0000036', STUDIO = 'co0007143', REMARK = 'nm0933858', FACT = 'tt0070510';
+const TITANIC = 'tt0120338', STREEP = 'nm0000658', WILLIAMS = 'nm0002354', ONE_NOMINATION = 'tt19770238', FACELESS = 'nm0000706', HONOR = 'nm0000036', STUDIO = 'co0007143', REMARK = 'nm0933858', FACT = 'tt0070510', NOMINEE = 'tt30144839', WINNER = 'nm0000138';
 const { still: ONE_STILL, poster: POSTER, bare: BARE, poster_after_scene: MIXED } = draw('examples');
 const pages = draw([TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, MIXED, FACELESS, HONOR, STUDIO, REMARK, FACT].join(','));
 const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
@@ -110,6 +110,26 @@ const faults = page => page.evaluate(() => {
 const place = (page, what) => page.evaluate(what => { const box = document.querySelector(what).getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height }; }, what);
 
 describe('page of a film or a person', { concurrency: 4 }, () => {
+    test('in the weeks before the night a nomination and its rivals have their colors, because nobody has lost', async () => {
+        Object.assign(pages, Object.fromEntries(Object.entries(draw(`${NOMINEE},${WINNER}`, 'next')).map(([id, html]) => [`${id}-next`, html])));
+        for (const id of [NOMINEE, WINNER]) { // Both also have a nomination of the years before.
+            const { page, done } = await open(`${id}-next`, { phone: true });
+            assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-nom__result').textContent(), 'Nominated, 2026', `${id} opens with the open race`);
+            const { due, lost, rivals, bars } = await page.evaluate(() => {
+                const filters = what => Array.from(new Set(Array.from(document.querySelectorAll(what), img => getComputedStyle(img).filter)));
+                return {
+                    due: filters('.llv-reel .is-due .llv-reel__slice img'), lost: filters('.llv-reel .is-lost .llv-reel__link:not([aria-current]) .llv-reel__slice img'),
+                    rivals: filters('[data-llv-nom]:not([hidden]) .llv-nom__race .llv-band__picture img'),
+                    bars: Array.from(document.querySelectorAll('.llv-reel .is-due .llv-reel__bar, [data-llv-nom]:not([hidden]) .llv-band__bar'), bar => getComputedStyle(bar).backgroundColor).filter(color => color !== 'rgba(0, 0, 0, 0)')
+                };
+            });
+            assert.deepEqual([due, rivals, bars], [['none'], ['none'], []], `${id}: the open race`);
+            assert.ok(lost.length === 1 && lost[0].includes('grayscale'), `${id}: ${lost}`);
+            assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-nom__fact').textContent(), 'The winner is not known yet.');
+            await done();
+        }
+    });
+
     test('a film opens with Best Picture, and the first screen holds its name, its scene and the strip of all nominations', async () => {
         for (const id of [TITANIC, STREEP, POSTER]) {
             for (const [width, height] of slow ? [[390, 664], [1280, 680]] : [[390, 664], [393, 659], [430, 739], [768, 954], [1280, 680], [1366, 650], [1440, 900], [1920, 940], [2560, 1270]]) {

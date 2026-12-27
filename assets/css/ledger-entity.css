@@ -756,6 +756,11 @@
     filter: grayscale(1) brightness(0.7);
 }
 
+/* Before the night nobody has lost. */
+.llv-nom__race.is-due .llv-band__item .llv-band__picture img {
+    filter: none;
+}
+
 .llv-band__bar {
     display: block;
     height: 6px;
