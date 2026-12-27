@@ -38,7 +38,7 @@
             const s = night.scene;
             return Object.assign({}, night, {
                 index: index, sort: parseInt(night.year, 10),
-                scene: s && { path: s[0], width: s[1], x: s[2] / 100, y: s[3] / 100, face: s[4] / 100, tint: s[5] / 100, hue: s[6], cell: s[7] }
+                scene: s && { path: s[0], width: s[1], x: s[2] / 100, y: s[3] / 100, face: s[4] / 100, tint: s[5] / 100, hue: s[6], cell: s[7], own: s[8] || {} }
             });
         });
     }
@@ -47,14 +47,24 @@
 
     function address(scene, width) {
         if (scene.path.charAt(0) !== '/') return scene.path; // A still from the library of the site has one size.
+        if (scene.own[width]) return scene.own[width]; // The newest scene is also a file of the plugin.
         if (width <= 1280) return TMDB + 'w' + width + scene.path;
         return 'https://i0.wp.com/' + TMDB.slice(8) + 'original' + scene.path + '?w=' + width + '&quality=82&ssl=1';
+    }
+
+    /** A picture of another host: no script may read its bytes, but a canvas can show it. */
+    function fetched(file) {
+        const image = new Image();
+        image.decoding = 'async';
+        image.src = file;
+        return image.decode().then(function () { return image; });
     }
 
     /** Scenes in several sizes. `arrived` is called for each one that can be drawn. */
     function gallery(nights, arrived) {
         const files = new Map();
         const large = [];
+        let count = 0; // Of all that arrived.
         const key = function (index, step) { return index * 10 + step; };
 
         function largest(scene) {
@@ -71,19 +81,21 @@
             step = Math.min(step < 0 ? WIDTHS.length : step, largest(scene));
             const id = key(index, step);
             if (files.has(id)) return;
-            const image = new Image();
-            const entry = { image: image, step: step, since: 0 };
+            const entry = { image: null, step: step, since: 0 }, file = address(scene, WIDTHS[step]);
             files.set(id, entry);
-            image.decoding = 'async';
-            image.src = address(scene, WIDTHS[step]);
-            image.decode().then(function () {
+            (file === scene.own[WIDTHS[step]] ? Atlas.decoded(file) : fetched(file)).then(function (image) {
+                entry.image = image;
                 entry.since = performance.now();
+                count++;
                 if (step > 0) {
                     large.push(id);
                     while (large.length > KEEP) files.delete(large.shift());
                 }
                 arrived(index);
-            }).catch(function () { window.setTimeout(function () { files.delete(id); }, 8000); });
+            }).catch(function () {
+                if (step > 2) ask(index, WIDTHS[2]); // The image CDN does not answer. TMDB itself has this size.
+                window.setTimeout(function () { files.delete(id); }, 8000);
+            });
         }
 
         /** The best one that is here, and the one below it, for a soft change. */
@@ -96,15 +108,7 @@
             return found;
         }
 
-        return { ask: ask, best: best };
-    }
-
-    function picture(src, done) {
-        const image = new Image();
-        image.decoding = 'async';
-        image.src = src;
-        image.decode().then(function () { image.ready = true; done(); }).catch(function () {});
-        return image;
+        return { ask: ask, best: best, count: function () { return count; } };
     }
 
     /* ---- The camera ---------------------------------------------------- */
@@ -156,8 +160,7 @@
         const styles = window.getComputedStyle(root);
         const ground = styles.getPropertyValue('--llv-ground').trim() || '#0a1520', gold = styles.getPropertyValue('--llv-gold').trim() || '#c9a961';
 
-        const strips = picture(raw.strip[0], function () { wake(); });
-        const sheet = picture(raw.sheet[0], function () { wake(); });
+        const printed = view.querySelector('img'); // The newest scene, from the server.
         const scenes = gallery(nights, function () { wake(); });
 
         let now = last;          // The night on the stage.
@@ -169,8 +172,30 @@
         let flight = null, slide = null, drift = null, sort = null;
         let lens = last, aim = last; // Where the lens is, and where it goes.
         let open_ = false, mapped = false, lifted = -1, lift = 0;
+        let strips = null, sheet = null; // The file with all cuts and the file with all small scenes, when they are here.
+        let late = false;        // The first look is complete, or somebody does something: all pictures may come.
         let playAt = 0, plays = false, began = false, seen = true;
         let raf = 0, before = 0, gone = false;
+        const painted = { stage: '', strip: '' }; // What the canvases show.
+
+        /* ---- First the scene of the server, then all other pictures ---- */
+
+        function bring(file, keep) {
+            Atlas.decoded(file).then(function (image) { keep(image); wake(); }).catch(function () {});
+        }
+
+        /** The canvas begins with the picture that the server printed. It is in the cache. */
+        function adopt() {
+            const size = /\/w(\d+)\/|[?&]w=(\d+)|-(\d+)\.webp/.exec(printed.currentSrc) || [];
+            scenes.ask(last, +(size[1] || size[2] || size[3] || 300));
+        }
+
+        function hurry() {
+            if (late || gone) return;
+            late = true;
+            bring(raw.sheet[0], function (image) { sheet = image; });
+            if (box.w && !mapped) sharp(now);
+        }
 
         /* ---- Orders ---- */
 
@@ -257,15 +282,16 @@
             const found = scenes.best(index);
             const small = w * dpr <= raw.sheet[1] * 1.25;
             const entry = found[0];
-            if ((small || !entry) && sheet.ready && scene.cell >= 0) {
+            if ((small || !entry) && sheet && scene.cell >= 0) {
                 context.drawImage(sheet, (scene.cell % raw.sheet[3]) * raw.sheet[1], Math.floor(scene.cell / raw.sheet[3]) * raw.sheet[2], raw.sheet[1], raw.sheet[2], x, y, w, h);
                 return;
             }
             if (!entry) return;
-            const age = calm() ? 1 : clamp((performance.now() - entry.since) / 260, 0, 1);
+            const tiny = sheet && scene.cell >= 0;
+            const age = calm() || !(found[1] || tiny) ? 1 : clamp((performance.now() - entry.since) / 260, 0, 1);
             if (age < 1) {
                 if (found[1]) paste(context, found[1].image, x, y, w, h);
-                else if (sheet.ready && scene.cell >= 0) context.drawImage(sheet, (scene.cell % raw.sheet[3]) * raw.sheet[1], Math.floor(scene.cell / raw.sheet[3]) * raw.sheet[2], raw.sheet[1], raw.sheet[2], x, y, w, h);
+                else context.drawImage(sheet, (scene.cell % raw.sheet[3]) * raw.sheet[1], Math.floor(scene.cell / raw.sheet[3]) * raw.sheet[2], raw.sheet[1], raw.sheet[2], x, y, w, h);
                 context.globalAlpha = age;
                 wake();
             }
@@ -274,27 +300,30 @@
         }
 
         function paste(context, image, x, y, w, h) {
-            const iw = image.naturalWidth, ih = image.naturalHeight, ratio = CELL / ROW;
+            const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height, ratio = CELL / ROW;
             const sw = Math.min(iw, ih * ratio), sh = Math.min(ih, iw / ratio);
             context.drawImage(image, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
         }
 
         function paintStage() {
-            const dpr = box.dpr;
+            const dpr = box.dpr, single = !flight && !mapped, sharpest = scenes.best(now)[0];
+            // A scene that rests, with no change to come, is not drawn again when only the strip moves.
+            const look = single && !slide && lifted < 0 && sharpest && performance.now() - sharpest.since > 300 ? [now, camera.x, camera.y, camera.w, box.w, box.h, dpr, sharpest.step].join(' ') : '';
+            if (look && look === painted.stage) return;
+            painted.stage = look;
             ink.setTransform(dpr, 0, 0, dpr, 0, 0);
             ink.fillStyle = ground;
             ink.fillRect(0, 0, box.w, box.h);
             if (slide) { paintSlide(); return; }
             const port = camera.port, scale = port.w / camera.w;
             const left = port.x + port.w / 2 - camera.x * scale, top = port.y + port.h / 2 - camera.y * scale;
-            const single = !flight && !mapped;
             for (let k = 0; k < count; k++) {
                 const index = sorted[k];
                 if (single && index !== now) continue;
                 if (index === lifted) continue;
                 const corner = spot(index), x = left + corner.x * scale, y = top + corner.y * scale, w = CELL * scale, h = ROW * scale;
                 if (x > box.w || y > box.h || x + w < 0 || y + h < 0) continue;
-                if (w * dpr > raw.sheet[1] * 1.25) scenes.ask(index, 300);
+                if (!single && w * dpr > raw.sheet[1] * 1.25) scenes.ask(index, 300);
                 hangs(ink, index, x, y, w, h, dpr);
             }
             if (lifted >= 0) {
@@ -350,6 +379,9 @@
         }
 
         function paintStrip() {
+            const look = sort ? '' : [lens, order, box.w, box.bar, box.dpr, !strips, !sheet, scenes.count()].join(' ');
+            if (look && look === painted.strip) return;
+            painted.strip = look;
             const dpr = box.dpr, high = box.high, cuts = lay(lens), old = sort ? lay(sort.lens) : null;
             pen.setTransform(dpr, 0, 0, dpr, 0, 0);
             pen.fillStyle = ground;
@@ -392,7 +424,7 @@
         /** One cut. A narrow one comes from the file of the strip, a wide one shows more of its scene. */
         function cut(index, scene, x, y, w, h, dpr, most, tinted) {
             const slim = raw.strip[1] / raw.strip[2] * h * 1.15;
-            if (!tinted && w <= slim && strips.ready && scene.cell >= 0) {
+            if (!tinted && w <= slim && strips && scene.cell >= 0) {
                 pen.drawImage(strips, scene.cell * raw.strip[1], 0, raw.strip[1], raw.strip[2] * Math.min(1, h / box.high * 1.0), x, y, w, h);
                 return;
             }
@@ -401,11 +433,13 @@
             const middle = clamp(mix(tinted ? scene.tint : scene.face, scene.x, open * 0.6), part / 2, 1 - part / 2);
             const found = scenes.best(index), entry = found[found.length - 1];
             if (entry && w > slim) {
-                const image = entry.image, iw = image.naturalWidth, ih = image.naturalHeight, sw = Math.min(iw, ih * CELL / ROW), left = (iw - sw) / 2;
+                const image = entry.image, iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height, sw = Math.min(iw, ih * CELL / ROW), left = (iw - sw) / 2;
                 pen.drawImage(image, left + (middle - part / 2) * sw, 0, part * sw, ih, x, y, w, h);
-            } else if (sheet.ready && scene.cell >= 0) {
+            } else if (sheet && scene.cell >= 0) {
                 const [, cw, ch, across] = raw.sheet;
                 pen.drawImage(sheet, (scene.cell % across) * cw + (middle - part / 2) * cw, Math.floor(scene.cell / across) * ch, part * cw, ch, x, y, w, h);
+            } else if (strips && scene.cell >= 0) {
+                pen.drawImage(strips, scene.cell * raw.strip[1], 0, raw.strip[1], raw.strip[2], x, y, w, h);
             }
         }
 
@@ -413,6 +447,12 @@
 
         function wake() {
             if (!raf && !gone && seen && box.w) raf = window.requestAnimationFrame(frame);
+        }
+
+        /** Both canvases again, whatever they showed. A phone can empty them while the page is out of sight. */
+        function renew() {
+            painted.stage = painted.strip = '';
+            wake();
         }
 
         function frame(clock) {
@@ -449,8 +489,9 @@
                 if (Math.abs(aim - lens) <= 0.002) lens = aim;
                 alive = true;
             }
-            paintStage();
-            paintStrip();
+            // Until a canvas has something to show, the picture of the server stays.
+            if (sheet || scenes.best(now).length) { paintStage(); film.classList.add('is-drawn'); }
+            if (strips || sheet) { paintStrip(); strip.classList.add('is-drawn'); }
             if (label.classList.contains('is-on')) tag();
             if (plays && !flight && !slide && playAt && clock >= playAt) { playAt = 0; onward(); alive = true; }
             before = alive || (plays && playAt) ? clock : 0;
@@ -597,6 +638,7 @@
 
         /** The large scene of this year, then the small ones around it, for the next movement. */
         function sharp(index) {
+            if (!late) return;
             const wanted = CELL * box.port.w / rest(index).w * Math.min(box.dpr, wide.matches ? 2 : 2.1);
             scenes.ask(index, wanted);
             const at = place[index];
@@ -1000,15 +1042,17 @@
         function measure() {
             const wide_ = root.clientWidth, port = view.getBoundingClientRect(), whole_ = stage.getBoundingClientRect(), bar = time.getBoundingClientRect();
             if (!wide_ || !whole_.height) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 3);
-            box = { w: wide_, h: whole_.height, port: { x: 0, y: 0, w: wide_, h: port.height }, bar: bar.height, high: bar.height - LABELS, dpr: dpr };
+            const dpr = Math.min(window.devicePixelRatio || 1, 3), size = [wide_, whole_.height, port.height, bar.height, dpr].join(' ');
+            if (size === box.size) return;
+            box = { size: size, w: wide_, h: whole_.height, port: { x: 0, y: 0, w: wide_, h: port.height }, bar: bar.height, high: bar.height - LABELS, dpr: dpr };
             [[film, box.h], [strip, box.bar]].forEach(function (pair) {
                 const w = Math.round(wide_ * dpr), h = Math.round(pair[1] * dpr);
                 if (pair[0].width !== w || pair[0].height !== h) { pair[0].width = w; pair[0].height = h; }
             });
             hang();
-            flight = null;
-            camera = mapped ? whole() : rest(now);
+            const moving = flight || slide, goal = slide && slide.goal ? slide.to : now;
+            flight = slide = hold = null; // Their places are those of the old size, so a movement ends here.
+            if (mapped) camera = whole(); else if (moving) land(goal, true); else camera = rest(now);
             settle(big);
             if (raf) window.cancelAnimationFrame(raf);
             raf = 0;
@@ -1020,13 +1064,16 @@
         const beside = new ResizeObserver(function () { if (!big) settle(false); }); // The words moved: a second line, or the font of the site arrived.
         const sight = new IntersectionObserver(function (entries) {
             seen = entries[entries.length - 1].isIntersecting;
-            if (seen) { before = 0; if (plays) playAt = performance.now() + 900; wake(); }
+            if (seen) { before = 0; if (plays) playAt = performance.now() + 900; renew(); }
         });
+
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) renew(); }, on);
+        window.addEventListener('pageshow', renew, on);
 
         /* ---- Start ---- */
 
         function start() {
-            [tools, more].concat(steps).forEach(function (node) { node.hidden = false; });
+            [tools].concat(steps).forEach(function (node) { node.hidden = false; });
             root.classList.add('is-live');
             dial(now);
             let kept = '';
@@ -1041,13 +1088,21 @@
             if (index >= 0) { now = index; began = true; tell(now); dial(now); }
             count_(now);
             lens = aim = place[now];
+            year.style.transition = 'none'; // It starts at its small place. Only a journey makes it large.
             measure();
+            window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { year.style.transition = ''; }); });
             sizes.observe(root);
             beside.observe(words);
             sight.observe(root);
-            if (document.fonts) document.fonts.ready.then(function () { if (!gone) settle(big); });
-            if (!calm() && !began) window.setTimeout(function () {
+            bring(raw.strip[0], function (image) { strips = image; });
+            if (now !== last || !printed) hurry();
+            else if (printed.complete) adopt();
+            else printed.addEventListener('load', adopt, on);
+            Atlas.complete(hurry);
+            if (document.fonts) document.fonts.ready.then(function () { if (!gone) { settle(big); renew(); } });
+            if (!calm() && !began) window.setTimeout(function begin() {
                 if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || mapped || open_ || hold) return;
+                if (!sheet) { window.setTimeout(begin, 600); return; } // Nobody flies over a dark wall.
                 began = true;
                 plays = true;
                 playing.textContent = 'Pause';
@@ -1056,7 +1111,7 @@
             }, WAIT);
         }
 
-        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (name_) { root.addEventListener(name_, function (event) { if (!playing.contains(event.target)) { began = true; } }, { passive: true, signal: controller.signal }); });
+        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (name_) { root.addEventListener(name_, function (event) { hurry(); if (!playing.contains(event.target)) { began = true; } }, { passive: true, signal: controller.signal }); });
         start();
 
         return function () {
@@ -1069,6 +1124,7 @@
             year.remove();
             label.remove();
             root.classList.remove('is-live', 'is-moving', 'is-open', 'is-wall');
+            [film, strip].forEach(function (canvas) { canvas.classList.remove('is-drawn'); });
         };
     }
 

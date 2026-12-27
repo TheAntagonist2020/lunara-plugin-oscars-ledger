@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Makes the 3 picture files of the Best Picture scenes from data/scenes.php.
+"""Makes the picture files of the Best Picture scenes from data/scenes.php.
 
     python3 tools/build-scenes.py [folder that keeps the downloads]
 
   assets/img/scenes-strip.webp        one narrow cut of each scene, 24 x 228, side by side
   assets/img/scenes-sheet.webp        every scene, 192 x 108, 14 in a row
   assets/img/scenes-sheet-large.webp  the same sheet at 320 x 180, for a screen of 3,000 pixels and more
+  assets/img/scenes-sheet-small.webp  the same sheet at 96 x 54, for the first look of a phone
+  assets/img/scene-(name)-(width).webp  the newest scene, the first picture of a page, 780, 1,280 and 1,920 wide
 
-It needs Pillow. The scenes come from TMDB, 1,280 pixels wide, one after the other.
+It needs Pillow. The scenes come from TMDB, 1,280 pixels wide, one after the other, and the newest one in full.
 """
 import re
 import sys
@@ -27,10 +29,11 @@ def scenes():
     return [(m[1], m[2], int(m[7])) for m in row.finditer((ROOT / 'data/scenes.php').read_text('utf-8'))]
 
 
-def picture(path, folder):
-    file = folder / path[1:]
+def picture(path, folder, size='w1280'):
+    file = folder / ('' if size == 'w1280' else size) / path[1:]
+    file.parent.mkdir(parents=True, exist_ok=True)
     if not file.exists():
-        with urllib.request.urlopen('https://image.tmdb.org/t/p/w1280' + path, timeout=60) as answer:
+        with urllib.request.urlopen('https://image.tmdb.org/t/p/' + size + path, timeout=60) as answer:
             file.write_bytes(answer.read())
     with Image.open(file) as image:
         return image.convert('RGB')
@@ -51,7 +54,7 @@ def main():
     every = scenes()
     rows = -(-len(every) // ACROSS)
     strip = Image.new('RGB', (CUT[0] * len(every), CUT[1]))
-    sheets = {(192, 108): 'scenes-sheet', (320, 180): 'scenes-sheet-large'}
+    sheets = {(192, 108): 'scenes-sheet', (320, 180): 'scenes-sheet-large', (96, 54): 'scenes-sheet-small'}
     pages = {cell: Image.new('RGB', (cell[0] * ACROSS, cell[1] * rows)) for cell in sheets}
     for index, (film, path, face) in enumerate(every):
         image = picture(path, folder)
@@ -62,6 +65,13 @@ def main():
     strip.save(target / 'scenes-strip.webp', 'WEBP', quality=62, method=6)
     for cell, page in pages.items():
         page.save(target / (sheets[cell] + '.webp'), 'WEBP', quality=60, method=6)
+    for old in target.glob('scene-*-*.webp'):
+        old.unlink()
+    newest = every[-1][1]
+    image = picture(newest, folder, 'original')
+    for width in (780, 1280, 1920):
+        size = (width, round(width * image.height / image.width))
+        image.resize(size, Image.LANCZOS).save(target / f'scene-{newest[1:-4]}-{width}.webp', 'WEBP', quality=72, method=6)
     print(len(every), 'scenes', folder)
 
 

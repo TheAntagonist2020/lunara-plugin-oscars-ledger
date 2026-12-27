@@ -60,6 +60,8 @@
         '}'
     ].join('\n');
 
+    /** 12056 as 12,056. It runs in each frame, and toLocaleString() loads the languages of the browser for it. */
+    const digits = function (n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); };
     const clamp = function (value, low, high) { return Math.max(low, Math.min(high, value)); };
     const smooth = function (t) { return t * t * t * (t * (6 * t - 15) + 10); };
 
@@ -97,7 +99,7 @@
 
         let gl = null, program = null, places = {}, buffers = {}, ready = false, gone = false, seen = false;
         let box = { w: 0, h: 0, dpr: 1 }, band = null;
-        let chapter = 0, time = 1, start = 0, raf = 0, plays = false, playAt = 0, began = false, hot = [0, 0];
+        let chapter = 0, time = 1, start = 0, raf = 0, plays = false, playAt = 0, pausing = 0, began = false, hot = [0, 0];
         const glass = { x: 0, y: 0, wide: 1, now: 0, goal: 0 };
         const from = new Float32Array(N * 4), to = new Float32Array(N * 4), kind = new Float32Array(N * 4), tone = new Float32Array(N * 4), part = new Float32Array(N * 4);
 
@@ -141,12 +143,20 @@
             }
         }
 
+        function put(into, index, a, b, c, d) {
+            const at = index * 4;
+            into[at] = a;
+            into[at + 1] = b;
+            into[at + 2] = c;
+            into[at + 3] = d;
+        }
+
         function hang(into, first) {
             for (let night = 0; night < all.nights; night++) {
                 const at = corner(night, first);
                 cut(night, function (index, x, y, w, h) {
                     // Half a pixel more on each side, so that no line shows between two pieces.
-                    into.set([at[0] + x * at[2] - 0.25, at[1] + y * at[3] - 0.25, w * at[2] + 0.5, h * at[3] + 0.5], index * 4);
+                    put(into, index, at[0] + x * at[2] - 0.25, at[1] + y * at[3] - 0.25, w * at[2] + 0.5, h * at[3] + 0.5);
                 });
             }
         }
@@ -156,7 +166,7 @@
             const one = band.field;
             for (let index = 0; index < N; index++) {
                 const place = N - 1 - index;
-                into.set([one.x + place % one.columns * one.step, Math.floor(place / one.columns) * one.step, one.size, one.size], index * 4);
+                put(into, index, one.x + place % one.columns * one.step, Math.floor(place / one.columns) * one.step, one.size, one.size);
             }
         }
 
@@ -166,7 +176,7 @@
             all.towers.forEach(function (race, index) { place[race] = index; now[0][race] = all.gold[race]; });
             for (let index = N - 1; index >= 0; index--) {
                 const race = all.race[index], n = now[all.won[index]][race]++;
-                into.set([place[race] * one.w + one.x + n % one.side * one.step, Math.floor(n / one.side) * one.step, one.size, one.size], index * 4);
+                put(into, index, place[race] * one.w + one.x + n % one.side * one.step, Math.floor(n / one.side) * one.step, one.size, one.size);
             }
             return place;
         }
@@ -185,8 +195,15 @@
             }
         }
 
+        /** Every piece has arrived. */
+        function rest() {
+            from.set(to);
+            for (let at = 0; at < N * 4; at += 4) { tone[at] = tone[at + 1]; tone[at + 2] = tone[at + 3]; }
+        }
+
         /** Where a piece is at this moment. A tap in the middle of a flight starts the next one from here. */
         function catch_() {
+            if (time >= 1) { rest(); return; }
             const spread = SPREAD[chapter];
             for (let index = 0; index < N; index++) {
                 const at = index * 4, t = clamp((time - kind[at] * spread) / (1 - spread), 0, 1), e = smooth(t), arc = 4 * t * (1 - t);
@@ -226,7 +243,7 @@
             shader(gl.VERTEX_SHADER, VERTEX);
             shader(gl.FRAGMENT_SHADER, FRAGMENT);
             gl.linkProgram(program);
-            if (!gl.getProgramParameter(program, gl.LINK_STATUS) || gl.getParameter(gl.MAX_TEXTURE_SIZE) < sheet.naturalWidth) return false;
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS) || gl.getParameter(gl.MAX_TEXTURE_SIZE) < sheet.width) return false;
             gl.useProgram(program);
             places = {};
             ['u_size', 'u_hot', 'u_glass', 'u_dpr', 'u_time', 'u_spread', 'u_bend', 'u_burst', 'u_gold', 'u_sheet'].forEach(function (name) { places[name] = gl.getUniformLocation(program, name); });
@@ -277,14 +294,15 @@
             if (gone) return;
             if (time < 1) {
                 time = Math.min(1, (clock - start) / TIME[chapter]);
-                number.textContent = arrived().toLocaleString('en-US');
+                number.textContent = digits(arrived());
                 if (time >= 1) land();
             }
             glass.now = Math.abs(glass.goal - glass.now) < 0.02 || calm() ? glass.goal : glass.now + (glass.goal - glass.now) * 0.24;
             if (ready) draw();
             if (glass.now !== glass.goal) wake();
             if (plays && time >= 1 && playAt && clock >= playAt) { playAt = 0; if (chapter === 0) pause(); else go((chapter + 1) % 4); }
-            if (time < 1 || (plays && playAt)) wake();
+            window.clearTimeout(pausing);
+            if (time < 1) wake(); else if (plays && playAt) pausing = window.setTimeout(wake, Math.max(0, playAt - clock)); // Nothing moves until then.
         }
 
         function land() {
@@ -324,7 +342,7 @@
             chapter = next;
             say(next);
             const parts = [unit, line, door];
-            if (calm()) { time = 1; number.textContent = arrived().toLocaleString('en-US'); land(); } else {
+            if (calm()) { time = 1; number.textContent = digits(arrived()); land(); } else {
                 time = 0;
                 start = performance.now();
                 number.textContent = '0';
@@ -371,7 +389,7 @@
             if (chapter === 3) {
                 const place = Math.floor(x / band.tower.w), race = all.towers[place];
                 if (race === undefined || y > Math.ceil(all.per[race] / band.tower.side) * band.tower.step + 40) return null;
-                return [2, race, all.per[race].toLocaleString('en-US'), raw.races[race][1], raw.base + 'category/' + raw.races[race][0] + '/'];
+                return [2, race, digits(all.per[race]), raw.races[race][1], raw.base + 'category/' + raw.races[race][0] + '/'];
             }
             const index = N - 1 - (Math.floor(y / band.field.step) * band.field.columns + clamp(Math.floor((x - band.field.x) / band.field.step), 0, band.field.columns - 1));
             if (index < 0 || index >= N) return null;
@@ -439,19 +457,19 @@
             // A phone that turns: the picture stands at once in its new size.
             lay(chapter);
             if (chapter === 0 && first) hang(to, true);
-            from.set(to);
-            for (let at = 0; at < N * 4; at += 4) { tone[at] = tone[at + 1]; tone[at + 2] = tone[at + 3]; }
-            if (time < 1) { time = 1; number.textContent = arrived().toLocaleString('en-US'); land(); }
+            rest();
+            if (time < 1) { time = 1; number.textContent = digits(arrived()); land(); }
             point(null);
             send(['a_from', 'a_to', 'a_kind', 'a_tone']);
             draw();
         }
 
         function prepare(sheet) {
+            if (!build(sheet)) return false;
             for (let night = 0; night < all.nights; night++) {
                 const cell = raw.ceremonies[night][3], known = cell >= 0, u = known ? cell % 14 / 14 : 0, v = known ? Math.floor(cell / 14) / 7 : 0;
                 cut(night, function (index, x, y, w, h) {
-                    part.set(known ? [u + x / 14, v + y / 7, w / 14, h / 7] : [0, 0, 0, 0], index * 4);
+                    if (known) put(part, index, u + x / 14, v + y / 7, w / 14, h / 7);
                     kind[index * 4 + 1] = Math.random();
                     kind[index * 4 + 2] = night;
                     kind[index * 4 + 3] = all.race[index];
@@ -460,7 +478,6 @@
             for (let at = 0; at < N * 4; at += 4) { tone[at] = tone[at + 1] = 0; tone[at + 2] = tone[at + 3] = 1; }
             hang(from, true);
             to.set(from);
-            if (!build(sheet)) return false;
             send(['a_from', 'a_to', 'a_part', 'a_kind', 'a_tone']);
             return true;
         }
@@ -480,16 +497,27 @@
         sizes.observe(stage);
         sight.observe(root);
 
-        const sheet = halves[0].querySelector('img') || halves[0];
-        const settle = function () {
-            if (gone || !sheet.naturalWidth) return;
-            ready = prepare(sheet);
-            window.setTimeout(function () {
-                if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || calm()) return;
-                play();
-            }, WAIT);
-        };
-        if (sheet.decode) sheet.decode().then(settle, settle); else if (sheet.complete) settle(); else sheet.addEventListener('load', settle, on);
+        // The first look can be the small file. The pieces come from a sharp one, and they take the place of the wall at once.
+        // The scenes further down waited for the wall in a <noscript>.
+        Atlas.complete(function () {
+            document.querySelectorAll('[data-about-later]').forEach(function (node) { node.outerHTML = node.textContent; });
+            const images = Array.from(wall.querySelectorAll('img')), small = images[0].currentSrc.indexOf('-small.') > 0;
+            Atlas.decoded(small ? images[0].src : images[0].currentSrc).then(function (sheet) {
+                if (gone) return;
+                ready = prepare(sheet);
+                if (!ready) { if (small) images.forEach(function (image) { image.removeAttribute('srcset'); }); }
+                else if (chapter) { const next = chapter; chapter = 0; go(next); } // Somebody asked for it before the pieces were here.
+                else { draw(); show(); }
+                window.setTimeout(function () {
+                    if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || calm()) return;
+                    play();
+                }, WAIT);
+            }).catch(function () {});
+        });
+
+        // A phone can empty the canvas while the page is out of sight.
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); }, on);
+        window.addEventListener('pageshow', wake, on);
 
         ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (name) { root.addEventListener(name, function (event) { if (!playing.contains(event.target)) began = true; }, { passive: true, signal: controller.signal }); });
 
@@ -499,6 +527,7 @@
             sizes.disconnect();
             sight.disconnect();
             if (raf) window.cancelAnimationFrame(raf);
+            window.clearTimeout(pausing);
             label.remove();
         };
     }

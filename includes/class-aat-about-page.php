@@ -154,15 +154,19 @@ final class AAT_About_Page {
         $chapters = self::chapters($counts);
         $across = AAT_Scenes::SHEET_ACROSS;
         $cell = AAT_Scenes::SHEET_CELL;
+        $files = array();
+        foreach (array(AAT_Scenes::SHEET_SMALL => AAT_Scenes::SHEET_CELL_SMALL, AAT_Scenes::SHEET => $cell, AAT_Scenes::SHEET_LARGE => AAT_Scenes::SHEET_CELL_LARGE) as $file => $size) {
+            $files[] = AAT_Scenes::file($file) . ' ' . $across * $size[0] . 'w';
+        }
         $height = (int) ceil(count(AAT_Scenes::all()) / $across) * $cell[1];
         ob_start();
         ?>
 <section class="llv-about" data-ledger-about aria-labelledby="llv-about-title">
     <div class="llv-about__stage" data-about-stage>
         <div class="llv-about__wall" data-about-wall>
-            <?php // The wall in 2 halves: side by side on a computer, one above the other on a phone. Both show the same file. ?>
+            <?php // The wall in 2 halves: side by side on a computer, one above the other on a phone. Both show the same file. On a phone it is 2 times as wide as the screen, and "sizes" names half of that: the small file is there first, and the script brings the sharp one. ?>
             <?php foreach (array('A scene from every Best Picture', '') as $half => $alt) : ?>
-            <div class="llv-about__half"><img src="<?php echo esc_url(AAT_Scenes::file(AAT_Scenes::SHEET)); ?>" srcset="<?php echo esc_attr(AAT_Scenes::file(AAT_Scenes::SHEET) . ' ' . $across * $cell[0] . 'w, ' . AAT_Scenes::file(AAT_Scenes::SHEET_LARGE) . ' ' . $across * AAT_Scenes::SHEET_CELL_LARGE[0] . 'w'); ?>" sizes="(min-aspect-ratio: 1/1) 100vw, 200vw" alt="<?php echo esc_attr($alt); ?>" width="<?php echo (int) ($across * $cell[0]); ?>" height="<?php echo (int) $height; ?>"<?php echo $half ? '' : ' fetchpriority="high"'; ?> decoding="async"></div>
+            <div class="llv-about__half"><img src="<?php echo esc_url(AAT_Scenes::file(AAT_Scenes::SHEET)); ?>" srcset="<?php echo esc_attr(implode(', ', $files)); ?>" sizes="100vw" alt="<?php echo esc_attr($alt); ?>" width="<?php echo (int) ($across * $cell[0]); ?>" height="<?php echo (int) $height; ?>"<?php echo $half ? '' : ' fetchpriority="high"'; ?> decoding="async"></div>
             <?php endforeach; ?>
         </div>
         <canvas class="llv-about__film" data-about-film aria-hidden="true"></canvas>
@@ -233,7 +237,7 @@ final class AAT_About_Page {
         ob_start();
         ?>
 <section class="llv-about-record" aria-labelledby="llv-about-record">
-    <img class="llv-about-record__scene" src="<?php echo esc_url(AAT_Scenes::src($scene, 1280)); ?>" srcset="<?php echo esc_attr(AAT_Scenes::srcset($scene)); ?>" sizes="(max-width: 900px) 178vh, 100vw" width="1280" height="720" loading="lazy" decoding="async" alt="<?php echo esc_attr('A scene from ' . $row['film']); ?>">
+    <?php echo self::later($scene, 'llv-about-record__scene', '(max-width: 900px) 68vh, 100vw', $row['film']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in later(). ?>
     <div class="llv-about-record__words">
         <h2 id="llv-about-record" class="llv-about-record__title"><?php echo esc_html('One of the ' . number_format($counts['nominations'])); ?></h2>
         <dl class="llv-about-record__parts">
@@ -247,6 +251,18 @@ final class AAT_About_Page {
 </section>
         <?php
         return (string) ob_get_clean();
+    }
+
+    /**
+     * A scene below the first look. A browser asks for such a picture long before somebody sees it, also with
+     * loading="lazy", and on a slow line the wall then waits. So ledger-about.js brings it when the first look
+     * is complete. A browser without scripts shows it as always.
+     *
+     * @param int $at The part that stays in a narrow frame, in percent from the left.
+     */
+    private static function later($scene, $class, $sizes, $film, $at = 50) {
+        return '<noscript data-about-later><img class="' . esc_attr($class) . '" src="' . esc_url(AAT_Scenes::src($scene, 1280)) . '" srcset="' . esc_attr(AAT_Scenes::srcset($scene)) . '" sizes="' . esc_attr($sizes)
+            . '" width="1280" height="720" loading="lazy" decoding="async" alt="' . esc_attr('A scene from ' . $film) . '"' . ($at === 50 ? '' : ' style="object-position:' . (int) $at . '% 50%"') . '></noscript>';
     }
 
     /** How the ledger was made, in few words. One short line of the editor is the title, a longer text stands at the end. */
@@ -269,7 +285,7 @@ final class AAT_About_Page {
     <div class="llv-about-made__scenes">
         <?php foreach (self::MADE as $index => $one) : $scene = array('path' => $one['scene'], 'width' => $one['width']); ?>
         <div class="llv-about-made__one">
-            <img class="llv-about-made__scene" src="<?php echo esc_url(AAT_Scenes::src($scene, 1280)); ?>" srcset="<?php echo esc_attr(AAT_Scenes::srcset($scene)); ?>" sizes="(min-width: 900px) 112vh, 420px" width="1280" height="720" loading="lazy" decoding="async" alt="<?php echo esc_attr('A scene from ' . ($names[$one['film']] ?? 'a nominated film')); ?>" style="object-position:<?php echo (int) $one['at']; ?>% 50%">
+            <?php echo self::later($scene, 'llv-about-made__scene', '(min-width: 900px) 112vh, 420px', $names[$one['film']] ?? 'a nominated film', (int) $one['at']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in later(). ?>
             <div class="llv-about-made__words">
                 <<?php echo $level; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- h2 or h3. ?>><?php echo esc_html($one['title']); ?></<?php echo $level; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
                 <p><?php echo esc_html($texts[$index]); ?></p>

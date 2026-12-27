@@ -109,6 +109,25 @@
      */
     function touched() { return pressed || Date.now() - lifted < 500; }
 
+    /** Calls `done` when the first look of the page is complete. The pictures of later wait for it. */
+    function complete(done) {
+        let told = false;
+        const tell = function () { if (!told) { told = true; done(); } };
+        if (document.readyState === 'complete') { tell(); return; }
+        window.addEventListener('load', tell, { once: true });
+        window.setTimeout(tell, 5000); // A script of another site can hold that event back.
+    }
+
+    /**
+     * A picture of this site, ready for a canvas. The browser reads it beside the page: with an <img> the page
+     * stands still at the first drawing, on a phone for 0.2 seconds.
+     */
+    function decoded(file) {
+        const plain = function () { const image = new Image(); image.src = file; return image.decode().then(function () { return image; }); };
+        if (!window.createImageBitmap) return plain();
+        return window.fetch(file).then(function (answer) { return answer.blob(); }).then(function (blob) { return window.createImageBitmap(blob); }).catch(plain);
+    }
+
     /* ---- Decoding ----------------------------------------------------- */
 
     /** What happened to one row. The Wall asks before the names load, so the grid answers too. */
@@ -601,6 +620,6 @@
 
     window.LunaraLedgerAtlas = {
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, complete: complete, decoded: decoded
     };
 })();

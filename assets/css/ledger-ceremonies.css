@@ -106,7 +106,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     touch-action: pan-y;
 }
 
-.is-live .llv-reel__film {
+.llv-reel canvas.is-drawn {
     opacity: 1;
 }
 
@@ -215,6 +215,11 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     align-items: center;
     gap: 6px 22px;
     margin-top: 10px;
+}
+
+/* The button needs the script. Until then it keeps its place, so the link beside it does not move. */
+.llv-reel:not(.is-live) .llv-reel__more {
+    visibility: hidden;
 }
 
 .llv-reel .llv-button {
@@ -352,10 +357,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
 
 .llv-reel__strip {
     height: 100%;
-}
-
-.is-live .llv-reel__cuts {
-    visibility: hidden;
+    opacity: 0;
 }
 
 .llv-reel .llv-reel__range {
@@ -1052,7 +1054,8 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
         transform: none;
     }
 
-    .llv-reel .llv-reel__that {
+    .llv-reel .llv-reel__that,
+    .llv-reel .llv-reel__more {
         display: none;
     }
 

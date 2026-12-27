@@ -24,6 +24,23 @@ const crowded = (page, words) => page.evaluate(words => {
     return wrong;
 }, words);
 
+/** The scenes and the files with all scenes that the browser asked for before the first look was complete. */
+const early = page => page.evaluate(() => performance.getEntriesByType('resource').filter(one => one.startTime < performance.getEntriesByType('navigation')[0].loadEventStart)
+    .map(one => new URL(one.name).pathname.split('/').pop()).filter(name => /^scenes?-|^\w{27}\.jpg$/.test(name)));
+
+/** How light a part of the screen is, from 0 to 255. */
+async function light(page, clip) {
+    const file = (await page.screenshot({ clip })).toString('base64');
+    return page.evaluate(async file => {
+        const image = new Image(), pen = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d');
+        image.src = `data:image/png;base64,${file}`;
+        await image.decode();
+        pen.drawImage(image, 0, 0, 8, 8);
+        const colors = pen.getImageData(0, 0, 8, 8).data.filter((_, i) => i % 4 < 3);
+        return colors.reduce((sum, one) => sum + one, 0) / colors.length;
+    }, file);
+}
+
 before(start);
 after(stop);
 
@@ -54,6 +71,60 @@ describe('the list of ceremonies', () => {
             }
         }
         await assertSquareSurfaces(page, 'The list of ceremonies');
+        await done();
+    });
+
+    test('the first scene comes alone, and it stays until the film can show it', async () => {
+        let free;
+        const later = new Promise(resolve => { free = resolve; }), known = new Set();
+        // The script asks for its pictures, and no answer comes for a while.
+        const answer = async url => {
+            if (!/\.(webp|jpg)$/.test(url.pathname) || url.pathname.startsWith('/media/')) return;
+            if (known.has(url.pathname) || /scenes-sheet/.test(url.pathname)) await later;
+            known.add(url.pathname);
+        };
+        const { page, asked, done } = await open(HOME, { phone: true, answer });
+        await page.waitForSelector('[data-ledger-reel].is-live');
+        for (let turn = 0; turn < 50 && !asked.some(one => one.includes('scenes-sheet')); turn++) await page.waitForTimeout(100);
+        assert.ok(asked.some(one => one.includes('scenes-sheet')), 'After the first look the other scenes come');
+        assert.deepEqual((await early(page)).filter(name => !/^scene-/.test(name)), ['scenes-strip.webp'], 'Before it there is only the first scene, and the strip');
+        const box = await page.locator('[data-reel-film]').boundingBox(), clip = { x: 100, y: box.y + 60, width: 180, height: 180 };
+        const first = await light(page, clip);
+        assert.ok(first > 50, `Nothing dark covers the scene of the server: ${first}`);
+        free();
+        await page.waitForSelector('[data-reel-film].is-drawn');
+        await page.waitForTimeout(500);
+        const second = await light(page, clip);
+        assert.ok(Math.abs(second - first) < 12, `The film shows the same scene: ${first}, then ${second}`);
+        await done();
+    });
+
+    test('nothing jumps when the script starts', async () => {
+        const watch = () => {
+            window.places = { link: [], year: [] };
+            const look = () => {
+                [['link', '[data-reel-open]'], ['year', '.llv-reel__year']].forEach(([name, one]) => { const node = document.querySelector(one); if (node) window.places[name].push(Math.round(node.getBoundingClientRect().left), Math.round(node.getBoundingClientRect().height)); });
+                requestAnimationFrame(look);
+            };
+            requestAnimationFrame(look);
+        };
+        for (const phone of [false, true]) {
+            const { page, done } = await open(HOME, { phone, still: false, before: watch });
+            await page.waitForSelector('[data-ledger-reel].is-live');
+            await page.waitForTimeout(700);
+            const places = await page.evaluate(() => window.places);
+            for (const name of ['link', 'year']) assert.equal(new Set(places[name]).size, 2, `The ${name} stays where it is: ${[...new Set(places[name])]}`);
+            await done();
+        }
+    });
+
+    test('a large scene also when the image CDN does not answer', async () => {
+        const { page, asked, done } = await open(HOME, { width: 1920, height: 940, answer: url => url.host === 'i0.wp.com' ? { status: 503 } : null });
+        await page.waitForSelector('[data-ledger-reel].is-live');
+        asked.length = 0;
+        await wind(page, 60);
+        for (let turn = 0; turn < 50 && !asked.some(one => one.includes('/w1280/')); turn++) await page.waitForTimeout(100);
+        assert.ok(asked.some(one => one.includes('i0.wp.com')) && asked.some(one => one.includes('/w1280/')), asked.join(' '));
         await done();
     });
 
@@ -157,6 +228,24 @@ describe('the list of ceremonies', () => {
         await done();
     });
 
+    test('a phone that turns ends the movement, and the words come back', async () => {
+        const { page, pass, done } = await open(HOME, { phone: true, still: false, stopped: true });
+        const words = page.locator('.llv-reel__title'), seen = () => words.evaluate(node => { let clear = 1; for (let one = node; one; one = one.parentElement) clear *= getComputedStyle(one).opacity; return clear > 0.9 && node.checkVisibility({ visibilityProperty: true }); });
+        await page.waitForSelector('[data-ledger-reel].is-live');
+        await page.locator('.llv-reel__cuts').evaluate(image => image.decode());
+        const nights = await page.locator('[data-reel-nights]').evaluate(node => JSON.parse(node.textContent).nights.map(night => night.film));
+        await wind(page, 40);
+        await pass(500);
+        assert.equal(await seen(), false, 'On the way the year is large, and the words rest');
+        await page.setViewportSize({ width: 664, height: 390 }); // resize() waits for a frame, and here the clock stands still.
+        for (let turn = 0; turn < 40 && await page.locator('[data-reel-film]').evaluate(film => film.width / devicePixelRatio) !== 664; turn++) await page.waitForTimeout(50);
+        await pass(1200);
+        assert.equal(await film(page), nights[39]);
+        assert.equal(await seen(), true);
+        assert.deepEqual([...await faults(page, CONTROLS), ...await crowded(page, WORDS)], []);
+        await done();
+    });
+
     test('a visitor comes back to the same year', async () => {
         const { page, done } = await open(HOME);
         await wind(page, 53);
@@ -205,6 +294,28 @@ describe('the about page', () => {
         }
         await assertSquareSurfaces(page, 'About');
         await done();
+    });
+
+    const blind = () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; };
+
+    test('the wall comes first, then the sharp one and the scenes further down', async () => {
+        for (const before of [null, blind]) {
+            const { page, done } = await open(HOME, { phone: true, before });
+            const scene = page.locator('.llv-about-record__scene'), stage = await page.locator('.llv-about__stage').boundingBox(), clip = { x: 0, y: stage.y + 100, width: 390, height: 200 };
+            const seen = [];
+            for (let turn = 0; turn < 20 && await light(page, clip) < 30; turn++); // The browser paints a picture some frames after its file.
+            for (let turn = 0; turn < 8; turn++) seen.push(Math.round(await light(page, clip)));
+            assert.ok(Math.min(...seen) > 30 && Math.max(...seen) - Math.min(...seen) < 8, `The wall is there all the time, and the sharp one shows the same scenes: ${seen}`);
+            await scene.waitFor({ state: 'attached' });
+            assert.deepEqual(await early(page), ['scenes-sheet-small.webp']);
+            await page.waitForFunction(() => {
+                const wall = document.querySelector('.llv-about__half img');
+                return wall.checkVisibility({ visibilityProperty: true }) ? /scenes-sheet\.webp/.test(wall.currentSrc) && wall.complete : getComputedStyle(document.querySelector('[data-about-film]')).opacity === '1';
+            });
+            await scene.scrollIntoViewIfNeeded();
+            await scene.evaluate(image => image.decode());
+            await done();
+        }
     });
 
     test('the 4 numbers and the pages behind them', async () => {
@@ -258,7 +369,7 @@ describe('the about page', () => {
     });
 
     test('without WebGL the scenes stay, and the numbers still change', async () => {
-        const { page, done } = await open(HOME, { before: () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; } });
+        const { page, done } = await open(HOME, { before: blind });
         await page.waitForSelector('[data-ledger-about].is-live');
         await tab(page, 2).click();
         assert.equal(await number(page), '3,516');
@@ -273,6 +384,7 @@ describe('the about page', () => {
             const words = await page.locator('[data-ledger-about]').innerText();
             for (const one of ['98', '12,056', '3,516', '66']) assert.ok(words.includes(one), `${one} at ${width}px`);
             assert.equal(await page.locator('[data-about-play]').isVisible(), false);
+            assert.ok(await page.locator('.llv-about-record__scene').isVisible(), 'The scenes further down');
             await done();
         }
     });

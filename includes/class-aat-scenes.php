@@ -7,6 +7,9 @@
  * this plugin, so a page shows every year with one request, and each large scene comes from TMDB
  * when a visitor looks at it. A film that is not in the list, such as the winner of the next
  * ceremony, takes its still from AAT_Film_Stills and stands in no file.
+ *
+ * The newest scene is the first picture of a page. So this plugin also has that one in 3 sizes: it
+ * comes over the connection that is already open, and it has less than half of the bytes.
  */
 
 if (!defined('ABSPATH')) {
@@ -19,8 +22,10 @@ final class AAT_Scenes {
     const STRIP_CUT = array(24, 228);  // Pixels of one cut.
     const SHEET = 'assets/img/scenes-sheet.webp';
     const SHEET_LARGE = 'assets/img/scenes-sheet-large.webp'; // The same sheet for a screen of 3,000 pixels and more.
+    const SHEET_SMALL = 'assets/img/scenes-sheet-small.webp'; // And for the first look of a phone.
     const SHEET_CELL = array(192, 108); // Pixels of one scene.
     const SHEET_CELL_LARGE = array(320, 180);
+    const SHEET_CELL_SMALL = array(96, 54);
     const SHEET_ACROSS = 14;
     const TMDB = 'https://image.tmdb.org/t/p/';
     const LARGE = array(1920, 2560, 3200); // TMDB has no size between 1,280 pixels and the original, so the image CDN makes these.
@@ -62,15 +67,32 @@ final class AAT_Scenes {
         return $all;
     }
 
+    /** The files of a scene in this plugin, width => address. tools/build-scenes.py makes them for the newest one. */
+    public static function own($scene) {
+        static $files = null;
+        if ($files === null) {
+            $files = array();
+            foreach ((array) glob(AAT_PLUGIN_DIR . 'assets/img/scene-*-*.webp') as $file) {
+                list(, $name, $width) = explode('-', basename($file, '.webp'));
+                $files['/' . $name . '.jpg'][(int) $width] = self::file('assets/img/' . basename($file));
+            }
+        }
+        return isset($files[$scene['path']]) ? $files[$scene['path']] : array();
+    }
+
     /** The address of a scene, $width pixels wide or a little more. No size is larger than the picture itself. */
     public static function src($scene, $width) {
         if ($scene['path'] === '') {
             return $scene['url'];
         }
+        $own = self::own($scene);
         foreach (array(300, 780, 1280) as $size) {
             if ($width <= $size) {
-                return self::TMDB . 'w' . $size . $scene['path'];
+                return isset($own[$size]) ? $own[$size] : self::TMDB . 'w' . $size . $scene['path'];
             }
+        }
+        if (isset($own[$width])) {
+            return $own[$width];
         }
         return 'https://i0.wp.com/' . substr(self::TMDB, 8) . 'original' . $scene['path'] . '?w=' . min((int) $width, $scene['width']) . '&quality=82&ssl=1';
     }

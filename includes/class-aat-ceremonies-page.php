@@ -265,7 +265,7 @@ final class AAT_Ceremonies_Page {
         <h2 class="llv-reel__title"><a data-reel-title href="<?php echo esc_url(self::plugin()->build_entity_url_from_id($night['id'])); ?>"><span><?php echo esc_html($night['film']); ?></span></a></h2>
         <p class="llv-reel__line" data-reel-line><?php echo esc_html(self::line($night)); ?></p>
         <div class="llv-reel__doors">
-            <button class="llv-button llv-reel__more" type="button" data-reel-more aria-expanded="false" aria-controls="llv-reel-night" hidden>See who won</button>
+            <button class="llv-button llv-reel__more" type="button" data-reel-more aria-expanded="false" aria-controls="llv-reel-night">See who won</button>
             <a class="llv-link llv-reel__open" data-reel-open href="<?php echo esc_url(self::plugin()->get_ceremony_url($night['number'])); ?>">Open the ceremony</a>
             <a class="llv-link llv-reel__review" data-reel-review href="<?php echo esc_url($night['review']); ?>"<?php echo $night['review'] === '' ? ' hidden' : ''; ?>>Read our review</a>
         </div>
@@ -281,7 +281,7 @@ final class AAT_Ceremonies_Page {
         </ul>
     </div>
     <div class="llv-reel__time" data-reel-time>
-        <img class="llv-reel__cuts" src="<?php echo esc_url(AAT_Scenes::file(AAT_Scenes::STRIP)); ?>" alt="" width="<?php echo (int) ($strip[0] * count(AAT_Scenes::all())); ?>" height="<?php echo (int) $strip[1]; ?>" decoding="async">
+        <img class="llv-reel__cuts" src="<?php echo esc_url(AAT_Scenes::file(AAT_Scenes::STRIP)); ?>" alt="" width="<?php echo (int) ($strip[0] * count(AAT_Scenes::all())); ?>" height="<?php echo (int) $strip[1]; ?>" decoding="async" fetchpriority="low">
         <canvas class="llv-reel__strip" data-reel-strip aria-hidden="true"></canvas>
         <input class="llv-reel__range" data-reel-range type="range" min="1" max="<?php echo (int) $count; ?>" value="<?php echo (int) $count; ?>" step="1" aria-label="The years of the Oscars" aria-valuetext="<?php echo esc_attr($night['year'] . ', ' . $night['film']); ?>">
     </div>
@@ -351,7 +351,7 @@ final class AAT_Ceremonies_Page {
                 return array(
                     'number' => $night['number'], 'year' => $night['year'], 'id' => $night['id'], 'film' => $night['film'],
                     'wins' => $night['wins'], 'line' => self::line($night), 'review' => $night['review'],
-                    'scene' => $scene ? array($scene['path'] !== '' ? $scene['path'] : $scene['url'], $scene['width'], $scene['x'], $scene['y'], $scene['face'], $scene['tint'], $scene['hue'], $scene['cell']) : null,
+                    'scene' => $scene ? array($scene['path'] !== '' ? $scene['path'] : $scene['url'], $scene['width'], $scene['x'], $scene['y'], $scene['face'], $scene['tint'], $scene['hue'], $scene['cell'], (object) AAT_Scenes::own($scene)) : null,
                     'cast' => array_map(function ($role, $people) {
                         return array($role, array_map(function ($person) { return array($person['name'], $person['id'], $person['picture']); }, $people));
                     }, array_keys(self::roles($night)), array_values(self::roles($night))),

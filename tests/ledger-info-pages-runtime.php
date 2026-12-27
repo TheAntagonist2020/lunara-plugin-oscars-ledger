@@ -45,9 +45,17 @@ foreach (array(
     AAT_Scenes::STRIP => array(count($scenes) * AAT_Scenes::STRIP_CUT[0], AAT_Scenes::STRIP_CUT[1]),
     AAT_Scenes::SHEET => array(AAT_Scenes::SHEET_ACROSS * AAT_Scenes::SHEET_CELL[0], $rows * AAT_Scenes::SHEET_CELL[1]),
     AAT_Scenes::SHEET_LARGE => array(AAT_Scenes::SHEET_ACROSS * AAT_Scenes::SHEET_CELL_LARGE[0], $rows * AAT_Scenes::SHEET_CELL_LARGE[1]),
+    AAT_Scenes::SHEET_SMALL => array(AAT_Scenes::SHEET_ACROSS * AAT_Scenes::SHEET_CELL_SMALL[0], $rows * AAT_Scenes::SHEET_CELL_SMALL[1]),
 ) as $file => $size) {
     $check(array_slice(getimagesize(AAT_PLUGIN_DIR . $file), 0, 2) === $size, "$file has a place for each scene: " . implode('x', $size));
 }
+// The first picture of a page comes from this plugin, without a second host. Run tools/build-scenes.py after a new Best Picture.
+$newest = end($scenes);
+foreach (array(780, 1280, 1920) as $width) {
+    $file = AAT_PLUGIN_DIR . substr(strtok(AAT_Scenes::src($newest, $width), '?'), strlen(AAT_PLUGIN_URL));
+    $check(is_file($file) && getimagesize($file)[0] === $width, "The newest scene is a file of this plugin, $width pixels wide");
+}
+$check(strpos(AAT_Scenes::src(reset($scenes), 780), AAT_Scenes::TMDB . 'w780/') === 0, 'An older scene comes from TMDB');
 
 /* ---- The page of all ceremonies --------------------------------------------- */
 
