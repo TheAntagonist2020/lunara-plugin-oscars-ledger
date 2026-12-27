@@ -1,0 +1,52 @@
+name: Temporary whole site
+on:
+  push:
+    branches: [claude/project-thread-z1n1ms]
+permissions:
+  contents: read
+jobs:
+  whole-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: local-ci-only
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, curl
+          tools: wp-cli
+      - name: Install a disposable WordPress
+        env:
+          WORDPRESS: '7.2'
+        run: tests/wordpress/install.sh /tmp/aat-site
+      - name: The store alone
+        run: php tests/wordpress/page-store.php /tmp/aat-site
+      - name: The real theme, Core and Journal
+        if: always()
+        run: |
+          content=/tmp/aat-site/wordpress/wp-content
+          git clone -q --depth 1 -b claude/project-thread-z1n1ms https://github.com/TheAntagonist2020/lunara-theme-blocks "$content/themes/lunara-theme-blocks-20260513-2300"
+          git clone -q --depth 1 https://github.com/TheAntagonist2020/lunara-plugin-core "$content/plugins/lunara-plugin-core"
+          git clone -q --depth 1 https://github.com/TheAntagonist2020/lunara-plugin-journal-foundation "$content/plugins/lunara-plugin-journal-foundation"
+          cd /tmp/aat-site/wordpress
+          : > /tmp/aat-site/php.log
+          wp plugin activate lunara-plugin-core lunara-plugin-journal-foundation
+          wp theme activate lunara-theme-blocks-20260513-2300
+          wp eval-file "$GITHUB_WORKSPACE/look/content.php" --user=1
+          wp cron event run --due-now --exclude=aat_page_store_warm | tail -5
+      - name: Every kind of page
+        if: always()
+        run: php look/whole-site.php
