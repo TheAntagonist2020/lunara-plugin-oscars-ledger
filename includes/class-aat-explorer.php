@@ -923,7 +923,8 @@ final class AAT_Explorer {
                 $facts .= self::render_facts($record, count($film) > 1 ? $record['category']['name'] : '');
             }
             $lead = self::render_slots($film[0]['films'], true);
-            $html .= '<li class="lle-row' . (array_filter(array_column($film, 'winner')) ? ' is-won' : '') . ($media ? '' : ' is-bare') . '">' . self::card_picture($media, $id)
+            $won = (bool) array_filter(array_column($film, 'winner'));
+            $html .= '<li class="lle-row' . ($won ? ' is-won' : '') . ($media ? '' : ' is-bare') . '">' . self::card_picture($media, $id, false)
                 . '<div class="lle-row__main"><p class="lle-row__result"><a href="' . esc_url($film[0]['ceremony_url']) . '">' . esc_html($film[0]['year_label']) . '</a></p>'
                 . ($lead !== '' ? '<p class="lle-row__lead">' . $lead . '</p>' : '') . '<ul class="lle-row__races">' . $races . '</ul>' . self::record_details($facts) . '</div></li>';
         }
@@ -960,7 +961,7 @@ final class AAT_Explorer {
             $lead = esc_html($record['citation'] !== '' ? $record['citation'] : $record['credit']);
         }
 
-        $html = '<li class="lle-row' . ($record['winner'] ? ' is-won' : '') . ($media ? '' : ' is-bare') . '">' . self::card_picture($media, $media_id)
+        $html = '<li class="lle-row' . ($record['winner'] ? ' is-won' : '') . ($media ? '' : ' is-bare') . '">' . self::card_picture($media, $media_id, (bool) $record['winner'])
             . '<div class="lle-row__main"><p class="lle-row__result">' . ($says === 'year' ? '<a href="' . esc_url($record['ceremony_url']) . '">' . esc_html($record['year_label']) . '</a> ' : '') . self::result($record) . '</p>';
         if ($says !== '') {
             $html .= '<p class="lle-row__race"><a href="' . esc_url($record['category']['url']) . '">' . esc_html($record['category']['name']) . '</a></p>';
@@ -1146,8 +1147,10 @@ final class AAT_Explorer {
      * alone: no initials stand in for one. It is decorative and out of the tab order; the name
      * below it is the link. With `$id` a touch opens the quick look at that film or person.
      */
-    private static function media_box($media, $variant, $href = '', $id = '') {
-        $inner = AAT_Explorer_Wall::picture($media, $variant === 'row' ? '(min-width: 1000px) 300px, 50vw' : ($variant === 'group' ? '(min-width: 600px) 220px, 32vw' : ''));
+    private static function media_box($media, $variant, $href = '', $id = '', $large = false) {
+        // Measured. Below 1000px 2 thirds of the painted width: a phone has 3 pixels for each point, and 2 of them are enough for an eye.
+        $sizes = $large ? '(min-width: 1800px) 420px, (min-width: 1000px) 217px, (min-width: 541px) 180px, 34vw' : '(min-width: 1000px) 220px, (min-width: 541px) 120px, 22vw';
+        $inner = AAT_Explorer_Wall::picture($media, in_array($variant, array('row', 'group'), true) ? $sizes : '');
         if ($inner === '') {
             return '';
         }
@@ -1158,8 +1161,8 @@ final class AAT_Explorer {
         return '<span class="' . esc_attr($class) . '" aria-hidden="true">' . $inner . '</span>';
     }
 
-    private static function card_picture($media, $id) {
-        return self::media_box($media, 'row', $id !== '' ? (string) self::plugin()->build_entity_url_from_id($id) : '', $id);
+    private static function card_picture($media, $id, $won) {
+        return self::media_box($media, 'row', $id !== '' ? (string) self::plugin()->build_entity_url_from_id($id) : '', $id, $won);
     }
 
     private static function render_pager($state, $list) {
