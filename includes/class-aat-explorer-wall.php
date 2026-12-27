@@ -293,7 +293,7 @@ final class AAT_Explorer_Wall {
             $film = strpos($item['value'], 'tt') === 0;
             $said = array(isset($item['years']) ? $item['years'] . '.' : '', ($film || $about === '' || !empty($item['whole']) ? '' : $about . ': ') . self::counts($item) . '.');
             $scene = $item['scene'] ?? array();
-            $html .= '<li' . ($scene ? ' class="is-scene"' : '') . ' style="--c:' . $column . ';--r:' . $row . ';--k:' . $size . '" data-id="' . esc_attr($item['value']) . '"><a href="' . esc_url($item['url']) . '" data-say="' . esc_attr(trim(implode(' ', $said))) . '">'
+            $html .= '<li' . ($scene ? ' class="is-scene"' : '') . ' style="--c:' . $column . ';--r:' . $row . ';--k:' . $size . ($scene ? ';--at:' . $column : '') . '" data-id="' . esc_attr($item['value']) . '"><a href="' . esc_url($item['url']) . '" data-say="' . esc_attr(trim(implode(' ', $said))) . '">'
                 . ($scene ? self::scene($scene, (string) $item['label'], $size, $now) : self::piece($item['media'], (string) $item['label'], $size, $now, $index === 0)) . '</a></li>';
         }
         return $html;
@@ -314,9 +314,8 @@ final class AAT_Explorer_Wall {
 
     private static function scene($scene, $name, $size, $now) {
         $set = AAT_Scenes::srcset($scene);
-        $pan = $scene['x'] === 50 ? '' : ';--pan:-' . (int) round(100 * max(0, min(1, ($scene['x'] / 100 - 0.19) / 0.62))) . '%'; // On a phone the main thing stands in the middle of the part that is on the screen.
         return '<img src="' . esc_url(AAT_Scenes::src($scene, 1280)) . '"' . ($set !== '' ? ' srcset="' . esc_attr($set) . '" sizes="' . self::widths($size, 416) . '"' : '')
-            . ' style="object-position:' . $scene['x'] . '% ' . $scene['y'] . '%' . $pan . '" alt="' . esc_attr($name . ', a scene') . '" width="1280" height="720" decoding="async"' . ($now ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
+            . ' style="object-position:' . $scene['x'] . '% ' . $scene['y'] . '%' . ($scene['x'] === 50 ? '' : ';--main:' . $scene['x']) . '" alt="' . esc_attr($name . ', a scene') . '" width="1280" height="720" decoding="async"' . ($now ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
     }
 
     /** A portrait or a poster in 2:3. With `$sizes` it has several widths. */
