@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
-const { SITE, draw, faults, open, resize, start, stop } = require('./tools/info-pages.cjs');
+const { SITE, draw, faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
 
 const HOME = '/oscars/explore/';
 const STREEP = 'nm0000658', HEPBURN = 'nm0000031', TITANIC = 'tt0120338';
@@ -201,7 +201,7 @@ describe('the wall', () => {
         assert.equal(await play.innerText(), 'Play');
         await page.waitForSelector('[data-lle-stage].is-live');
         const steps = await page.evaluate(() => history.length);
-        for (let turn = 0; turn < 20 && await play.innerText() === 'Play'; turn++) await pass(300);
+        await until(async () => await play.innerText() !== 'Play', () => pass(300));
         assert.equal(await play.innerText(), 'Pause');
         await page.waitForFunction(() => /decade=1920/.test(location.search));
         await pass(900);

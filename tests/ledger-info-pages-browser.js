@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
-const { faults, open, resize, start, stop } = require('./tools/info-pages.cjs');
+const { faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
 
 const SIZES = [[320, 568], [390, 664], [664, 390], [874, 292], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]]; // Safari on an iPhone on its side, with its row of tabs, leaves 874 x 292.
 
@@ -86,7 +86,7 @@ describe('the list of ceremonies', () => {
         };
         const { page, asked, done } = await open(HOME, { phone: true, answer });
         await page.waitForSelector('[data-ledger-reel].is-live');
-        for (let turn = 0; turn < 50 && !asked.some(one => one.includes('scenes-sheet')); turn++) await page.waitForTimeout(100);
+        await until(() => asked.some(one => one.includes('scenes-sheet')));
         assert.ok(asked.some(one => one.includes('scenes-sheet')), 'After the first look the other scenes come');
         assert.deepEqual((await early(page)).filter(name => !/^scene-/.test(name)), ['scenes-strip.webp'], 'Before it there is only the first scene, and the strip');
         const box = await page.locator('[data-reel-film]').boundingBox(), clip = { x: 100, y: box.y + 60, width: 180, height: 180 };
@@ -124,7 +124,7 @@ describe('the list of ceremonies', () => {
         await page.waitForSelector('[data-ledger-reel].is-live');
         asked.length = 0;
         await wind(page, 60);
-        for (let turn = 0; turn < 50 && !asked.some(one => one.includes('/w1280/')); turn++) await page.waitForTimeout(100);
+        await until(() => asked.some(one => one.includes('/w1280/')));
         assert.ok(asked.some(one => one.includes('i0.wp.com')) && asked.some(one => one.includes('/w1280/')), asked.join(' '));
         await done();
     });
@@ -214,11 +214,11 @@ describe('the list of ceremonies', () => {
         const { page, pass, done } = await open(HOME, { still: false, stopped: true });
         const play = page.locator('[data-reel-play]'), at = () => page.locator('[data-reel-range]').inputValue();
         await page.waitForSelector('[data-ledger-reel].is-live');
-        for (let turn = 0; turn < 20 && await play.innerText() === 'Play'; turn++) await pass(300);
+        await until(async () => await play.innerText() !== 'Play', () => pass(300));
         assert.equal(await play.innerText(), 'Pause');
-        for (let turn = 0; turn < 12 && await film(page) !== 'Wings'; turn++) await pass(500);
+        await until(async () => await film(page) === 'Wings', () => pass(500));
         assert.equal(await film(page), 'Wings');
-        for (let turn = 0; turn < 14 && await at() === '1'; turn++) await pass(500);
+        await until(async () => await at() !== '1', () => pass(500));
         assert.equal(await film(page), 'The Broadway Melody');
         await play.click();
         assert.equal(await play.innerText(), 'Play');
@@ -239,7 +239,7 @@ describe('the list of ceremonies', () => {
         await pass(500);
         assert.equal(await seen(), false, 'On the way the year is large, and the words rest');
         await page.setViewportSize({ width: 664, height: 390 }); // resize() waits for a frame, and here the clock stands still.
-        for (let turn = 0; turn < 40 && await page.locator('[data-reel-film]').evaluate(film => film.width / devicePixelRatio) !== 664; turn++) await page.waitForTimeout(50);
+        await until(() => page.locator('[data-reel-film]').evaluate(film => film.width / devicePixelRatio === 664));
         await pass(1200);
         assert.equal(await film(page), nights[39]);
         assert.equal(await seen(), true);
@@ -305,7 +305,7 @@ describe('the about page', () => {
             const { page, done } = await open(HOME, { phone: true, before });
             const scene = page.locator('.llv-about-record__scene'), stage = await page.locator('.llv-about__stage').boundingBox(), clip = { x: 0, y: stage.y + 100, width: 390, height: 200 };
             const seen = [];
-            for (let turn = 0; turn < 20 && await light(page, clip) < 30; turn++); // The browser paints a picture some frames after its file.
+            await until(async () => await light(page, clip) > 30); // The browser paints a picture some frames after its file.
             for (let turn = 0; turn < 8; turn++) seen.push(Math.round(await light(page, clip)));
             assert.ok(Math.min(...seen) > 30 && Math.max(...seen) - Math.min(...seen) < 8, `The wall is there all the time, and the sharp one shows the same scenes: ${seen}`);
             await scene.waitFor({ state: 'attached' });
@@ -338,7 +338,7 @@ describe('the about page', () => {
         const play = page.locator('[data-about-play]');
         await page.waitForSelector('[data-ledger-about].is-live');
         await page.locator('.llv-about__half img').first().evaluate(image => image.decode());
-        for (let turn = 0; turn < 20 && await play.innerText() === 'Play'; turn++) await pass(300);
+        await until(async () => await play.innerText() !== 'Play', () => pass(300));
         assert.equal(await play.innerText(), 'Pause');
         const way = [];
         for (let turn = 0; turn < 20 && way.at(-1) !== 12056; turn++) { await pass(300); way.push(+(await number(page)).replace(/,/g, '')); }

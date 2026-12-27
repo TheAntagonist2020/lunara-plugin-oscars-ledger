@@ -103,6 +103,11 @@ async function resize(page, width, height) {
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
 }
 
+/** Waits for what comes in real time, such as a decoded picture: 10 seconds, not a number of turns, because a busy machine needs longer. */
+async function until(look, step = () => new Promise(go => setTimeout(go, 30))) {
+    for (const end = Date.now() + 10000; !await look() && Date.now() < end;) await step();
+}
+
 /** What is wrong on the page for a hand or an eye: a list of words. `controls` are the things that a finger touches. */
 const faults = (page, controls) => page.evaluate(controls => {
     const wrong = [], seen = node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return box.width > 1 && box.height > 1 && style.visibility !== 'hidden' && +style.opacity > 0.05 && !node.closest('[aria-hidden="true"],noscript') && node.checkVisibility(); };
@@ -136,4 +141,4 @@ const faults = (page, controls) => page.evaluate(controls => {
     return Array.from(new Set(wrong));
 }, controls);
 
-module.exports = { SITE, draw, faults, open, resize, start, stop };
+module.exports = { SITE, draw, faults, open, resize, start, stop, until };
