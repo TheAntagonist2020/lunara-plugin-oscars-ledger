@@ -315,7 +315,7 @@ final class AAT_Explorer_Wall {
     private static function scene($scene, $name, $size, $now) {
         $set = AAT_Scenes::srcset($scene);
         return '<img src="' . esc_url(AAT_Scenes::src($scene, 1280)) . '"' . ($set !== '' ? ' srcset="' . esc_attr($set) . '" sizes="' . self::widths($size, 416) . '"' : '')
-            . ' style="object-position:' . $scene['x'] . '% ' . $scene['y'] . '%' . ($scene['x'] === 50 ? '' : ';--main:' . $scene['x']) . '" alt="' . esc_attr($name . ', a scene') . '" width="1280" height="720" decoding="async"' . ($now ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
+            . ' style="object-position:' . $scene['x'] . '% ' . $scene['y'] . '%' . ($scene['main'] === 50 ? '' : ';--main:' . $scene['main']) . '" alt="' . esc_attr($name . ', a scene') . '" width="1280" height="720" decoding="async"' . ($now ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
     }
 
     /** A portrait or a poster in 2:3. With `$sizes` it has several widths. */

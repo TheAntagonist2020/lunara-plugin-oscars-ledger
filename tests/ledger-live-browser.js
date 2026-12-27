@@ -406,10 +406,22 @@ describe('live ledger', { concurrency: 4 }, () => {
         const { page, done } = await open('play/41', { phone: true, still: false });
         await page.waitForSelector('[data-llv-card]');
         // The foot of the page, as the theme prints it.
-        await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<footer style="height:200px"></footer>'); window.scrollTo(0, document.documentElement.scrollHeight); });
-        const place = () => page.locator('.llv-years__row').evaluateAll(rows => rows.map(row => Math.round(new DOMMatrix(getComputedStyle(row.firstElementChild).transform).m41)));
-        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-years__row')).every(row => Math.abs(new DOMMatrix(getComputedStyle(row.firstElementChild).transform).m41) < 1), null, { timeout: 5000 }).catch(() => {});
-        assert.deepEqual([...new Set(await place())], [0], 'At the end of the page each row stands at its place');
+        await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<footer style="height:200px"></footer>'); });
+        // How much larger than its place the largest scene is, and how much of a place stays empty at an edge.
+        const scenes = () => page.locator('.llv-years__item').evaluateAll(links => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(links.map(link => {
+            const place = link.getBoundingClientRect(), scene = link.querySelector('img').getBoundingClientRect();
+            return { larger: scene.width - place.width, empty: Math.max(scene.left - place.left, place.right - scene.right, scene.top - place.top, place.bottom - scene.bottom) };
+        }).reduce((most, one) => ({ larger: Math.max(most.larger, one.larger), empty: Math.max(most.empty, one.empty) })))))));
+        const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        const way = [];
+        for (let top = end - 500; top <= end; top += 100) {
+            await page.evaluate(to => window.scrollTo({ top: to, behavior: 'instant' }), top);
+            way.push(await scenes());
+        }
+        for (let turn = 0; turn < 40 && way.at(-1).larger >= 1; turn++) way.push(await scenes()); // WebKit moves the scenes some frames after the page.
+        assert.ok(way.every(one => one.empty < 0.6), 'A scene that glides leaves no part of its place empty ' + JSON.stringify(way));
+        assert.ok(way[0].larger > 10 && way.at(-1).larger < 1, 'The scenes glide while the wall comes, and at the end of the page each one fits its place ' + JSON.stringify(way));
+        assert.deepEqual([...new Set(await page.locator('.llv-years__row').evaluateAll(rows => rows.map(row => Math.round(row.firstElementChild.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft))))], [0], 'The places of a row stand still');
         const seen = await page.locator('.llv-years__item[aria-current="page"]').evaluate(link => {
             const box = link.getBoundingClientRect(), row = link.closest('ul');
             return { left: box.left, right: innerWidth - box.right, slides: row.scrollWidth > row.clientWidth * 2, film: link.querySelector('.llv-years__film').offsetHeight };

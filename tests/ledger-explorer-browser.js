@@ -113,7 +113,7 @@ describe('the wall', () => {
                 list.scrollTo({ left: end * share, behavior: 'instant' });
                 await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
                 const image = scene.querySelector('img'), box = image.getBoundingClientRect(), frame = scene.getBoundingClientRect();
-                const left = Math.max(0, frame.left), right = Math.min(innerWidth, frame.right), main = box.left + box.width * parseFloat(getComputedStyle(image).objectPosition) / 100;
+                const left = Math.max(0, frame.left), right = Math.min(innerWidth, frame.right), main = box.left + box.width * (parseFloat(getComputedStyle(image).getPropertyValue('--main')) || 50) / 100;
                 return { full: box.left < left + 1 && box.right > right - 1, main: main > left && main < right, rests: Math.abs(box.left - frame.left) < 1 };
             }, share);
             for (const share of [0, 0.3, 0.6, 0.9, 1]) assert.ok((await look(share)).full, `${id}: no empty place in the scene at ${share}`);

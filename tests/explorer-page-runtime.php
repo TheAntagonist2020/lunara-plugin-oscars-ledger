@@ -131,9 +131,14 @@ $check(strpos($texts($wall, '//*[@data-wall-line]')[0], Academy_Awards_Table::ge
 $wall = aat_test_dom(aat_test_explorer('category=irving-g-thalberg-memorial-award&decade=1950')['regions']['wall']);
 $others = array_filter(array_map(function ($piece) { return $piece->getAttribute('data-id'); }, iterator_to_array($wall->query('//ol/li'))), function ($id) { return strpos($id, 'tt') === 0; });
 $check($others && $number('SELECT COUNT(DISTINCT f.film_entity_id) FROM wp_aat_award_facts f JOIN wp_aat_ceremonies c ON c.ceremony = f.ceremony WHERE c.sort_year BETWEEN 1950 AND 1959 AND f.film_entity_id IN ("' . implode('","', $others) . '")') === count($others), 'An award without films: the wall takes them from a night of the same decade');
-$framed = array_key_first(array_filter($frames));
+// A phone shows a third of a scene at first. The main thing of this one is not in the middle, and the wall says where it is.
+$points = require dirname(__DIR__) . '/data/scene-points.php';
+$framed = array_key_first(array_filter($frames, function ($row) use ($points) { return isset($points[substr($row, 1, 8)]); }));
 $wall = aat_test_dom(aat_test_explorer("entity=$framed")['regions']['wall']);
-$check(strpos($wall->query("//ol/li[{$has('is-scene')}]//img")->item(0)->getAttribute('src'), strtok($frames[$framed], ' ')) !== false, "$framed: the scene is the frame of the list");
+$scene = $wall->query("//ol/li[{$has('is-scene')}]//img")->item(0);
+$check(strpos($scene->getAttribute('src'), strtok($frames[$framed], ' ')) !== false, "$framed: the scene is the frame of the list");
+$check($style($scene, 'main') === $points[substr($frames[$framed], 1, 8)], "$framed: the wall knows the main thing of the scene");
+$check(min($points) > 0 && max($points) < 100 && array_filter(array_keys($points), function ($name) { return strlen($name) !== 8; }) === array(), 'Each point has the first 8 letters of a picture and a place inside it');
 
 // The words and numbers of the wall.
 $wall = aat_test_dom(aat_test_explorer('')['regions']['wall']);
