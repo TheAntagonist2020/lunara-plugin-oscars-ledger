@@ -416,9 +416,9 @@ describe('live ledger', { concurrency: 4 }, () => {
         const { page, done } = await open('play/97', { phone: true, still: false, stopped: false });
         await page.waitForSelector('[data-llv-card]');
         const year = page.locator('.llv-years__item[href$="/play/57/"]');
-        const place = () => year.evaluate(link => { const box = link.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.top)]; });
+        const place = () => year.evaluate(link => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => { const box = link.getBoundingClientRect(); done([Math.round(box.left), Math.round(box.top)]); }))));
         await year.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
-        // The rows arrive from the sides, so the place is known when the row stands still.
+        // The rows arrive from the sides, so the place is known when the row stands still. The engine of Safari moves it in its next frame, and on a busy machine that takes a while.
         let left = [], next = await place();
         while (String(left) !== String(next)) { left = next; await new Promise(resolve => setTimeout(resolve, 150)); next = await place(); }
         await year.click();
