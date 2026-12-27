@@ -24,7 +24,6 @@ final class AAT_Category_Page extends AAT_Record_Page {
     const STILL_SIZES = '(max-width: 559px) 66vw, (max-height: 520px) and (min-resolution: 2.5dppx) 42vw, (max-width: 1024px) and (orientation: portrait) 100vw, max(66vw, 178vh - 11.2vw - 96px)';
     // The frames of the small pictures. A phone with 3 pixels for each point gets 2, because nobody sees the third one on a picture of this size.
     const SCENE_SIZES = '(min-resolution: 2.5dppx) and (min-width: 760px) 6vw, (min-resolution: 2.5dppx) 15vw, (min-width: 2400px) 215px, (min-width: 1025px) 9vw, (min-width: 760px) and (orientation: landscape) 9vw, 23vw';
-    const HIGH_HEADS = array('nm0122344', 'nm1033952'); // Charles Burnett and Joseph I. Breen stand at the upper edge of their portraits.
     const FACE_SIZES = '(min-resolution: 2.5dppx) 40px, (min-width: 3334px) 140px, (min-width: 1381px) 3.9vw, 58px';
     const POSTER_SIZES = '(max-width: 559px) 44vw, 48vh'; // A picture in the place of a scene.
     const POSTER_FILE = 780; // So wide is the file of nearly every poster.
@@ -302,6 +301,11 @@ final class AAT_Category_Page extends AAT_Record_Page {
             $film = $night['still']['of'] ?? '';
             if ($film !== '') {
                 $night['still']['of'] = self::name($labels[$film] ?? '', self::plugin()->build_entity_url_from_id($film), $film);
+                foreach ($night['winners'] as $at => $winner) { // The poster in place of a portrait is from the same film as the scene.
+                    if (!$winner['films'] && strpos($winner['picture'], 'tt') === 0) {
+                        $night['winners'][$at]['picture'] = self::pictured(array($film)) ?: $winner['picture'];
+                    }
+                }
             }
         }
         unset($night);
@@ -987,9 +991,9 @@ final class AAT_Category_Page extends AAT_Record_Page {
     }
 
     /**
-     * One scene. A year without a still shows its portrait or its poster, and one without a picture
-     * its words. Many short films have no still. Their wall shows whole posters, because a scene
-     * beside the middle of a poster looks like a mistake.
+     * One scene. A year without a still shows a poster or a portrait, and one without a picture its words. Such a picture
+     * stands there as a whole: cut to the shape of a scene, a portrait looks like a photo in the place of a scene. Many
+     * short films have no still, so their wall has the shape of posters.
      */
     private static function scene($race, $index, $name, $still, $nominee, $large = false, $lost = false) {
         $night = self::night_at($race, $index);
@@ -1001,10 +1005,10 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if ($still) {
             $img = self::thumb('llv-scene__img', self::still_set($still), $large ? array(780) : array(185, 300), self::SCENE_SIZES);
         } elseif ($picture !== '') {
-            $poster = !$race['posters'] && self::has_poster($nominee);
-            $class = ' is-upright' . ($poster ? ' is-poster' : '') . (in_array($picture, self::HIGH_HEADS, true) ? ' is-high' : '');
+            $whole = !$race['posters'];
+            $class = ' is-upright' . ($whole ? ' is-whole' : '');
             $img = self::thumb('llv-scene__img', self::crops($picture), array(240, 400), self::SCENE_SIZES);
-            $img .= $poster && !$large ? str_replace('llv-scene__img', 'llv-scene__ground', $img) : ''; // On the wall a whole poster stands on its own colors.
+            $img .= $whole && !$large ? str_replace('llv-scene__img', 'llv-scene__ground', $img) : ''; // On the wall it stands on its own colors.
         } else {
             $class = ' is-plain';
         }
@@ -1059,7 +1063,10 @@ final class AAT_Category_Page extends AAT_Record_Page {
             $id = 'aat-decade-' . $decade;
             $scenes = $record = '';
             foreach ($nights as $index => $night) {
-                $scenes .= $night['winners'] ? self::scene($race, $index, self::spoken($night), $night['still'], $night['winners'][0]) : ''; // The nominees of a night to come stand on the stage.
+                foreach (array_slice($night['winners'], 0, 1) as $winner) { // The nominees of a night to come stand on the stage.
+                    $winner['picture'] = self::poster_of($race, $winner);
+                    $scenes .= self::scene($race, $index, self::spoken($night), $night['still'], $winner);
+                }
                 $record .= self::year($race, $night, $index);
             }
             $html .= '<div class="llv-decade llv-later" id="' . esc_attr($id) . '"><div class="llv-decade__row"><div class="llv-decade__label"><button class="llv-decade__open" type="button" aria-expanded="' . ($open ? 'true' : 'false') . '" aria-controls="' . esc_attr($id . '-record') . '"><span class="llv-decade__name">' . esc_html($decade) . '</span><span class="llv-decade__hint">' . ($race['given'] ? 'Every award' : 'All nominees') . '</span></button></div>' . ($scenes === '' ? '' : '<ol class="llv-decade__scenes">' . $scenes . '</ol>') . '</div>'

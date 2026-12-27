@@ -169,6 +169,14 @@
             if (file.complete && file.naturalWidth) here(); else file.decode().then(here, function () {});
         }
 
+        /**
+         * Whether nothing stands on a drawing yet: while Safari decodes a strip for the page, a canvas gets nothing of it,
+         * and the next frame has it. The small picture of a single winner comes from another site, so it does not tell.
+         */
+        function blank(canvas) {
+            try { return !canvas.getContext('2d').getImageData(8, 4, 1, 1).data[3]; } catch (error) { return false; }
+        }
+
         /** The cut itself stands in the lens at once, large and soft, until the whole scene is there. */
         function wash() {
             const one = cell(), of_year = cells[line].filter(function (other) { return other[0] === one[0]; }), part = of_year.indexOf(one);
@@ -178,20 +186,22 @@
             window.clearTimeout(late);
             late = later(function () { if (due()) screen.replaceChildren(); }, LATE_MS);
             if (!strip) return;
-            pixels(strip, function (file) {
+            const draw = function (file) {
                 if (!due() || !strip.isConnected) return;
-                window.clearTimeout(late);
                 const place = own ? 0 : one[0] - Number(strip.style.getPropertyValue('--at'));
                 const count = own ? 1 : Math.round(file.naturalWidth / file.naturalHeight * 1.5); // Each cut is 2 wide and 3 high.
-                if (place >= count) { screen.replaceChildren(); return; } // It comes with the rest of the strip.
+                if (place >= count) { window.clearTimeout(late); screen.replaceChildren(); return; } // It comes with the rest of the strip.
                 const wide_cut = file.naturalWidth / count, high = file.naturalHeight / (own ? 1 : of_year.length);
                 const part_high = Math.min(high, wide_cut * 9 / 16);
                 const canvas = el('canvas');
                 canvas.width = 16;
                 canvas.height = 9;
                 canvas.getContext('2d').drawImage(file, place * wide_cut, (own ? 0 : part * high) + (high - part_high) * .3, wide_cut, part_high, 0, 0, 16, 9);
+                if (blank(canvas)) { window.requestAnimationFrame(function () { draw(file); }); return; }
+                window.clearTimeout(late);
                 screen.replaceChildren(Atlas.enlarge(canvas));
-            });
+            };
+            pixels(strip, draw);
         }
 
         /** Where the strips slide, a line has only its first cuts (AAT_Races_Page::START). The whole strip takes their place. */

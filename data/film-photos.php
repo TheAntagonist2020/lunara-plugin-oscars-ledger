@@ -97,6 +97,7 @@ return array(
     '1MUfnjzU', // As It Is in Heaven
     'pDGkMdMH', // The Asphalt Jungle
     'uGSkT2FZ', // The Asphalt Jungle
+    'n5DLPRib', // The Assault
     '2RWhfhY0', // At Night
     '8bzEFhDF', // The Atomic City
     'tt12482898', // Attica
@@ -136,6 +137,7 @@ return array(
     '18ck3Ncu', // The Battle over Citizen Kane
     '1YsmP89l', // Beau Geste
     'cSJMk9Ja', // A Beautiful Day in the Neighborhood
+    '3Pm3wFux', // A Beautiful Mind
     'vBcOATmf', // Because You're Mine
     'jnJ4i6vP', // Before Night Falls
     'sFwS4425', // Behind the News
@@ -211,12 +213,14 @@ return array(
     '7NxdVmzL', // The Bridge of San Luis Rey
     'o0VHfM8X', // The Bridges at Toko-Ri
     'ro4tbCyK', // The Bridges at Toko-Ri
+    'qOBWhxaz', // The Broken Circle Breakdown
     '2FNF7fWV', // Bror, Min Bror (Teis and Nico)
     'aFSi56ma', // The Buccaneer
     'uJVryqvF', // Buck Privates
     '5TxHGS1B', // Bugonia
     'nYvQRR3s', // Bulldog Drummond
     '6zfPDvqe', // Bullets over Broadway
+    'bRLOSyaI', // Bullets over Broadway
     'tt1333634', // Burma VJ
     'bNwMD8eW', // Burnt by the Sun
     'dR6oO0xt', // Burnt by the Sun
@@ -300,6 +304,7 @@ return array(
     'a19BZX1H', // Close to Eden
     'Aa4UDJWV', // Coal Miner's Daughter
     'kZkk6iLv', // Coco before Chanel
+    'gSYtHsQF', // Cold Mountain
     'z7h0qlr6', // Colors Straight Up
     '9aiwz7W6', // Come and Get It
     '4h91n6QB', // Come Blow Your Horn
@@ -335,6 +340,7 @@ return array(
     'zqozj1iN', // Crip Camp
     'cm2tRTAu', // Crisis Hotline: Veterans Press 1
     'emp0evYW', // Cross Creek
+    'wkaqMkuQ', // Crouching Tiger, Hidden Dragon
     'gU6ZJQbM', // The Crowd
     '2sSBO8Rr', // The Crusades
     'lDULCevM', // A Cry in the Dark
@@ -476,6 +482,7 @@ return array(
     'j8ajhpIp', // The Field
     'wVqE4ieI', // Fiesta
     'clboqTjn', // The Fight for Life
+    'vLrzrGu1', // The Fighter
     'yxi4mD31', // The Fighting Seabees
     'eBUe5NDT', // Finding Neverland
     'n7E8Q6fP', // First Love
@@ -569,12 +576,14 @@ return array(
     'fH5cuE4W', // The Golden Compass
     '42Kk5mAg', // Golden Girl
     'ws2bX6kE', // The Good German
+    'l04cyHUP', // Good Morning, Vietnam
     's518Bymt', // Good News
     'hVUW2wCN', // Good Scouts
     'aiiWgt80', // Goodbye, Columbus
     'd9ThwpGX', // Goodbye, Mr. Chips
     'g4jdGrWY', // The Gorgeous Hussy
     'emsVRCzC', // Gorillas in the Mist
+    'r8RsgM5o', // Gosford Park
     'akWPz9TF', // Grand Canyon
     'mTRmleBt', // Grand Hotel
     'qWOtNzA2', // Grand Hotel
@@ -751,6 +760,7 @@ return array(
     'd4aQnm6X', // Janie
     'nNbzEIl7', // The Jazz Singer
     'kEaYlYkb', // Jesus of Montreal
+    '2ZZPtMWK', // JFK
     'mUNRaBti', // JFK
     'tt5278466', // Jim: The James Foley Story
     'jGCZC7iX', // Joan of Paris
@@ -759,6 +769,7 @@ return array(
     'cjT9FDSh', // The Joker Is Wild
     '6UyKfxOK', // Journey of Hope
     'qKiLJqYo', // Journey of Hope
+    'wUvn8kca', // The Journey of Natty Gann
     '5ChBhGXI', // Joyeux Noël
     'wIkio1H3', // Juarez
     '9W02KZYK', // The Judge
@@ -901,6 +912,7 @@ return array(
     'xCLon2Mn', // Madagascar, carnet de voyage (Madagascar, a Journey Diary)
     'ftqzAbXq', // Madame Bovary
     'fGSYPxh8', // Madame Curie
+    '999uuv2P', // Madame Rosa
     'qC23Pvwj', // Madame Rosa
     'whTHWiO7', // Madame X
     '2Rf6jQMH', // The Madness of King George
@@ -922,6 +934,7 @@ return array(
     'yKEe2nFu', // Man on Wire
     'i49YyUKV', // The Man Who Walked Alone
     'r3Xc8Wk0', // The Man Who Would Be King
+    'vONm7vk3', // Manchester by the Sea
     '9CR5polY', // Mandela: Long Walk to Freedom
     '6fgU0qza', // Manhattan Melodrama
     'eIMOU6rA', // Manhattan Melodrama
@@ -957,6 +970,7 @@ return array(
     'oBKwqLGI', // Milk
     'tffrbnKl', // Min and Bill
     'ukHjJHZ4', // Minstrel Man
+    '2dQPQ6MX', // Miracle of Fatima
     '29f4MK68', // The Mirror Has Two Faces
     '5OMMPh1W', // Miss Sadie Thompson
     'bRU32apz', // Mission to Moscow
@@ -1292,6 +1306,7 @@ return array(
     'sIvN2Oqv', // Skippy
     'rBzdv3Ps', // The Sky's the Limit
     '4lSAk6yk', // Skylark
+    'nbbLwrvH', // Slumdog Millionaire
     'fMaqdmcR', // Small Town Girl
     '73b4nTlC', // Smart Money
     'ivcFLwMa', // Smash-Up--The Story of a Woman
@@ -1407,6 +1422,7 @@ return array(
     'tt3170902', // Theeb
     'dh2QT3TP', // The Theory of Everything
     'kq2MHrRf', // The Theory of Everything
+    'mXIysKHo', // The Theory of Everything
     'oYG2Wnif', // The Theory of Everything
     'g2twW9TP', // There Goes My Heart
     '34drX01P', // There Will Be Blood
@@ -1447,6 +1463,7 @@ return array(
     'nn9xlJLB', // To Each His Own
     'eNNXRoMG', // To the Shores of Iwo Jima
     'jf2DswEt', // The Toast of New Orleans
+    'nvrnKTnM', // Tom Sawyer
     'af62hIys', // tom thumb
     '6xPGvzPn', // Tom, Dick and Harry
     'kTgOHcK5', // Too Young to Kiss
@@ -1512,6 +1529,7 @@ return array(
     '3dE86vQ8', // The Vanishing Prairie
     'udSPoixX', // Varsity Show
     'jjogwfWV', // Vatel
+    'dvRpgojA', // Vera Drake
     'zhAXcbv9', // Very Nice, Very Nice
     '6LCtgA8v', // Vicky Cristina Barcelona
     'YL1yX2I6', // Vicky Cristina Barcelona
@@ -1579,13 +1597,14 @@ return array(
     'dE4eduoQ', // White Wilderness
     'z1XAbjjN', // White Wilderness
     'pK01OD00', // Who Framed Roger Rabbit
+    'va2vlu2T', // Who Framed Roger Rabbit
     'yZmPcOpE', // Why Girls Leave Home
     '3M5USne9', // Wicked
     '9nCnOjdW', // The Wife
     'wlP3Sjw5', // Wild
     'vCOD2t2r', // Wild in the Streets
     'piHt4Ut3', // Wild Is the Wind
-    'kMHWmMRi', // Wings
+    'qqpPV8rG', // Wilson
     'jNJLSXOW', // The Wings of the Dove
     'sO2R3spd', // The Wings of the Dove
     'vNCZuLa4', // Wings over Honolulu
@@ -1599,6 +1618,7 @@ return array(
     'sqWMX6aC', // A Woman of Affairs
     'ltvoSyXm', // Woman of the Town
     'AungdZPk', // Women in War
+    '4kYrxyco', // Women Talking
     'b7xQ5fuy', // Wonder
     'suMKbZ3v', // The Wonderful World of the Brothers Grimm
     '50tOx2lJ', // Woodstock
