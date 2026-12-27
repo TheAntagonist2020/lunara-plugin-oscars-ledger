@@ -117,7 +117,7 @@ final class AAT_About_Page {
         }
         arsort($per);
         return $counts = array(
-            'ceremonies' => count($grid['ceremonies']),
+            'ceremonies' => count(AAT_Ceremonies_Page::nights()), // The next one counts from its night on.
             'nominations' => array_sum($per),
             'wins' => $wins,
             'categories' => count($per),
@@ -196,12 +196,14 @@ final class AAT_About_Page {
     private static function data($chapters) {
         $grid = AAT_Atlas::grid();
         $nights = array_column(AAT_Ceremonies_Page::nights(), null, 'number');
+        $cell = 0;
         return array(
             'base' => self::plugin()->get_entity_base_url(),
             'chapters' => $chapters,
-            'ceremonies' => array_map(function ($ceremony) use ($nights) {
+            'ceremonies' => array_map(function ($ceremony) use ($nights, &$cell) {
                 $night = $nights[$ceremony[0]] ?? array();
-                return array($ceremony[0], $ceremony[1], $ceremony[3], $night && $night['scene'] ? $night['scene']['cell'] : -1, $night['film'] ?? '');
+                $cell = max($cell, $night['scene']['cell'] ?? -1); // Without a scene on the sheet its pieces lie on the scene of the year before.
+                return array($ceremony[0], $ceremony[1], $ceremony[3], $cell, $night['film'] ?? '');
             }, $grid['ceremonies']),
             'races' => array_map(function ($race) { return array($race[0], $race[1]); }, $grid['races']),
             'race' => $grid['race'],

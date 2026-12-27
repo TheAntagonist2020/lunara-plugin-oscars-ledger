@@ -86,7 +86,8 @@
         const gold = new Uint16Array(raw.races.length);
         race.forEach(function (one, index) { per[one]++; gold[one] += won[index]; });
         const longest = raw.races.map(function (one, index) { return index; }).filter(function (index) { return per[index]; }).sort(function (a, b) { return per[a] - per[b] || b - a; });
-        return { count: night.length, nights: nights, night: night, race: race, won: won, from: from, many: many, wins: wins, per: per, gold: gold, towers: longest };
+        const scenes = Math.max.apply(null, raw.ceremonies.map(function (one) { return one[3]; })) + 1; // Fewer than the nights, as long as the newest one has no scene.
+        return { count: night.length, nights: nights, scenes: scenes, night: night, race: race, won: won, from: from, many: many, wins: wins, per: per, gold: gold, towers: longest };
     }
 
     function create(root) {
@@ -110,7 +111,7 @@
             const at = stage.getBoundingClientRect(), half = halves[0].getBoundingClientRect(), two = halves.length > 1 && halves[1].offsetTop > halves[0].offsetTop;
             const whole = function (length, up) { return Math.max(1, (up ? Math.round : Math.floor)(length * box.dpr)) / box.dpr; };
             const high = Math.min(half.height * (two ? 2 : 1), box.h * 0.86), dot = 1 / box.dpr;
-            const across = Math.max(1, Math.round(Math.sqrt(all.nights * box.w / high * 9 / 16)));
+            const across = Math.max(1, Math.round(Math.sqrt(all.scenes * box.w / high * 9 / 16)));
             const step = whole(Math.sqrt(box.w * high / N), true), columns = Math.floor(box.w / step);
             const wide = box.w / all.towers.length, most = all.per[all.towers[all.towers.length - 1]], side = Math.max(1, Math.round(Math.sqrt(most * wide * 0.9 / high)));
             const thin = whole(wide * 0.92 / side);
@@ -124,12 +125,13 @@
 
         /** The scene of a night in the first picture (that of the server), or on the wall with the newest at the top: left, top, width, height. */
         function corner(night, first) {
-            const cell = raw.ceremonies[night][3], one = first && cell >= 0 ? band.first : band.wall;
-            if (one === band.first) {
+            const cell = raw.ceremonies[night][3], one = first ? band.first : band.wall;
+            if (first) {
                 const column = cell % 14, row = Math.floor(cell / 14);
+                if (row > 6) return [-one.w, -one.h, one.w, one.h]; // That picture has room for 98 scenes. A newer one waits outside of the screen.
                 return [one.x + (one.two ? column % 7 : column) * one.w, (row + (one.two && column > 6 ? 7 : 0)) * one.h, one.w, one.h];
             }
-            const place = all.nights - 1 - night;
+            const place = all.scenes - 1 - cell;
             return [place % one.across * one.w, Math.floor(place / one.across) * one.h, one.w, one.h];
         }
 
@@ -376,10 +378,10 @@
         label.hidden = true;
         stage.appendChild(label);
 
-        /** @return {Array|null} what the pieces share (1 the night, 2 the category), its number, two words for it, and its address */
+        /** @return {Array|null} what the pieces share (1 the scene, 2 the category), its number, two words for it, and its address */
         function under(x, y) {
             if (!ready || time < 1 || x < 0 || x >= box.w || y < 0) return null;
-            const night = function (index, name) { return [1, index, raw.ceremonies[index][1], name || raw.ceremonies[index][4], raw.base + 'ceremony/' + raw.ceremonies[index][0] + '/']; };
+            const night = function (index, name) { return [1, raw.ceremonies[index][3], raw.ceremonies[index][1], name || raw.ceremonies[index][4], raw.base + 'ceremony/' + raw.ceremonies[index][0] + '/']; };
             if (chapter === 0) {
                 for (let index = 0; index < all.nights; index++) {
                     const at = corner(index, first);
@@ -467,12 +469,13 @@
 
         function prepare(sheet) {
             if (!build(sheet)) return false;
+            const rows = Math.round(sheet.height / sheet.width * 14 * 16 / 9);
             for (let night = 0; night < all.nights; night++) {
-                const cell = raw.ceremonies[night][3], known = cell >= 0, u = known ? cell % 14 / 14 : 0, v = known ? Math.floor(cell / 14) / 7 : 0;
+                const cell = raw.ceremonies[night][3], u = cell % 14 / 14, v = Math.floor(cell / 14) / rows;
                 cut(night, function (index, x, y, w, h) {
-                    if (known) put(part, index, u + x / 14, v + y / 7, w / 14, h / 7);
+                    put(part, index, u + x / 14, v + y / rows, w / 14, h / rows);
                     kind[index * 4 + 1] = Math.random();
-                    kind[index * 4 + 2] = night;
+                    kind[index * 4 + 2] = cell;
                     kind[index * 4 + 3] = all.race[index];
                 });
             }
@@ -502,19 +505,23 @@
         // The scenes further down waited for the wall in a <noscript>.
         Atlas.complete(function () {
             document.querySelectorAll('[data-about-later]').forEach(function (node) { node.outerHTML = node.textContent; });
-            const images = Array.from(wall.querySelectorAll('img')), small = images[0].currentSrc.indexOf('-small.') > 0;
-            Atlas.decoded(small ? images[0].src : images[0].currentSrc).then(function (sheet) {
-                if (gone) return;
-                ready = prepare(sheet);
-                // Without WebGL the wall itself gets the sharp file. `sync`, or the wall is empty until the browser has unpacked it.
-                if (!ready) { if (small) images.forEach(function (image) { image.decoding = 'sync'; image.removeAttribute('srcset'); }); }
-                else if (chapter) { const next = chapter; chapter = 0; go(next); } // Somebody asked for it before the pieces were here.
-                else { draw(); show(); }
-                window.setTimeout(function () {
-                    if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || calm()) return;
-                    play();
-                }, WAIT);
-            }).catch(function () {});
+            const images = Array.from(wall.querySelectorAll('img')), named = function () {
+                const small = images[0].currentSrc.indexOf('-small.') > 0;
+                Atlas.decoded(small ? images[0].src : images[0].currentSrc).then(function (sheet) {
+                    if (gone) return;
+                    ready = prepare(sheet);
+                    // Without WebGL the wall itself gets the sharp file. `sync`, or the wall is empty until the browser has unpacked it.
+                    if (!ready) { if (small) images.forEach(function (image) { image.decoding = 'sync'; image.removeAttribute('srcset'); }); }
+                    else if (chapter) { const next = chapter; chapter = 0; go(next); } // Somebody asked for it before the pieces were here.
+                    else { draw(); show(); }
+                    window.setTimeout(function () {
+                        if (began || gone || Atlas.touched() || !seen || document.hidden || window.scrollY > 40 || calm()) return;
+                        play();
+                    }, WAIT);
+                }).catch(function () {});
+            };
+            // On a slow line the wall is not here yet, and Chrome names its file only when it is.
+            if (images[0].currentSrc) named(); else images[0].addEventListener('load', named, { once: true, signal: controller.signal });
         });
 
         // A phone can empty the canvas while the page is out of sight.

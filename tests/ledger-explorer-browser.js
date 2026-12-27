@@ -266,6 +266,15 @@ describe('below the wall', () => {
         await done();
     });
 
+    test('before its night a film has not lost', async () => {
+        const { page, done } = await open(`${HOME}?ceremony=99&by=film`, { state: 'nominations', phone: true });
+        const film = (await draw('rest/groups?by=film&ceremony=98', 'nominations')).items.find(one => !one.wins), look = page.locator('dialog.lle-look'); // The new nominees are those of the 98th night once more, and some of them won there.
+        await page.locator('.lle-group', { hasText: film.label }).first().locator('.lle-media').tap();
+        await look.locator('.lle-look__races li').first().waitFor();
+        assert.match(await look.locator('.lle-look__line').innerText(), /nominations?, no Oscar yet\.$/);
+        await done();
+    });
+
     test('the words below a picture open its page', async () => {
         const { page, done } = await open(`${HOME}?by=person`, { phone: true });
         const words = page.locator('.lle-group__body').first(), box = await words.boundingBox();

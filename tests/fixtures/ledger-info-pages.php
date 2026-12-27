@@ -10,6 +10,8 @@
  *   ceremonies | about | explore?decade=1970   the page: its HTML and the files that it asks for
  *   fragment?by=person                         what the Explorer gets for ?by=person&fragment=1
  *   rest/search?q=titanic                      the answer of a REST route of the plugin
+ *
+ * With the word "nominations" behind its name it is the site in the weeks before an Oscar night.
  */
 ini_set('memory_limit', '512M');
 require_once dirname(__DIR__) . '/ledger-sqlite-fixture.php';
@@ -38,6 +40,15 @@ update_option('aat_explorer_snapshots', 'off');
 $wpdb->exec('CREATE TABLE wp_options (option_name TEXT, option_value TEXT)');
 AAT_Read_API::register_routes();
 AAT_Atlas::register_routes();
+
+/** The weeks before a night, also in the totals of each film and person. Returns the number of that ceremony. */
+function aat_test_before_a_night() {
+    global $wpdb;
+    $next = aat_test_nominations();
+    $wpdb->exec("UPDATE wp_aat_entity_stats SET last_ceremony = $next WHERE entity_id IN (SELECT entity_id FROM wp_aat_award_nominees WHERE ceremony = $next UNION SELECT film_entity_id FROM wp_aat_award_facts WHERE ceremony = $next)");
+    AAT_Atlas::invalidate();
+    return $next;
+}
 
 /** The Explorer at one address, as a new request sees it. */
 function aat_test_explorer($query) {
@@ -89,6 +100,9 @@ function aat_test_answer($name) {
 }
 
 if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    if (($argv[1] ?? '') === 'nominations') {
+        aat_test_before_a_night();
+    }
     while (($name = fgets(STDIN)) !== false) {
         echo json_encode(aat_test_answer(trim($name)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
     }
