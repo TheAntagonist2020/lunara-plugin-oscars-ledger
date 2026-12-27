@@ -226,7 +226,7 @@ foreach ($rows as $slug => $nights) {
                 $check(!isset(Academy_Awards_Table::$posters[$picture]) || !in_array($picture, $mine, true) || isset($together[Academy_Awards_Table::$posters[$picture]]), "$slug, ceremony $ceremony: the poster of $picture did not come with the others");
                 if (!in_array($picture, $mine, true)) { // An award that names no film shows a film of that person.
                     $people = array_merge(...array_column(array_filter($nights[$ceremony], function ($row) { return !$row['films']; }), 'people'));
-                    $check(in_array($picture, array_merge(array(), ...array_values(AAT_Ledger_Media::films_of($people))), true) || in_array($picture, AAT_Ledger_Media::KNOWN_FILMS, true), "$slug, ceremony $ceremony: $picture belongs to nobody there");
+                    $check(in_array($picture, array_merge(array(), ...array_values(AAT_Ledger_Media::films_of($people))), true) || in_array($picture, AAT_Ledger_Media::KNOWN_FILMS, true) || $picture === explode('-', $year->getAttribute('data-llv-still'))[0], "$slug, ceremony $ceremony: $picture belongs to nobody there");
                 }
             }
             // The scene is from the film that won, or the page names its film.
@@ -245,6 +245,8 @@ foreach ($rows as $slug => $nights) {
                 $check(!$credit || $page->query(".//p[{$has('llv-year__scene')}]/a[contains(@href, '$still')]", $year)->length === 1, "$slug, ceremony $ceremony: the film of the scene is a link");
                 $check(!isset($is_photo[substr($file, 1, 8)]), "$slug, ceremony $ceremony: the scene is a photo from the set, $file");
                 if ($credit && $class !== 'SciTech') { // The film of a scene that belongs to the person, or to the night.
+                    $front = $texts($page, "./ol[{$has('llv-year__front')}]//img/@data-llv-picture", $year)[0] ?? '';
+                    $check(strpos($front, 'tt') !== 0 || $front === $still || !isset(Academy_Awards_Table::$posters[$still]), "$slug, ceremony $ceremony: the poster of $front stands beside a scene from $still");
                     $people = array_merge(...array_column(array_filter($nights[$ceremony], function ($row) { return $row['winner'] && !$row['films']; }), 'people'));
                     $picked = array_filter($people, function ($person) use ($of_awards, $slug, $ceremony, $still, $file) { return strpos($of_awards["$slug $ceremony $person"] ?? '', "$still $file ") === 0; });
                     $theirs = array_filter($people, function ($person) use ($works, $still, $ceremony) { return ($works[$person][$still] ?? 999) <= $ceremony || (AAT_Ledger_Media::KNOWN_FILMS[$person] ?? '') === $still; });

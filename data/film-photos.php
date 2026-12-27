@@ -1,7 +1,8 @@
 <?php
 /**
  * Pictures that TMDB lists as stills, but that are no scene for a page: a photographer took them on the set, the studio made
- * them for a poster, or a title or a black edge stands on them. Somebody looked at each one in December 2026.
+ * them for a poster, or a title, the mark of a website or a black edge stands on them. Somebody looked at each one in
+ * December 2026.
  *
  * No race shows one of them (AAT_Film_Stills::is_photo()). Where TMDB has no frame of a film, its poster stands there. When a
  * frame comes later, put it into data/film-scenes.php.
@@ -43,6 +44,7 @@ return array(
     'wmfTTdJC', // Algiers
     'Al4smLgf', // Ali Baba Goes to Town
     'nEmOmbCW', // Alien 3
+    '9wxGbzRz', // Aliens
     'tGy0zyel', // All Is Lost
     'hFkGcMOL', // All the Brothers Were Valiant
     '1ANzUVLt', // All This, and Heaven Too
@@ -72,6 +74,7 @@ return array(
     'dww52MSj', // Anthony Adverse
     'fAeFEens', // Antonia: A Portrait of the Woman
     'u1wPpgb0', // Ape and Super-Ape
+    'jNxdiC31', // Apollo 13
     '3LbJ68Ku', // Appointment for Love
     'hHfJbM4W', // April Love
     'gh1Rghpf', // Argentina, 1985
@@ -89,6 +92,7 @@ return array(
     '1MUfnjzU', // As It Is in Heaven
     'pDGkMdMH', // The Asphalt Jungle
     'uGSkT2FZ', // The Asphalt Jungle
+    'n5DLPRib', // The Assault
     '2RWhfhY0', // At Night
     '8bzEFhDF', // The Atomic City
     'tt12482898', // Attica
@@ -127,6 +131,7 @@ return array(
     '18ck3Ncu', // The Battle over Citizen Kane
     '1YsmP89l', // Beau Geste
     'cSJMk9Ja', // A Beautiful Day in the Neighborhood
+    '3Pm3wFux', // A Beautiful Mind
     'vBcOATmf', // Because You're Mine
     'jnJ4i6vP', // Before Night Falls
     'sFwS4425', // Behind the News
@@ -134,6 +139,7 @@ return array(
     'dkdWjXaO', // Belle of the Yukon
     '5v7vW8fR', // Beloved
     'sXDSz7XX', // Ben-Hur
+    'vO9qpRHQ', // Ben-Hur
     '1ViO9RKx', // Berkeley in the Sixties
     'vSDtb4cO', // The Bespoke Overcoat
     '17lIF5K2', // The Best Man
@@ -189,6 +195,7 @@ return array(
     '6BAVH1JJ', // The Boys from Syracuse
     '3lBAZqT1', // The Boys of Paul Street
     'pvvUqgvD', // Boys Town
+    'xRooZvuQ', // Braveheart
     'a5SA9Yih', // Brazil
     'kvL58xz7', // Bread, Love and Dreams
     'svMmE70n', // Breaking the Ice
@@ -202,6 +209,7 @@ return array(
     'uJVryqvF', // Buck Privates
     'nYvQRR3s', // Bulldog Drummond
     '6zfPDvqe', // Bullets over Broadway
+    'bRLOSyaI', // Bullets over Broadway
     'tt1333634', // Burma VJ
     'bNwMD8eW', // Burnt by the Sun
     'dR6oO0xt', // Burnt by the Sun
@@ -281,6 +289,7 @@ return array(
     'a19BZX1H', // Close to Eden
     'Aa4UDJWV', // Coal Miner's Daughter
     'kZkk6iLv', // Coco before Chanel
+    'gSYtHsQF', // Cold Mountain
     'z7h0qlr6', // Colors Straight Up
     '9aiwz7W6', // Come and Get It
     '4h91n6QB', // Come Blow Your Horn
@@ -302,6 +311,7 @@ return array(
     'u50Dvizf', // The Corsican Brothers
     'mxw0wpRO', // Corvette K-225
     'grMHdU1J', // Cosmic Voyage
+    'raoAycmS', // The Counterfeiters
     'wR9Ftexc', // Country
     'hJgamYy7', // Country Strong
     '67L4N9FR', // Cousin, Cousine
@@ -314,6 +324,7 @@ return array(
     'zqozj1iN', // Crip Camp
     'cm2tRTAu', // Crisis Hotline: Veterans Press 1
     'emp0evYW', // Cross Creek
+    'wkaqMkuQ', // Crouching Tiger, Hidden Dragon
     'gU6ZJQbM', // The Crowd
     '2sSBO8Rr', // The Crusades
     'lDULCevM', // A Cry in the Dark
@@ -417,6 +428,7 @@ return array(
     'jMO1iczt', // Eurovision Song Contest: The Story of Fire Saga
     'yfmnrdhI', // Every Day's a Holiday
     't6tLfIFU', // Everybody Famous!
+    'lI8L36rp', // Everything Everywhere All at Once
     'yXY6lMKg', // Experiment Perilous
     'hTc55dlC', // Extremely Loud & Incredibly Close
     'hl7b32TW', // Extremis
@@ -455,6 +467,7 @@ return array(
     'd9qEKR1I', // Flirtation Walk
     'x5zHw4qT', // Florence Foster Jenkins
     '4pAOsb7U', // Flying with Music
+    'yXlTEIlr', // The Fog of War
     '2gPXgkQj', // Follow the Boys
     'rdQC1fuk', // For Love of Ivy
     'qA7WdA6F', // For Me and My Gal
@@ -534,6 +547,7 @@ return array(
     'aiiWgt80', // Goodbye, Columbus
     'd9ThwpGX', // Goodbye, Mr. Chips
     'g4jdGrWY', // The Gorgeous Hussy
+    'r8RsgM5o', // Gosford Park
     'akWPz9TF', // Grand Canyon
     'mTRmleBt', // Grand Hotel
     'qWOtNzA2', // Grand Hotel
@@ -550,6 +564,7 @@ return array(
     '5RnjfSFU', // The Great Ziegfeld
     '5dTAzi8f', // The Great Ziegfeld
     'koCTizOk', // The Great Ziegfeld
+    'zCnhh3Zn', // Green Book
     'jnrHsz0m', // Green Dolphin Street
     'mlRmt6Sn', // Green Dolphin Street
     'cKfPbSBx', // The Green Goddess
@@ -626,8 +641,10 @@ return array(
     'agMp8FwL', // The House on 92nd Street
     'fLE5a7C5', // The House on Chelouche Street
     'ofGwfK8Z', // House on Telegraph Hill
+    'yrxBEOMp', // How the West Was Won
     'm85Ns8Bt', // How to Survive a Plague
     'bcOZB2QQ', // The Howards of Virginia
+    'pJEpjcOn', // Hud
     '267ZNpss', // The Human Comedy
     'rwloZ4Z2', // The Human Comedy
     'qtlPyIKP', // Hunky and Spunky
@@ -700,6 +717,7 @@ return array(
     'd4aQnm6X', // Janie
     'nNbzEIl7', // The Jazz Singer
     'kEaYlYkb', // Jesus of Montreal
+    '2ZZPtMWK', // JFK
     'tt5278466', // Jim: The James Foley Story
     'jGCZC7iX', // Joan of Paris
     '9Z1NnXEG', // Job's Revolt
@@ -719,6 +737,7 @@ return array(
     'mVUzOA8N', // Just Imagine
     'lprJXhdY', // The Kansan
     'yjYxjOy9', // Kentucky
+    'UO0syAR6', // Key Largo
     'dOQsrSLR', // The Keys of the Kingdom
     'tKaOt3NW', // The Keys of the Kingdom
     'pVqjv9fL', // Khovanshchina
@@ -747,6 +766,9 @@ return array(
     's1UhR6k5', // Klondike Fury
     '2vd6IJm4', // Knickerbocker Holiday
     'qzaE9gBD', // Knights of the Round Table
+    '5j5heSSR', // La La Land
+    'dWZjM9PX', // La Strada
+    'sPFUMw0s', // Life of Pi
     'sAPVaVIr', // L'Invitation
     'ksJxZXQ6', // La Cucaracha
     'a9LiutuS', // La Grande Olimpiade (Olympic Games 1960)
@@ -797,6 +819,7 @@ return array(
     'n2GD2vrc', // Lillian Russell
     'dYWJKQeu', // Lion
     'uD5aGHNV', // Lion
+    'kAZ0AtzF', // The Lion King
     'lHKMzZ61', // Listen to Britain
     'fG5sKoSa', // Little Caesar
     'y3bNlUYm', // The Little Kidnappers
@@ -837,6 +860,7 @@ return array(
     'xCLon2Mn', // Madagascar, carnet de voyage (Madagascar, a Journey Diary)
     'ftqzAbXq', // Madame Bovary
     'fGSYPxh8', // Madame Curie
+    '999uuv2P', // Madame Rosa
     'qC23Pvwj', // Madame Rosa
     'whTHWiO7', // Madame X
     '2Rf6jQMH', // The Madness of King George
@@ -856,6 +880,7 @@ return array(
     'o6fLrKw7', // Man of Conquest
     'yKEe2nFu', // Man on Wire
     'i49YyUKV', // The Man Who Walked Alone
+    'vONm7vk3', // Manchester by the Sea
     '6fgU0qza', // Manhattan Melodrama
     'eIMOU6rA', // Manhattan Melodrama
     '527boOj1', // Manhattan Merry-Go-Round
@@ -873,6 +898,7 @@ return array(
     'lfDmtUAk', // The Mayor of 44th Street
     'i2EP1IRv', // A Medal for Benny
     'fy2hkQgA', // Meet John Doe
+    '21VX8Rnt', // Memoirs of a Geisha
     'hGGzI2XJ', // Men in Black
     'lrAz6ayK', // Men in Black
     'xYHFApAO', // The Men in Her Life
@@ -978,6 +1004,7 @@ return array(
     'soNgc4th', // On the Ropes
     'e84Papjw', // Once More, My Darling
     'vMI5sMIM', // Once upon a Honeymoon
+    'ixM7voyN', // One Battle after Another
     '5GVVMB1Y', // One Fine Day
     'aXCUVOdm', // One Foot in Heaven
     'f8CAg1Wy', // One Hour with You
@@ -1033,6 +1060,7 @@ return array(
     'xkKZqjsE', // Pigskin Parade
     'p6GI3J6C', // Pina
     'tt2256646', // Pitääkö Mun Kaikki Hoitaa? (Do I Have to Take Care of Everything?)
+    '4DdpIzlP', // Places in the Heart
     'txL0KJhl', // Placido
     's7GadWV8', // The Pleasure Seekers
     'teTSofCv', // Pluto's Blue Note
@@ -1139,11 +1167,13 @@ return array(
     '6uQzbWwN', // Sarah and Son
     'xTyjYMJO', // Saratoga Trunk
     '2KoLLmYi', // The Savages
+    '3Um2EzMn', // Saving Face
     '7jyGyVB7', // Saving Mr. Banks
     '4Ffzjf00', // Say A Pray'r For The Boys Over There
     'glgJ6XcT', // Say One for Me
     'rJePnjeU', // Scared Straight!
     'k0b3YNvv', // Scent of a Woman
+    'rOcGMtqh', // Schindler's List
     'idsUJU6U', // Schtonk!
     'hu3uEyE7', // Scottsboro: An American Tragedy
     'xfvkmgtT', // The Scoundrel
@@ -1199,10 +1229,12 @@ return array(
     'sIvN2Oqv', // Skippy
     'rBzdv3Ps', // The Sky's the Limit
     '4lSAk6yk', // Skylark
+    'nbbLwrvH', // Slumdog Millionaire
     'fMaqdmcR', // Small Town Girl
     '73b4nTlC', // Smart Money
     'ivcFLwMa', // Smash-Up--The Story of a Woman
     'sHlIQYhu', // The Smiling Lieutenant
+    'iIWU6FYU', // Snow White and the Seven Dwarfs
     '4NcNulbm', // So Ends Our Night
     'lrMaqHSD', // So Proudly We Hail!
     'v01uMrqZ', // So This Is Washington
@@ -1238,6 +1270,7 @@ return array(
     'f43FddL2', // The Star Witness
     'b3T8G30I', // The Statue of Liberty
     'gwPu1ovr', // Step Lively
+    'h5iN9vuq', // Still Alice
     'zj17wSW6', // Stop the World--I Want to Get Off
     'x5pkYFL1', // Storm over Bengal
     'vU7Jdx2v', // The Story of Dr. Wassell
@@ -1274,6 +1307,8 @@ return array(
     'jmNIU8l3', // Sweet and Low-Down
     '86nDfkq2', // Swiss Family Robinson
     'yzI98c4Y', // Symposium on Popular Songs
+    'uTe4qRb5', // Three Billboards outside Ebbing, Missouri
+    'wOFY2xA3', // Titanic
     'mAQ0hJfI', // T-Men
     '7Py1UrKq', // Take a Letter, Darling
     'qU0hzGpB', // Take the High Ground
@@ -1302,6 +1337,7 @@ return array(
     'dh2QT3TP', // The Theory of Everything
     'kq2MHrRf', // The Theory of Everything
     'oYG2Wnif', // The Theory of Everything
+    'mXIysKHo', // The Theory of Everything
     'g2twW9TP', // There Goes My Heart
     'aI1ah2uV', // There's No Business Like Show Business
     'g4AuPfmR', // They Knew What They Wanted
@@ -1339,6 +1375,7 @@ return array(
     'jf2DswEt', // The Toast of New Orleans
     'nvrnKTnM', // Tom Sawyer
     '6xPGvzPn', // Tom, Dick and Harry
+    'af62hIys', // tom thumb
     'kTgOHcK5', // Too Young to Kiss
     'lwOpeF38', // Topkapi
     'hFJ1mant', // Topper
@@ -1415,6 +1452,7 @@ return array(
     'kkg5Spu8', // Volcano: An Inquiry into the Life and Death of Malcolm Lowry
     '4nIEoIes', // Von Ryan's Express
     'fhjL3eR0', // The Voorman Problem
+    'oAool2Hn', // Way Out West
     '8R82TxhO', // W.E.
     '7OB0g4bM', // Waikiki Wedding
     'qqosUOxz', // Waikiki Wedding
@@ -1436,6 +1474,8 @@ return array(
     'AlF360ES', // Wee Willie Winkie
     'vEudOSFM', // Wells Fargo
     '3UGCp2TM', // The West Point Story
+    '6v8xmQ13', // West Side Story
+    'l9vlyP4F', // West Side Story
     'cp1QQPnR', // The Westerner
     'oAGK4lgS', // What Next, Corporal Hargrove?
     '6U5MXeOk', // What Price Hollywood?
@@ -1456,13 +1496,16 @@ return array(
     'twa5pQHu', // White Shadows in the South Seas
     'dE4eduoQ', // White Wilderness
     'z1XAbjjN', // White Wilderness
+    'va2vlu2T', // Who Framed Roger Rabbit
     'yZmPcOpE', // Why Girls Leave Home
     '9nCnOjdW', // The Wife
     'wlP3Sjw5', // Wild
     'vCOD2t2r', // Wild in the Streets
     'piHt4Ut3', // Wild Is the Wind
+    'kMHWmMRi', // Wings
     'jNJLSXOW', // The Wings of the Dove
     'sO2R3spd', // The Wings of the Dove
+    'qqpPV8rG', // Wilson
     'vNCZuLa4', // Wings over Honolulu
     'nhjWUf4w', // Winter on Fire: Ukraine's Fight for Freedom
     'vtgsdDm0', // Winterset
@@ -1474,6 +1517,7 @@ return array(
     'sqWMX6aC', // A Woman of Affairs
     'ltvoSyXm', // Woman of the Town
     'AungdZPk', // Women in War
+    '4kYrxyco', // Women Talking
     'b7xQ5fuy', // Wonder
     'suMKbZ3v', // The Wonderful World of the Brothers Grimm
     '50tOx2lJ', // Woodstock

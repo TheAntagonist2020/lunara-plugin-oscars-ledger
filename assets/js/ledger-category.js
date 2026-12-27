@@ -30,6 +30,7 @@
     const LOAD_MS = 1600;     // The time that the pictures of the next year have, before the stage looks again.
     const ASK_MS = 420;       // The longest wait for them, when the visitor asked for a year.
     const REST_MS = 150;      // The row stands still for so long: then the whole year appears.
+    const DECODE_MS = 120;    // A scene that has loaded can still need a moment to stand there. The old scene does not wait longer.
     const FACES_AHEAD = [600, 2400]; // So many pixels of the row load before they are in view: at first, and when a hand is on it.
     const EASE = 'cubic-bezier(.22, .78, .2, 1)';
     const SWIPE_PX = 44;
@@ -269,9 +270,12 @@
             };
             if (!still) { empty(); return; }
             still.classList.toggle('is-live', time > 0 && !Atlas.reducedMotion());
-            const all = files(still), here = all.every(function (img) { return img.complete; }), colors = here ? null : tint(index);
-            if (colors) put(colors); else if (!here) empty();
+            const all = files(still);
+            const soft = function () { const colors = tint(index); if (colors) put(colors); else empty(); };
+            let late = 0;
+            if (all.every(function (img) { return img.complete; })) late = later(function () { if (mine === shot) soft(); }, DECODE_MS); else soft();
             Promise.all(all.map(decoded)).then(function () {
+                window.clearTimeout(late);
                 if (mine !== shot || controller.signal.aborted) return;
                 if (all.some(function (img) { return img.complete && !img.naturalWidth; })) empty(); else put(still); // One that does not arrive leaves nothing behind.
             });

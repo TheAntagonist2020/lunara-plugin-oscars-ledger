@@ -301,6 +301,11 @@ final class AAT_Category_Page extends AAT_Record_Page {
             $film = $night['still']['of'] ?? '';
             if ($film !== '') {
                 $night['still']['of'] = self::name($labels[$film] ?? '', self::plugin()->build_entity_url_from_id($film), $film);
+                foreach ($night['winners'] as $at => $winner) { // The poster in place of a portrait is from the same film as the scene.
+                    if (!$winner['films'] && strpos($winner['picture'], 'tt') === 0) {
+                        $night['winners'][$at]['picture'] = self::pictured(array($film)) ?: $winner['picture'];
+                    }
+                }
             }
         }
         unset($night);

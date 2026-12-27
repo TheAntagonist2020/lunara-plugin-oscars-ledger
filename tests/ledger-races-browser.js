@@ -216,9 +216,9 @@ describe('page of all races', { concurrency: 4 }, () => {
     });
 
     test('until the scene is there, the cut of the same winner stands in the lens', async () => {
-        // Another density of the screen means another file of the strip.
+        // Another density of the screen means another file of the strip. The clock runs: Safari can need one more frame for a cut.
         for (const size of [{ width: 1280, height: 680 }, { width: 1440, height: 900, dpr: 2 }, { width: 2560, height: 1270, dpr: 1.5 }, { phone: true, dpr: 3 }]) {
-            const opened = await open('today', { ...size, broken: isStill }), { page, lens, spot, done } = opened;
+            const opened = await open('today', { ...size, broken: isStill, stopped: false }), { page, lens, spot, done } = opened;
             await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-line__film')).slice(0, 4).every(film => film.complete && film.naturalWidth));
             await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 }); // The first scene did not come.
             for (const [line, index] of [[0, 0], [0, 4], [1, 5], [2, 2], [3, 6]]) {
@@ -236,6 +236,26 @@ describe('page of all races', { concurrency: 4 }, () => {
             assert.equal(await page.locator('[data-llv-screen] > *').count(), 1);
             await done();
         }
+    });
+
+    test('a cut that the browser cannot draw yet never leaves an empty lens', async () => {
+        const opened = await open('today', { broken: isStill }), { page, pass, done } = opened;
+        await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 });
+        // Safari draws nothing of a strip while it decodes it for the page.
+        await page.evaluate(() => {
+            const draw = CanvasRenderingContext2D.prototype.drawImage;
+            window.decodes = true;
+            CanvasRenderingContext2D.prototype.drawImage = function (source, ...places) { if (!window.decodes || !(source instanceof HTMLImageElement)) draw.call(this, source, ...places); };
+            document.querySelector('[data-llv-screen] > canvas').id = 'before';
+        });
+        await opened.point(1, 5);
+        assert.equal(await page.locator('[data-llv-screen] > #before').count(), 1, 'The cut before it stays for this moment');
+        await page.evaluate(() => { window.decodes = false; });
+        await pass(50);
+        assert.deepEqual([await page.locator('[data-llv-screen] > *').count(), await page.locator('#before').count()], [1, 0]);
+        const apart = await likeness(page, 1, 5);
+        assert.ok(apart.own < 25 && apart.own * 2 < apart.others, JSON.stringify(apart));
+        await done();
     });
 
     test('on a phone the first look needs only the newest years of each strip, and the rest comes after it', async () => {

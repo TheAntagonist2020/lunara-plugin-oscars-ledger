@@ -396,6 +396,26 @@ describe('page of a race', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('a scene that has loaded and needs long to stand there leaves no scene of another film beside a name', async () => {
+        const { page, scene, due, stands, pass, done } = await open('directing');
+        await page.waitForFunction(() => document.querySelector('.llv-stage__screen > img'));
+        const before = await scene();
+        await page.evaluate(() => {
+            const decode = HTMLImageElement.prototype.decode, free = new Promise(resolve => { window.free = resolve; });
+            HTMLImageElement.prototype.decode = function () { return free.then(() => decode.call(this)); };
+            document.querySelectorAll('[data-llv-go]')[3].click();
+        });
+        await pass(450); // The stage does not wait longer for the pictures of a year.
+        await stands(3);
+        await page.waitForFunction(() => Array.from(document.images).every(img => img.loading === 'lazy' || img.complete));
+        await pass(130);
+        assert.equal(await scene(), 'soft', `${before} is gone`);
+        await page.evaluate(() => window.free());
+        await page.waitForFunction(() => document.querySelector('.llv-stage__screen > img'));
+        assert.equal(await scene(), await due());
+        await done();
+    });
+
     test('a soft scene has the light and the colors of the scene itself', async () => {
         const { page, done } = await open('best-picture');
         // A picture with known colors: dark at the left, and red, green and blue from the top to the bottom at the right.
