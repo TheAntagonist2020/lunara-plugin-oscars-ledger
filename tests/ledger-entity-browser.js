@@ -659,13 +659,15 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         const race = () => page.evaluate(() => { const all = Array.from(document.querySelectorAll('[data-llv-nom]:not([hidden]) .llv-nom__race img')).filter(img => img.getClientRects().length); return [all.length, all.filter(img => img.naturalWidth).length]; });
         const complete = index => page.waitForFunction(index => Array.from(document.querySelectorAll(`[data-llv-nom="${index}"] .llv-nom__race img`)).every(img => img.naturalWidth), index);
         await page.waitForFunction(() => document.querySelector('.llv-show.is-playing') && Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.naturalWidth));
+        await complete(0);
         await complete(1);
         const names = await page.locator('.llv-nom__title').allTextContents();
         lost = true;
         const seen = [];
         for (let turn = 0; turn < 4; turn++) {
+            const before = await words();
             await pass(5300);
-            await page.waitForTimeout(150); // The answers of the network come in real time.
+            await until(async () => await words() !== before); // It asks for 12 lost scenes on its way, in real time.
             await rest();
             seen.push(await words());
             assert.deepEqual(await race(), [5, 5], `Each nomination that comes by itself is complete: ${await words()}`);
