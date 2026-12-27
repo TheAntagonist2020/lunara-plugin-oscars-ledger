@@ -412,9 +412,9 @@
                 labelYear.textContent = found[2];
                 labelName.textContent = found[3];
                 label.href = found[4];
-                const w = label.offsetWidth, h = label.offsetHeight;
+                const w = label.offsetWidth, h = label.offsetHeight, room = window.getComputedStyle(label), from = parseFloat(room.marginLeft); // Its margins keep it off the edge, and off the camera of a phone that lies on its side.
                 const up = y - glass.wide - h - 8;
-                label.style.transform = 'translate(' + Math.round(clamp(x - w / 2, 8, box.w - w - 8)) + 'px,' + Math.round(up > 4 ? up : y + glass.wide + 8) + 'px)';
+                label.style.transform = 'translate(' + Math.round(clamp(x - w / 2, from, box.w - w - parseFloat(room.marginRight)) - from) + 'px,' + Math.round(up > 4 ? up : y + glass.wide + 8) + 'px)';
             }
             wake();
         }

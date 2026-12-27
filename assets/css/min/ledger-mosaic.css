@@ -169,7 +169,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-door img{position:absolute;inset:0;width:100%;max-width:none;height:100%;margin:0;object-fit:cover;object-position:50% 25%}
 .lle .lle-door--duel img{width:50%}
 .lle .lle-door--duel img + img{left:50%}
-.lle-door::after{position:absolute;inset:40% 0 0;background:linear-gradient(0deg,rgba(5,11,18,0.92) 0,rgba(5,11,18,0.72) 45%,rgba(5,11,18,0) 100%);content:""}
+.lle-door::after{position:absolute;inset:28% 0 0;background:linear-gradient(0deg,rgba(5,11,18,0.92) 0,rgba(5,11,18,0.74) 62%,rgba(5,11,18,0) 100%);content:""}
 .lle-door__words{position:relative;z-index:1;display:block;padding:12px}
 .lle .lle-door__words strong{display:block;color:var(--lle-text);font-family:var(--lle-display);font-size:1.16rem;line-height:1.15}
 .lle .lle-door__words span{display:block;margin-top:5px;color:#d5dbe2;font-size:0.92rem;line-height:1.25}

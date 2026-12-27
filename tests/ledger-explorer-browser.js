@@ -5,6 +5,7 @@
 const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { WHITE, faint } = require('./tools/faint.cjs');
 const { SITE, draw, faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
 
 const HOME = '/oscars/explore/';
@@ -115,6 +116,17 @@ describe('the wall', () => {
                 assert.equal(await title(page).innerText(), name);
                 assert.equal(await top(), before, `${name}, ${JSON.stringify(view)}`);
             }
+            await done();
+        }
+    });
+
+    test('the words on a record are clear on a white picture', async () => {
+        const answer = url => /\.(jpg|svg|png|webp)$/.test(url.pathname) && !url.pathname.startsWith('/plugin/') ? { contentType: 'image/svg+xml', body: WHITE } : null;
+        for (const view of [{ phone: true }, { phone: true, width: 874, height: 292 }, { width: 1440, height: 789 }]) {
+            const { page, done } = await open(HOME, { ...view, answer });
+            await page.locator('.lle-door').first().evaluate(node => node.scrollIntoView({ block: 'end', behavior: 'instant' }));
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.lle-door img')).filter(image => image.getBoundingClientRect().left < innerWidth).every(image => image.complete && image.naturalWidth));
+            assert.deepEqual(await faint(page, '.lle-door__words strong, .lle-door__words span'), [], JSON.stringify(view));
             await done();
         }
     });

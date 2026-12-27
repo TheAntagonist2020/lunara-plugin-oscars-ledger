@@ -64,7 +64,7 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
     if (before) await page.addInitScript(before);
     if (stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
-        await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
+        await page.clock.pauseAt(new Date('2026-03-10T12:01:00')); // Without this the time runs on between two steps of a test. A busy machine needs seconds to come here, so the time stops a minute later.
     }
     await page.route('**/*', route => {
         const url = new URL(route.request().url());

@@ -5,6 +5,7 @@
 const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { WHITE, faint } = require('./tools/faint.cjs');
 const { faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
 
 const SIZES = [[320, 568], [390, 664], [664, 390], [874, 292], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]]; // Safari on an iPhone on its side, with its row of tabs, leaves 874 x 292.
@@ -194,6 +195,17 @@ describe('the list of ceremonies', () => {
         await done();
     });
 
+    test('the words are clear on a white scene', async () => {
+        const answer = url => /\.jpg$/.test(url.pathname) ? { contentType: 'image/svg+xml', body: WHITE } : null;
+        for (const [width, height] of [[390, 664], [768, 1024], [874, 292], [1280, 800], [2560, 1270]]) {
+            const { page, done } = await open(HOME, { width, height, answer });
+            await wind(page, 76); // The longest name.
+            await until(async () => await light(page, { x: width * 0.72, y: 180, width: 40, height: 40 }) > 230);
+            assert.deepEqual(await faint(page, '.llv-reel__heading, .llv-reel__when b, .llv-reel__when > span, .llv-reel__title, .llv-reel__line, .llv-reel__open, .llv-reel__tool, .llv-reel__names, .llv-reel__role'), [], `${width}x${height}`);
+            await done();
+        }
+    });
+
     test('all 98 scenes at one time', async () => {
         const { page, done } = await open(HOME);
         const all = page.getByRole('button', { name: 'All 98' }), reel = page.locator('[data-ledger-reel]');
@@ -334,6 +346,23 @@ describe('the about page', () => {
         }
     });
 
+    test('the words are clear on the pieces, and on a scene that is not there yet', async () => {
+        const answer = url => /\.jpg$/.test(url.pathname) ? { status: 404, body: '' } : null;
+        for (const [width, height] of [[390, 664], [874, 292], [844, 330], [1280, 800], [2560, 1270]]) {
+            const { page, done } = await open(HOME, { width, height, answer });
+            await page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1');
+            for (const index of [0, 1, 2, 3]) {
+                await tab(page, index).evaluate(node => node.click());
+                assert.deepEqual(await faint(page, '.llv-about__heading, .llv-about__play, .llv-about__unit, .llv-about__line, .llv-about__door'), [], `number ${index} at ${width}x${height}`);
+            }
+            for (const part of ['.llv-about-record__title', '.llv-about-record__parts dt, .llv-about-record__parts dd']) {
+                await page.locator(part).first().evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+                assert.deepEqual(await faint(page, part), [], `the record at ${width}x${height}`);
+            }
+            await done();
+        }
+    });
+
     test('the 4 numbers and the pages behind them', async () => {
         const { page, done } = await open(HOME, { phone: true });
         const seen = [];
@@ -441,4 +470,26 @@ describe('a phone that lies on its side', () => {
             await done();
         });
     }
+
+    test('a name that follows the finger stays clear of the camera', async () => {
+        for (const [address, stage, label, step] of [
+            ['/oscars/ceremonies/', '[data-reel-film]', '.llv-reel__label.is-on', page => page.getByRole('button', { name: /all 98/i }).tap()],
+            ['/oscars/about/', '.llv-about__stage', '.llv-about__label', page => page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1')]
+        ]) {
+            const { page, done } = await open(address, { phone: true, width: 874, height: 292, camera: CAMERA });
+            await step(page);
+            for (const side of [0, 1]) {
+                const { y, height } = await page.locator(stage).boundingBox(), name = page.locator(label);
+                await page.mouse.move(437, y + 4);
+                for (let x = 2; x < 200; x += 12) { // The first scene from the edge.
+                    await page.mouse.move(side ? 874 - x : x, y + height * 0.45);
+                    await page.waitForTimeout(60);
+                    if (await name.isVisible()) break;
+                }
+                const box = await name.boundingBox();
+                assert.ok(box.x >= CAMERA - 1 && box.x + box.width <= 874 - CAMERA + 1, `${address}: "${await name.innerText()}" from ${Math.round(box.x)} to ${Math.round(box.x + box.width)}`);
+            }
+            await done();
+        }
+    });
 });

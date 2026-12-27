@@ -1655,8 +1655,9 @@ a.llv-bar__name::after {
     position: absolute;
     inset: auto 0 -1px; /* A picture can end between 2 pixels. */
     padding: 24px 9px 7px;
-    background: linear-gradient(rgba(5, 11, 18, 0), rgba(5, 11, 18, 0.8));
+    background: linear-gradient(rgba(5, 11, 18, 0), rgba(5, 11, 18, 0.6) 42%, rgba(5, 11, 18, 0.86));
     color: var(--llv-ink);
+    text-shadow: 0 0 5px rgba(5, 11, 18, 0.85);
 }
 
 .llv-years__year {

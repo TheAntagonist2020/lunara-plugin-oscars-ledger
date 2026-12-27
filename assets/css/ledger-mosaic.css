@@ -1100,8 +1100,8 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle-door::after {
     position: absolute;
-    inset: 40% 0 0;
-    background: linear-gradient(0deg, rgba(5, 11, 18, 0.92) 0, rgba(5, 11, 18, 0.72) 45%, rgba(5, 11, 18, 0) 100%);
+    inset: 28% 0 0;
+    background: linear-gradient(0deg, rgba(5, 11, 18, 0.92) 0, rgba(5, 11, 18, 0.74) 62%, rgba(5, 11, 18, 0) 100%);
     content: "";
 }
 
