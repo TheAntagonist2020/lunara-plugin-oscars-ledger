@@ -398,6 +398,7 @@ return array(
     '4Q28PE1Z', // Dirty Pretty Things
     '1hdorswm', // The Disaster Artist
     'lAhQmZJk', // Disraeli
+    'nSgVaWum', // District 9
     'zXLiT34g', // District 9
     '4tIqGGCr', // Divided We Fall
     'xaKaXAzD', // The Divine Lady
@@ -1252,6 +1253,7 @@ return array(
     'rpnilQ69', // Road to Utopia
     'p1WeyhgK', // Robert Frost: A Lover's Quarrel with the World
     'jhGkvf0H', // Rogue Cop
+    'aswjvuvN', // Rogue One: A Star Wars Story
     'wuRPaOHb', // The Rogue Song
     'uYkQYnrA', // Roma
     'oqhc1Ffl', // Roman Holiday
@@ -1594,6 +1596,8 @@ return array(
     'g9kAFh9X', // Wake Island
     '5P9AiXHf', // Waldo Salt: A Screenwriter's Journey
     'epN1w49b', // Walk Run Cha-Cha
+    '1Te47wn3', // WALL-E
+    'APl38zZt', // WALL-E
     'eete5ZAa', // WALL-E
     'iEvoEubF', // WALL-E
     'x7O7oJO7', // WALL-E

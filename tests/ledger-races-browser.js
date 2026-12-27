@@ -628,8 +628,9 @@ describe('page of all races', { concurrency: 4 }, () => {
             assert.ok(strips[0] <= cut * pixels * 1.8, `${width}x${height}, ${dpr} pixels for each point: a cut is ${cut.toFixed(1)} points wide, and its file has ${strips[0]} pixels`);
             const file = width_of(loaded.find(isStill));
             assert.ok((file >= lens * pixels * .85 || file === 1280) && file <= Math.max(500, lens * pixels * 1.8), `${width}x${height}, ${dpr} pixels for each point: the lens is ${Math.round(lens)} points wide, and the scene has ${file} pixels`);
+            const stills = loaded.filter(isStill); // The pictures lower on the page can start at any time, so this list comes first.
             const lower = await page.locator('.llv-onward img').evaluateAll(all => all.map(img => img.currentSrc));
-            assert.equal(loaded.filter(isStill).filter(url => !lower.includes(url)).length, 1, 'The scenes of the other winners wait until someone asks for them');
+            assert.equal(stills.filter(url => !lower.includes(url)).length, 1, 'The scenes of the other winners wait until someone asks for them');
             await done();
         }
     });

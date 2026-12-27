@@ -2001,7 +2001,6 @@ return array(
         'writing-original-screenplay' => '/a5UmaYykHM1bA72rYAaWBUhzapK.jpg 3595',
     ),
     'tt3748528' => array( // Rogue One: A Star Wars Story
-        'sound-mixing' => '/aswjvuvNVhezjjorJS9hgi7FqQk.jpg 1920',
         'visual-effects' => '/9vn6Od8ARqUvixKoN418pXppZug.jpg 1525',
     ),
     'tt0988045' => array( // Sherlock Holmes
@@ -3224,7 +3223,7 @@ return array(
         'actor-in-a-leading-role' => '/8HZgoLExCTFOVRPndUnW4FjZZLf.jpg 1847',
         'actress-in-a-leading-role' => '/jZoFYLy7VaH1XhPLSRoUmuO809f.jpg 1920',
         'writing-adapted-screenplay' => '/v78H7jXVKKOY5hcYeJ76LsieByT.jpg 1600',
-        'film-editing' => '/dqRrhzFPIyWgeVGmoZeaAoWtn0C.jpg 3840',
+        'film-editing' => '/7EO4HbLWsR9Dvhz1aSYu6AZsb8V.jpg 1920',
         'sound-mixing' => '/1scW9fADyQWlOa0AmLWClQ1mlaA.jpg 1280',
     ),
     'tt0103074' => array( // Thelma & Louise
@@ -3828,7 +3827,7 @@ return array(
         'actor-in-a-leading-role' => '/zJPHiqnbuaEQ0CkHY6HNzLHZZ21.jpg 1920',
         'actress-in-a-leading-role' => '/x1oEWRbJ4BtO7SJzvJB7lkGv4zR.jpg 1920',
         'directing' => '/9CGfk2fp8EKp6j9v0onNdqoUTI8.jpg 1920',
-        'best-picture' => '/4m9zSL7hCZoK1CWdmZlT2pAJb8h.jpg 1920',
+        'best-picture' => '/bewEnjI7K5jmfNvvum8xTIzaYMl.jpg 2347',
         'writing-original-screenplay' => '/sIOIhwdWqplSpq62f1uP8yUpS2r.jpg 1920',
     ),
     'tt0066026' => array( // M*A*S*H
@@ -4045,7 +4044,7 @@ return array(
         'costume-design-color' => '/7U5lXXpiRk4qvqQtQxzH7Jlmp6G.jpg 1920',
         'music-original-score' => '/iQAR1EDxAONWBtPxEDc4TYHuMSj.jpg 1280',
         'directing' => '/5ujHE76OKxUpagUWOujVn2PwMZE.jpg 1280',
-        'film-editing' => '/bHgNtFRfvGuNKY24z25gBAk2Ch4.jpg 1920',
+        'film-editing' => '/10rxDbrfWvYrYMOeRt8STQLK19M.jpg 1632',
         'best-picture' => '/qUMl0013hquXRfZb50nKvV6OVJS.jpg 1920',
         'sound-mixing' => '/75bdtaUZRfqECeenjIaN3ryXFL8.jpg 1280',
         'actor-in-a-supporting-role' => '/8fxhL01yQqZxRU4XHaCkSzz4oXA.jpg 1920',
@@ -5226,11 +5225,10 @@ return array(
         'costume-design' => '/xXtmvkFkfoNVNqpBvTLRHVocB5a.jpg 1448',
         'actress-in-a-supporting-role' => '/j3HuWLTosG4cEyrNzMwOyt6Ydfk.jpg 1448',
         'art-direction' => '/6VTbWw3KjO0FZfBUtNFkZOqom0u.jpg 1448',
-        'cinematography' => '/jRdtIxPp0Xs5boKrva1jFMgSvKl.jpg 1448',
+        'cinematography' => '/pSXcBsPK1IE6vROYbm13684Ty5J.jpg 1450',
         'directing' => '/bTwB39nfwEbofIUtXk58ThYPwZ2.jpg 1448',
         'best-picture' => '/a02ecZDMPMu0eGJFnA2uIbwuti0.jpg 1450',
         'sound-editing' => '/l8IUnXNuXsWG2ahOcBclFu0lwFn.jpg 1450',
-        'sound-mixing' => '/zVXmsBsTbEyYlMzVv4gtz55HhdX.jpg 1448',
         'writing-adapted-screenplay' => '/nMPnMLavlRiQqvXBnBgsRbDCkkG.jpg 1450',
     ),
     'tt0054215' => array( // Psycho
@@ -5295,9 +5293,9 @@ return array(
         'music-original-score' => '/cxs2AYDojzmtWBgnwS0uZsixnhU.jpg 3840',
         'sound-editing' => '/5NaHDn5rPRFocqgIh4n3BbF6XXu.jpg 3840',
         'writing-original-screenplay' => '/yn3ecEFTboDJZg1qASwIslaIoar.jpg 3840',
-        'animated-feature-film' => '/APl38zZtVNAnIgI2ALsWVoRcWA.jpg 1920',
+        'animated-feature-film' => '/rRLYiHtT5sOEF10nIIm6YNMVOp1.jpg 3840',
         'music-original-song' => '/dVnVukKriR0Mucmrv72YO6583wS.jpg 3840',
-        'sound-mixing' => '/1Te47wn338sW7sg2Tt4KlF5r9el.jpg 1920',
+        'sound-mixing' => '/zcEjXIbqhBn3X7fG9BEifEd2FPx.jpg 3840',
     ),
     'tt0111161' => array( // The Shawshank Redemption
         'music-original-score' => '/aFvKE82nwXUPUdBiqlY0nKMl8Te.jpg 2748',
@@ -5352,7 +5350,7 @@ return array(
         'actor-in-a-leading-role' => '/s9sSJz7kPK7vyQs2DhTucXPDbSi.jpg 3840',
         'directing' => '/jYhKKVwO2oHgXt3FaUrm9kjzxl6.jpg 2316',
         'film-editing' => '/iosxAFxJMxN88SWAKhIouICdNjv.jpg 3840',
-        'best-picture' => '/jgj8OVCipp2O1GYyE9k4qov4bLo.jpg 2964',
+        'best-picture' => '/cs4TKl6CC29wfg3YuvB8v4zoTvH.jpg 3840',
     ),
     'tt0072684' => array( // Barry Lyndon
         'writing-adapted-screenplay' => '/pzExfTuRY1WU28AabLXboCdopA2.jpg 1794',
@@ -5698,7 +5696,7 @@ return array(
     ),
     'tt0105151' => array( // The Player
         'directing' => '/y8b0JKhSPAFBEl4goNRtBbtxGJN.jpg 1849',
-        'film-editing' => '/dWyxkhQr3cof9tKlOqqvLjgdgPX.jpg 1849',
+        'film-editing' => '/nNzg7fFoVM9zHEAjr7HbEp2leXx.jpg 1849',
     ),
     'tt0064940' => array( // Fellini Satyricon
         'directing' => '/kPdvXDdXIbuKKAt9gEy13FNYgbm.jpg 1920',
@@ -6416,7 +6414,7 @@ return array(
     'tt1800241' => array( // American Hustle
         'actress-in-a-leading-role' => '/42i0yJdwHvgCV1Iiweit3RlnYv9.jpg 3840',
         'actress-in-a-supporting-role' => '/pmpl0jfzRVefY2g4pFkivl0h8Ru.jpg 1300',
-        'costume-design' => '/gbGkGOOkLVP7MQem2oGGP7qqwjY.jpg 3840',
+        'costume-design' => '/h1BwBRoNDGmNqsXAqXTYtJiIwjG.jpg 3840',
         'directing' => '/f8aefc6crrp9XGrz62Fay3mqQ1j.jpg 1298',
         'best-picture' => '/ls3a2JL2Br2TA7WLWSnrMOoPNPz.jpg 3840',
         'art-direction' => '/2nNnx0AsIEJ1qTGVWHs7XIWD09F.jpg 3840',
@@ -6560,7 +6558,7 @@ return array(
     ),
     'tt0056907' => array( // The Cardinal
         'art-direction-color' => '/uec45I8Uelv2p2pxCjiPsENcNe8.jpg 1920',
-        'cinematography-color' => '/u6aG4YbnqedCsrLltyQsrnmf3de.jpg 1920',
+        'cinematography-color' => '/6fEbWvoCYaOYfe6vKtRhJObzl5A.jpg 1920',
         'costume-design-color' => '/qmSndmoRi5s3F4zTZpVvBIYcmTc.jpg 1920',
         'directing' => '/lUhbSfgDuEzX7lnyvcKs5c2WKED.jpg 1920',
         'film-editing' => '/kZDzVmAU7cqXDQ7isnCWsp5NK8B.jpg 1920',
@@ -6949,7 +6947,6 @@ return array(
         'film-editing' => '/xIZSUw20iG52oaHo6Mds9EF7OK9.jpg 1920',
         'best-picture' => '/2GzzMdmjWHxk4NG3MX36fEAE8He.jpg 3840',
         'visual-effects' => '/8AcGlrwFgdSENc3AUKxf9t3fl3o.jpg 3840',
-        'writing-adapted-screenplay' => '/nSgVaWumQ6eECPy289TOF3rTxeI.jpg 1920',
     ),
     'tt1399683' => array( // Winter's Bone
         'actress-in-a-leading-role' => '/9P4WJJCNeMy1xF1qkpxmeHJaxXW.jpg 1290',
