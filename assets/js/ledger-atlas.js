@@ -678,4 +678,23 @@
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
         el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, addresses: addresses, memory: memory, complete: complete, decoded: decoded
     };
+
+    /**
+     * A part further down on a page. Its pictures wait until the first look is complete, or the visitor goes on, and
+     * the part is one screen away (.llv-later in ledger-live.css). On a slow line Chrome loads 4 screens ahead, and
+     * Safari only what is in view.
+     */
+    register('ledger-later', '.llv-later', function (root) {
+        if (!window.IntersectionObserver) return null;
+        const watch = new IntersectionObserver(function (entries) {
+            if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+            watch.disconnect();
+            root.querySelectorAll('img').forEach(function (img) { img.loading = 'eager'; });
+            root.classList.add('is-near');
+        }, { rootMargin: '100% 0px' });
+        const off = new AbortController(), start = function () { if (!off.signal.aborted) watch.observe(root); };
+        complete(start);
+        window.addEventListener('scroll', start, { signal: off.signal, once: true, passive: true });
+        return function () { off.abort(); watch.disconnect(); };
+    });
 })();

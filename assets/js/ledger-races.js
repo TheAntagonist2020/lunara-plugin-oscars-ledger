@@ -74,6 +74,8 @@
         let over = false;              // It is on the lens.
         let whole = null;              // The winner whose whole scene stands in the lens.
         const files = new Map();       // The strips in their own pixels.
+        const coming = new Set();      // The lines whose whole strip is on its way.
+        let early = true;              // The first look at the page is not complete.
         let button = null;
 
         /** A picture that does not arrive leaves no empty frame. In the lens the cut of that winner takes its place. */
@@ -163,9 +165,11 @@
             const own = lines[line].querySelector('[data-llv-cut="' + one[0] + '.' + part + '"]');
             const strip = own || lines[line].querySelector('.llv-line__film');
             if (!strip) return;
-            const file = pixels(strip), count = own ? 1 : Number(strip.style.getPropertyValue('--cuts')), place = own ? 0 : one[0] - Number(strip.style.getPropertyValue('--at'));
+            const file = pixels(strip), place = own ? 0 : one[0] - Number(strip.style.getPropertyValue('--at'));
             const draw = function () {
                 if (one !== cell() || whole === one) return;
+                const count = own ? 1 : Math.round(file.naturalWidth / file.naturalHeight * 1.5); // Each cut is 2 wide and 3 high.
+                if (place >= count) { screen.replaceChildren(); return; } // It comes with the rest of the strip.
                 const wide_cut = file.naturalWidth / count, high = file.naturalHeight / (own ? 1 : of_year.length);
                 const part_high = Math.min(high, wide_cut * 9 / 16);
                 const canvas = el('canvas');
@@ -176,6 +180,29 @@
             };
             if (file.complete && file.naturalWidth) draw(); else file.decode().then(draw, function () {});
         }
+
+        /** Where the strips slide, a line has only its first cuts (AAT_Races_Page::START). The whole strip takes their place. */
+        function fill(one) {
+            const start = one.querySelector('.llv-line__start'), first = start && start.querySelector('img');
+            if (!first || coming.has(one)) return;
+            const strip = first.cloneNode(); // Outside of its <picture> it takes the whole file.
+            const done = function () { coming.delete(one); };
+            strip.loading = 'eager';
+            strip.decoding = 'sync';
+            coming.add(one);
+            strip.decode().then(function () {
+                start.replaceWith(strip);
+                done();
+                if (one === lines[line] && !screen.firstChild) wash();
+            }, done);
+        }
+
+        const rest = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) { if (entry.isIntersecting) { rest.unobserve(entry.target); fill(entry.target); } });
+        });
+        const complete = function () { early = false; lines.forEach(function (one) { rest.observe(one); }); };
+        Atlas.complete(complete);
+        ['scroll', 'pointerdown'].forEach(function (name) { film.addEventListener(name, complete, { signal: controller.signal, once: true, passive: true }); }); // A hand does not wait for it.
 
         /** The whole scene. The pictures below it go when it stands. */
         function reveal(slow) {
@@ -199,10 +226,11 @@
             lines[line].classList.remove('is-on');
             line = at;
             index = place;
-            whole = null;
+            whole = how === 'first' && screen.firstChild ? one : null;
             lines[line].classList.add('is-on');
             const now = said(line, one);
             words.forEach(function (part, i) { part.textContent = now.words[i]; });
+            fit();
             go.href = door.href = now.url;
             stage.classList.toggle('is-slow', soft);
             stage.classList.toggle('is-late', one[0] > last * .56);
@@ -226,11 +254,19 @@
             return best;
         }
 
+        /** A long name that does not fit into its lines, or words that are higher than their field, get smaller letters. */
+        function fit() {
+            lens.classList.remove('is-long');
+            const name = words[1], race = words[2].parentNode, above = words[0].offsetTop < name.offsetTop - 12 ? words[0].offsetHeight : 0;
+            lens.classList.toggle('is-long', [name, race].some(function (part) { return part.scrollHeight > part.clientHeight + 2; }) || above + name.offsetHeight + race.offsetHeight > name.parentNode.clientHeight);
+        }
+        if (document.fonts) document.fonts.ready.then(fit);
+
         const speak = function () { spoken.textContent = words.map(function (part) { return part.textContent; }).filter(Boolean).join(', '); };
 
         /* ---- By itself --------------------------------------------------- */
 
-        const waits = function () { return document.hidden || !inView || mouse || (over && !asked) || Atlas.touched(); };
+        const waits = function () { return early || coming.size > 0 || document.hidden || !inView || mouse || (over && !asked) || Atlas.touched(); };
 
         function next() {
             if (waits()) { timer = later(next, 500); return; }
@@ -491,6 +527,7 @@
         const turned = new ResizeObserver(function () {
             if (film.clientWidth === across) return;
             across = film.clientWidth;
+            fit();
             hold();
             if (!sliding()) return;
             const at = lines[line].getBoundingClientRect().top;
@@ -520,6 +557,7 @@
             window.cancelAnimationFrame(look);
             shot++;
             watch.disconnect();
+            rest.disconnect();
             turned.disconnect();
             controller.abort();
             shades.remove();

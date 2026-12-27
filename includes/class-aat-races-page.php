@@ -57,6 +57,9 @@ final class AAT_Races_Page extends AAT_Record_Page {
     const CUTS = array(16, 24, 36, 60);
     const CUT_SIZE = '(min-width: 1100px) and (hover: hover) calc(%1$d * min(0.82vw - 0.7px, 2.4vh - 6px)), calc(%1$d * 30px)'; // A tenth less than the painted width: nobody sees it, and a MacBook needs half of the bytes.
     const FIRST_LINES = 6; // They stand on the first screen of a phone.
+    /** Where the strips slide, the first look needs only the cuts beside the names. So many are in view on a large tablet. The script brings the whole strips after it. */
+    const START = 22;
+    const SLIDES = '(scripting: enabled) and (max-width: 1099.98px), (scripting: enabled) and (hover: none)'; // ledger-races.css asks the same.
 
     // The lens: on a phone as wide as the screen, on a computer as wide as ledger-races.css says.
     const LENS_WIDTHS = array(500, 780, 1280);
@@ -293,10 +296,13 @@ final class AAT_Races_Page extends AAT_Record_Page {
         $html = '';
         if ($last >= $first) {
             $count = $last - $first + 1;
-            $url = AAT_PLUGIN_URL . 'assets/races/' . $slug . '-%d.webp?v=' . $version;
+            $url = AAT_PLUGIN_URL . 'assets/races/' . $slug . '-%s.webp?v=' . $version;
             $set = array_map(function ($cut) use ($url, $count) { return esc_url(sprintf($url, $cut)) . ' ' . $cut * $count . 'w'; }, self::CUTS);
             $html = '<img class="llv-line__film" src="' . esc_url(sprintf($url, 24)) . '" srcset="' . implode(', ', $set) . '" sizes="' . sprintf(self::CUT_SIZE, $count) . '" style="--at:' . ($newest - $last) . ';--cuts:' . $count . '"'
                 . ' width="' . 24 * $count . '" height="36" alt="" decoding="async"' . ($early ? '' : ' loading="lazy"') . '>';
+            if ($count > self::START) {
+                $html = '<picture class="llv-line__start" style="--start:' . self::START . '"><source media="' . self::SLIDES . '" srcset="' . esc_url(sprintf($url, 'start')) . '">' . $html . '</picture>';
+            }
         }
         foreach ($line['cells'] as $cell) {
             list($column, , $film, , $scene, , $part, $parts) = $cell;
@@ -526,7 +532,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
                 $items .= '<li class="llv-onward__item' . ($picture === '' ? ' is-plain' : '') . '"><a class="llv-onward__link" href="' . esc_url($race['url']) . '">' . $picture . '<span class="llv-onward__race">' . esc_html($race['name']) . '</span>'
                     . implode('', array_map(function ($line) { return '<span class="llv-onward__film">' . esc_html($line) . '</span>'; }, array_filter(array($years, $words), 'strlen'))) . '</a></li>';
             }
-            $html .= $items === '' ? '' : '<section class="llv llv-onward"><h2 class="llv-subtitle is-answer">' . esc_html($title) . '</h2><ul class="llv-onward__row">' . $items . '</ul></section>';
+            $html .= $items === '' ? '' : '<section class="llv llv-onward llv-later"><h2 class="llv-subtitle is-answer">' . esc_html($title) . '</h2><ul class="llv-onward__row">' . $items . '</ul></section>';
         }
         return $html . '<div class="llv llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '"><span>All ceremonies</span></a>'
             . '<a class="llv-link" href="' . esc_url(self::plugin()->get_database_url()) . '">The whole ledger</a></div>';
