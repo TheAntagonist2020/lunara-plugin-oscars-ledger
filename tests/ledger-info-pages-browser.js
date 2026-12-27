@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 const { WHITE, faint } = require('./tools/faint.cjs');
-const { faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
+const { drawn, faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
 
 const SIZES = [[320, 568], [390, 664], [664, 390], [874, 292], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]]; // Safari on an iPhone on its side, with its row of tabs, leaves 874 x 292.
 
@@ -399,6 +399,7 @@ describe('the about page', () => {
             await page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1');
             for (const index of [0, 1, 2, 3]) {
                 await tab(page, index).evaluate(node => node.click());
+                await drawn(page);
                 assert.deepEqual(await faint(page, '.llv-about__heading, .llv-about__play, .llv-about__unit, .llv-about__line, .llv-about__door'), [], `number ${index} at ${width}x${height}`);
             }
             for (const part of ['.llv-about-record__title', '.llv-about-record__parts dt, .llv-about-record__parts dd']) {
@@ -488,6 +489,7 @@ describe('the about page', () => {
             assert.equal(await number(page) === '12,056', state === '', 'The new nominations count');
             await tab(page, 0).click(); // Now the pieces have made the wall again, with the newest scene at the top.
             assert.equal(await number(page), '98');
+            await drawn(page);
             seen.push(await page.screenshot({ clip }));
             await page.mouse.move(box.x + 8, box.y + 8);
             assert.match(await page.locator('.llv-about__label').innerText(), /One Battle after Another/);
@@ -522,6 +524,7 @@ describe('the about page', () => {
                 await page.mouse.move(x + 8, y + 8);
                 assert.match(await page.locator('.llv-about__label').innerText(), /The next one/);
                 await page.mouse.move(x + 8, y - 20);
+                await drawn(page);
                 assert.deepEqual((await color(page, { x: x + 4, y: y + 4, width: 40, height: 30 })).map(Math.round), [255, 0, 255], 'Then the new scene stands at the top');
             }
             await done();

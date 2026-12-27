@@ -110,10 +110,13 @@ async function open(address, { state = '', phone = false, width = phone ? 390 : 
     return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };
 }
 
+/** Waits until a canvas shows what the last tap asked for: it draws in the next frame. A picture of the page does not wait for that in the engine of Safari. */
+const drawn = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+
 /** Another size of the window. The page answers in the next frame, in the engine of Safari one later. */
 async function resize(page, width, height) {
     await page.setViewportSize({ width, height });
-    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+    await drawn(page);
 }
 
 /** Waits for what comes in real time, such as a decoded picture: 10 seconds, not a number of turns, because a busy machine needs longer. */
@@ -154,4 +157,4 @@ const faults = (page, controls) => page.evaluate(controls => {
     return Array.from(new Set(wrong));
 }, controls);
 
-module.exports = { SITE, draw, faults, open, resize, start, stop, until };
+module.exports = { SITE, draw, drawn, faults, open, resize, start, stop, until };
