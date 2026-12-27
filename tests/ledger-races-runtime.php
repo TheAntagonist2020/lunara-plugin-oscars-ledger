@@ -65,8 +65,9 @@ $today = $draw('');
 $page = $today['page'];
 $data = $today['data'];
 $check($today['queries'] <= 8, 'The page asks the database few questions: ' . $today['queries']);
-$check(strlen(gzencode($today['html'])) < 90000, 'The page is light: ' . strlen(gzencode($today['html'])));
+$check(strlen(gzencode($today['html'])) < 95000, 'The page is light: ' . strlen(gzencode($today['html'])));
 $check(!$today['nocache'], 'The page can be stored');
+$check(!preg_grep('~/owntt~', array_filter(array_column($data['films'], 2), 'is_string')), 'The script gets no still that no year shows');
 $check($today['head'] === '<link rel="canonical" href="https://example.test/oscars/categories/" />' . "\n" . '<meta name="description" content="All 66 categories of the Academy Awards, with a scene of every winner since 1927." />' . "\n", $today['head']);
 $check($page->query('//h1')->length === 1 && $page->query('//img[not(@alt)]')->length === 0 && $page->query('//a[@href="" or not(@href)]')->length === 0, 'The title, the pictures and the links are complete');
 

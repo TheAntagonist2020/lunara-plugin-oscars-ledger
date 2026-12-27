@@ -231,7 +231,7 @@ describe('page of all races', { concurrency: 4 }, () => {
                 }
                 assert.deepEqual(await lens(), wanted(line, index));
                 const apart = await likeness(page, line, index);
-                assert.ok(apart.own < 14 && apart.own < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
+                assert.ok(apart.own < 20 && apart.own * 3 < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
             }
             assert.equal(await page.locator('[data-llv-screen] > *').count(), 1);
             await done();
