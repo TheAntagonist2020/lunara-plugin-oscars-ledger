@@ -208,14 +208,17 @@ describe('the wall', () => {
     });
 
     test('its pictures come before those below it, and nothing moves when they come', async () => {
+        const below = async ({ page, asked }) => { // The pictures that the page asked for, without those of the wall.
+            const own = await page.evaluate(() => Array.from(document.querySelectorAll('[data-wall-pieces] img'), image => `${image.src} ${image.srcset}`).join(' '));
+            return () => asked.filter(file => /\.jpg/.test(file) && !own.includes(file));
+        };
         for (const [state, phone] of [['', true], ['', false], ['?by=person', true], [`?entity=${STREEP},${HEPBURN}&compare=1`, true], ['?category=best-picture&decade=1930', false]]) {
             let come;
             const wall = new Promise(go => { come = go; });
             const { page, asked, done } = await open(HOME + state, { phone, complete: false, answer: async url => { if (/\.jpg$/.test(url.pathname)) await wall; } });
             await page.waitForSelector('[data-lle-stage].is-live');
             const stand = () => page.evaluate(() => Array.from(document.querySelectorAll('.lle > :not(.lle-stage), .lle > :not(.lle-stage) :not(img, noscript, option)'), node => { const box = node.getBoundingClientRect(); return [box.x, box.y, box.width, box.height].map(Math.round).join(' '); }));
-            const own = await page.evaluate(() => Array.from(document.querySelectorAll('[data-wall-pieces] img'), image => `${image.src} ${image.srcset}`).join(' '));
-            const files = () => asked.filter(file => /\.jpg/.test(file)), others = () => files().filter(file => !own.includes(file));
+            const others = await below({ page, asked }), files = () => asked.filter(file => /\.jpg/.test(file));
             const before = await stand();
             assert.ok(files().length > 5, `${state}: the wall asked for only ${files().length} pictures`);
             assert.deepEqual(others(), [], `${state}: these came before the wall was complete`);
@@ -236,6 +239,26 @@ describe('the wall', () => {
         await until(async () => !await place());
         assert.equal(await place(), 0, 'The pictures below the wall still wait after a choice');
         await early.done();
+        // The browser puts a visitor who comes back below the wall, before the script is there. No picture comes here, so the wall is never complete.
+        let put;
+        const there = new Promise(go => { put = go; });
+        const back = await open(HOME, {
+            phone: true, complete: false,
+            before: () => (function go() {
+                const list = document.querySelector('.lle-results');
+                if (list) list.scrollIntoView({ behavior: 'instant' });
+                requestAnimationFrame(window.scrollY ? () => requestAnimationFrame(() => fetch('/there').catch(() => {})) : go);
+            })(),
+            answer: async url => {
+                if (url.pathname === '/there') put();
+                if (url.pathname.endsWith('/ledger-explorer.js')) await there;
+                if (/\.jpg$/.test(url.pathname)) await new Promise(() => {});
+            }
+        });
+        const theirs = await below(back);
+        await until(() => theirs().length);
+        assert.ok(theirs().length, 'No picture for a visitor who starts below the wall');
+        await back.done();
         const { page, asked, done } = await open(HOME, { answer: url => url.pathname.endsWith('/ledger-explorer.js') ? { status: 503, body: '' } : null }); // The script does not come at all.
         const doors = await page.evaluate(() => Array.from(document.querySelectorAll('.lle-door img'), image => image.src)), come = () => asked.filter(file => doors.includes(file)).length;
         assert.equal(come(), 0);

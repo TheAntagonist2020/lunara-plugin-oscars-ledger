@@ -507,6 +507,12 @@ describe('live ledger', { concurrency: 4 }, () => {
             await lost.page.evaluate(() => document.getAnimations().forEach(wait => { wait.currentTime = 12001; }));
             assert.ok(await bring(lost.asked), `${view}: no picture without the scripts`);
             await lost.done();
+            const below = await open(view, { phone: true, slow: never, scripts: false }); // The browser puts a visitor who comes back below the first view, before the scripts are there.
+            await below.page.evaluate(() => new Promise(done => { document.querySelector('.llv-more').scrollIntoView({ behavior: 'instant' }); requestAnimationFrame(() => requestAnimationFrame(done)); }));
+            assert.deepEqual(below.asked, []);
+            for (const file of modules[view]) await below.page.addScriptTag({ content: script(file) });
+            assert.ok(await bring(below.asked), `${view}: no picture for a visitor who starts below the first view`);
+            await below.done();
         }
     });
 

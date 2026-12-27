@@ -96,10 +96,12 @@
 
     /**
      * What the visitor sees first comes first on a slow line. The pictures below it wait for `work`, or until the visitor
-     * goes on (.is-complete in ledger-live.css and ledger-mosaic.css). Their frames stand from the start.
+     * goes on (.is-complete in ledger-live.css and ledger-mosaic.css). Their frames stand from the start. A visitor whom
+     * the browser has put below it already, on the way back, sees them first.
      */
     function first(root, work, signal) {
         const go = function () { root.classList.add('is-complete'); };
+        if (window.scrollY > 0) { go(); return; }
         work.then(go, go);
         window.addEventListener('scroll', go, { once: true, passive: true, signal: signal });
     }
