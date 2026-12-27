@@ -1,208 +1,419 @@
 <?php
 /**
- * Oscars page store (2.8.14): eligibility, generation, capture and serve,
- * against the real class with WordPress and $wpdb stubbed.
+ * The store of finished pages (AAT_Page_Store), from the side of a visitor: a real web server answers every
+ * request with the real class in front of a small WordPress site (tests/fixtures/page-store-site.php).
  *
  * Run: php tests/page-store-runtime.php
  */
-if (getenv('AAT_STORE_CHILD') === '1') {
-    // Child process: serve one request from a pre-filled store and exit.
-    require __DIR__ . '/page-store-stubs.inc';
-    $GLOBALS['wpdb']->rows = unserialize(base64_decode(getenv('AAT_STORE_ROWS')));
-    $_SERVER['REQUEST_URI'] = getenv('AAT_STORE_URI');
-    AAT_Page_Store::maybe_serve();
-    echo 'FELL-THROUGH';
-    exit;
+
+foreach (array('pdo_sqlite', 'curl') as $extension) {
+    if (!extension_loaded($extension)) { fwrite(STDERR, "The $extension extension is required.\n"); exit(1); }
 }
 
-require __DIR__ . '/page-store-stubs.inc';
+$folder = sys_get_temp_dir() . '/lunara-page-store-' . getmypid();
+$servers = array();
+register_shutdown_function(static function () use ($folder, &$servers) {
+    foreach ($servers as $server) { proc_terminate($server); proc_close($server); }
+    if (is_dir($folder)) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+            $file->isDir() ? rmdir($file) : unlink($file);
+        }
+        rmdir($folder);
+    }
+});
+mkdir($folder);
+
+/** Starts the site at a free address. */
+function start_site($folder, $settings = array()) {
+    global $servers;
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+    $address = stream_socket_get_name($socket, false);
+    fclose($socket);
+    $environment = array_merge(getenv(), array('AAT_SITE_DIR' => $folder, 'AAT_SITE_URL' => 'http://' . $address, 'PHP_CLI_SERVER_WORKERS' => '6'), $settings);
+    $servers[] = proc_open(array(PHP_BINARY, '-d', 'display_errors=1', '-S', $address, __DIR__ . '/fixtures/page-store-site.php'), array(1 => array('file', $folder . '/server.log', 'a'), 2 => array('file', $folder . '/server.log', 'a')), $pipes, null, $environment);
+    for ($n = 0; $n < 100 && !@fsockopen('tcp://' . $address, -1, $code, $text, 1); $n++) { usleep(50000); }
+    return 'http://' . $address;
+}
+
+$site = start_site($folder);
+putenv('AAT_SITE_DIR=' . $folder);
+putenv('AAT_SITE_URL=' . $site);
+require __DIR__ . '/fixtures/page-store-site.php';
+
+/* ---- Tools ---- */
 
 $checks = 0;
-function ps_assert($ok, $msg) {
-    global $checks;
+function same($got, $want, $what) {
+    global $checks, $folder;
     ++$checks;
-    if (!$ok) {
-        fwrite(STDERR, "FAIL: $msg\n");
+    if ($got !== $want) {
+        fwrite(STDERR, "FAIL: $what\nWanted: " . var_export($want, true) . "\nGot: " . var_export($got, true) . "\n" . substr((string) @file_get_contents($folder . '/server.log'), -1500));
         exit(1);
     }
 }
-function ps_request($uri, $cookies = array(), $method = 'GET') {
-    $_SERVER['REQUEST_URI'] = $uri;
-    $_SERVER['REQUEST_METHOD'] = $method;
-    $_COOKIE = $cookies;
-    return AAT_Page_Store::eligible_request();
+
+/** One visit. @return array{state:string,code:int,html:string,headers:array,drawing:int,seconds:float} */
+function visit($path, $headers = array(), $method = 'GET') {
+    global $site;
+    $found = array();
+    $handle = curl_init((strpos($path, 'http') === 0 ? '' : $site) . $path);
+    curl_setopt_array($handle, array(
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_NOBODY => $method === 'HEAD', CURLOPT_TIMEOUT => 20,
+        CURLOPT_HEADERFUNCTION => static function ($handle, $line) use (&$found) {
+            $parts = explode(':', $line, 2);
+            if (isset($parts[1])) { $found[strtolower($parts[0])][] = trim($parts[1]); }
+            return strlen($line);
+        },
+    ));
+    $html = (string) curl_exec($handle);
+    return array(
+        'state' => $found['x-aat-store'][0] ?? 'none',
+        'code' => curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
+        'html' => $html,
+        'headers' => $found,
+        'drawing' => preg_match('/Drawing (\d+)/', $html, $number) ? (int) $number[1] : 0,
+    );
 }
+function state($path, $headers = array(), $method = 'GET') { return visit($path, $headers, $method)['state']; }
 
-// ---- Eligibility --------------------------------------------------------------
-ps_assert(is_array(ps_request('/oscars/title/tt0120338/')), 'A title page is storable.');
-ps_assert(is_array(ps_request('/oscars/name/nm0000658/')) && is_array(ps_request('/oscars/name/lnm-some-person/')), 'Person pages (IMDb and local ids) are storable.');
-ps_assert(is_array(ps_request('/oscars/ceremony/70/')) && is_array(ps_request('/oscars/ceremony/70/?ledger=full')), 'A ceremony and its full ballot are storable.');
-ps_assert(is_array(ps_request('/oscars/category/best-picture/?history=full')), 'A category history variant is storable.');
-ps_assert(is_array(ps_request('/oscars/ceremonies/')), 'The ceremonies index is storable.');
-ps_assert(ps_request('/oscars/') === null, 'The /oscars/ portal (a theme page) is left to the platform.');
-ps_assert(ps_request('/oscars/explore/') === null, 'The Explorer is not stored.');
-ps_assert(ps_request('/oscars/title/tt0120338') === null, 'Only the canonical trailing-slash URL is stored.');
-ps_assert(ps_request('/oscars/title/tt0120338/?utm_source=x') === null && ps_request('/oscars/ceremony/70/?view=table') === null, 'Any other query string renders fresh.');
-ps_assert(ps_request('/oscars/title/tt0120338/', array('wordpress_logged_in_abc' => 'x')) === null, 'Logged-in visitors never get a stored page.');
-ps_assert(ps_request('/oscars/title/tt0120338/', array('wp-postpass_abc' => 'x')) === null && ps_request('/oscars/title/tt0120338/', array('comment_author_abc' => 'x')) === null, 'Password and commenter cookies bypass the store.');
-ps_assert(is_array(ps_request('/oscars/title/tt0120338/', array('_ga' => 'x', 'wordpress_test_cookie' => 'x'))), 'Analytics and the test cookie do not.');
-ps_assert(ps_request('/oscars/title/tt0120338/', array(), 'POST') === null, 'Only GET and HEAD.');
-$_SERVER['HTTP_X_WP_NONCE'] = 'n';
-ps_assert(ps_request('/oscars/title/tt0120338/') === null, 'A request carrying a nonce bypasses the store.');
-unset($_SERVER['HTTP_X_WP_NONCE']);
-$GLOBALS['options']['blog_public'] = '0';
-ps_assert(ps_request('/oscars/title/tt0120338/') === null, 'A private site never serves stored pages.');
-$GLOBALS['options']['blog_public'] = '1';
-$GLOBALS['options']['aat_page_store_mode'] = 'off';
-ps_assert(ps_request('/oscars/title/tt0120338/') === null, 'The kill switch turns the store off.');
-unset($GLOBALS['options']['aat_page_store_mode']);
-$a = ps_request('/oscars/ceremony/70/');
-$b = ps_request('/oscars/ceremony/70/?ledger=full');
-ps_assert($a['key'] !== $b['key'], 'Each variant has its own key.');
+/** Waits until the site has drawn this page again. */
+function wait_for_drawing($path, $number) {
+    global $wpdb;
+    for ($n = 0; $n < 100; $n++) {
+        if ((int) $wpdb->get_var($wpdb->prepare('SELECT times FROM drawn WHERE path = %s', $path)) >= $number) { usleep(300000); return; }
+        usleep(50000);
+    }
+}
+/** Makes all stored pages and the last change older. */
+function let_time_pass($seconds) {
+    global $wpdb;
+    $wpdb->suppress_errors(true); // Before the first page is kept there is no table.
+    $wpdb->query("UPDATE wp_aat_page_store SET stored_at = stored_at - $seconds");
+    $wpdb->suppress_errors(false);
+    $wpdb->query("UPDATE wp_options SET option_value = option_value - $seconds WHERE option_name = 'aat_page_store_changed'");
+    update_option(AAT_Page_Store::FIRST_OPTION, array_map(static function ($time) use ($seconds) { return $time - $seconds; }, get_option(AAT_Page_Store::FIRST_OPTION, array())));
+    $wpdb->query('DELETE FROM locks');
+}
+/** The next run of the job. @return string[] The addresses that it asked for. */
+function run_job() {
+    global $site;
+    $asked = array();
+    $GLOBALS['before_request'] = static function ($url) use (&$asked, $site) { $asked[] = substr($url, strlen($site)); };
+    wp_clear_scheduled_hook(AAT_Page_Store::RUN_HOOK); // WP-Cron takes the event out before it runs.
+    do_action(AAT_Page_Store::RUN_HOOK);
+    AAT_Page_Store::flush();
+    unset($GLOBALS['before_request']);
+    return $asked;
+}
+function next_run_in() { return (wp_next_scheduled(AAT_Page_Store::RUN_HOOK) ?: 0) - time(); }
+function forget_everything() { global $wpdb; $wpdb->query('DELETE FROM wp_aat_page_store'); update_option(AAT_Page_Store::FIRST_OPTION, array()); update_option(AAT_Page_Store::RUN_OPTION, array()); $wpdb->query('DELETE FROM locks'); }
 
-// ---- Generation ---------------------------------------------------------------
-$gen = function () {
-    $r = new ReflectionProperty('AAT_Page_Store', 'generation_cache');
-    $r->setAccessible(true);
-    $r->setValue(null, null);
-    return AAT_Page_Store::generation();
-};
-$g1 = $gen();
-$GLOBALS['options']['aat_dataset_stamp'] = 'new-stamp';
-$g2 = $gen();
-ps_assert($g1 !== $g2, 'A new dataset stamp retires stored pages.');
+foreach (array(
+    array('ID' => 1, 'post_type' => 'page', 'post_name' => 'about', 'post_title' => 'About'),
+    array('ID' => 2, 'post_type' => 'page', 'post_name' => 'secret', 'post_password' => 'x'),
+    array('ID' => 3, 'post_type' => 'page', 'post_name' => 'oscars/ceremonies-page', 'post_title' => 'Ceremonies'),
+    array('ID' => 11, 'post_name' => 'heat', 'post_title' => 'Heat'),
+    array('ID' => 12, 'post_name' => 'am%c3%a9lie', 'post_title' => 'Amelie'),
+    array('ID' => 21, 'post_type' => 'journal', 'post_name' => 'news', 'post_title' => 'News'),
+    array('ID' => 31, 'post_type' => 'movie', 'post_name' => 'heat-1995', 'post_title' => 'The film Heat'),
+) as $post) { save_post($post); }
+update_option('stylesheet', 'lunara');
+AAT_Page_Store::flush();
+
+/* ---- A release: its first minute keeps no page ---------------------------------- */
+
+same(array(state('/'), state('/')), array('MISS', 'MISS'), 'In the first minute after a release no page is kept: its files can be half new');
+same(array(run_job(), next_run_in() > 50), array(array(), true), 'A run in that minute draws nothing and waits for its end');
+let_time_pass(100);
+
+/* ---- Every public page is kept, as the browser gets it --------------------------- */
+
+foreach (array('/', '/reviews/', '/reviews/page/2/', '/journal/', '/about/', '/reviews/heat/', '/journal/news/', '/film/heat-1995/', '/oscars/', '/oscars/explore/', '/oscars/wall/', '/oscars/ceremonies-page/', '/oscars/ceremony/98/', '/oscars/ceremony/98/?ledger=full', '/oscars/title/tt0120338/', '/oscars/name/nm0000658/', '/oscars/name/lnm-some-person/', '/oscars/category/best-picture/?history=full', '/journal/topic/awards/') as $path) {
+    $first = visit($path);
+    $second = visit($path);
+    same(array($first['state'], $second['state'], $second['code'], $second['html'] === $first['html']), array('MISS', 'HIT', 200, true), "$path is drawn one time, and the second visitor gets the same page from the store");
+}
+same(strpos(visit('/')['html'], '<script defer src="/boost.js"></script>') !== false, true, 'The copy has the changes that other plugins make in the finished page');
+$hit = visit('/reviews/heat/');
+same(array($hit['headers']['cache-control'], $hit['headers']['content-type']), array(array('public, max-age=300'), array('text/html; charset=UTF-8')), 'Headers of a stored page');
+$head = visit('/reviews/heat/', array(), 'HEAD');
+same(array($head['state'], $head['html']), array('HIT', ''), 'A HEAD request gets the headers');
+$drawn = visit('/reviews/post-99/?new=1');
+$clock = visit('/journal/topic/new/')['headers']['server-timing'][0];
+same(preg_match('/^aat-plugins-loaded;dur=\d+, aat-after-setup-theme;dur=\d+, aat-init;dur=\d+, aat-wp-loaded;dur=\d+, aat-wp;dur=\d+$/', $clock), 1, 'A page that is drawn says where its time went: ' . $clock);
+
+/* ---- One page, one copy ------------------------------------------------------------ */
+
+same(state('/reviews/heat/?utm_source=x&utm_medium=social&fbclid=abc'), 'HIT', 'A visitor from a social network gets the stored page');
+same(array(state('/film/new/?utm_source=x'), state('/film/new/')), array('MISS', 'MISS'), 'A page that was drawn with such an address is not kept: its links can repeat the address');
+same(array(state('/reviews/am%C3%A9lie/'), state('/reviews/am%c3%a9lie/')), array('MISS', 'HIT'), 'Both forms of a letter in the address lead to one copy');
+same(visit('/oscars/ceremony/98/')['html'] === visit('/oscars/ceremony/98/?ledger=full')['html'], false, 'A full list of the ledger has a copy of its own');
+
+/* ---- Who never gets a stored page ---------------------------------------------------- */
+
+foreach (array(
+    'a person who is logged in' => array('/reviews/heat/', array('Cookie: wordpress_logged_in_abc=x')),
+    'a person with the password of a page' => array('/reviews/heat/', array('Cookie: wp-postpass_abc=x')),
+    'a person who wrote a comment' => array('/reviews/heat/', array('Cookie: comment_author_abc=x')),
+    'a request with a nonce' => array('/reviews/heat/', array('X-WP-Nonce: abc')),
+    'a program that asks for Markdown' => array('/reviews/heat/', array('Accept: text/markdown, text/html;q=0.5')),
+    'a program that asks for JSON' => array('/reviews/heat/', array('Accept: application/json')),
+    'an address with another query' => array('/reviews/heat/?cb=1', array()),
+    'a full list outside of the ledger' => array('/reviews/heat/?ledger=full', array()),
+    'an address without its last slash' => array('/reviews/heat', array()),
+    'the administration' => array('/wp-admin/', array()),
+    'a feed' => array('/feed/', array()),
+) as $who => $request) {
+    same(state($request[0], $request[1]), 'none', "Not from the store: $who");
+}
+same(state('/reviews/heat/', array(), 'POST'), 'none', 'Not from the store: a form that is sent');
+same(state('/reviews/heat/', array('Cookie: _ga=1; wordpress_test_cookie=1', 'Accept: text/html,application/xhtml+xml,*/*;q=0.8')), 'HIT', 'The cookies of statistics change nothing');
+
+/* ---- What is never kept ---------------------------------------------------------------- */
+
+foreach (array('/missing/', '/search/', '/secret/', '/moved/', '/cookie/', '/no-cache/', '/noindex/', '/form/', '/script/', '/broken/', '/busy/', '/overtaken/') as $path) {
+    visit($path);
+    same(state($path), 'MISS', "Never kept: $path");
+}
+let_time_pass(100); // The page /overtaken/ had an edit during its drawing.
+
+/* ---- An old page goes out at once, and the site draws it again behind the visitor ---------- */
+
+forget_everything();
+foreach (array('/', '/reviews/heat/') as $path) { visit($path); }
+let_time_pass(1900);
+$before = visit('/')['drawing'];
+same(state('/reviews/heat/'), 'HIT', 'After half an hour a review is still new');
+wait_for_drawing('/', $before + 1);
+$after = visit('/');
+same(array($after['state'], $after['drawing']), array('HIT', $before + 1), 'After half an hour Home is drawn again, for the next visitor');
+let_time_pass(1900);
+$old = visit('/');
+same(array($old['state'], $old['headers']['cache-control'], $old['drawing']), array('STALE', array('public, max-age=30'), $before + 1), 'This visitor gets the old page, and the caches keep it only for a short time');
+foreach (range(1, 4) as $n) { visit('/'); }
+wait_for_drawing('/', $before + 2);
+same(visit('/')['drawing'], $before + 2, 'Many visitors start one drawing');
+let_time_pass(90000);
+$review = visit('/reviews/heat/');
+same($review['state'], 'STALE', 'After a day a review is old');
+wait_for_drawing('/reviews/heat/', $review['drawing'] + 1);
+let_time_pass(AAT_Page_Store::MAX_AGE + 5);
+same(state('/reviews/heat/'), 'MISS', 'After 3 days the copy does not go out any more');
+
+/* ---- An edit -------------------------------------------------------------------------------- */
+
+foreach (array('/', '/reviews/', '/journal/', '/journal/news/', '/film/heat-1995/', '/oscars/title/tt0113277/') as $path) { visit($path); }
+let_time_pass(60);
+save_post(array('ID' => 11, 'post_title' => 'Heat, corrected'));
+same(state('/reviews/heat/'), 'HIT', 'All changes of one request count at its end');
+AAT_Page_Store::flush();
+$review = visit('/reviews/heat/');
+same(array($review['state'], strpos($review['html'], 'Heat, corrected') !== false), array('MISS', true), 'The old text of an edited review never goes out again');
+same(state('/journal/news/'), 'STALE', 'Any other page can show the review too, so it is old');
+same(array_slice(array_keys(get_option(AAT_Page_Store::FIRST_OPTION)), 0, 4), array('/reviews/heat/', '/film/heat-1995/', '/', '/reviews/'), 'The next run begins with the review, the page of its film, Home and the lists');
+same(next_run_in() <= 20, true, 'It starts soon');
+
+let_time_pass(100);
+save_post(array('ID' => 13, 'post_name' => 'ronin', 'post_title' => 'Ronin'));
+AAT_Page_Store::flush();
+foreach (array('/', '/reviews/') as $path) {
+    $list = visit($path);
+    same(array($list['state'], strpos($list['html'], 'Ronin') !== false), array('MISS', true), "A new review is on $path for the first visitor");
+}
+let_time_pass(100);
+visit('/reviews/ronin/');
+save_post(array('ID' => 13, 'post_status' => 'trash', 'post_name' => 'ronin__trashed'));
+AAT_Page_Store::flush();
+same(array(state('/reviews/ronin/'), strpos(visit('/reviews/')['html'], 'Ronin')), array('MISS', false), 'A review in the trash leaves the site at once');
+
+let_time_pass(100);
+$changed = get_option(AAT_Page_Store::CHANGED_OPTION);
+$GLOBALS['comments'] = array(7 => (object) array('comment_approved' => 'spam', 'comment_post_ID' => 11), 8 => (object) array('comment_approved' => '1', 'comment_post_ID' => 11));
+do_action('comment_post', 7);
+do_action('transition_comment_status', 'spam', 'unapproved', $GLOBALS['comments'][7]);
+do_action('updated_post_meta', 1, 11, '_edit_lock', 'x');
+do_action('updated_post_meta', 1, 11, '_lunara_score', 'x');
+update_option('lunara_review_wall', array('new'));
+save_post(array('ID' => 14, 'post_status' => 'draft'));
+AAT_Page_Store::flush();
+same(get_option(AAT_Page_Store::CHANGED_OPTION), $changed, 'Spam, a draft, the lock of the editor, and what the theme notes for itself while it draws a page, change no page');
+define('DOING_CRON', true); // From here on this process is WP-Cron.
+visit('/reviews/heat/');
+do_action('updated_post_meta', 1, 11, '_lunara_score', 'x');
+AAT_Page_Store::flush();
+same(array(state('/reviews/heat/'), state('/journal/news/')), array('MISS', 'STALE'), 'A new score of a review');
+let_time_pass(100);
+visit('/reviews/heat/');
+do_action('comment_post', 8);
+AAT_Page_Store::flush();
+same(state('/reviews/heat/'), 'MISS', 'A comment that everybody can read');
+let_time_pass(100);
+visit('/reviews/heat/');
+do_action('lunara_image_framing_updated', 11, 0, 'hero');
+AAT_Page_Store::flush();
+same(state('/reviews/heat/'), 'MISS', 'Another part of the picture of a review');
+let_time_pass(100);
+foreach (array('/oscars/title/tt0113277/', '/oscars/title/tt0113277/?ledger=full', '/oscars/ceremony/68/') as $path) { visit($path); }
+AAT_Page_Store::titles_changed(array('tt0113277'));
+AAT_Page_Store::flush();
+same(array(state('/oscars/title/tt0113277/'), state('/oscars/title/tt0113277/?ledger=full'), state('/oscars/ceremony/68/')), array('MISS', 'MISS', 'STALE'), 'The page of a film in the ledger shows its review');
+let_time_pass(100);
+foreach (array('update_option' => array('lunara_review_wall', array('newer')), 'do_action' => array('aat_after_data_import', 'pictures')) as $change => $values) {
+    wait_for_drawing('/journal/news/', visit('/journal/news/')['drawing'] + 1);
+    $change(...$values);
+    AAT_Page_Store::flush();
+    same(state('/journal/news/'), 'STALE', 'A new Review Wall or new pictures make the pages old');
+    let_time_pass(100);
+}
+AAT_Page_Store::$hold = true;
+$changed = get_option(AAT_Page_Store::CHANGED_OPTION);
+do_action('updated_post_meta', 1, 11, '_lunara_score', 'y');
 AAT_Page_Store::bump('test');
-$g3 = $gen();
-ps_assert($g3 !== $g2 && $GLOBALS['options']['aat_page_store_generation'] === '1', 'A bump retires stored pages.');
-ps_assert(!empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A bump queues warming.');
+AAT_Page_Store::flush();
+same(get_option(AAT_Page_Store::CHANGED_OPTION), $changed, 'An import that holds the pages retires them itself');
+AAT_Page_Store::$hold = false;
 
-$before = $GLOBALS['options']['aat_page_store_generation'];
-AAT_Page_Store::on_option_updated('theme_mods_lunara-theme-blocks');
-ps_assert($GLOBALS['options']['aat_page_store_generation'] !== $before, 'Saving theme mods (Site Studio, Customizer) retires stored pages.');
-$before = $GLOBALS['options']['aat_page_store_generation'];
-AAT_Page_Store::on_option_updated('some_other_option');
-AAT_Page_Store::on_post_status('publish', 'publish', (object) array('post_type' => 'review'));
-AAT_Page_Store::on_post_status('publish', 'draft', (object) array('post_type' => 'post'));
-ps_assert($GLOBALS['options']['aat_page_store_generation'] === $before, 'Unrelated options, review re-saves and other post types do not.');
-AAT_Page_Store::on_post_status('publish', 'draft', (object) array('post_type' => 'review'));
-ps_assert($GLOBALS['options']['aat_page_store_generation'] !== $before, 'Publishing a review retires stored pages.');
-$GLOBALS['options']['aat_page_store_generation'] = '1';
-$g3 = $gen();
+/* ---- A change of the look or of the ledger ------------------------------------------------------ */
 
-// ---- Capture ------------------------------------------------------------------
-$req = ps_request('/oscars/title/tt0120338/');
-$html = '<!doctype html><html><body>' . str_repeat('Titanic ', 3000) . '</body></html>';
-$store = new ReflectionMethod('AAT_Page_Store', 'store_if_clean');
-$store->setAccessible(true);
-AAT_Page_Store::$test_headers = array('Content-Type: text/html');
-$store->invoke(null, $req, $html);
-$row = $GLOBALS['wpdb']->rows[$req['key']] ?? null;
-ps_assert(is_array($row) && gzuncompress($row['html']) === $html && $row['generation'] === $g3 && $row['path'] === '/oscars/title/tt0120338/', 'A clean 200 page is stored compressed under the current generation.');
-$GLOBALS['wpdb']->rows = array();
-$store->invoke(null, $req, '<html>tiny</html>');
-ps_assert(empty($GLOBALS['wpdb']->rows), 'A suspiciously small page is not stored.');
-AAT_Page_Store::$test_headers = array('Set-Cookie: x=1');
-$store->invoke(null, $req, $html);
-ps_assert(empty($GLOBALS['wpdb']->rows), 'A page that sets a cookie is not stored.');
-AAT_Page_Store::$test_headers = array('Cache-Control: no-cache, must-revalidate');
-$store->invoke(null, $req, $html);
-ps_assert(empty($GLOBALS['wpdb']->rows), 'A no-cache page is not stored.');
-AAT_Page_Store::$test_headers = array();
-AAT_Page_Store::$test_status = 404;
-$store->invoke(null, $req, $html);
-ps_assert(empty($GLOBALS['wpdb']->rows), 'A non-200 page is not stored.');
-AAT_Page_Store::$test_status = 200;
+$looks = array(
+    'the Customizer or Site Studio' => static function () { update_option('theme_mods_lunara', array('size' => mt_rand())); },
+    'a widget' => static function () { update_option('widget_text', array(mt_rand())); },
+    'a menu' => static function () { do_action('wp_update_nav_menu', 3); },
+    'a plugin that is switched on' => static function () { do_action('activated_plugin', 'x/x.php'); },
+    'a template' => static function () { do_action('transition_post_status', 'publish', 'publish', (object) array('ID' => 90, 'post_type' => 'wp_template')); },
+    'an import of the ledger' => static function () { do_action('aat_after_data_import', 'full', 1); },
+    'a new ledger' => static function () { do_action('aat_ledger_swapped'); },
+);
+foreach ($looks as $what => $change) {
+    visit('/reviews/heat/');
+    visit('/oscars/ceremony/98/');
+    same(array(state('/reviews/heat/'), state('/oscars/ceremony/98/')), array('HIT', 'HIT'), "Before: $what");
+    $change();
+    AAT_Page_Store::flush();
+    same(array(state('/reviews/heat/'), state('/oscars/ceremony/98/')), array('MISS', 'MISS'), "No page with the old look goes out after $what");
+}
+touch($folder . '/themes/lunara/style.css', time() - 100);
+visit('/reviews/heat/');
+same(state('/reviews/heat/'), 'MISS', 'A release of the theme: no old page, and nothing kept in its first minute');
+let_time_pass(100);
+visit('/reviews/heat/');
+same(state('/reviews/heat/'), 'HIT', 'After that minute the pages are kept again');
+$dates = array(time() - 90, time() - 100);
+foreach (array(1, 2) as $round) {
+    foreach ($dates as $date) {
+        touch($folder . '/themes/lunara/style.css', $date);
+        visit('/reviews/heat/');
+        if ($round === 1) { let_time_pass(100); }
+    }
+}
+same(state('/reviews/heat/'), 'HIT', 'Two servers with other dates on the same files do not take turns with a release');
 
-// ---- Serve (child process, because a hit exits) --------------------------------
-$store->invoke(null, $req, $html);
-$rows = base64_encode(serialize($GLOBALS['wpdb']->rows));
-$run = function ($uri, $rows_b64) {
-    return ps_run_child(__FILE__, array('AAT_STORE_CHILD' => '1', 'AAT_STORE_URI' => $uri, 'AAT_STORE_ROWS' => $rows_b64, 'AAT_TEST_STAMP' => 'new-stamp', 'AAT_TEST_GEN' => '1'));
-};
-$out = $run('/oscars/title/tt0120338/', $rows);
-if ($out !== $html) { fwrite(STDERR, substr($out, 0, 400)); } ps_assert($out === $html, 'A stored page is served whole, and the request stops there.');
-$out = $run('/oscars/title/tt0111161/', $rows);
-ps_assert($out === 'FELL-THROUGH', 'A page with no row falls through to WordPress.');
-$old = $GLOBALS['wpdb']->rows;
-foreach ($old as $k => $r) { $old[$k]['stored_at'] = time() - AAT_Page_Store::MAX_AGE - 5; }
-$out = $run('/oscars/title/tt0120338/', base64_encode(serialize($old)));
-ps_assert($out === 'FELL-THROUGH', 'A row older than MAX_AGE is not served.');
-$old = $GLOBALS['wpdb']->rows;
-foreach ($old as $k => $r) { $old[$k]['generation'] = 'retired-gen-0000'; }
-$out = $run('/oscars/title/tt0120338/', base64_encode(serialize($old)));
-ps_assert($out === 'FELL-THROUGH', 'A row from a retired generation is not served.');
+/* ---- The job draws the pages before a visitor asks ------------------------------------------------ */
 
-// ---- Warming survives a killed run (2.8.15) -----------------------------------
-AAT_Page_Store::schedule(); // First request after a deploy: notices the generation and queues warming.
-$paths = AAT_Page_Store::warm_paths();
-ps_assert(count($paths) === 10 && in_array('/oscars/ceremony/6/', $paths, true) && in_array('/oscars/ceremony/1/', $paths, true) && in_array('/oscars/category/best-picture/', $paths, true), 'The warm list covers the indexes, every ceremony once and every category.');
-unset($GLOBALS['scheduled']['aat_page_store_warm']);
-$GLOBALS['warm_kill_after'] = 3;
-try { AAT_Page_Store::warm_batch(); } catch (RuntimeException $e) {}
-$q = $GLOBALS['options']['aat_page_store_warm_queue'];
-ps_assert(intval($q['offset']) === 3, 'A killed run keeps its place: progress is saved after every page.');
-ps_assert(!empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A killed run has already scheduled the next one.');
-unset($GLOBALS['scheduled']['aat_page_store_warm']);
-AAT_Page_Store::schedule();
-ps_assert(!empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A stalled queue with nothing scheduled is picked up again on the next request.');
-$GLOBALS['warm_kill_after'] = 0;
-AAT_Page_Store::warm_batch();
-ps_assert(count($GLOBALS['warm_requests']) === 10 && $GLOBALS['warm_requests'][3] === 'https://lunarafilm.test/oscars/ceremony/5/' && count(array_unique($GLOBALS['warm_requests'])) === 10, 'The next run carries on from where the killed one stopped, without repeating pages.');
-ps_assert(!isset($GLOBALS['options']['aat_page_store_warm_queue']) && empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A finished queue is removed and stops scheduling.');
+forget_everything();
+$all = array(
+    '/', '/reviews/', '/journal/', '/film/', '/oscars/ceremonies-page/', '/about/', '/oscars/explore/', '/oscars/wall/', '/oscars/connect/', '/oscars/race/', '/oscars/play/',
+    '/reviews/am%c3%a9lie/', '/reviews/heat/', '/journal/news/', '/oscars/categories/', '/oscars/ceremony/3/', '/oscars/ceremony/2/', '/oscars/ceremony/1/', '/oscars/category/best-picture/', '/oscars/category/directing/',
+);
+same(run_job(), $all, 'Home and the lists come first, then the hubs, then every review, article, ceremony and category, and no page with a password');
+foreach ($all as $path) { same(state($path), 'HIT', "The first visitor of $path does not wait"); }
 $report = AAT_Page_Store::report();
-ps_assert($report['warm_queue'] === null && $report['last_warm_run']['to'] === 10 && $report['last_warm_run']['total'] === 10, '/status can report the warm state.');
+same(array($report['mode'], $report['scope'], $report['rows'], $report['run']['pages'], $report['run']['left'], $report['run']['drawn'], $report['run']['error']), array('on', 'site', 20, 20, 0, 20, ''), 'The report of /status');
+same(next_run_in() > 250, true, 'With all pages in the store the job rests');
+same(run_job(), array(), 'The next run finds nothing to do');
+let_time_pass(1900);
+same(run_job(), array_slice($all, 0, 11), 'After half an hour it renews Home, the lists and the hubs');
+let_time_pass(86500);
+same(count(run_job()), 20, 'After a day it renews all pages');
+let_time_pass(60);
+save_post(array('ID' => 11, 'post_title' => 'Heat, again'));
+AAT_Page_Store::flush();
+let_time_pass(20);
+same(run_job(), array('/reviews/heat/', '/film/heat-1995/', '/', '/reviews/', '/journal/', '/film/'), 'After an edit it draws what shows the edit, and no other page');
+same(run_job(), array(), 'It does this one time');
 
-// ---- A run that cannot get going stops instead of looping every minute (2.8.20) --
-// On live, 2.8.14-2.8.19 threw a fatal inside warm_paths() on every run, and
-// because 2.8.15 schedules the next run first, WP-Cron re-ran the crash each
-// minute for days. The warmer must notice and stop.
-AAT_Page_Store::queue_warm();
-$GLOBALS['warm_requests'] = array();
-$GLOBALS['warm_paths_fail'] = true;
-AAT_Page_Store::warm_batch();
-$GLOBALS['warm_paths_fail'] = false;
-ps_assert(empty($GLOBALS['warm_requests']), 'Nothing is requested when the warm list cannot be built.');
-ps_assert(!isset($GLOBALS['options']['aat_page_store_warm_queue']) && empty($GLOBALS['scheduled']['aat_page_store_warm']), 'A run whose warm list throws gives up: queue removed, no next run scheduled.');
-$log = $GLOBALS['options']['aat_page_store_warm_log'];
-ps_assert(!empty($log['error']) && strpos($log['error'], 'boom') !== false, 'The failure is recorded for /status.');
+/* ---- A run that goes wrong -------------------------------------------------------------------------- */
 
-// Runs that die before saving a page (time limit, memory, an uncatchable
-// fatal): three in a row at the same page and the warmer stops.
-AAT_Page_Store::queue_warm();
-$GLOBALS['warm_kill_before'] = true;
-for ($i = 1; $i <= AAT_Page_Store::WARM_MAX_ATTEMPTS; $i++) {
-    unset($GLOBALS['scheduled']['aat_page_store_warm']);
-    $died = false;
-    try { AAT_Page_Store::warm_batch(); } catch (RuntimeException $e) { $died = true; }
-    ps_assert($died && !empty($GLOBALS['scheduled']['aat_page_store_warm']) && isset($GLOBALS['options']['aat_page_store_warm_queue']), "Dead run $i keeps the queue and a retry scheduled.");
+forget_everything();
+$asked = 0;
+$GLOBALS['before_request'] = static function ($url) use (&$asked) { if (++$asked === 3) { throw new RuntimeException('The server ends this run.'); } };
+wp_clear_scheduled_hook(AAT_Page_Store::RUN_HOOK);
+try { do_action(AAT_Page_Store::RUN_HOOK); } catch (RuntimeException $end) {}
+same(array($asked, next_run_in() > 50 && next_run_in() <= 60), array(3, true), 'When the server ends a run, the next one is planned already');
+same(run_job(), array(), 'It does not run beside another one');
+$wpdb->query('DELETE FROM locks');
+same(run_job(), array_values(array_diff($all, array('/', '/reviews/', '/journal/'))), 'The next run goes on, without the page that ended the last one');
+same(AAT_Page_Store::report()['run']['waiting'], array('/journal/'), 'That page waits');
+same(strpos(AAT_Page_Store::report()['run']['error'], 'the run ended at /journal/') !== false, true, 'The report names it');
+
+forget_everything();
+update_option('ledger_fails', 'yes');
+foreach (array(60, 60, 60, 3600) as $number => $seconds) {
+    same(array(run_job(), next_run_in() > $seconds - 10 && next_run_in() <= $seconds), array(array(), true), 'Without a list of the pages the job tries 3 times, then once an hour (try ' . ($number + 1) . ')');
+    $wpdb->query('DELETE FROM locks');
 }
-unset($GLOBALS['scheduled']['aat_page_store_warm']);
-AAT_Page_Store::warm_batch(); // one more attempt at the same page: gives up before requesting anything
-$GLOBALS['warm_kill_before'] = false;
-ps_assert(!isset($GLOBALS['options']['aat_page_store_warm_queue']) && empty($GLOBALS['scheduled']['aat_page_store_warm']), 'After ' . AAT_Page_Store::WARM_MAX_ATTEMPTS . ' runs die at the same page the warmer stops instead of retrying every minute.');
-$log = $GLOBALS['options']['aat_page_store_warm_log'];
-ps_assert(!empty($log['error']) && strpos($log['error'], 'offset 0') !== false, 'The stop is recorded with the page it stuck on.');
+same(strpos(AAT_Page_Store::report()['run']['error'], 'Error: Call to private method') !== false, true, 'The report gives the reason');
+delete_option('ledger_fails');
+same(count(run_job()), 20, 'When the reason is gone the job draws all pages');
 
-// Progress is not a strike: a run that saves even one page resets the count.
-AAT_Page_Store::queue_warm();
-$GLOBALS['warm_kill_after'] = 1;
-for ($i = 1; $i <= 5; $i++) {
-    $GLOBALS['warm_requests'] = array();
-    unset($GLOBALS['scheduled']['aat_page_store_warm']);
-    try { AAT_Page_Store::warm_batch(); } catch (RuntimeException $e) {}
-}
-$q = $GLOBALS['options']['aat_page_store_warm_queue'] ?? null;
-ps_assert(is_array($q) && intval($q['offset']) === 5 && !empty($GLOBALS['scheduled']['aat_page_store_warm']), 'Five runs that each die after one page keep going: progress resets the dead-run count.');
-$GLOBALS['warm_kill_after'] = 0;
-$GLOBALS['warm_requests'] = array();
-AAT_Page_Store::warm_batch();
-ps_assert(count($GLOBALS['warm_requests']) === 5 && !isset($GLOBALS['options']['aat_page_store_warm_queue']), 'The next healthy run finishes the remaining pages and clears the queue.');
-$log = $GLOBALS['options']['aat_page_store_warm_log'];
-ps_assert(empty($log['error']) && $log['to'] === 10, 'A finished run replaces the old failure record.');
+forget_everything();
+$GLOBALS['before_request'] = static function ($url) {
+    if (substr($url, -7) === '/about/') { touch(AAT_SITE_DIR . '/themes/lunara/style.css', time() - 50); }
+};
+do_action(AAT_Page_Store::RUN_HOOK);
+unset($GLOBALS['before_request']);
+same(array(AAT_Page_Store::report()['rows'], AAT_Page_Store::report()['run']['waiting']), array(5, array()), 'A release during a run: the pages after it are not kept in its first minute, and none of them has to wait');
+let_time_pass(100);
+same(run_job(), $all, 'The run after it draws all pages with the new look');
 
-// ---- Wiring -------------------------------------------------------------------
-$main = file_get_contents(dirname(__DIR__) . '/academy-awards-table.php');
-ps_assert(strpos($main, "AAT_Page_Store::maybe_serve();") !== false && strpos($main, "AAT_Page_Store::maybe_serve();") < strpos($main, 'class Academy_Awards_Table'), 'The store serves at plugin include time, before the main class loads.');
-ps_assert(substr_count($main, "AAT_Page_Store::bump(") >= 2, 'Data-changing cache clears retire stored pages.');
+forget_everything();
+save_post(array('ID' => 4, 'post_type' => 'page', 'post_name' => 'busy'));
+save_post(array('ID' => 5, 'post_type' => 'page', 'post_name' => 'moved'));
+save_post(array('ID' => 6, 'post_type' => 'page', 'post_name' => 'no-cache'));
+AAT_Page_Store::flush();
+update_option(AAT_Page_Store::FIRST_OPTION, array());
+let_time_pass(100);
+$asked = run_job();
+same(array(end($asked), next_run_in() > 250), array('/busy/', true), 'When the site has a problem the run stops and leaves it alone for 5 minutes');
+same(count(run_job()), 23 - count($asked), 'Then it goes on with the other pages');
+same(array(run_job(), AAT_Page_Store::report()['run']['waiting']), array(array(), array('/no-cache/', '/moved/', '/busy/')), 'A page that cannot be kept is not asked for again and again');
 
+same($wpdb->errors, array(), 'No error of the database');
+
+/* ---- Rows that nobody can get, and the switches -------------------------------------------------------- */
+
+$rows = AAT_Page_Store::report()['rows'];
+$now = strtok(get_option(AAT_Page_Store::NOTED_OPTION), ',');
+$wpdb->query("INSERT INTO wp_aat_page_store (cache_key, generation, path, html, bytes, stored_at) VALUES ('old', 'another', '/x/', 'x', 1, " . time() . ")");
+$wpdb->query("INSERT INTO wp_aat_page_store (cache_key, generation, path, html, bytes, stored_at) VALUES ('older', '$now', '/y/', 'x', 1, " . (time() - AAT_Page_Store::MAX_AGE - 10) . ")");
+do_action('aat_page_store_daily');
+same(AAT_Page_Store::report()['rows'], $rows, 'The daily job deletes the rows of an old look and those that are too old');
+$wpdb->query('WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ' . (AAT_Page_Store::MAX_ROWS + 700) . ") INSERT INTO wp_aat_page_store SELECT 'n' || i, '$now', '/z/', 'x', 1, " . (time() - 5000) . ' FROM n');
+do_action('aat_page_store_daily');
+same(array(AAT_Page_Store::report()['rows'], state('/reviews/heat/')), array(AAT_Page_Store::MAX_ROWS, 'HIT'), 'It deletes the oldest pages when there are too many');
+
+update_option(AAT_Page_Store::SCOPE_OPTION, 'oscars');
+same(array(state('/reviews/heat/'), state('/'), state('/oscars/ceremony/3/'), state('/oscars/ceremonies-page/')), array('none', 'none', 'HIT', 'HIT'), 'The scope "oscars" keeps the store to the pages of the ledger');
+forget_everything();
+same(run_job(), array('/oscars/ceremonies-page/', '/oscars/categories/', '/oscars/ceremony/3/', '/oscars/ceremony/2/', '/oscars/ceremony/1/', '/oscars/category/best-picture/', '/oscars/category/directing/'), 'And the job too');
+delete_option(AAT_Page_Store::SCOPE_OPTION);
+update_option('blog_public', '0');
+same(array(state('/oscars/ceremony/3/'), run_job()), array('none', array()), 'A site that is not public has no store');
+update_option('blog_public', '1');
+update_option('aat_page_store_mode', 'off');
+same(array(state('/oscars/ceremony/3/'), run_job()), array('none', array()), 'The switch turns the store off');
+delete_option('aat_page_store_mode');
+
+/* ---- A server that cannot end an answer before its work ---------------------------------------------------- */
+
+$plain = start_site($folder, array('AAT_SITE_WITHOUT_FPM' => '1', 'AAT_SITE_URL' => $site));
+$site = $plain;
+putenv('AAT_SITE_URL=' . $site);
+forget_everything();
+visit('/oscars/ceremony/98/?ledger=full');
+let_time_pass(90000);
+visit('/oscars/ceremony/98/?ledger=full');
+same(array_keys(get_option(AAT_Page_Store::FIRST_OPTION)), array('/oscars/ceremony/98/?ledger=full'), 'There the next run draws the old page');
+
+same(preg_grep('/Warning|Notice|Fatal|Deprecated/', file($folder . '/server.log')), array(), 'No message of PHP');
 echo "Page store runtime passed: {$checks} checks.\n";

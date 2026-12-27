@@ -2,16 +2,15 @@
 /**
  * Film Dossier Cross-Links (F14) & /oscars/about/ Provenance (F15) behavioral test.
  *
- * Exercises production methods from academy-awards-table.php and AAT_Page_Store
- * over an in-memory SQLite wp_posts/wp_postmeta database plus rendered route
+ * Exercises production methods from academy-awards-table.php over an in-memory SQLite wp_posts/wp_postmeta database plus rendered route
  * outputs from tests/fixtures/ledger-routes.php:
  *   - Widened tt\d{6,10} IMDb title ID acceptance & malformed rejection
  *   - 0/5-safe get_review_score_display() including ACF reference fallback
  *   - get_debrief_appearances_for_title_id() (relational + legacy, word-boundary
  *     non-collision, self-review exclusion, dedupe + reason backfill, canonical
  *     role labels, publish-only privacy, transient pool caching)
- *   - Review/movie meta cache invalidation (evicting old & new tt IDs + single
- *     deferred AAT_Page_Store::bump_soon() at shutdown; draft edits no-op)
+ *   - Review/movie meta cache invalidation (evicting old & new tt IDs, and the
+ *     stored pages of these films; draft edits no-op)
  *   - Rendered film dossier review score, Debrief appearances (with and without
  *     a direct review), and /oscars/about/ Dalton Johnson hand-collated provenance
  *     and /oscars/explore/ link.
@@ -208,8 +207,13 @@ add_test_post($pdo, 108, 'review', 'publish', '2026-03-16 10:00:00', 'Ten Digit 
 
 $wpdb = new Crosslink_WPDB($pdo);
 
-// Load real AAT_Page_Store and extract real F14 methods from academy-awards-table.php.
-require dirname(__DIR__) . '/includes/class-aat-page-store.php';
+/** The page store, reduced to what the main class tells it (tests/page-store-runtime.php checks what it does then). */
+class AAT_Page_Store {
+    public static $titles = array();
+    public static function titles_changed($tt_ids) { self::$titles = array_merge(self::$titles, $tt_ids); }
+}
+
+// Extract real F14 methods from academy-awards-table.php.
 
 $source = file_get_contents(dirname(__DIR__) . '/academy-awards-table.php');
 function extract_aat_method($source, $name) {
@@ -301,7 +305,7 @@ $assert(count($aat->get_debrief_appearances_for_title_id('tt0120338', 2)) === 2,
 $ten_apps = $aat->get_debrief_appearances_for_title_id('tt1234567890', 6);
 $assert(count($ten_apps) === 1 && $ten_apps[0]['review_id'] === 107 && $ten_apps[0]['role_label'] === 'Career Context', '10-digit IMDb title must resolve Debrief appearances.');
 
-// 4. Review & movie meta cache invalidation + deferred AAT_Page_Store::bump_soon().
+// 4. Review & movie meta cache invalidation + the stored pages of the films.
 $GLOBALS['transients']['aat_debrief_refs_v1_tt0120338'] = array('stale');
 $GLOBALS['transients']['aat_debrief_refs_v1_tt0068646'] = array('stale');
 $GLOBALS['transients']['aat_review_ids_tt0120338_1'] = array(105);
@@ -310,36 +314,33 @@ $GLOBALS['transients']['aat_review_ids_tt0120338_5'] = array(105);
 $GLOBALS['transients']['aat_review_ids_tt0068646_3'] = array(101);
 $GLOBALS['transients']['aat_reviewed_award_post_ids_v1'] = array(105);
 $GLOBALS['deleted_transients'] = array();
-$gen_before = $GLOBALS['options']['aat_page_store_generation'];
 
-// Draft edit must NOT evict caches or schedule a bump.
+// Draft edit must NOT evict caches or take out a page.
 $aat->capture_review_meta_before_change(1, 106, '_lunara_imdb_title_id', 'tt0120338');
 $aat->on_review_or_movie_meta_changed(1, 106, '_lunara_imdb_title_id', 'tt0120338');
 $assert(empty($GLOBALS['deleted_transients']), 'Draft review meta edit must not evict transients.');
-$assert($GLOBALS['options']['aat_page_store_generation'] === $gen_before, 'Draft review meta edit must not bump page store.');
+$assert(AAT_Page_Store::$titles === array(), 'Draft review meta edit must not take out a stored page.');
 
-// Published review changing IMDb ID from tt0120338 -> tt0068646 evicts BOTH old and new keys and schedules deferred bump.
+// Published review changing IMDb ID from tt0120338 -> tt0068646 evicts BOTH old and new keys.
 $aat->capture_review_meta_before_change(2, 105, '_lunara_imdb_title_id', 'tt0068646');
 $GLOBALS['meta_store'][105]['_lunara_imdb_title_id'] = 'tt0068646';
 $aat->on_review_or_movie_meta_changed(2, 105, '_lunara_imdb_title_id', 'tt0068646');
-// Second meta write in same request (score change) must coalesce into the same single deferred bump.
+$assert(array_values(array_unique(AAT_Page_Store::$titles)) === array('tt0120338', 'tt0068646'), 'The stored pages of both films must go. Got: ' . json_encode(AAT_Page_Store::$titles));
+AAT_Page_Store::$titles = array();
 $aat->on_review_or_movie_meta_changed(3, 105, '_lunara_score', '4.5');
+$assert(AAT_Page_Store::$titles === array('tt0068646'), 'A new score must take out the stored page of the film.');
 
 $assert(!isset($GLOBALS['transients']['aat_debrief_refs_v1_tt0120338']) && !isset($GLOBALS['transients']['aat_debrief_refs_v1_tt0068646']), 'Both old and new tt Debrief transients must be evicted.');
 $assert(!isset($GLOBALS['transients']['aat_review_ids_tt0120338_1']) && !isset($GLOBALS['transients']['aat_review_ids_tt0120338_3']) && !isset($GLOBALS['transients']['aat_review_ids_tt0120338_5']), 'All known limit review-ID transients for old tt must be evicted.');
 $assert(!isset($GLOBALS['transients']['aat_review_ids_tt0068646_3']), 'Review-ID transient for new tt must be evicted.');
 $assert(!isset($GLOBALS['transients']['aat_reviewed_award_post_ids_v1']), 'Reviewed award pool transient must be evicted on IMDb meta change.');
-$assert($GLOBALS['options']['aat_page_store_generation'] === $gen_before, 'Deferred bump_soon() must wait until shutdown before incrementing generation.');
-$assert(!empty($GLOBALS['actions']['shutdown']), 'bump_soon() must register shutdown callback.');
 
-// Fire shutdown flush once: generation must advance by exactly 1 across multiple meta saves!
-AAT_Page_Store::flush_bump();
-$assert((int) $GLOBALS['options']['aat_page_store_generation'] === ((int) $gen_before + 1), 'Multiple meta edits in one request must coalesce into exactly ONE AAT_Page_Store::bump() at shutdown.');
-
-// Verify AAT_Page_Store::on_post_status('publish', 'publish', review) still does NOT immediately bump.
-$gen_after_flush = $GLOBALS['options']['aat_page_store_generation'];
-AAT_Page_Store::on_post_status('publish', 'publish', (object) array('post_type' => 'review'));
-$assert($GLOBALS['options']['aat_page_store_generation'] === $gen_after_flush, 'AAT_Page_Store::on_post_status(publish->publish) must keep existing no-op contract.');
+// A published review that leaves the site takes the page of its film with it.
+AAT_Page_Store::$titles = array();
+$aat->on_review_status_changed_invalidate_caches('publish', 'publish', (object) array('ID' => 105, 'post_type' => 'review'));
+$assert(AAT_Page_Store::$titles === array(), 'A saved review stays: the store itself takes out its page.');
+$aat->on_review_status_changed_invalidate_caches('trash', 'publish', (object) array('ID' => 105, 'post_type' => 'review'));
+$assert(in_array('tt0068646', AAT_Page_Store::$titles, true), 'The page of the film must lose the link to a review that left. Got: ' . json_encode(AAT_Page_Store::$titles));
 
 // 5. Rendered template verification via tests/fixtures/ledger-routes.php (F14 + F15).
 $render_fixture = function ($route, $variant = '') {

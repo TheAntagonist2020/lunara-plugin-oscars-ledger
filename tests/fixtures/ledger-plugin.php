@@ -40,6 +40,10 @@ function _n($one, $many, $count, $domain = '') { return $count === 1 ? $one : $m
 function wp_check_invalid_utf8($text, $strip = false) { return $text; }
 function sanitize_textarea_field($text) { return trim(strip_tags((string) $text)); }
 function get_posts($args) { return array(); } // No reviews.
+function get_post_type_archive_link($type) { return false; }
+if (!function_exists('wp_parse_url')) {
+    function wp_parse_url($url, $component = -1) { return parse_url((string) $url, $component); }
+}
 function wp_send_json($data) { $GLOBALS['sent'] = $data; }
 
 /** What dbDelta does with a new table: the columns and the keys that the plugin asks for. */
