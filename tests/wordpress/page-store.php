@@ -77,6 +77,7 @@ file_put_contents($folder . '/php.log', ''); // From here on every message count
 /* ---- Each kind of page ---- */
 
 let_time_pass(100, false); // A page that is drawn in the second of an edit is not kept.
+ask('/'); // On a new site this page also writes a setting of the theme (custom_css_post_id), and that empties the store.
 ask('/');
 check('A page is kept', state('/') === 'HIT');
 touch($folder . '/wordpress/wp-content/themes/twentytwentyone/style.css', time() - 1);
