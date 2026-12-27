@@ -51,10 +51,11 @@ async function stop() {
 /**
  * Opens an address of the site. `still` asks for reduced motion: then a page changes at once and never by itself.
  * `stopped` stops the clock of the page: only `pass` moves it. `answer` can take over a request: it gets the URL and
- * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts.
+ * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts. `density` is
+ * how many pixels the screen has for each point.
  */
-async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null } = {}) {
-    const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1 } = {}) {
+    const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(10000);
     const errors = [], asked = [], pending = new Set(); // What the page asked for, and what has no answer yet.
@@ -103,6 +104,11 @@ async function resize(page, width, height) {
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
 }
 
+/** Waits for what comes in real time, such as a decoded picture: 10 seconds, not a number of turns, because a busy machine needs longer. */
+async function until(look, step = () => new Promise(go => setTimeout(go, 30))) {
+    for (const end = Date.now() + 10000; !await look() && Date.now() < end;) await step();
+}
+
 /** What is wrong on the page for a hand or an eye: a list of words. `controls` are the things that a finger touches. */
 const faults = (page, controls) => page.evaluate(controls => {
     const wrong = [], seen = node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return box.width > 1 && box.height > 1 && style.visibility !== 'hidden' && +style.opacity > 0.05 && !node.closest('[aria-hidden="true"],noscript') && node.checkVisibility(); };
@@ -136,4 +142,4 @@ const faults = (page, controls) => page.evaluate(controls => {
     return Array.from(new Set(wrong));
 }, controls);
 
-module.exports = { SITE, draw, faults, open, resize, start, stop };
+module.exports = { SITE, draw, faults, open, resize, start, stop, until };
