@@ -34,6 +34,7 @@ return array(
     'jRwhTzAE', // After the Axe
     'xRyu3WKW', // After the Thin Man
     'vaFeNRUm', // Afterglow
+    'e04RvD1P', // Against All Odds
     'r18AdTYl', // Agee
     'fCJq8Hns', // Ajami
     'mC0fA8gY', // Alaska: Spirit of the Wild
@@ -128,6 +129,7 @@ return array(
     'vBcOATmf', // Because You're Mine
     'jnJ4i6vP', // Before Night Falls
     'sFwS4425', // Behind the News
+    '6yVcgVAe', // Being John Malkovich
     'dkdWjXaO', // Belle of the Yukon
     '5v7vW8fR', // Beloved
     'sXDSz7XX', // Ben-Hur
@@ -232,6 +234,7 @@ return array(
     '2sXY7qPP', // Career
     '9M6pHRo7', // The Caretakers
     'lOS3bt8A', // Carmen
+    '98Kgzv37', // CARNE y ARENA
     '8A7Xmpsa', // Carrie
     '9E6ksPS4', // Casanova Brown
     '2uE13eTm', // Casbah
@@ -255,6 +258,7 @@ return array(
     'aH4MsMqt', // The Childeater
     'iuZO4ojx', // Children No More: "Were and Are Gone"
     'fiC5azwR', // Children of a Lesser God
+    'iBpTjtxM', // Children of a Lesser God
     'ySlfMEN3', // The Children of Theatre Street
     'rbHbljHG', // Children Underground
     '4oEOhxzI', // The Chocolate Soldier
@@ -324,6 +328,7 @@ return array(
     'oKPRXsPG', // Dancing Pirate
     '77GbPClv', // Dangerous
     'bHW4i6h1', // Dangerous
+    'xCcKoSZD', // Dangerous Liaisons
     '2M6CiAZv', // Dangerous Moves
     'tIqcAOe2', // Dangerous Moves
     'fCAKpGbC', // The Dark at the Top of the Stairs
@@ -364,6 +369,7 @@ return array(
     'xaKaXAzD', // The Divine Lady
     '8v9UL4hL', // The Diving Bell and the Butterfly
     'xYlUSMha', // Divorce American Style
+    'hiSC94dJ', // Dogtooth
     'n0myhaTa', // The Dolly Sisters
     'wzKoLtJj', // Dolphins
     'ufbtGtIu', // Don't Talk
@@ -531,6 +537,7 @@ return array(
     'akWPz9TF', // Grand Canyon
     'mTRmleBt', // Grand Hotel
     'qWOtNzA2', // Grand Hotel
+    'n3UiJQYL', // Grand Illusion
     '21ZJvlxI', // The Grandfather
     '2RZIAure', // Grateful
     'opIsf7BF', // The Great Caruso
@@ -624,6 +631,7 @@ return array(
     'rwloZ4Z2', // The Human Comedy
     'qtlPyIKP', // Hunky and Spunky
     'aTIWSdGo', // The Hurricane
+    'zSc6RbaR', // Hustle & Flow
     '1uecj8iz', // I Am Not Your Negro
     '8uaJX3wh', // I Couldn't Sleep A Wink Last Night
     '64AdJtax', // I Dream Too Much
@@ -798,7 +806,6 @@ return array(
     '4dPu2yNs', // The Lives of Others
     'vxxCUHZl', // Living
     'xRD6SIjR', // Lloyds of London
-    's48CvFbW', // The Lobster
     'aXrBOjQV', // London Can Take It
     'vHd8RTXT', // The Lone Ranger
     '3v6K40h5', // Long Night's Journey into Day
@@ -816,6 +823,7 @@ return array(
     'iu55XOBL', // The Love Parade
     'uqvwqkWK', // A Love Song for Latasha
     'j7Gf4gLZ', // Lovely To Look At
+    'nywUPHC1', // Lovers and Other Strangers
     'hRCyfCtA', // The Loves of Carmen
     'zjvX2vJm', // Loving
     'qSaJMpZ8', // The Luck of the Irish
@@ -1220,6 +1228,7 @@ return array(
     'hhGu6q1c', // Stagecoach to Fury
     'fSmCPURM', // Stand and Deliver
     'ivsJdOru', // Stand By for Action
+    'g359mVxr', // Stand by Me
     '3wTCD9C7', // The Star
     'ePyZVtn6', // The Star Maker
     '538ZkkDc', // Star Spangled Rhythm

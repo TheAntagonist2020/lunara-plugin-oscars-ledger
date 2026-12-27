@@ -1014,13 +1014,13 @@ return array(
         'sound-editing' => '/4j95GBKtNwlpd34DrPaD0bWMGut.jpg 1919',
     ),
     'tt0169547' => array( // American Beauty
-        'actor-in-a-leading-role nm0000228' => '/sARGXcSdC1nbjegY6aGk0eujfRP.jpg 1673',
+        'actor-in-a-leading-role nm0000228' => '/6cNtINsuXolYHp6m3O2kDbL54lr.jpg 1451',
         'actress-in-a-leading-role nm0000906' => '/inA7iGdeaHJzUpFtklznh4pmuuV.jpg 2178',
         'cinematography' => '/k18MSyQ3G1AMB2Y0FEAGMz2KGdY.jpg 1280',
         'directing' => '/f8ClTWKVjxrwgcpLVd5kzXyVPQG.jpg 1280',
-        'film-editing' => '/6cNtINsuXolYHp6m3O2kDbL54lr.jpg 1451',
+        'film-editing' => '/mWP3aENTecloipAVM0nqj55V0W3.jpg 1466',
         'music-original-score' => '/nlPMD09iK22AdqpAbDWd5VFubXj.jpg 3840',
-        'best-picture' => '/mRjtupsr34w8iAbRTjVUjFLWTs3.jpg 1920',
+        'best-picture' => '/sARGXcSdC1nbjegY6aGk0eujfRP.jpg 1673',
         'writing-original-screenplay' => '/oq9lbIWX6ADa55u9RcIICCSm3nN.jpg 2541',
     ),
     'tt6266538' => array( // Vice
@@ -1095,7 +1095,7 @@ return array(
         'art-direction' => '/acQd6dqcmRQMGsZRbNjAi4FFcH2.jpg 3465',
         'cinematography' => '/8P7Eq8kJWefWkISfFVrdPQvJRHy.jpg 3465',
         'directing' => '/uXRDkxz8GpQJrT8hWRvsYa5nRe6.jpg 1920',
-        'film-editing' => '/8IVWw7N36CkdKKNIWsGzNzRRVjE.jpg 3465',
+        'film-editing' => '/aUivvnLU1KWYHi5MrEECuULNJKl.jpg 1600',
         'music-original-song' => '/fkL8va8hH5PtmU1GkjPIG4uPDSV.jpg 3840',
         'best-picture' => '/iVKFy7eFFU8ZrrhGdgFvlXzBRGY.jpg 3465',
     ),
@@ -1991,7 +1991,6 @@ return array(
         'visual-effects' => '/ad8C6DhTA8Z1vt3LCDOgkpeDURa.jpg 1920',
     ),
     'tt0410097' => array( // Hustle & Flow
-        'actor-in-a-leading-role nm0005024' => '/zSc6RbaR48rYzxCSmSNpzi1ZIOV.jpg 3840',
         'music-original-song' => '/zSc6RbaR48rYzxCSmSNpzi1ZIOV.jpg 3840',
     ),
     'tt2718492' => array( // Ida
@@ -2745,7 +2744,7 @@ return array(
         'best-picture' => '/cvBOc598WoK8NQ1aKxH6j5S8pbr.jpg 1422',
         'actress-in-a-supporting-role' => '/mqjdAlBJdBS91CBLXMyPtELddp3.jpg 1422',
         'writing-adapted-screenplay' => '/8x0dQ9gSnNuj8Q4rkQxGnEPvMTv.jpg 1422',
-        'costume-design' => '/9QTqi9t3ekS4YGUmbbQsyQ3WfJ1.jpg 1596',
+        'costume-design' => '/hffoYAoZ846nqG4Bpy2dx66UIuZ.jpg 1422',
         'film-editing' => '/wLpNnwG8uupYzVHlR0L3LfORTB5.jpg 1612',
         'art-direction' => '/m7rjnskQQYZLF7LhKwc1yArM8aa.jpg 1422',
     ),
@@ -3457,7 +3456,6 @@ return array(
         'art-direction' => '/iUdaHwZfKRkZrbHUZXhhMRMsjuC.jpg 1920',
         'costume-design' => '/jnOmyBDuIRFIG7w50SXasB3pR1H.jpg 1920',
         'actress-in-a-leading-role' => '/4jEibtxtvPgRtqGZEOCy1IZTxwV.jpg 1600',
-        'music-original-score' => '/xCcKoSZDcQ7x1tKICOLKgLxQZp3.jpg 3840',
     ),
     'tt0093713' => array( // Pelle the Conqueror
         'international-feature-film' => '/qOYrgrSFS9lxNsasyRzVH3xf6wM.jpg 1280',
@@ -3528,7 +3526,7 @@ return array(
     'tt0088763' => array( // Back to the Future
         'sound-editing' => '/qAhyyHIxgNX6cb9iJlVw7SkqICN.jpg 1920',
         'music-original-song' => '/zVInUL4YpLrRH0h8FzH4zFpcF3.jpg 1920',
-        'sound-mixing' => '/2d2bDmcmaHSMFvvT7oPaCgDt7n4.jpg 3464',
+        'sound-mixing' => '/aa59ELUItuVdZ2nYbr8Cv0onuUj.jpg 3840',
         'writing-original-screenplay' => '/pd0IQPMZmlJkiIMITPnKir79yf8.jpg 3840',
     ),
     'tt0089424' => array( // Kiss of the Spider Woman
@@ -5083,7 +5081,7 @@ return array(
         'actress-in-a-leading-role' => '/mr827d8u1dWGN4vEF0p7LiIm1FF.jpg 1436',
         'actress-in-a-supporting-role' => '/qQZQNXQBchAVrIejkp9AxYtfA4Y.jpg 1280',
         'art-direction-black-and-white' => '/i8fiqKaQklF02VmQYhSxmwa8KOH.jpg 1280',
-        'film-editing' => '/5Id835zV6AG7BxQZ20fio526N8h.jpg 3648',
+        'film-editing' => '/46p36NyMO6f25YtSqSYiwz4mKbW.jpg 1417',
         'music-original-score' => '/7onDW4GlFPSwBDLVHiBtoTUi7ft.jpg 1491',
         'writing-adapted-screenplay' => '/xNt8mquiDwiKJV9bbUIt9zuXVHm.jpg 1280',
     ),
@@ -5175,7 +5173,6 @@ return array(
         'actress-in-a-leading-role' => '/z0eQq4vlTvglJmaKy3MiLPcoScO.jpg 3840',
         'cinematography' => '/rEPiWznMg8h7J67FdI1gbwGkbqn.jpg 3840',
         'directing' => '/rEPiWznMg8h7J67FdI1gbwGkbqn.jpg 3840',
-        'film-editing' => '/qJ3r0NrJMl8HGVB65cJ7nyzqAKE.jpg 3840',
     ),
     'tt0029146' => array( // The Life of Emile Zola
         'best-picture' => '/qsqFiqjdscd0j4jjI45CP9GgtfC.jpg 1997',
@@ -6167,7 +6164,7 @@ return array(
         'international-feature-film' => '/66DPb7RAPcuArepj5azdZ2ZL15F.jpg 1280',
     ),
     'tt1379182' => array( // Dogtooth
-        'international-feature-film' => '/hiSC94dJJbF4YxgUpMFrQYTKdaT.jpg 3840',
+        'international-feature-film' => '/vtWwAGtrmX4RmoQzlc1nFONQLvQ.jpg 3840',
     ),
     'tt0076208' => array( // Iphigenia
         'international-feature-film' => '/ydspGJN1tWU0dDd9L6JwybGYCPk.jpg 1920',
@@ -6673,8 +6670,8 @@ return array(
         'actress-in-a-supporting-role' => '/pmpl0jfzRVefY2g4pFkivl0h8Ru.jpg 1300',
         'costume-design' => '/gbGkGOOkLVP7MQem2oGGP7qqwjY.jpg 3840',
         'directing' => '/f8aefc6crrp9XGrz62Fay3mqQ1j.jpg 1298',
-        'best-picture' => '/2nNnx0AsIEJ1qTGVWHs7XIWD09F.jpg 3840',
-        'art-direction' => '/ls3a2JL2Br2TA7WLWSnrMOoPNPz.jpg 3840',
+        'best-picture' => '/ls3a2JL2Br2TA7WLWSnrMOoPNPz.jpg 3840',
+        'art-direction' => '/2nNnx0AsIEJ1qTGVWHs7XIWD09F.jpg 3840',
     ),
     'tt0033836' => array( // The Little Foxes
         'directing' => '/egMpXb6w4ve3plz9Ip1AaM78nrf.jpg 2080',
@@ -6988,9 +6985,6 @@ return array(
     ),
     'tt0088007' => array( // The River
         'music-original-score' => '/tEodwsC1kRFFbI4CJCZJopdX0D.jpg 1920',
-    ),
-    'tt0090830' => array( // Children of a Lesser God
-        'actor-in-a-leading-role' => '/iBpTjtxMb6Uc7ySy1zVfRLd2eUH.jpg 1307',
     ),
     'tt0093209' => array( // Hope and Glory
         'art-direction' => '/4coYXlqctj0Zx79S0hE6WfyGchq.jpg 2129',
@@ -7487,6 +7481,9 @@ return array(
     ),
     'tt0037090' => array( // Mouse Trouble
         'short-film-animated' => '/oCoZCJEzeffUO0He0APvn7ZUOde.jpg 2000',
+    ),
+    'tt0035794' => array( // Der Fuehrer's Face
+        'short-film-animated' => '/dXqeXEh5pkwKrTBNHB8ihWzPF2m.jpg 1441',
     ),
     'tt0094670' => array( // The Appointments of Dennis Jennings
         'short-film-live-action' => '/zi9qA7DAYGPR6xSasKneiIR5bhP.jpg 2096',
