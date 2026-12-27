@@ -236,7 +236,7 @@ describe('the wall', () => {
 
 describe('below the wall', () => {
     test('a finger on a picture opens a closer look', async () => {
-        const { page, done } = await open(`${HOME}?by=person`, { phone: true });
+        const { page, done } = await open(`${HOME}?by=person`, { phone: true, density: 3 });
         const card = page.locator('.lle-group').nth(1), name = await card.locator('.lle-group__name').innerText(), look = page.locator('dialog.lle-look');
         await card.locator('.lle-media').tap();
         assert.equal(await look.locator('h2').innerText(), name);
@@ -244,6 +244,8 @@ describe('below the wall', () => {
         await look.locator('.lle-look__row li').first().waitFor();
         assert.deepEqual(await faults(page, 'dialog button'), []);
         assert.equal(await look.locator('.lle-look__row li').evaluateAll(all => all.filter(one => !one.querySelector('img')).length), 0, 'Each face is a picture');
+        const soft = await look.locator('.lle-look__row img').evaluateAll(all => all.filter(image => /resize=/.test(image.currentSrc) && +image.currentSrc.match(/resize=(\d+)/)[1] < 2 * image.clientWidth).map(image => image.currentSrc));
+        assert.deepEqual(soft, [], 'Each face has 2 pixels for each point of a sharp screen');
         const next = look.locator('.lle-look__row a[data-lle-look]').first(), person = await next.locator('strong').innerText();
         await next.tap();
         await page.waitForFunction(name => document.querySelector('#lle-look-name').textContent === name, person);

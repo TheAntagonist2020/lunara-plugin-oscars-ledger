@@ -51,10 +51,11 @@ async function stop() {
 /**
  * Opens an address of the site. `still` asks for reduced motion: then a page changes at once and never by itself.
  * `stopped` stops the clock of the page: only `pass` moves it. `answer` can take over a request: it gets the URL and
- * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts.
+ * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts. `density` is
+ * how many pixels the screen has for each point.
  */
-async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null } = {}) {
-    const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1 } = {}) {
+    const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(10000);
     const errors = [], asked = [], pending = new Set(); // What the page asked for, and what has no answer yet.

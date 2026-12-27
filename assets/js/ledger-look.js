@@ -63,13 +63,17 @@
         }
 
         /** One row of faces. Someone without a picture does not stand in it. */
-        function row(title, people, faces, says, address) {
-            const shown = people.filter(function (person) { return faces[person.id]; });
+        function row(title, people, pictures, says, address) {
+            const shown = people.filter(function (person) { return pictures.faces[person.id]; });
             if (!shown.length) return null;
             const part = el('section', 'lle-look__row'), list = el('ul');
             shown.forEach(function (person) {
                 const item = el('li'), card = link('', address(person), address === compare), image = el('img');
-                image.src = faces[person.id];
+                if (pictures.sets && pictures.sets[person.id]) {
+                    image.sizes = '(min-width: 700px) 126px, 75px'; // A phone has 3 pixels for each point. 2 are sharp.
+                    image.srcset = pictures.sets[person.id];
+                }
+                image.src = pictures.faces[person.id];
                 image.alt = '';
                 image.width = 200;
                 image.height = 300;
@@ -127,13 +131,13 @@
                 const ids = rivals.concat(friends).map(function (person) { return person.id; });
                 if (mine !== turn || !answers[0] || !ids.length) return null;
                 return ask(routes.faces + (routes.faces.indexOf('?') < 0 ? '?' : '&') + 'ids=' + ids.join(',')).then(function (data) {
-                    if (mine !== turn || !data) return;
-                    const faces = data.faces || {}, own = (answers[1] || {}).collaborators_mode !== 'alumni';
+                    if (mine !== turn || !data || !data.faces) return;
+                    const own = (answers[1] || {}).collaborators_mode !== 'alumni';
                     [
-                        row(film ? 'Its people' : 'Worked with', friends, faces, function (person) {
+                        row(film ? 'Its people' : 'Worked with', friends, data, function (person) {
                             return own ? many(person.shared_films, 'film', 'films') + (+person.shared_wins ? ', ' + many(person.shared_wins, 'Oscar', 'Oscars') : '') : counts(person.career_wins, person.career_nominations);
                         }, page),
-                        row('Met in the same race', rivals, faces, function (person) {
+                        row('Met in the same race', rivals, data, function (person) {
                             return many(person.matchups, 'race', 'races') + ', ' + person.beat_them + ' to ' + person.lost_to_them;
                         }, compare)
                     ].forEach(function (part) { if (part) sheet.appendChild(part); });
