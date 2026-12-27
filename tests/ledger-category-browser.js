@@ -732,6 +732,29 @@ describe('page of a race', { concurrency: 4 }, () => {
         }
     });
 
+    test('a button at the lower end of a phone brings what it opens into view', async () => {
+        for (const [width, height] of [[390, 664], [874, 292]]) {
+            const { page, done } = await open('directing', { phone: true, width, height });
+            const seen = what => page.evaluate(what => { const box = document.querySelector(what).getBoundingClientRect(); return Math.min(box.bottom, innerHeight) - Math.max(box.top, 0) >= Math.min(box.height, innerHeight) / 2; }, what);
+            const tap = (what, name) => page.locator(what).filter({ hasText: name }).first().evaluate(button => { button.scrollIntoView({ block: 'end', behavior: 'instant' }); button.click(); });
+            await tap('[data-llv-light]', 'John Ford');
+            assert.ok(await seen('.llv-lit'), `${width}x${height}: the films of John Ford`);
+            if (height > 500) assert.ok(await page.locator('[data-llv-light][aria-pressed="true"]').evaluate(button => button.getBoundingClientRect().top >= 0), 'The button is still there');
+            await tap('.llv-decade__open', '1950s');
+            assert.ok(await seen('.llv-decade__record:not([hidden])'), `${width}x${height}: the nominees of the 1950s`);
+            await done();
+        }
+    });
+
+    test('in the record of a phone a long name has smaller letters, so that it keeps together', async () => {
+        const { page, done } = await open('directing', { phone: true });
+        await page.locator('.llv-decade__open').filter({ hasText: '1950s' }).click();
+        const size = name => page.locator('.llv-decade__record .llv-year__others .llv-year__name').filter({ hasText: name }).first().evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+        const [long, short] = [await size('Zinnemann'), await size('Wilder')];
+        assert.ok(long < short && long >= 13, `Fred Zinnemann ${long}px, Billy Wilder ${short}px`);
+        await done();
+    });
+
     test('a light brings the winners of one person together, and a second tap puts it out', async () => {
         const { page, stands, done } = await open('directing');
         const light = name => page.locator('[data-llv-light]').filter({ hasText: name });

@@ -1076,9 +1076,13 @@
             const door = event.target.closest('.llv-decade__open');
             const scene = event.target.closest('[data-llv-scene]');
             if (light) {
-                shine(light.getAttribute('aria-pressed') === 'true' ? null : light);
+                const lights_up = light.getAttribute('aria-pressed') !== 'true';
+                shine(lights_up ? light : null);
+                if (lights_up) Atlas.bring(lit.hidden ? said : lit, 'nearest');
             } else if (door) {
-                open(door, door.getAttribute('aria-expanded') !== 'true');
+                const opens = door.getAttribute('aria-expanded') !== 'true';
+                open(door, opens);
+                if (opens) Atlas.bring(document.getElementById(door.getAttribute('aria-controls'))); // It stands below the scenes of its decade.
             } else if (scene && screen && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
                 hush();
                 if (screen.open(scene)) event.preventDefault();
