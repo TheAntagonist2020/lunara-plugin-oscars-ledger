@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
 
 return array(
     'tt0120338' => array( // Titanic
-        'best-picture' => '/4SBcoy6Go14rWvgM4oRUcrKt6y5.jpg 3840',
+        'best-picture' => '/86whU1jJLXDXeGwT8ENPXyKmplM.jpg 2894',
         'directing' => '/2ENBD5GwRehk8EQEPGPZo4A81kZ.jpg 3840',
         'actress-in-a-leading-role' => '/iNPXPAEfdaVlf1NU0W0ec5716UE.jpg 1920',
         'actress-in-a-supporting-role' => '/4SBcoy6Go14rWvgM4oRUcrKt6y5.jpg 1920',
@@ -3302,7 +3302,7 @@ return array(
         'writing-adapted-screenplay' => '/v78H7jXVKKOY5hcYeJ76LsieByT.jpg 1600',
     ),
     'tt0103074' => array( // Thelma & Louise
-        'writing-original-screenplay' => '/h3RPxNpCxaRE7VlAagQrZ5RvzEU.jpg 1280',
+        'writing-original-screenplay' => '/dFzMt7lJYwDMnOejlxIiPYnCW76.jpg 1600',
     ),
     'tt0099334' => array( // Cyrano de Bergerac
         'costume-design' => '/6XrWHG4h4n3SbDxxWGePIYv7HAR.jpg 2836',
@@ -3795,7 +3795,7 @@ return array(
     ),
     'tt0061418' => array( // Bonnie and Clyde
         'actress-in-a-supporting-role' => '/cFpO4uYHghYBVjlqWJNe89n181D.jpg 1920',
-        'cinematography' => '/fG8BcqenaIZETUjlV6atX5GOAE3.jpg 3840',
+        'cinematography' => '/gY98TpnWxTvlptEWJFVpOBiQrJg.jpg 1920',
     ),
     'tt0061439' => array( // Camelot
         'art-direction' => '/gxHmuzIL40V2KgidIypEeZjlTl7.jpg 1415',
