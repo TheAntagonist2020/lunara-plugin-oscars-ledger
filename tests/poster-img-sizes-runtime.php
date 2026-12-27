@@ -34,6 +34,8 @@
  *   7. get_attachment_img_html() prints a library picture with those crops,
  *      eager without auto and lazy with it.
  *   8. Card backdrops / URL-only pictures are asked for at the frame's width.
+ *   9. A slot of one width offers that width for screens with 1, 2 and 3 pixels
+ *      per point, uncropped, and no other file.
  */
 $root = dirname(__DIR__);
 $source = file_get_contents($root . '/academy-awards-table.php');
@@ -247,5 +249,18 @@ check($plugin->get_card_backdrop_image_url('https://image.tmdb.org/t/p/w500/abc.
 check($plugin->get_card_backdrop_image_url('https://example.test/wp-content/uploads/2026/03/tt0000001-poster-768x1152.jpg') === 'https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster-768x1152.jpg?w=' . $w, 'A plain upload URL goes through the CDN at the backdrop width.');
 check($plugin->get_card_backdrop_image_url('https://elsewhere.test/poster.jpg') === 'https://elsewhere.test/poster.jpg', 'A URL from anywhere else is left alone.');
 check($plugin->get_card_backdrop_image_url('') === '', 'An empty URL stays empty.');
+
+// ---- 9. A slot of one width -------------------------------------------------------------------------------
+$GLOBALS['poster_meta'] = array('width' => 780, 'height' => 1170, 'file' => '2026/03/tt0000001-poster.jpg');
+$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('index')));
+check(srcset_widths($index) === array(84, 168, 252) && attr($index, 'sizes') === 'auto, 84px', 'The 84px column of a list offers 84, 168 and 252 pixels (got ' . implode('/', srcset_widths($index)) . ').');
+check(strpos(attr($index, 'srcset'), 'https://i0.wp.com/example.test/wp-content/uploads/2026/03/tt0000001-poster.jpg?resize=168,252 168w') !== false, 'The CDN makes them from the original, in its own shape.');
+check(attr($index, 'src') === attr($cdn, 'src'), 'The src stays: only a browser without srcset reads it.');
+$GLOBALS['poster_meta'] = array('width' => 200, 'height' => 300, 'file' => '2026/07/small.jpg');
+$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('index')));
+check(srcset_widths($index) === array(84, 168, 200), 'A small original ends the list at its own width (got ' . implode('/', srcset_widths($index)) . ').');
+$GLOBALS['poster_meta'] = array('file' => '2026/07/unmeasured.jpg');
+$index = $plugin->get_poster_img_html_for_title('tt0000001', 'medium', array('sizes' => $plugin->poster_sizes_for('index')));
+check(srcset_widths($index) === array(200, 500), 'A poster without measurements keeps the files of WordPress (got ' . implode('/', srcset_widths($index)) . ').');
 
 echo "poster-img-sizes-runtime: $checks checks passed.\n";

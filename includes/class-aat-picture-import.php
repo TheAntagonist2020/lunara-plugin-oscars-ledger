@@ -101,7 +101,7 @@ final class AAT_Picture_Import {
         if ($state['new'] && ($done || time() - ($state['shown'] ?? 0) >= self::SHOW)) {
             $state['new'] = 0;
             $state['shown'] = time();
-            AAT_Page_Store::bump('pictures');
+            AAT_Page_Store::content_changed();
         }
         if ($done) {
             do_action('aat_after_data_import', 'pictures', 0); // The film pages, the Wall and the Theme read the posters again.

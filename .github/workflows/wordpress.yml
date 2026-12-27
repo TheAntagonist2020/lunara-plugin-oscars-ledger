@@ -1,0 +1,45 @@
+name: WordPress
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The versions of the live site. nginx and PHP-FPM, because the store ends the answer to a visitor before it
+  # draws an old page again, and only FPM can do that.
+  page-store:
+    name: Page store in a real WordPress
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: local-ci-only
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, curl
+          tools: wp-cli
+      - name: Install a disposable WordPress
+        env:
+          WORDPRESS: '7.2'
+        run: tests/wordpress/install.sh /tmp/aat-site
+      - name: Pages, the job, old pages and edits
+        run: php tests/wordpress/page-store.php /tmp/aat-site

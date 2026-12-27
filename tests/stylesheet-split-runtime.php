@@ -107,16 +107,21 @@ verify($anchored > 300, 'the kind sheets carry anchored selectors');
 
 // ---- The production route map -----------------------------------------------------------------------------
 $source = file_get_contents($root . '/academy-awards-table.php');
-preg_match('/    public function route_stylesheets\(/', $source, $match, PREG_OFFSET_CAPTURE);
-verify((bool) $match, 'route_stylesheets() exists');
-$method = ''; $depth = 0; $opened = false;
-foreach (token_get_all('<?php ' . substr($source, $match[0][1])) as $token) {
-    if (is_array($token)) { if ($token[0] !== T_OPEN_TAG) $method .= $token[1]; continue; }
-    $method .= $token;
-    if ($token === '{') { ++$depth; $opened = true; }
-    if ($token === '}' && --$depth === 0 && $opened) break;
+$methods = '';
+foreach (array('route_stylesheets', 'small_stylesheet') as $name) {
+    preg_match('/    public function ' . $name . '\(/', $source, $match, PREG_OFFSET_CAPTURE);
+    verify((bool) $match, "$name() exists");
+    $depth = 0; $opened = false;
+    foreach (token_get_all('<?php ' . substr($source, $match[0][1])) as $token) {
+        if (is_array($token)) { if ($token[0] !== T_OPEN_TAG) $methods .= $token[1]; continue; }
+        $methods .= $token;
+        if ($token === '{') { ++$depth; $opened = true; }
+        if ($token === '}' && --$depth === 0 && $opened) break;
+    }
 }
-eval('class StylesheetSplitFixture {' . $method . '}');
+define('AAT_PLUGIN_URL', 'https://example.test/plugin/');
+define('AAT_PLUGIN_DIR', $root . '/');
+eval('class StylesheetSplitFixture {' . $methods . '}');
 $fixture = new StylesheetSplitFixture();
 foreach (array(
     array(false, false, false, array('aat-styles')),
@@ -129,6 +134,11 @@ foreach (array(
     verify(array_keys($map) === $case[3], 'route_stylesheets(' . json_encode(array_slice($case, 0, 3)) . ') hands out ' . implode(', ', $case[3]));
     foreach ($map as $handle => $path) {
         verify(is_file($root . '/' . $path), "$handle points at a file that ships: $path");
+        $sent = $fixture->small_stylesheet(AAT_PLUGIN_URL . $path . '?ver=1');
+        verify($sent === AAT_PLUGIN_URL . str_replace('/css/', '/css/min/', $path) . '?ver=1' && is_file($root . '/' . strtok(substr($sent, strlen(AAT_PLUGIN_URL)), '?')), "$handle goes out as its small copy: $sent");
     }
+}
+foreach (array(AAT_PLUGIN_URL . 'assets/css/admin.css?ver=1', 'https://example.test/theme/assets/css/oscars.css', false) as $other) {
+    verify($fixture->small_stylesheet($other) === $other, 'a sheet without a small copy stays: ' . var_export($other, true));
 }
 echo "Stylesheet split passed: $checks checks.\n";

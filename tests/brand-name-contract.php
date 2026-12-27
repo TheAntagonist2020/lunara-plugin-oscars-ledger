@@ -23,12 +23,7 @@
 
 // @brand-lint-config-start
 $brand_lint_main = 'academy-awards-table.php';
-$brand_lint_keep = array(
-	// HTTP User-Agent of the page store's own warm-up requests to this site.
-	// A request header, not copy.
-	'includes/class-aat-page-store-warmer.php' => array( '=Lunara page store warmer' => 1 ),
-	'includes/class-aat-page-store.php'        => array( '=Lunara Oscars page store warm' => 1 ),
-);
+$brand_lint_keep = array();
 // @brand-lint-config-end
 
 $brand_lint_root = dirname( __DIR__ );

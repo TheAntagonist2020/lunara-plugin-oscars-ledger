@@ -27,7 +27,7 @@ define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
 // what an include-time page store could save.
 define('AAT_BOOT_MS', isset($_SERVER['REQUEST_TIME_FLOAT']) ? round((microtime(true) - (float) $_SERVER['REQUEST_TIME_FLOAT']) * 1000, 1) : -1);
 
-// 2.8.14 Oscars page store: answer a stored Oscars page right here, before any
+// The store of finished pages: answer a stored page of the site right here, before any
 // other plugin, the theme, init or the query run. See includes/class-aat-page-store.php.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-page-store.php';
 AAT_Page_Store::maybe_serve();
@@ -733,6 +733,7 @@ class Academy_Awards_Table {
         add_filter('wp-optimize-minify-default-exclusions', array($this, 'exclude_wp_optimize_minify_assets'));
         add_action('wp_enqueue_scripts', array($this, 'enqueue_scripts'));
         add_action('wp_enqueue_scripts', array($this, 'dequeue_virtual_page_bloat'), 999);
+        add_filter('style_loader_src', array($this, 'small_stylesheet'));
         add_action('admin_enqueue_scripts', array($this, 'admin_enqueue_scripts'));
         add_action('admin_menu', array($this, 'add_admin_menu'));
         add_shortcode('academy_awards', array($this, 'render_shortcode'));
@@ -3449,6 +3450,16 @@ class Academy_Awards_Table {
             $sheets['aat-table-styles'] = 'assets/css/ledger-table.css';
         }
         return $sheets;
+    }
+
+    /** A page gets the copy of a stylesheet without comments and spaces (made by tests/tools/build-css.cjs). */
+    public function small_stylesheet($src) {
+        $folder = AAT_PLUGIN_URL . 'assets/css/';
+        if (!is_string($src) || strpos($src, $folder) !== 0 || (defined('SCRIPT_DEBUG') && SCRIPT_DEBUG)) {
+            return $src;
+        }
+        $name = substr($src, strlen($folder));
+        return is_file(AAT_PLUGIN_DIR . 'assets/css/min/' . strtok($name, '?')) ? $folder . 'min/' . $name : $src;
     }
 
     /**
@@ -7596,7 +7607,7 @@ class Academy_Awards_Table {
                 return new WP_Error('aat_ceremony_writeups_save_failed', __('Could not save the ceremony write-up.', 'academy-awards-table'));
             }
 
-            AAT_Page_Store::bump('ceremony_writeup');
+            AAT_Page_Store::content_changed(array('/oscars/ceremony/' . $ceremony . '/'));
             return array('ceremony' => $ceremony);
         }
 
@@ -7612,7 +7623,7 @@ class Academy_Awards_Table {
             return new WP_Error('aat_ceremony_writeups_insert_failed', __('Could not create the ceremony write-up.', 'academy-awards-table'));
         }
 
-        AAT_Page_Store::bump('ceremony_writeup');
+        AAT_Page_Store::content_changed(array('/oscars/ceremony/' . $ceremony . '/'));
         return array('ceremony' => $ceremony);
     }
 
@@ -13914,11 +13925,9 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
     }
 
     /**
-     * 2.8.28: a new, adopted or imported portrait reaches the page at once.
-     * The resolver's transient goes, and the stored name, ceremony and category
-     * pages built with the old portrait (or its plate) retire with it. Before
-     * this only the transient went, so a stored page kept the old picture for
-     * up to twelve hours (AAT_Page_Store::MAX_AGE) or until an unrelated bump.
+     * A new, adopted or imported portrait reaches the page of its person at once:
+     * the resolver's transient and the stored page go. Every other stored page is
+     * old from then on, so it goes out one more time and is then drawn again.
      */
     private function retire_person_portrait_caches($person_id) {
         $person_id = strtolower(trim((string) $person_id));
@@ -13930,7 +13939,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             AAT_Ledger_Media::forget($person_id);
         }
         if (class_exists('AAT_Page_Store')) {
-            AAT_Page_Store::bump('portrait_' . $person_id);
+            AAT_Page_Store::content_changed(array('/oscars/name/' . $person_id . '/'));
         }
     }
 
@@ -15077,6 +15086,15 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             $defaults['alt'] = $display_title . ' poster';
         }
         $attrs = is_array($attrs) ? array_merge($defaults, $attrs) : $defaults;
+        // 2.17.0: a slot of one width can use 3 files, for screens with 1, 2 and 3 pixels per point. A list of 98
+        // posters then has 61 KB less HTML, and a phone gets 168 pixels for its 84-point column, not 200.
+        if (empty($attrs['srcset']) && preg_match('/^(\d+)px$/', (string) $attrs['sizes'], $slot)) {
+            $meta = wp_get_attachment_metadata($aid);
+            $set = $this->get_attachment_crop_srcset($aid, $meta['width'] ?? 0, $meta['height'] ?? 0, array((int) $slot[1], 2 * $slot[1], 3 * $slot[1]));
+            if ($set['srcset'] !== '') {
+                $attrs['srcset'] = $set['srcset'];
+            }
+        }
         // 2.8.21: only this call gets the extra srcset widths; other images on the page are untouched.
         add_filter('wp_calculate_image_srcset', array($this, 'add_poster_srcset_widths'), 20, 5);
         $html = wp_get_attachment_image($aid, $size, false, $attrs);
@@ -16735,7 +16753,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             }
         }
 
-        $this->invalidate_title_editorial_caches($tt_ids, $clear_reviewed_pool, true);
+        $this->invalidate_title_editorial_caches($tt_ids, $clear_reviewed_pool);
     }
 
     /** Invalidate film-dossier review & Debrief caches when a review enters or leaves publish status. */
@@ -16750,7 +16768,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             return;
         }
         $tt_ids = $this->collect_review_related_tt_ids((int) $post->ID);
-        $this->invalidate_title_editorial_caches($tt_ids, true, false);
+        $this->invalidate_title_editorial_caches($tt_ids, true);
     }
 
     /** Invalidate film-dossier review & Debrief caches before deleting a published review. */
@@ -16760,14 +16778,14 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             return;
         }
         $tt_ids = $this->collect_review_related_tt_ids($post_id);
-        $this->invalidate_title_editorial_caches($tt_ids, true, true);
+        $this->invalidate_title_editorial_caches($tt_ids, true);
     }
 
     /**
-     * Evict per-title review & Debrief transients (object-cache and DB safe) and
-     * schedule a single deferred Oscars page-store generation rollover at shutdown.
+     * Evict per-title review & Debrief transients (object-cache and DB safe). At the end
+     * of the request the stored pages of these films go, and all other stored pages are old.
      */
-    public function invalidate_title_editorial_caches($tt_ids, $clear_reviewed_pool = false, $bump_page_store = true) {
+    public function invalidate_title_editorial_caches($tt_ids, $clear_reviewed_pool = false) {
         $normalized = array();
         foreach ((array) $tt_ids as $tt) {
             $tt = strtolower(trim((string) $tt));
@@ -16802,8 +16820,8 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             }
         }
 
-        if ($bump_page_store && (!empty($normalized) || $clear_reviewed_pool) && class_exists('AAT_Page_Store') && method_exists('AAT_Page_Store', 'bump_soon')) {
-            AAT_Page_Store::bump_soon('review_meta');
+        if ((!empty($normalized) || $clear_reviewed_pool) && class_exists('AAT_Page_Store')) {
+            AAT_Page_Store::titles_changed($normalized);
         }
     }
 
