@@ -219,3 +219,12 @@ function aat_test_nominations() {
     $wpdb->exec("INSERT INTO wp_aat_ceremonies VALUES ($next, '2026', '$next', 2026)");
     return $next;
 }
+
+/** A new Oscar before its first night: of this race only the nominees of aat_test_nominations() stay. */
+function aat_test_new_race($slug) {
+    global $wpdb;
+    $before = "SELECT source_award_id FROM wp_aat_award_facts WHERE category_slug = '$slug' AND ceremony < (SELECT MAX(ceremony) FROM wp_aat_ceremonies)";
+    foreach (array('wp_aat_award_nominees' => 'source_award_id', 'wp_academy_awards' => 'id', 'wp_aat_award_facts' => 'source_award_id') as $table => $key) {
+        $wpdb->exec("DELETE FROM $table WHERE $key IN ($before)");
+    }
+}

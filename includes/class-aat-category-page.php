@@ -427,6 +427,9 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if ($race['given']) {
             return self::count($race['wins'], 'award') . ($years === 1 ? ', given once, for ' : ', ') . self::span($race) . '.';
         }
+        if (!$race['wins']) {
+            return 'A new Oscar. Its first nominees are from the films of ' . self::span($race) . '.';
+        }
         if ($years === 1) {
             return 'Given once so far, for the films of ' . self::span($race) . '.';
         }
@@ -436,7 +439,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
     private static function description($race) {
         $words = $race['given']
             ? 'Every ' . $race['name'] . ' of the Oscars, ' . self::span($race) . ': ' . self::count($race['wins'], 'award') . '.'
-            : 'Every winner and nominee of the Oscar for ' . $race['name'] . ', ' . self::span($race) . ', with scenes from the films.';
+            : ($race['wins'] ? 'Every winner and nominee of the Oscar' : 'Every nominee of the first Oscar') . ' for ' . $race['name'] . ', ' . self::span($race) . ', with scenes from the films.';
         foreach ($race['science'] ? array() : $race['nights'] as $night) {
             if ($night['winners']) {
                 return $words . ' The latest: ' . self::spoken($night) . '.';

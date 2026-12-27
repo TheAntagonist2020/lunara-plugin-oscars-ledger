@@ -129,15 +129,17 @@ final class AAT_Races_Page extends AAT_Record_Page {
     /** Every winner, the newest first: award, ceremony, year, race, film, title, who, name. */
     private static function winners() {
         static $winners = null;
-        if ($winners === null) {
-            global $wpdb;
-            $winners = (array) $wpdb->get_results(
-                'SELECT f.source_award_id AS award, f.ceremony, f.year_label AS year, f.category_slug AS race, f.film_entity_id AS film, e.label AS title, f.primary_entity_id AS who, f.primary_label AS name'
-                . " FROM {$wpdb->prefix}aat_award_facts f LEFT JOIN {$wpdb->prefix}aat_entities e ON e.entity_id = f.film_entity_id WHERE f.winner = 1 ORDER BY f.ceremony DESC, f.source_award_id ASC",
-                ARRAY_A
-            );
-        }
-        return $winners;
+        return $winners = $winners ?? self::awards('f.winner = 1 ORDER BY f.ceremony DESC, f.source_award_id ASC');
+    }
+
+    /** @param string $which The condition and the order, ready for the database. */
+    private static function awards($which) {
+        global $wpdb;
+        return (array) $wpdb->get_results(
+            'SELECT f.source_award_id AS award, f.ceremony, f.year_label AS year, f.category_slug AS race, f.film_entity_id AS film, e.label AS title, f.primary_entity_id AS who, f.primary_label AS name'
+            . " FROM {$wpdb->prefix}aat_award_facts f LEFT JOIN {$wpdb->prefix}aat_entities e ON e.entity_id = f.film_entity_id WHERE " . $which,
+            ARRAY_A
+        );
     }
 
     /** @return array ceremony => "2025" or "1927/28" */
@@ -513,13 +515,19 @@ final class AAT_Races_Page extends AAT_Record_Page {
      * Every race without a line of its own. A race that ended shows a film that won it, the one with
      * the most Oscars that has no place here yet. An honor shows the faces of the last people who got
      * it. An award for science names no film: it shows the film that won Visual Effects in one of its
-     * nights, and says so.
+     * nights, and says so. A new race before its first night shows the film of a nominee.
      */
     private static function others($page) {
-        $shelves = array('Races that the Academy ended' => array(), 'Honors' => array(), 'Science and technology' => array());
-        foreach (array_diff_key(self::races(), $page['lines']) as $race) {
+        global $wpdb;
+        $shelves = array('New this year' => array(), 'Races that the Academy ended' => array(), 'Honors' => array(), 'Science and technology' => array());
+        foreach (array_diff_key(self::races(), $page['lines']) as $slug => $race) {
+            $shelf = $race['class'] === 'SciTech' ? 'Science and technology' : ($race['class'] === 'Special' ? 'Honors' : 'Races that the Academy ended');
+            if (!$race['winners']) {
+                $race['winners'] = self::awards($wpdb->prepare('f.category_slug = %s AND f.official = 1 ORDER BY f.source_award_id ASC', $slug));
+                $shelf = 'New this year';
+            }
             if ($race['winners']) {
-                $shelves[$race['class'] === 'SciTech' ? 'Science and technology' : ($race['class'] === 'Special' ? 'Honors' : 'Races that the Academy ended')][] = $race;
+                $shelves[$shelf][] = $race;
             }
         }
         $shown = array((string) reset($page['lines'])['cells'][0][2] => true);
@@ -531,7 +539,8 @@ final class AAT_Races_Page extends AAT_Record_Page {
                 list($picture, $words) = self::faces($race) ?: self::scene($race, $shown) ?: self::posters($race) ?: array('', '');
                 $from = self::year($race['first']);
                 $to = self::year($race['last']);
-                $years = $from === $to ? (strpos($words, $from) === false ? $from : '') : $from . ' to ' . $to; // "Sunrise, 1927/28" says the only year already.
+                $once = $from !== '' && strpos($words, $from) === false ? $from : ''; // "Sunrise, 1927/28" says the only year already.
+                $years = !$race['last'] ? self::OPEN : ($from === $to ? $once : $from . ' to ' . $to);
                 $items .= '<li class="llv-onward__item' . ($picture === '' ? ' is-plain' : '') . '"><a class="llv-onward__link" href="' . esc_url($race['url']) . '">' . $picture . '<span class="llv-onward__race">' . esc_html($race['name']) . '</span>'
                     . implode('', array_map(function ($line) { return '<span class="llv-onward__film">' . esc_html($line) . '</span>'; }, array_filter(array($years, $words), 'strlen'))) . '</a></li>';
             }
@@ -597,7 +606,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
         }
         $shown[$film['film']] = true;
         $still = AAT_Film_Stills::of_race($film['film'], $film['race'], array($film['who'])) ?: $stills[$film['film']];
-        return array(self::thumb('llv-onward__img', self::still_set($still), array(300, 500, 780), self::DOOR_SIZES), ($of_science ? 'Scene from ' : '') . self::plain($film['title']) . ', ' . $film['year']);
+        return array(self::thumb('llv-onward__img', self::still_set($still), array(300, 500, 780), self::DOOR_SIZES), ($of_science || !$race['last'] ? 'Scene from ' : '') . self::plain($film['title']) . ', ' . $film['year']);
     }
 
     /* ------------------------------------------------------------------
