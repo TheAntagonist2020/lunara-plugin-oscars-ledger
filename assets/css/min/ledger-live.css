@@ -280,11 +280,12 @@ a.llv-bar__name::after{position:absolute;inset:0;content:""}
 .llv .llv-years__row > li:first-child .llv-years__item{transform-origin:0 50%}
 .llv .llv-years__row > li:last-child .llv-years__item{transform-origin:100% 50%}
 }
-@supports (animation-timeline: view()){@media (prefers-reduced-motion: no-preference){.llv .llv-years__item img{color:var(--llv-ink);animation:llv-scene linear both;animation-timeline:--llv-row;animation-range:entry 0% entry calc(100% + 120px)}
+@supports (animation-timeline: view()){@media (prefers-reduced-motion: no-preference){.llv .llv-years__item img{animation:llv-scene linear both;animation-timeline:--llv-row;animation-range:entry 0% entry calc(100% + 120px)}
 .llv .llv-years__row:nth-child(even){--llv-from:-9%}
 }
 }
 @keyframes llv-scene{from{transform:scale(1.3) translateX(var(--llv-from,9%))}
+to{transform:none}
 }
 .llv-doors{padding-top:clamp(40px,5vw,72px);padding-bottom:clamp(40px,5vw,72px)}
 .llv-doors__row{display:grid;gap:14px;margin-top:clamp(20px,2.4vw,32px)}
