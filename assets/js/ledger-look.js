@@ -19,7 +19,8 @@
     }
 
     function many(number, one, more) { return Number(number).toLocaleString('en-US') + ' ' + (+number === 1 ? one : more); }
-    function counts(wins, nominations) { return +wins ? many(wins, 'Oscar', 'Oscars') + ' from ' + many(nominations, 'nomination', 'nominations') : many(nominations, 'nomination', 'nominations') + ', no Oscar'; }
+    /** `lost` is what stands after the nominations of a film or a person without an Oscar. */
+    function counts(wins, nominations, lost) { return (+wins ? many(wins, 'Oscar', 'Oscars') + ' from ' : '') + many(nominations, 'nomination', 'nominations') + (+wins ? '' : lost); }
 
     function create(root, explorer) {
         const routes = { entity: root.dataset.lleEntityBase, circle: root.dataset.lleConnectionsBase, faces: root.dataset.lleFaces };
@@ -113,7 +114,7 @@
                 if (!data || !data.name) { line.textContent = 'The ledger did not answer. Please try again.'; return null; }
                 const first = (data.first_ceremony || {}).year_label || '', last = (data.last_ceremony || {}).year_label || '';
                 title.textContent = data.name;
-                line.textContent = (first ? (first === last ? first : first + ' to ' + last) + '. ' : '') + counts(data.wins, data.nominations) + '.';
+                line.textContent = (first ? (first === last ? first : first + ' to ' + last) + '. ' : '') + counts(data.wins, data.nominations, (data.last_ceremony || {}).ceremony > +root.dataset.lleNight ? ', no Oscar yet' : ', no Oscar') + '.';
                 if (data.url) links.prepend(link(film ? 'Open the film' : id.indexOf('co') === 0 ? 'Open the studio' : 'Open the person', data.url));
                 (data.categories || []).slice(0, 8).forEach(function (race) {
                     const item = el('li'), door = link('', explorer.base + '?entity=' + id + '&category=' + encodeURIComponent(race.slug), true);
@@ -134,7 +135,7 @@
                     const own = (answers[1] || {}).collaborators_mode !== 'alumni';
                     [
                         row(film ? 'Its people' : 'Worked with', friends, data, function (person) {
-                            return own ? many(person.shared_films, 'film', 'films') + (+person.shared_wins ? ', ' + many(person.shared_wins, 'Oscar', 'Oscars') : '') : counts(person.career_wins, person.career_nominations);
+                            return own ? many(person.shared_films, 'film', 'films') + (+person.shared_wins ? ', ' + many(person.shared_wins, 'Oscar', 'Oscars') : '') : counts(person.career_wins, person.career_nominations, '');
                         }, page),
                         row('Met in the same race', rivals, data, function (person) {
                             return many(person.matchups, 'race', 'races') + ', ' + person.beat_them + ' to ' + person.lost_to_them;

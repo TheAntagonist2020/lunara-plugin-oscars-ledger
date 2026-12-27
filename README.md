@@ -37,6 +37,21 @@ Four public pages that run in the browser over one file with the whole record (`
 - The day's answers and the streak stay in the visitor's browser. No answer is sent to the site.
 - Safari on an iPhone gives up a tap when a link or a picture comes into view during that tap. So nothing does that by itself: the names in The Race are links only while it rests, and a spotlight or a pair from "Surprise me" waits until the finger has left the glass (`touched()` in `ledger-atlas.js`). What arrives starts at 1% opacity, because for Safari a step up from 0 is what "comes into view" means. The browsers in CI do not do this; the iPhone check of the theme does (`tests/tools/lunara-iphone.cjs` there).
 
+## Scenes and walls on the other Oscars pages (2.18.0)
+
+| Page | First view | Code |
+| --- | --- | --- |
+| All ceremonies | One scene of each Best Picture, and a strip with a narrow cut of all of them to move through the years. A tap shows who won that night | `includes/class-aat-ceremonies-page.php`, `ledger-ceremonies.js` |
+| Explorer | A wall of the 100 films or people with the most Oscars of the present filters. The list stands below it, and a touch on a picture opens a closer look | `includes/class-aat-explorer-wall.php`, `ledger-mosaic.js`, `ledger-look.js` |
+| About the ledger | The wall of all scenes breaks into one piece for each nomination (WebGL), and each number of the page counts its pieces | `includes/class-aat-about-page.php`, `ledger-about.js` |
+| Beat the Academy | One scene for each year, one row for each decade. The film lost Best Picture that night, so no scene tells the answer | `AAT_Ledger_Live::year_wall()` |
+| Connect | Each example shows the faces of its two people | `AAT_Ledger_Live` |
+
+- `data/scenes.php` holds the scene of each Best Picture and `data/year-scenes.php` the scene of each year of the game. Every one was chosen by eye. `tools/build-scenes.py` makes the picture files from the first list: the strip, the sheet with 14 scenes in a row and as many rows as it needs, and the newest scene in three sizes. `AAT_Scenes` reads all of them.
+- A ceremony counts from its night on. `AAT_Atlas::last_night()` is the newest one whose Best Picture is known. Between the nominations and the night, the list of ceremonies and the game end with the last night. The about page counts the new nominations and not yet the ceremony. The Explorer and Connect show the new nominees, and the Explorer says "no Oscar yet" about a film or a person that can still win.
+- On the night the new Best Picture takes the first scene as soon as the ledger knows it, with a still from `AAT_Film_Stills`. Then add one line to each of the two lists and run `python3 tools/build-scenes.py` (it needs Pillow), so that the film has its place in the strip and in the sheet too.
+- `tests/ledger-info-pages-runtime.php` and `tests/explorer-page-runtime.php` check the words and numbers against the ledger, and `tests/ledger-next-night-runtime.php` checks the weeks before a night and the night itself. `tests/ledger-info-pages-browser.js` and `tests/ledger-explorer-browser.js` use the pages in Chrome and WebKit.
+
 ## Read API (2.8.0)
 
 Public, read-only JSON at `/wp-json/lunara-ledger/v1/` over the live Oscars tables: the master awards table plus the reporting tables every import rebuilds. There are no keys and no writes. Every answer is keyed on the dataset stamp, which changes on each completed import.

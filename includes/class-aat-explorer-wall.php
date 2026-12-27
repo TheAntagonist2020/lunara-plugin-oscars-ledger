@@ -47,7 +47,7 @@ final class AAT_Explorer_Wall {
         $first = array();
         foreach ($entities as $id => $entity) {
             if (empty($entity['missing'])) {
-                $first[$id] = array('value' => $id, 'label' => $entity['name'], 'url' => $entity['url'], 'nominations' => $entity['nominations'], 'wins' => $entity['wins'], 'whole' => true);
+                $first[$id] = array('value' => $id, 'label' => $entity['name'], 'url' => $entity['url'], 'nominations' => $entity['nominations'], 'wins' => $entity['wins'], 'last' => (int) ($entity['last_ceremony']['ceremony'] ?? 0), 'whole' => true);
             }
         }
         $items = $first;
@@ -124,8 +124,8 @@ final class AAT_Explorer_Wall {
             $items[$id]['media'] = AAT_Ledger_Media::for_id($id);
         }
         $items = array_filter($items, function ($item) { return !empty($item['media']); });
-        foreach (self::years(array_keys($items)) as $id => $years) {
-            $items[$id]['years'] = $years;
+        foreach (self::years(array_keys($items)) as $id => $when) {
+            $items[$id] = $when + $items[$id];
         }
         return $items;
     }
@@ -152,12 +152,12 @@ final class AAT_Explorer_Wall {
         }
         $years = self::years(array_keys($scenes));
         foreach ($scenes as $id => $item) {
-            $scenes[$id]['years'] = $years[$id] ?? '';
+            $scenes[$id] = ($years[$id] ?? array()) + $item;
         }
         return $scenes;
     }
 
-    /** @return array ID => "1997", or "1954 to 2024" for a person. */
+    /** @return array ID => years ("1997", or "1954 to 2024" for a person) and last (the newest ceremony). */
     private static function years($ids) {
         global $wpdb;
         $years = array();
@@ -165,11 +165,14 @@ final class AAT_Explorer_Wall {
             return $years;
         }
         foreach ((array) $wpdb->get_results($wpdb->prepare(
-            "SELECT s.entity_id AS id, a.year_label AS first, z.year_label AS last FROM {$wpdb->prefix}aat_entity_stats s
+            "SELECT s.entity_id AS id, s.last_ceremony AS night, a.year_label AS first, z.year_label AS last FROM {$wpdb->prefix}aat_entity_stats s
             LEFT JOIN {$wpdb->prefix}aat_ceremonies a ON a.ceremony = s.first_ceremony LEFT JOIN {$wpdb->prefix}aat_ceremonies z ON z.ceremony = s.last_ceremony
             WHERE s.entity_id IN (" . implode(',', array_fill(0, count($ids), '%s')) . ')', $ids
         ), ARRAY_A) as $row) {
-            $years[$row['id']] = strpos($row['id'], 'tt') === 0 || $row['first'] === $row['last'] ? (string) $row['first'] : $row['first'] . ' to ' . $row['last'];
+            $years[$row['id']] = array(
+                'years' => strpos($row['id'], 'tt') === 0 || $row['first'] === $row['last'] ? (string) $row['first'] : $row['first'] . ' to ' . $row['last'],
+                'last' => (int) $row['night'],
+            );
         }
         return $years;
     }
@@ -252,7 +255,7 @@ final class AAT_Explorer_Wall {
             list($column, $row, $size) = $places[$index];
             $now = $column <= self::AT_ONCE;
             $film = strpos($item['value'], 'tt') === 0;
-            $said = array(isset($item['years']) ? $item['years'] . '.' : '', ($film || $about === '' || !empty($item['whole']) ? '' : $about . ': ') . self::counts((int) $item['wins'], (int) $item['nominations']) . '.');
+            $said = array(isset($item['years']) ? $item['years'] . '.' : '', ($film || $about === '' || !empty($item['whole']) ? '' : $about . ': ') . self::counts($item) . '.');
             $scene = $item['scene'] ?? array();
             $html .= '<li' . ($scene ? ' class="is-scene"' : '') . ' style="--c:' . $column . ';--r:' . $row . ';--k:' . $size . '" data-id="' . esc_attr($item['value']) . '"><a href="' . esc_url($item['url']) . '" data-say="' . esc_attr(trim(implode(' ', $said))) . '">'
                 . ($scene ? self::scene($scene, (string) $item['label'], $size, $now) : self::piece($item['media'], (string) $item['label'], $size, $now, $index === 0)) . '</a></li>';
@@ -282,10 +285,18 @@ final class AAT_Explorer_Wall {
             . ' alt="' . esc_attr($name) . '" width="200" height="300" decoding="async"' . $how . '>';
     }
 
-    /** "11 Oscars from 14 nominations", "14 nominations, no Oscar". */
-    public static function counts($wins, $nominations) {
+    /**
+     * "11 Oscars from 14 nominations", "14 nominations, no Oscar", and before a night "14 nominations, no Oscar yet".
+     *
+     * @param array $item wins, nominations, last (the newest ceremony of this film or person).
+     */
+    public static function counts($item) {
+        list($wins, $nominations) = array((int) $item['wins'], (int) $item['nominations']);
         $asked = number_format_i18n($nominations) . ($nominations === 1 ? ' nomination' : ' nominations');
-        return $wins ? number_format_i18n($wins) . ($wins === 1 ? ' Oscar' : ' Oscars') . ' from ' . $asked : $asked . ', no Oscar';
+        if ($wins) {
+            return number_format_i18n($wins) . ($wins === 1 ? ' Oscar' : ' Oscars') . ' from ' . $asked;
+        }
+        return $asked . (($item['last'] ?? 0) > AAT_Atlas::last_night() ? ', no Oscar yet' : ', no Oscar');
     }
 
     /** The filters that a count of a person belongs to: "Best Actress, 1990s". */
@@ -337,10 +348,10 @@ final class AAT_Explorer_Wall {
     /** The film or the person that the reader chose, and the way to its page; or what 2 to 4 of them have. */
     private static function chosen_line($chosen) {
         if (count($chosen) > 1) {
-            return esc_html(implode('. ', array_map(function ($item) { return $item['label'] . ': ' . self::counts((int) $item['wins'], (int) $item['nominations']); }, $chosen)) . '.');
+            return esc_html(implode('. ', array_map(function ($item) { return $item['label'] . ': ' . self::counts($item); }, $chosen)) . '.');
         }
         $item = reset($chosen);
-        return esc_html((isset($item['years']) ? $item['years'] . '. ' : '') . self::counts((int) $item['wins'], (int) $item['nominations']) . '.')
+        return esc_html((isset($item['years']) ? $item['years'] . '. ' : '') . self::counts($item) . '.')
             . '<span class="lle-wall__links"><a href="' . esc_url($item['url']) . '">' . (strpos($item['value'], 'tt') === 0 ? 'Open the film' : (strpos($item['value'], 'nm') === 0 ? 'Open the person' : 'Open the studio')) . '</a></span>';
     }
 

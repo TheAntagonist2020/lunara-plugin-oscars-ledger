@@ -82,6 +82,28 @@ final class AAT_Scenes {
         return $years;
     }
 
+    /**
+     * The scene of one year. On its night the newest ceremony has no line in that file yet: then
+     * another film that was nominated for Best Picture gives its still.
+     *
+     * @return array|null film (IMDb ID), path, url; null when nobody has a still.
+     */
+    public static function of_year($ceremony) {
+        $years = self::years();
+        if (isset($years[$ceremony])) {
+            return $years[$ceremony];
+        }
+        global $wpdb;
+        $films = $wpdb->get_results($wpdb->prepare("SELECT film_entity_id AS id FROM {$wpdb->prefix}aat_award_facts WHERE ceremony = %d AND category_slug = 'best-picture' AND winner = 0 ORDER BY source_award_id ASC", $ceremony), ARRAY_A);
+        foreach (array_column((array) $films, 'id') as $film) {
+            $scene = self::of($film);
+            if ($scene) {
+                return array('film' => (string) $film, 'path' => $scene['path'], 'url' => $scene['url']);
+            }
+        }
+        return null;
+    }
+
     /** The files of a scene in this plugin, width => address. tools/build-scenes.py makes them for the newest one. */
     public static function own($scene) {
         static $files = null;

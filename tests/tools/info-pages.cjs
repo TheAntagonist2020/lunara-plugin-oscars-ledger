@@ -19,11 +19,23 @@ const THEME = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef
     + 'body:not(.wp-admin) a:not(.button):not(.wp-block-button__link):not(.lunara-button):not(.lunara-button-ghost):not(.lunara-btn):not(.aat-btn){color:#e0c481!important}';
 const picture = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#29465a"/><path d="M0 ${h}L${w} 0V${h}Z" fill="#8a5a3c"/></svg>`;
 
-let browser, worker;
-const waiting = [], known = new Map();
+let browser;
+const sites = {};
+
+/** The program that draws the site. `state` is "" or "nominations": the weeks before an Oscar night. */
+function site(state) {
+    if (sites[state]) return sites[state];
+    // Node gives PHP a socket to read from, and PHP leaves a socket that is quiet for 60 seconds. Tests that need no new page take longer.
+    const worker = spawn(process.env.PHP_BINARY || 'php', ['-d', 'default_socket_timeout=-1', path.join(root, 'tests/fixtures/ledger-info-pages.php'), state], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const waiting = [];
+    readline.createInterface({ input: worker.stdout }).on('line', line => { const next = waiting.shift(); try { next.resolve(JSON.parse(line)); } catch { next.reject(new Error(`${next.name}: ${line.slice(0, 400)}`)); } });
+    worker.on('exit', () => waiting.splice(0).forEach(one => one.reject(new Error(`${one.name}: PHP stopped`))));
+    return sites[state] = { worker, waiting, known: new Map() };
+}
 
 /** What the site answers for one name, see tests/fixtures/ledger-info-pages.php. */
-function draw(name) {
+function draw(name, state = '') {
+    const { worker, waiting, known } = site(state);
     if (!known.has(name)) {
         known.set(name, new Promise((resolve, reject) => {
             if (worker.exitCode !== null) throw new Error(`${name}: PHP stopped`);
@@ -35,17 +47,14 @@ function draw(name) {
 }
 
 async function start() {
-    // Node gives PHP a socket to read from, and PHP leaves a socket that is quiet for 60 seconds. Tests that need no new page take longer.
-    worker = spawn(process.env.PHP_BINARY || 'php', ['-d', 'default_socket_timeout=-1', path.join(root, 'tests/fixtures/ledger-info-pages.php')], { stdio: ['pipe', 'pipe', 'inherit'] });
-    readline.createInterface({ input: worker.stdout }).on('line', line => { const next = waiting.shift(); try { next.resolve(JSON.parse(line)); } catch { next.reject(new Error(`${next.name}: ${line.slice(0, 400)}`)); } });
-    worker.on('exit', () => waiting.splice(0).forEach(one => one.reject(new Error(`${one.name}: PHP stopped`))));
+    site('');
     // The about page draws with WebGL. A test machine has no graphics card, and Chrome asks for this word before it draws without one.
     browser = await engine.launch({ headless: true, ...(engine.name() === 'chromium' ? { args: ['--enable-unsafe-swiftshader'], ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) } : {}) });
 }
 
 async function stop() {
     await browser.close();
-    worker.stdin.end();
+    Object.values(sites).forEach(one => one.worker.stdin.end());
 }
 
 /**
@@ -53,9 +62,9 @@ async function stop() {
  * `stopped` stops the clock of the page: only `pass` moves it. `answer` can take over a request: it gets the URL and
  * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts. `density` is
  * how many pixels the screen has for each point. `camera` is how much of the screen a phone on its side keeps for its
- * camera, at the left and at the right.
+ * camera, at the left and at the right. `state` is "nominations" for the site in the weeks before an Oscar night.
  */
-async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1, camera = 0 } = {}) {
+async function open(address, { state = '', phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1, camera = 0 } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(10000);
@@ -85,14 +94,14 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
             return route.fulfill({ contentType: TYPES[path.extname(file)], body });
         }
         const rest = url.pathname.match(/^\/wp-json\/lunara-ledger\/v1(\/.+)$/);
-        if (rest) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`rest${rest[1]}${url.search}`)) }).catch(() => {});
+        if (rest) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`rest${rest[1]}${url.search}`, state)) }).catch(() => {});
         const name = PAGES[url.pathname];
         if (url.searchParams.get('fragment') === '1') {
             url.searchParams.delete('fragment');
-            return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`fragment${url.search}`)) }).catch(() => {});
+            return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`fragment${url.search}`, state)) }).catch(() => {});
         }
         if (!name) return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>${url.pathname}</title>` }) : route.abort();
-        const { html, files } = await draw(name + (name === 'explore' ? url.search : ''));
+        const { html, files } = await draw(name + (name === 'explore' ? url.search : ''), state);
         const links = files.filter(file => file.endsWith('.css')).map(file => `<link rel="stylesheet" href="${file}">`).join('');
         const scripts = files.filter(file => file.endsWith('.js')).map(file => `<script src="${file}" defer></script>`).join('');
         return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>${links}<style>${THEME}</style></head><body class="aat-shell-page"><header></header><main id="main">${html}</main><footer style="height:300px"></footer>${scripts}</body></html>` });
@@ -101,10 +110,13 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
     return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };
 }
 
+/** Waits until a canvas shows what the last tap asked for: it draws in the next frame. A picture of the page does not wait for that in the engine of Safari. */
+const drawn = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+
 /** Another size of the window. The page answers in the next frame, in the engine of Safari one later. */
 async function resize(page, width, height) {
     await page.setViewportSize({ width, height });
-    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+    await drawn(page);
 }
 
 /** Waits for what comes in real time, such as a decoded picture: 10 seconds, not a number of turns, because a busy machine needs longer. */
@@ -145,4 +157,4 @@ const faults = (page, controls) => page.evaluate(controls => {
     return Array.from(new Set(wrong));
 }, controls);
 
-module.exports = { SITE, draw, faults, open, resize, start, stop, until };
+module.exports = { SITE, draw, drawn, faults, open, resize, start, stop, until };

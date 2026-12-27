@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 const { WHITE, faint } = require('./tools/faint.cjs');
-const { faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
+const { drawn, faults, open, resize, start, stop, until } = require('./tools/info-pages.cjs');
 
 const SIZES = [[320, 568], [390, 664], [664, 390], [874, 292], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]]; // Safari on an iPhone on its side, with its row of tabs, leaves 874 x 292.
 
@@ -29,18 +29,34 @@ const crowded = (page, words) => page.evaluate(words => {
 const early = page => page.evaluate(() => performance.getEntriesByType('resource').filter(one => one.startTime < performance.getEntriesByType('navigation')[0].loadEventStart)
     .map(one => new URL(one.name).pathname.split('/').pop()).filter(name => /^scenes?-|^\w{27}\.jpg$/.test(name)));
 
-/** How light a part of the screen is, from 0 to 255. */
-async function light(page, clip) {
+/** The middle color of a part of the screen: red, green and blue, each from 0 to 255. */
+async function color(page, clip) {
     const file = (await page.screenshot({ clip })).toString('base64');
     return page.evaluate(async file => {
         const image = new Image(), pen = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).getContext('2d');
         image.src = `data:image/png;base64,${file}`;
         await image.decode();
         pen.drawImage(image, 0, 0, 8, 8);
-        const colors = pen.getImageData(0, 0, 8, 8).data.filter((_, i) => i % 4 < 3);
-        return colors.reduce((sum, one) => sum + one, 0) / colors.length;
+        const data = pen.getImageData(0, 0, 8, 8).data;
+        return [0, 1, 2].map(part => data.filter((_, i) => i % 4 === part).reduce((sum, one) => sum + one, 0) / 64);
     }, file);
 }
+
+/** How light a part of the screen is, from 0 to 255. */
+const light = async (page, clip) => (await color(page, clip)).reduce((sum, one) => sum + one, 0) / 3;
+
+/** How far 2 pictures of the same size are from each other: 0 for the same picture, to 255. */
+const apart = (page, ...files) => page.evaluate(async files => {
+    const [one, other] = await Promise.all(files.map(async file => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${file}`;
+        await image.decode();
+        const pen = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+        pen.drawImage(image, 0, 0);
+        return pen.getImageData(0, 0, image.width, image.height).data;
+    }));
+    return one.reduce((sum, value, index) => sum + Math.abs(value - other[index]), 0) / one.length;
+}, files.map(file => file.toString('base64')));
 
 before(start);
 after(stop);
@@ -383,6 +399,7 @@ describe('the about page', () => {
             await page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1');
             for (const index of [0, 1, 2, 3]) {
                 await tab(page, index).evaluate(node => node.click());
+                await drawn(page);
                 assert.deepEqual(await faint(page, '.llv-about__heading, .llv-about__play, .llv-about__unit, .llv-about__line, .llv-about__door'), [], `number ${index} at ${width}x${height}`);
             }
             for (const part of ['.llv-about-record__title', '.llv-about-record__parts dt, .llv-about-record__parts dd']) {
@@ -458,6 +475,60 @@ describe('the about page', () => {
             assert.equal(await label.isVisible(), false);
         }
         await done();
+    });
+
+    test('before an Oscar night the wall has no empty place', async t => {
+        const walls = [];
+        for (const state of ['', 'nominations']) {
+            const { page, done } = await open(HOME, { state });
+            if (!await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl')))) { await done(); return t.skip('This browser draws no WebGL'); }
+            await page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1');
+            const box = await page.locator('[data-about-film]').boundingBox(), clip = { x: box.x, y: box.y + 90, width: box.width, height: 300 };
+            const seen = [await page.screenshot({ clip })];
+            await tab(page, 1).click();
+            assert.equal(await number(page) === '12,056', state === '', 'The new nominations count');
+            await tab(page, 0).click(); // Now the pieces have made the wall again, with the newest scene at the top.
+            assert.equal(await number(page), '98');
+            await drawn(page);
+            seen.push(await page.screenshot({ clip }));
+            await page.mouse.move(box.x + 8, box.y + 8);
+            assert.match(await page.locator('.llv-about__label').innerText(), /One Battle after Another/);
+            walls.push(seen);
+            if (walls.length === 2) for (const index of [0, 1]) assert.ok(await apart(page, walls[0][index], walls[1][index]) < 3, `The same scenes stand at the same places, wall ${index}: ${await apart(page, walls[0][index], walls[1][index])}`);
+            await done();
+        }
+    });
+
+    test('after that night the sheet has one more row, and each scene stays whole', async t => {
+        const cells = Array.from({ length: 99 }, (_, cell) => `<rect x="${cell % 14 * 192}" y="${Math.floor(cell / 14) * 108}" width="192" height="108" fill="${cell === 98 ? '#f0f' : `rgb(${cell * 2}, ${cell * 5 % 200}, ${cell % 14 * 12})`}"/>`);
+        const answer = url => /scenes-sheet/.test(url.pathname) ? { contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="2688" height="864">${cells.join('')}</svg>` } : null;
+        const next = () => document.addEventListener('readystatechange', () => { // One more ceremony with one nomination, and its scene is the first one of the new row.
+            const node = document.querySelector('[data-about-ledger]'), told = JSON.parse(node.textContent);
+            if (told.ceremonies.length > 98) return;
+            told.ceremonies.push([99, '2026', 1, 98, 'The next one']);
+            node.textContent = JSON.stringify({ ...told, race: told.race + '#', won: told.won + '1' });
+        });
+        const seen = [];
+        for (const canvas of [false, true]) { // The wall of the server, then the pieces in its place.
+            const { page, done } = await open(HOME, { answer, before: canvas ? next : blind });
+            if (canvas && !await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl')))) { await done(); return t.skip('This browser draws no WebGL'); }
+            await page.addStyleTag({ content: '.llv-about__heading, .llv-about__play, .llv-about::after { visibility: hidden !important }' });
+            if (canvas) await page.waitForFunction(() => document.querySelector('[data-about-film]').style.opacity === '1');
+            else await page.locator('.llv-about__half img').first().evaluate(image => image.decode());
+            const { x, y, width } = await page.locator('.llv-about__stage').boundingBox();
+            seen.push(await page.screenshot({ clip: { x, y, width, height: 300 } }));
+            if (canvas) {
+                assert.ok(await apart(page, ...seen) < 3, `Nothing changes when the pieces take the place of the wall: ${await apart(page, ...seen)}`);
+                await tab(page, 1).click();
+                await tab(page, 0).click();
+                await page.mouse.move(x + 8, y + 8);
+                assert.match(await page.locator('.llv-about__label').innerText(), /The next one/);
+                await page.mouse.move(x + 8, y - 20);
+                await drawn(page);
+                assert.deepEqual((await color(page, { x: x + 4, y: y + 4, width: 40, height: 30 })).map(Math.round), [255, 0, 255], 'Then the new scene stands at the top');
+            }
+            await done();
+        }
     });
 
     test('without WebGL the scenes stay, and the numbers still change', async () => {

@@ -89,6 +89,8 @@ final class AAT_Atlas {
         'SciTech' => 'science',
     );
 
+    private static $last_night = null;
+
     public static function init() {
         add_action('rest_api_init', array(__CLASS__, 'register_routes'));
         foreach (array('aat_after_data_import', 'aat_ledger_swapped', 'aat_reporting_tables_rebuilt') as $hook) {
@@ -108,7 +110,20 @@ final class AAT_Atlas {
 
     /** Every import and rebuild retires the published file, even when the stamp stays. */
     public static function invalidate() {
+        self::$last_night = null;
         update_option(self::REVISION, wp_generate_uuid4(), false);
+    }
+
+    /**
+     * The newest ceremony whose Best Picture is known. A later one stands between its nominations
+     * and its night: it has nominees, and nobody has won or lost there yet.
+     */
+    public static function last_night() {
+        if (self::$last_night === null) {
+            global $wpdb;
+            self::$last_night = (int) $wpdb->get_var('SELECT MAX(ceremony) FROM ' . self::table('aat_award_facts') . " WHERE category_slug = 'best-picture' AND winner = 1");
+        }
+        return self::$last_night;
     }
 
     /** The version of the answer that is current now. */

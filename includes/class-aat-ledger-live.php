@@ -300,14 +300,16 @@ final class AAT_Ledger_Live {
         return Academy_Awards_Table::get_instance();
     }
 
-    /** Ceremony number => year label, newest first. */
+    /** Ceremony number => year label, newest first. Before its night a ceremony has no winner to guess, so it joins on its night. */
     private static function ceremonies() {
         static $years = null;
         if ($years === null) {
             $years = array();
             $grid = AAT_Atlas::grid();
             foreach (array_reverse((array) ($grid['ceremonies'] ?? array())) as $ceremony) {
-                $years[(int) $ceremony[0]] = (string) $ceremony[1];
+                if ((int) $ceremony[0] <= AAT_Atlas::last_night()) {
+                    $years[(int) $ceremony[0]] = (string) $ceremony[1];
+                }
             }
         }
         return $years;
@@ -553,8 +555,11 @@ final class AAT_Ledger_Live {
 
     /** The years of the game as a wall of film scenes, one row for each decade. */
     private static function year_wall($years, $now) {
-        $scenes = AAT_Scenes::years();
-        $names = self::names_of(array_column($scenes, 'film'));
+        $scenes = array();
+        foreach (array_keys($years) as $number) {
+            $scenes[$number] = AAT_Scenes::of_year($number);
+        }
+        $names = self::names_of(array_column(array_filter($scenes), 'film'));
         $html = '';
         foreach (self::decades($years) as $row) {
             $label = implode(' and ', array_unique(array(substr(reset($row), 0, 3) . '0s', substr(end($row), 0, 3) . '0s')));
@@ -562,12 +567,12 @@ final class AAT_Ledger_Live {
             $sizes = '(min-width: 1025px) ' . (int) ceil(120 / count($row)) . 'vw, 100px';
             $html .= '<ul class="llv-years__row" aria-label="' . esc_attr($label) . '">';
             foreach ($row as $number => $year) {
-                $scene = $scenes[$number] ?? null;
+                $scene = $scenes[$number];
                 $film = $scene ? (string) ($names[$scene['film']] ?? '') : '';
                 $html .= '<li><a class="llv-years__item" href="' . esc_url(self::url('play', $number)) . '"' . ($number === $now ? ' aria-current="page"' : '') . '>';
                 if ($scene) {
-                    $set = array_map(function ($width) use ($scene) { return AAT_Scenes::src($scene, $width) . ' ' . $width . 'w'; }, array(300, 500, 780));
-                    $html .= '<img src="' . esc_url(AAT_Scenes::src($scene, 300)) . '" srcset="' . esc_attr(implode(', ', $set)) . '" sizes="' . esc_attr($sizes) . '" alt="" width="300" height="169" loading="lazy" decoding="async">';
+                    $set = $scene['path'] === '' ? array() : array_map(function ($width) use ($scene) { return AAT_Scenes::src($scene, $width) . ' ' . $width . 'w'; }, array(300, 500, 780));
+                    $html .= '<img src="' . esc_url(AAT_Scenes::src($scene, 300)) . '"' . ($set ? ' srcset="' . esc_attr(implode(', ', $set)) . '" sizes="' . esc_attr($sizes) . '"' : '') . ' alt="" width="300" height="169" loading="lazy" decoding="async">';
                 }
                 $html .= '<span class="llv-years__words"><span class="llv-years__year">' . esc_html($year) . '</span>'
                     . ($film !== '' ? ' <span class="llv-years__film">' . esc_html($film) . '</span>' : '') . '</span></a></li>';
