@@ -196,6 +196,11 @@ foreach ($sample as $id) {
     $stills = array_unique(array_merge($texts($page, '//img/@data-llv-still | //li/@data-llv-film'), array_filter(array_diff($data['scenes'], $posters))));
     $check(!array_diff($stills, array_keys($data['stills'])) && !array_diff(array_keys($data['stills']), $stills), "$id: the script knows every scene, and no other");
     $check($page->query('//div[@data-llv-nom]//img[@src]')->length === 0, "$id: a picture that waits does not load");
+    $known = array(); // On a slow line a scene stands in its colors until its file is there. One nomination alone has no scene to wait for.
+    foreach (count($data['scenes']) > 1 ? array_unique($data['scenes']) : array() as $scene) {
+        $known[$scene] = $colors[substr(basename(strtok($data['stills'][$scene] ?? '', ' ')), 0, 8)] ?? '';
+    }
+    $check($data['colors'] === array_filter($known), "$id: the script knows the colors of each scene of the strip, and no others");
     $totals['pictures'] += count($faces);
     $together += array_flip(array_merge(array(), ...($GLOBALS['primed'] ?? array())));
     $GLOBALS['primed'] = array();

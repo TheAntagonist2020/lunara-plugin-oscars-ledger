@@ -993,7 +993,11 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             $stills[$key] = self::still_address($page['stills'][$key]);
         }
         $scenes = array_map(function ($nom) { return $nom['scene'] ?: $nom['poster']; }, $page['noms']); // A poster is among the files, not among the stills.
-        $data = self::addresses(array_merge($faces[1], array_column($page['noms'], 'poster'))) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'scenes' => $scenes);
+        $colors = array();
+        foreach (count($scenes) > 1 ? array_unique($scenes) : array() as $key) {
+            $colors[$key] = isset($page['stills'][$key]) ? AAT_Film_Stills::colors($page['stills'][$key]) : '';
+        }
+        $data = self::addresses(array_merge($faces[1], array_column($page['noms'], 'poster'))) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors), 'scenes' => $scenes);
         return '<script type="application/json" data-llv-pictures>' . wp_json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>';
     }
 

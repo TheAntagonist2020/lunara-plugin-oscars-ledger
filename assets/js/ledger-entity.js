@@ -30,7 +30,8 @@
         const from = Atlas.addresses(data), density = Math.min(window.devicePixelRatio || 1, 2) * 0.95;
         return {
             face: function (id, box) { return from.face(id, box * density); },
-            still: function (key, box) { return from.scene(key, box * density); }
+            still: function (key, box) { return from.scene(key, box * density); },
+            soft: from.soft
         };
     }
 
@@ -66,21 +67,41 @@
 
         /* ---- Pictures ------------------------------------------------- */
 
+        const lost = new Set(); // The pictures that did not arrive.
+        const frame = function (img) { return img.closest('.llv-nom__faces li, .llv-band__picture, .llv-show__face') || img; };
+
         /** A picture that does not arrive leaves no empty frame: the words beside it stand alone. */
         function lose(img) {
-            const box = img.closest('.llv-nom__faces li, .llv-band__picture, .llv-show__face');
-            img.remove();
-            if (box) box.remove();
+            if (img.src) lost.add(img);
+            frame(img).hidden = true;
+        }
+
+        /** Safari knows that an address failed and does not ask for it a second time, until the picture has let it go. */
+        function again(img) {
+            const file = img.src;
+            img.removeAttribute('src');
+            img.src = file;
+        }
+
+        /** Asks for the lost pictures again: when their nomination comes back, or when the phone has a connection again. */
+        function retry(part) {
+            lost.forEach(function (img) {
+                if (!part.contains(img)) return;
+                lost.delete(img);
+                frame(img).hidden = false;
+                again(img);
+            });
         }
 
         root.addEventListener('error', function (event) {
             if (event.target.matches('img:not(.llv-show__still, .llv-band__film)')) lose(event.target);
         }, { capture: true, passive: true, signal: controller.signal });
         // One that failed before this script came is asked for again. Safari also calls a lazy picture complete that it did not ask for yet.
-        root.querySelectorAll('img[src]:not(.llv-show__still)').forEach(function (img) { if (img.complete && !img.naturalWidth) img.src = img.src; });
+        root.querySelectorAll('img[src]:not(.llv-show__still)').forEach(function (img) { if (img.complete && !img.naturalWidth) again(img); });
 
         /** The pictures of one nomination: the faces beside its words, and its race. */
         function dress(nom) {
+            retry(nom);
             nom.querySelectorAll('img[data-llv-picture], img[data-llv-still]').forEach(function (img) {
                 const id = img.dataset.llvPicture, key = img.dataset.llvStill;
                 const box = img.parentNode.getBoundingClientRect();
@@ -98,7 +119,7 @@
         const loaded = new Map(); // key => promise
         const here = new Map();   // key => picture
 
-        /** The large picture of a nomination, asked for one time. */
+        /** The large picture of a nomination, asked for one time. Without a connection it does not come, and the next one who wants it asks again. */
         function large(key) {
             if (!key) return Promise.resolve(null);
             if (!loaded.has(key)) {
@@ -108,7 +129,7 @@
                     const width = box.width * (phone.matches ? 1 : 0.74);
                     const done = function () { here.set(key, img); resolve(img); };
                     img.onload = function () { (img.decode ? img.decode() : Promise.resolve()).then(done, done); };
-                    img.onerror = function () { resolve(null); };
+                    img.onerror = function () { loaded.delete(key); resolve(null); };
                     img.src = isPoster(key) ? at.face(key, box.height / 1.5) : at.still(key, Math.max(width, box.height * 16 / 9));
                 }));
             }
@@ -128,7 +149,7 @@
         /** The scene once more, 32 pixels wide: its colours fall into the page. No script can read this picture, but every browser draws it. */
         function shine(img, slow) {
             window.cancelAnimationFrame(fading);
-            if (!img || !img.naturalWidth || !paint) return;
+            if (!img || !(img.naturalWidth || img.getContext) || !paint) return;
             const steps = slow && !Atlas.reducedMotion() ? 30 : 1;
             let step = 0;
             // One small picture with its shade first. Then each step lays a thin coat of it over the light that is there.
@@ -162,11 +183,15 @@
             return [start, end];
         }
 
+        /** A scene for the stage, from its picture or from its colors alone. */
         function layer(img, key) {
             const box = make('div', 'llv-show__scene');
-            const still = make('img', 'llv-show__still' + (isPoster(key) ? ' is-upright' : ''));
-            still.alt = '';
-            still.src = img.currentSrc || img.src;
+            const still = img.getContext ? img : make('img');
+            still.className = 'llv-show__still' + (isPoster(key) ? ' is-upright' : '');
+            if (still !== img) {
+                still.alt = '';
+                still.src = img.currentSrc || img.src;
+            }
             box.appendChild(still);
             box.dataset.key = key;
             return box;
@@ -176,6 +201,12 @@
         function small(i) {
             const img = slices[i] && slices[i].querySelector(isPoster(data.scenes[i]) ? 'img.is-upright' : 'img:not(.is-upright)');
             return img && img.complete && img.naturalWidth ? img : null;
+        }
+
+        /** What stands in for a scene that is on its way: the picture of its slice, or its colors alone. They are in the page already. */
+        function stand(i) {
+            const img = small(i), colors = img ? null : at.soft(data.scenes[i]);
+            return img || (colors && Atlas.enlarge(colors));
         }
 
         /** The camera of a film with one still goes to the next part of it. */
@@ -208,7 +239,6 @@
                 return;
             }
             if (key === shown) { look(i, quick); return; }
-            const ready = small(i);
             const mine = ++ticket;
             const place = function (img, moves) {
                 if (mine !== ticket && moves) return;
@@ -230,38 +260,48 @@
                     { clipPath: 'inset(0% 0% 0% 0%)' }
                 ], { duration: OPENING }).finished.then(done, function () {});
             };
+            /** What is here goes on the stage: the scene of another film may not stand under these words. */
+            const now = function (img, moves) {
+                const ready = img || stand(i);
+                if (ready) { place(ready, moves); return; }
+                leave(scene, quick);
+                scene = null;
+                shown = '';
+            };
             if (quick) {
-                if (ready) place(ready, false);
+                now(null, false);
                 window.clearTimeout(resting);
                 resting = window.setTimeout(function () {
-                    large(key).then(function (img) { if (img && shown === key && scene) sharpen(img); else if (img && index === i && shown !== key) place(img, false); });
+                    large(key).then(function (img) { if (img && shown === key && scene) sharpen(img, scene); else if (img && index === i && shown !== key) place(img, false); });
                 }, REST);
                 return;
             }
             let late = 0;
-            const wait = new Promise(function (resolve) { late = window.setTimeout(resolve, PATIENCE, null); });
-            Promise.race([large(key), wait]).then(function (img) {
+            const coming = large(key), wait = new Promise(function (resolve) { late = window.setTimeout(resolve, PATIENCE, null); });
+            Promise.race([coming, wait]).then(function (img) {
                 window.clearTimeout(late);
                 if (mine !== ticket) return;
-                if (img || ready) place(img || ready, true);
+                now(img, true);
                 if (img) return;
-                // A slow network: the small picture went first, or nothing yet.
-                large(key).then(function (better) {
+                // A slow network: the small picture went first, or the colors.
+                coming.then(function (better) {
                     if (!better || mine !== ticket) return;
-                    if (shown === key) sharpen(better); else place(better, true);
+                    if (shown === key) sharpen(better, scene); else place(better, true);
                 });
             });
         }
 
-        /** The large picture comes over the small one that stood in for it. */
-        function sharpen(img) {
-            const still = scene.querySelector('.llv-show__still');
-            if (still.src === img.src) return;
-            const over = still.cloneNode();
-            over.src = img.src;
-            scene.appendChild(over);
-            shine(img, false);
-            scene.classList.add('is-live');
+        /** The large picture comes over what stood in for it. */
+        function sharpen(img, box) {
+            const still = box.querySelector('.llv-show__still');
+            if (still === img || still.src === (img.currentSrc || img.src)) return;
+            const over = layer(img, box.dataset.key).firstChild;
+            over.style.cssText = still.style.cssText;
+            box.appendChild(over);
+            if (box === scene) {
+                shine(img, false);
+                box.classList.add('is-live');
+            }
             const end = function () { still.remove(); };
             if (over.animate && !Atlas.reducedMotion()) over.animate([{ opacity: 0.01 }, { opacity: 1 }], { duration: 260 }).finished.then(end, end);
             else end();
@@ -303,7 +343,7 @@
             open();
             large(data.scenes[index])
                 .then(function () { return still() ? large(data.scenes[next]) : null; })
-                .then(function () { if (still() && noms[next].hidden) ahead(noms[next]); });
+                .then(function (img) { if (still() && noms[next].hidden && (img || !data.scenes[next])) ahead(noms[next]); });
         }
 
         /** The faces and the race of a nomination that is not there yet. It gets its place for a moment, because the size of a frame tells which file it takes. */
@@ -402,9 +442,20 @@
             if (!playing) return;
             timer = window.setTimeout(function () {
                 if (!visible || document.hidden || Atlas.touched()) { wait(); return; }
-                const next = (index + 1) % count;
-                large(data.scenes[next]).then(function () { if (playing) { go(next); wait(); } });
+                onward(1);
             }, STAY);
+        }
+
+        /** To the next scene that comes. Without a connection these are the ones that are here already. */
+        function onward(step) {
+            const from = index, next = (from + step) % count, key = data.scenes[next];
+            if (step === count) { wait(); return; }
+            large(key).then(function (img) {
+                if (!playing || index !== from) return;
+                if (key && !img) { onward(step + 1); return; }
+                go(next);
+                wait();
+            });
         }
 
         if (reel) {
@@ -466,14 +517,13 @@
             const beside = function (i) {
                 const key = data.scenes[i];
                 if (!key || !scene || key === shown) return null;
-                const img = here.get(key) || small(i);
+                const img = here.get(key) || stand(i);
                 const next = img ? layer(img, key) : make('div', 'llv-show__scene');
                 next.classList.add('is-beside');
                 screen.appendChild(next);
                 if (!here.has(key)) large(key).then(function (better) {
                     if (!better || !next.isConnected) return;
-                    const still = next.querySelector('.llv-show__still');
-                    if (still) still.src = better.src; else next.appendChild(layer(better, key).firstChild);
+                    if (img) sharpen(better, next); else next.appendChild(layer(better, key).firstChild);
                 });
                 return { box: next, key: key, index: i };
             };
@@ -524,7 +574,7 @@
                 if (!on) return;
                 scene = next.box;
                 shown = next.key;
-                shine(here.get(next.key) || small(to), true);
+                shine(here.get(next.key) || stand(to), true);
                 go(to, { spoken: true, placed: true });
             };
             screen.addEventListener('pointerup', end, quiet);
@@ -553,6 +603,14 @@
         }
 
         /* ---- Start ----------------------------------------------------- */
+
+        // The connection is back: what did not arrive is asked for again.
+        window.addEventListener('online', function () {
+            const key = data.scenes[index];
+            retry(root);
+            large(key).then(function (img) { if (img && scene && shown === key) sharpen(img, scene); });
+            settle();
+        }, quiet);
 
         const watcher = new IntersectionObserver(function (entries) { visible = entries[entries.length - 1].isIntersecting; }, { threshold: 0.4 });
         watcher.observe(screen);
@@ -587,9 +645,8 @@
             } else if (first) {
                 loaded.delete(opening);
                 if (shown === opening) {
-                    (scene || first).remove();
-                    scene = null;
                     shown = '';
+                    put(index);
                 }
             }
             if (arrive) arrive(ready ? first : null);
