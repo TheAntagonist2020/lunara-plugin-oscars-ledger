@@ -11,6 +11,7 @@ const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium
 const slow = engine.name() === 'webkit'; // 3 times slower, so it gets fewer sizes and more time.
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 const { CAMERA, rules, behind } = require('./tools/behind-camera.cjs');
+const { faint } = require('./tools/faint.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -106,42 +107,6 @@ const faults = page => page.evaluate(() => {
     return Array.from(new Set(wrong));
 });
 
-/**
- * The words of the stage that are hard to read on what stands behind them. Small letters need 4.5 times the light of
- * their ground or a part of it (large ones 3 times), also at the weakest tenth of each line.
- */
-const unclear = async page => {
-    const lines = await page.evaluate(() => {
-        const found = [], walk = document.createTreeWalker(document.querySelector('.llv-show'), NodeFilter.SHOW_TEXT);
-        while (walk.nextNode()) {
-            const words = walk.currentNode, own = words.parentElement, style = getComputedStyle(own), range = document.createRange();
-            if (!words.data.trim() || own.closest('[hidden], .screen-reader-text') || style.visibility === 'hidden') continue;
-            range.selectNodeContents(words);
-            Array.from(range.getClientRects()).filter(box => box.width > 2 && box.top >= 0 && box.bottom <= innerHeight).forEach(box => found.push({
-                text: words.data.trim().slice(0, 40), box: [box.left, box.top, box.width, box.height].map(Math.round),
-                color: style.color.match(/[\d.]+/g).slice(0, 3).map(Number), need: parseFloat(style.fontSize) >= 24 ? 3 : 4.5
-            }));
-        }
-        return found;
-    });
-    const bare = await page.addStyleTag({ content: '.llv-show * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }' });
-    const picture = (await page.screenshot({ scale: 'css' })).toString('base64');
-    await bare.evaluate(tag => tag.remove());
-    return page.evaluate(async ([picture, lines]) => {
-        const image = new Image(), canvas = document.createElement('canvas'), paint = canvas.getContext('2d', { willReadFrequently: true });
-        image.src = `data:image/png;base64,${picture}`;
-        await image.decode();
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        paint.drawImage(image, 0, 0);
-        const light = color => color.map(value => value / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0.05);
-        return lines.map(line => {
-            const dots = paint.getImageData(...line.box).data, letters = light(line.color), ways = [];
-            for (let i = 0; i < dots.length; i += 28) { const ground = light(Array.from(dots.slice(i, i + 3))); ways.push(Math.max(letters, ground) / Math.min(letters, ground)); }
-            return { ...line, clear: ways.sort((a, b) => a - b)[Math.floor(ways.length / 10)] };
-        }).filter(line => line.clear < line.need).map(line => `"${line.text}" at ${line.box[0]} to ${line.box[0] + line.box[2]}: ${line.clear.toFixed(2)}`);
-    }, [picture, lines]);
-};
 const place = (page, what) => page.evaluate(what => { const box = document.querySelector(what).getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height }; }, what);
 
 describe('page of a film or a person', { concurrency: 4 }, () => {
@@ -268,7 +233,12 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
                 }
                 for (const [index] of ends.sort((a, b) => b[1] - a[1]).slice(0, 3)) {
                     await go(index);
-                    assert.deepEqual(await unclear(page), [], `${id}, nomination ${index}, ${width}x${height}`);
+                    assert.deepEqual(await faint(page, '.llv-show__head :is(.llv-trail, h1, .llv-show__tally), .llv-nom:not([hidden]) .llv-nom__words > :is(p, h2), .llv-nom:not([hidden]) .llv-nom__words a'), [], `${id}, nomination ${index}, ${width}x${height}`);
+                }
+                // The names of two rivals stand on their scenes.
+                for (const scene of await page.locator('.llv-duel__picture').all()) {
+                    await scene.evaluate(node => node.scrollIntoView({ block: 'end', behavior: 'instant' }));
+                    assert.deepEqual(await faint(page, '.llv-duel__name, .llv-duel__film'), [], `${id}, face to face, ${width}x${height}`);
                 }
                 await done();
             }
