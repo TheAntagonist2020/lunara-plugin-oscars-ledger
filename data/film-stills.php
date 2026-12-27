@@ -1,8 +1,8 @@
 <?php
 /**
- * The still at the top of these film pages, chosen by eye on December 26, 2026 from what TMDB has
- * of each film: a scene in place of a weak picture or of the art of the poster. Read by
- * AAT_Film_Stills. IMDb ID => the path at TMDB, the width and the height.
+ * The still at the top of these film pages and of their reviews, chosen by eye since December 26,
+ * 2026 from what TMDB has of each film: a scene in place of a weak picture or of the art of the
+ * poster. Read by AAT_Film_Stills. IMDb ID => the path at TMDB, the width and the height.
  */
 
 return array(
@@ -267,7 +267,7 @@ return array(
     'tt1619029' => '/1HhKKIj3OXXZufHI1kspSbBWQ7J.jpg 3840 2160', // Jackie (2016)
     'tt5580036' => '/bBISl1GiVdk8dWlCutICcq68Ux9.jpg 2855 1606', // I, Tonya (2017)
     'tt6333060' => '/biqadKPvPk3xi8ghu1l7qmnS2cI.jpg 1920 1080', // Icarus (2017)
-    'tt5776858' => '/alXluTpJv6amasXz6zlhZ0fX7WP.jpg 3840 2160', // Phantom Thread (2017)
+    'tt5776858' => '/vpRMzPqHC03I7hPPET4Av2OT8dI.jpg 3840 2160', // Phantom Thread (2017)
     'tt6000478' => '/8n5qGxWAu7Itvyg39tZFOb7K8Na.jpg 1600 900', // Roman J. Israel, Esq. (2017)
     'tt3874544' => '/fsLdVN4Ak9Fyz6eJc69dgOcaYt8.jpg 1450 816', // The Boss Baby (2017)
     'tt1825683' => '/mjVIlewPMlmTR6PCggsasmaMcac.jpg 3840 2160', // Black Panther (2018)

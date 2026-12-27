@@ -42,20 +42,41 @@ final class AAT_Film_Stills {
         if (!preg_match('/^(tt|nm|co)\d{6,10}$/', $id)) {
             return array();
         }
-        $chosen = (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
-        $stills = $chosen + (array) get_option(self::STILLS, array());
-        $library = array_diff_key(self::library(), $chosen);
+        $stills = (array) get_option(self::STILLS, array());
+        $library = self::library();
         foreach (strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array()) as $film) {
-            list($path, $width, $height) = array_pad(explode(' ', $stills[$film] ?? ''), 3, 0);
+            $chosen = self::chosen($film);
+            if ($chosen) {
+                return $chosen;
+            }
+            $still = $stills[$film] ?? '';
             $picture = $library[$film] ?? 0;
-            if ($picture && (int) $width <= self::LEAST) {
+            if ($picture && (int) (explode(' ', $still)[1] ?? 0) <= self::LEAST) {
                 return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
             }
-            if ($path !== '') {
-                return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
+            if ($still !== '') {
+                return self::at_tmdb($film, $still);
             }
         }
         return array();
+    }
+
+    /**
+     * 2.18.0: the still that somebody chose by eye for a film (data/film-stills.php). The review of the
+     * film opens with it, too: Core asks here before it takes a picture that a program brought.
+     *
+     * @return array As of(), or array() when nobody chose one.
+     */
+    public static function chosen($film) {
+        static $chosen = null;
+        $chosen = $chosen ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
+        return isset($chosen[$film]) ? self::at_tmdb($film, $chosen[$film]) : array();
+    }
+
+    /** @param string $still The path at TMDB, the width and the height. */
+    private static function at_tmdb($film, $still) {
+        list($path, $width, $height) = explode(' ', $still);
+        return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
     }
 
     /** The stills of the library: ID => picture. */

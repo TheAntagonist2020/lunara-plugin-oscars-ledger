@@ -84,6 +84,7 @@ same(AAT_Film_Stills::of('tt0000001'), array(), 'A film without a still says so'
 list($path, $width, $height) = explode(' ', $chosen[$picked]);
 $by_eye = array('film' => $picked, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height);
 same(AAT_Film_Stills::of($picked), $by_eye, 'A still that was chosen by eye comes before the file of the library');
+same(AAT_Film_Stills::chosen($picked), $by_eye, 'Core asks for it alone, for the review of the film');
 foreach ($chosen as $film => $choice) {
     $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)$~', $choice, $size) ? array_map('intval', array_slice($size, 1)) : array(0, 0);
     if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
@@ -115,6 +116,7 @@ same(array($often['movie/tt0000001'], $often['movie/tt0000009']), array(1, 2), '
 same(next_run(), false, 'Then nothing is planned');
 
 same(AAT_Film_Stills::of('tt0000001'), $at_tmdb('tt0000001', '/main.jpg', 3840), 'The main still of the film');
+same(AAT_Film_Stills::chosen('tt0000001'), array(), 'A still that a program found is nobody\'s choice');
 same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', '/no-words.jpg', 1920), 'It has words on it, so the first large one without words takes its place');
 same(AAT_Film_Stills::of('tt0000003'), $at_tmdb('tt0000003', '/with-its-title.jpg', 1280), 'With nothing else the still with the title is better than none');
 same(array(AAT_Film_Stills::of('tt0000004'), AAT_Film_Stills::of('tt0000006'), AAT_Film_Stills::of('tt0000009')), array(array(), array(), array()), 'No still, and 2 films that TMDB does not know');
