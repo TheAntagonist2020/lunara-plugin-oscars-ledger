@@ -568,8 +568,10 @@ describe('page of all races', { concurrency: 4 }, () => {
         for (const [width, height, dpr] of slow ? [[390, 664, 3], [1440, 900, 2]] : [[390, 664, 3], [844, 390, 3], [820, 1100, 2], [1280, 680, 1], [1440, 900, 2], [1920, 940, 1], [2560, 1270, 1.5], [3840, 1990, 1]]) {
             const { page, loaded, scene, done } = await open('today', { phone: width < 1000, width, height, dpr });
             await scene();
+            const files = () => loaded.map(url => url.match(/-(\d+)\.webp/)).filter(Boolean).map(([, size]) => Number(size));
+            for (let look = 0; look < 200 && files().length < 4; look++) await page.waitForTimeout(25); // On a phone the whole strips come after the first look.
             const { cut, lens } = await page.evaluate(() => ({ cut: document.querySelector('.llv-line__strip').getBoundingClientRect().width / 98, lens: document.querySelector('[data-llv-screen]').getBoundingClientRect().width }));
-            const pixels = Math.min(dpr, 2), strips = loaded.map(url => url.match(/-(\d+)\.webp/)).filter(Boolean).map(([, size]) => Number(size));
+            const pixels = Math.min(dpr, 2), strips = files();
             assert.ok(strips.length > 3 && new Set(strips).size === 1, `${width}x${height}: ${strips}`);
             assert.ok(strips[0] >= cut * pixels * .85 || strips[0] === 60, `${width}x${height}, ${dpr} pixels for each point: a cut is ${cut.toFixed(1)} points wide, and its file has ${strips[0]} pixels`);
             assert.ok(strips[0] <= cut * pixels * 1.8, `${width}x${height}, ${dpr} pixels for each point: a cut is ${cut.toFixed(1)} points wide, and its file has ${strips[0]} pixels`);

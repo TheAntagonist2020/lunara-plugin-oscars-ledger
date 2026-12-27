@@ -89,7 +89,7 @@ $known = array(
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);
 $sample = array_values(array_unique(array_merge(array_keys($known), array_column(array_filter($entities, function ($index) use ($step, $start) { return $index % $step === $start; }, ARRAY_FILTER_USE_KEY), 'entity_id'))));
-$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0);
+$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0);
 $together = array(); // The posters that the pages so far read in one step.
 foreach ($sample as $id) {
     $mine = $rows[$id] ?? array();
@@ -238,6 +238,12 @@ foreach ($sample as $id) {
         $check($known === (strpos($large->getAttribute('style'), 'url(data:image/png;base64,') !== false), "$id: the first scene stands there out of focus until its file has arrived");
         $totals['soft'] += $known;
     }
+    foreach ($page->query("//span[{$has('llv-reel__slice')}]") as $index => $slice) {
+        $small = $page->query(".//img[not({$has('is-upright')})]/@src", $slice)->item(0);
+        $known = $small && isset($colors[substr(basename($small->nodeValue), 0, 8)]);
+        $check($known === (bool) preg_match('/^--color:#[0-9a-f]{6}$/', $slice->getAttribute('style')), "$id, slice $index has the color of its scene until the picture is there");
+        $totals['colors'] += $known;
+    }
     $totals['bare'] += $screen === 0 ? 1 : 0;
 
     // It opens with Best Picture for a film, and with the first win for a person.
@@ -255,7 +261,24 @@ foreach ($sample as $id) {
     $check($page->query("//a[contains(@href, '/oscars/connect/?from=$id&to=') or contains(@href, '/oscars/connect/?from=$id&amp;to=')]")->length === 1, "$id: a chain leads from this page");
     $check($page->query("//a[@href='https://www.imdb.com/" . $kinds[substr($id, 0, 2)] . "/$id/']")->length === 1, "$id: the page of IMDb");
 }
-$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 20 && $totals['bare'] > 0 && $totals['soft'] > 40, 'The pages hold what the ledger holds: ' . json_encode($totals));
+$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 20 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300, 'The pages hold what the ledger holds: ' . json_encode($totals));
+
+// The color of a slice is the middle of the whole scene: the mean of its picture out of focus.
+foreach (array_slice(array_keys($colors), 0, 60) as $name) {
+    $still = array('film' => '', 'attachment' => 0, 'url' => "https://image.tmdb.org/t/p/original/$name.jpg", 'width' => 1920, 'height' => 1080);
+    $file = base64_decode(explode(',', AAT_Film_Stills::soft($still))[1]);
+    $at = strpos($file, 'IDAT');
+    $mean = array(0, 0, 0);
+    foreach (str_split(gzuncompress(substr($file, $at + 4, unpack('N', substr($file, $at - 4, 4))[1])), 48 * 3 + 1) as $line) {
+        $pixel = array(0, 0, 0);
+        foreach (array_slice(unpack('C*', $line), 1) as $x => $step) { // Each pixel is the difference from the one at its left.
+            $pixel[$x % 3] = ($pixel[$x % 3] + $step) & 255;
+            $mean[$x % 3] += $pixel[$x % 3] / 48 / 27;
+        }
+    }
+    $away = max(array_map(function ($one, $other) { return abs($one - $other); }, $mean, sscanf(AAT_Film_Stills::color($still), '#%02x%02x%02x')));
+    $check($away < 14, "$name: the color of its slice is $away of 255 away from the scene");
+}
 
 /* ---- What a page says ------------------------------------------------------- */
 

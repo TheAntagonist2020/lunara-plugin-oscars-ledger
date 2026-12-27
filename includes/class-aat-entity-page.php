@@ -582,7 +582,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         $class = 'llv-reel' . ($count >= self::MANY ? ' is-many' : '') . ($count < self::FEW ? ' is-few' : '') . ($page['one'] ? ' is-parts' : '');
         return '<div class="llv-show__way" data-llv-way><div class="llv-show__player" data-llv-player hidden>'
             . '<button class="llv-show__turn" type="button" data-llv-turn="-1" aria-label="The one before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
-            . '<button class="llv-show__play" type="button" data-llv-play aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-pause" d="M9 6v12M15 6v12"/><path class="is-play" d="M8 5l11 7-11 7z"/></svg></button>'
+            . '<button class="llv-show__play is-paused" type="button" data-llv-play aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-pause" d="M9 6v12M15 6v12"/><path class="is-play" d="M8 5l11 7-11 7z"/></svg></button>'
             . '<button class="llv-show__turn" type="button" data-llv-turn="1" aria-label="The next one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>'
             . '<ol class="' . $class . '" data-llv-reel aria-label="' . ($film ? 'All nominations' : 'All nominations, year by year') . '">' . $html . '</ol></div>';
     }

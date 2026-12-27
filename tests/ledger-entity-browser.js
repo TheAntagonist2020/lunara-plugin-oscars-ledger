@@ -34,7 +34,7 @@ after(() => browser.close());
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
 
-/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). `script: false` is the page of a browser that waits for the script. `camera` is what a phone on its side takes from the left and the right. A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
+/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). `held` can also be a function that names the pictures which wait. `script: false` is the page of a browser that waits for the script. `camera` is what a phone on its side takes from the left and the right. A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
 async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, camera = 0, broken = () => false, html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
@@ -53,7 +53,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
             loaded.push(url);
-            await gate;
+            if (typeof held !== 'function' || held(url)) await gate;
             if (broken(url)) return route.abort().catch(() => {});
             return route.fulfill({ contentType: 'image/svg+xml', body: isStill(url) ? drawing(1280, 720, '#a04628') : drawing(200, 300, '#29465a') }).catch(() => {});
         }
@@ -610,6 +610,34 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
         await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
         await done();
+    });
+
+    test('a visitor who chooses before the first scene is there gets the right scene, and then the page stands still', async () => {
+        const first = url => url.includes('/sCzcYW9h55WcesOqA12cgEr9Exw.jpg');
+        for (const [name, how] of Object.entries({
+            'every picture is late': {}, 'an address names it': { hash: '#oscar-film-editing' },
+            'only the first scene is late': { held: first }, 'the first scene never comes': { broken: first }
+        })) {
+            const { page, data, words, loaded, arrive, pass, go, stands, done } = await open(TITANIC, { phone: true, still: false, held: true, ...how });
+            assert.ok(first(data.scenes[0]), 'The first scene of this film has another file now: change this test');
+            const file = () => page.evaluate(() => document.querySelector('.llv-show__scene:last-child img:last-child').src);
+            if (!how.hash) await page.locator('[data-llv-go]').nth(5).tap();
+            assert.equal(await words(), 'Film Editing', `${name}: the words come at once`);
+            if (!how.held) assert.deepEqual([5, 6].map(index => loaded.some(url => url.includes(data.scenes[index]))), [true, false], `${name}: its scene loads, and the next one waits for it`);
+            if (!how.held) arrive();
+            await stands(5);
+            await page.evaluate(() => document.getAnimations().forEach(animation => animation.playState === 'running' && animation.finish()));
+            await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
+            arrive();
+            await page.waitForFunction(() => document.querySelector('.llv-show.is-lit') && Array.from(document.querySelectorAll('.llv-reel img')).some(img => img.naturalWidth)); // The strip has its pictures.
+            assert.ok((await file()).includes(data.scenes[5]), `${name}: ${await file()}`);
+            await pass(20000);
+            assert.deepEqual([await words(), await page.getAttribute('[data-llv-play]', 'aria-label')], ['Film Editing', 'Play'], `${name}: it stays there`);
+            if (how.broken) { await done(); continue; }
+            await go(0);
+            assert.ok(first(await file()), `${name}: the first nomination keeps its own scene`);
+            await done();
+        }
     });
 
     test('a film without a scene shows its poster, and one without any picture its words alone', async () => {

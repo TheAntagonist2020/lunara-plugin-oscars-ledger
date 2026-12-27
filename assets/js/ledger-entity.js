@@ -61,7 +61,8 @@
         const spoken = show.querySelector('[data-llv-spoken]');
         const count = noms.length;
         let index = noms.findIndex(function (nom) { return !nom.hidden; });
-        let playing = false, visible = true, timer = 0, resting = 0, dressing = 0, ticket = 0;
+        let playing = null; // Until the first scene is there, or until the visitor does something.
+        let visible = true, timer = 0, resting = 0, dressing = 0, ticket = 0;
 
         /* ---- Pictures ------------------------------------------------- */
 
@@ -289,12 +290,17 @@
             }
         }
 
-        /** The finger rests: the pictures of this nomination load. Then everything of the next one, so that it is complete when it comes. */
+        /**
+         * The finger rests: the pictures of this nomination load. Then everything of the next one, so that it is complete when it comes.
+         * The next scene waits for this one, because on a slow line two of them take twice the time.
+         */
         function settle() {
-            const next = (index + 1) % count;
+            const next = (index + 1) % count, still = function () { return next === (index + 1) % count; };
             dress(noms[index]);
             open();
-            large(data.scenes[next]).then(function () { if (next === (index + 1) % count && noms[next].hidden) ahead(noms[next]); });
+            large(data.scenes[index])
+                .then(function () { return still() ? large(data.scenes[next]) : null; })
+                .then(function () { if (still() && noms[next].hidden) ahead(noms[next]); });
         }
 
         /** The faces and the race of a nomination that is not there yet. It gets its place for a moment, because the size of a frame tells which file it takes. */
@@ -551,41 +557,48 @@
         duel(root, dress, on);
         rivals();
 
-        const memory = Atlas.memory('lunara-entity'), left = memory.read();
+        // The scene that the server wrote stands there in its colors. A visitor can go on before its file arrives.
+        const first = screen.querySelector('.llv-show__still'), opening = data.scenes[index] || '';
+        let arrive = null;
+        if (first && opening) {
+            loaded.set(opening, new Promise(function (resolve) { arrive = resolve; }));
+            shown = opening;
+            scene = make('div', 'llv-show__scene is-live');
+            scene.dataset.key = opening;
+            screen.appendChild(scene);
+            scene.appendChild(first);
+        }
+
+        // The way back: the page stands as the visitor left it. Else an address can name a nomination.
+        const memory = Atlas.memory('lunara-entity'), left = memory.read(), back = !!noms[left.index];
         window.addEventListener('pagehide', function () { memory.write({ index: index }); }, on);
-        const first = screen.querySelector('.llv-show__still');
+        const wanted = back ? left.index : noms.findIndex(function (nom) { return '#' + nom.id === window.location.hash; });
+        if (wanted >= 0) go(wanted);
+        if (back) memory.stand(left);
+
         const begin = function () {
             const ready = first && first.naturalWidth > 0;
-            if (first && !ready) first.remove();
-            if (ready && !data.scenes[index]) shine(first, false); // The poster of a film that has no scene at all.
-            if (ready && data.scenes[index]) {
-                const key = data.scenes[index];
-                loaded.set(key, Promise.resolve(first));
-                here.set(key, first);
-                shown = key;
-                scene = make('div', 'llv-show__scene is-live');
-                scene.dataset.key = key;
-                screen.appendChild(scene);
-                scene.appendChild(first);
-                shine(first, false);
+            if (ready) {
+                here.set(opening, first);
+                if (shown === opening) shine(first, false);
+            } else if (first) {
+                loaded.delete(opening);
+                if (shown === opening) {
+                    (scene || first).remove();
+                    scene = null;
+                    shown = '';
+                }
             }
+            if (arrive) arrive(ready ? first : null);
             // Everything else waits until the scene is painted: the strip, the faces, and the next scene.
             const rest = function () {
                 if (controller.signal.aborted) return;
                 show.classList.add('is-lit');
-                if (!noms[left.index]) develop();
+                if (!back) develop();
                 settle();
             };
             if (ready) painted(first, rest); else rest();
-            stop();
-            if (noms[left.index]) { // The way back: the page stands as the visitor left it.
-                go(left.index);
-                memory.stand(left);
-                return;
-            }
-            const wanted = noms.findIndex(function (nom) { return '#' + nom.id === window.location.hash; });
-            if (wanted >= 0 && wanted !== index) go(wanted);
-            else if (reel && !Atlas.reducedMotion()) play();
+            if (playing === null && wanted < 0 && reel && !Atlas.reducedMotion()) play();
         };
         if (first && !first.complete) {
             first.addEventListener('load', begin, { once: true, signal: controller.signal });
