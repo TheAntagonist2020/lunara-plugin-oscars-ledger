@@ -35,7 +35,7 @@ const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]
 const isStill = url => url.includes('image.tmdb.org');
 
 /** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). `held` can also be a function that names the pictures which wait. `script: false` is the page of a browser that waits for the script. `camera` is what a phone on its side takes from the left and the right. A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
-async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, camera = 0, broken = () => false, html = pages[id] } = {}) {
+async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, camera = 0, broken = () => false, scenes = '#a04628', html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(25000); // GitHub has only 2 processors for all tests.
@@ -55,7 +55,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
             loaded.push(url);
             if (typeof held !== 'function' || held(url)) await gate;
             if (broken(url)) return route.abort().catch(() => {});
-            return route.fulfill({ contentType: 'image/svg+xml', body: isStill(url) ? drawing(1280, 720, '#a04628') : drawing(200, 300, '#29465a') }).catch(() => {});
+            return route.fulfill({ contentType: 'image/svg+xml', body: isStill(url) ? drawing(1280, 720, scenes) : drawing(200, 300, '#29465a') }).catch(() => {});
         }
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: document }) : route.abort();
     });
@@ -105,6 +105,43 @@ const faults = page => page.evaluate(() => {
     });
     return Array.from(new Set(wrong));
 });
+
+/**
+ * The words of the stage that are hard to read on what stands behind them. Small letters need 4.5 times the light of
+ * their ground or a part of it (large ones 3 times), also at the weakest tenth of each line.
+ */
+const unclear = async page => {
+    const lines = await page.evaluate(() => {
+        const found = [], walk = document.createTreeWalker(document.querySelector('.llv-show'), NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+            const words = walk.currentNode, own = words.parentElement, style = getComputedStyle(own), range = document.createRange();
+            if (!words.data.trim() || own.closest('[hidden], .screen-reader-text') || style.visibility === 'hidden') continue;
+            range.selectNodeContents(words);
+            Array.from(range.getClientRects()).filter(box => box.width > 2 && box.top >= 0 && box.bottom <= innerHeight).forEach(box => found.push({
+                text: words.data.trim().slice(0, 40), box: [box.left, box.top, box.width, box.height].map(Math.round),
+                color: style.color.match(/[\d.]+/g).slice(0, 3).map(Number), need: parseFloat(style.fontSize) >= 24 ? 3 : 4.5
+            }));
+        }
+        return found;
+    });
+    const bare = await page.addStyleTag({ content: '.llv-show * { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }' });
+    const picture = (await page.screenshot({ scale: 'css' })).toString('base64');
+    await bare.evaluate(tag => tag.remove());
+    return page.evaluate(async ([picture, lines]) => {
+        const image = new Image(), canvas = document.createElement('canvas'), paint = canvas.getContext('2d', { willReadFrequently: true });
+        image.src = `data:image/png;base64,${picture}`;
+        await image.decode();
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        paint.drawImage(image, 0, 0);
+        const light = color => color.map(value => value / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0.05);
+        return lines.map(line => {
+            const dots = paint.getImageData(...line.box).data, letters = light(line.color), ways = [];
+            for (let i = 0; i < dots.length; i += 28) { const ground = light(Array.from(dots.slice(i, i + 3))); ways.push(Math.max(letters, ground) / Math.min(letters, ground)); }
+            return { ...line, clear: ways.sort((a, b) => a - b)[Math.floor(ways.length / 10)] };
+        }).filter(line => line.clear < line.need).map(line => `"${line.text}" at ${line.box[0]} to ${line.box[0] + line.box[2]}: ${line.clear.toFixed(2)}`);
+    }, [picture, lines]);
+};
 const place = (page, what) => page.evaluate(what => { const box = document.querySelector(what).getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height }; }, what);
 
 describe('page of a film or a person', { concurrency: 4 }, () => {
@@ -214,6 +251,24 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
                 for (const index of count > 1 ? [0, 1] : [0]) {
                     if (index) await go(index);
                     assert.deepEqual(await behind(page), [], `${id}, nomination ${index}, ${width}x${height}`);
+                }
+                await done();
+            }
+        }
+    });
+
+    test('the words are clear, also beside a scene that is completely white', async () => {
+        for (const id of [TITANIC, STREEP]) {
+            for (const [width, height] of [[1280, 800], [874, 292]]) {
+                const { page, count, go, done } = await open(id, { phone: height < 400, width, height, camera: height < 400 ? CAMERA : 0, scenes: '#ffffff' }), ends = [];
+                // The lines that go farthest into the scene are the test.
+                for (let index = 0; index < count; index++) {
+                    if (index) await go(index);
+                    ends.push([index, await page.evaluate(() => { const range = document.createRange(); range.selectNodeContents(Array.from(document.querySelectorAll('[data-llv-nom]')).find(nom => !nom.hidden).querySelector('.llv-nom__words')); return Math.max(...Array.from(range.getClientRects(), line => line.right)); })]);
+                }
+                for (const [index] of ends.sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+                    await go(index);
+                    assert.deepEqual(await unclear(page), [], `${id}, nomination ${index}, ${width}x${height}`);
                 }
                 await done();
             }
