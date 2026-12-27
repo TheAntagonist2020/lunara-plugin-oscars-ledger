@@ -91,7 +91,7 @@ return array(
     'tt0109830' => '/frJouZbKcLBjg7s9Ab1aG1n3rn1.jpg 1664 936 73 10 71 42 118', // Forrest Gump (1994)
     'tt0112573' => '/1xkIXoYPAJtfUlgwKA8LgGykuEg.jpg 1920 1080 72 30 73 88 128', // Braveheart (1995)
     'tt0116209' => '/x88CxWq4WuF8KwVwyPuIb9krhyV.jpg 1447 812 64 25 62 23 116', // The English Patient (1996)
-    'tt0120338' => '/4SBcoy6Go14rWvgM4oRUcrKt6y5.jpg 3840 2160 70 35 70 74 134', // Titanic (1997)
+    'tt0120338' => '/86whU1jJLXDXeGwT8ENPXyKmplM.jpg 2894 1628 80 30 74 76 134', // Titanic (1997)
     'tt0138097' => '/eDxx6D3pyhMzRsCGOp2CRjxmov.jpg 3113 1749 58 50 64 88 130', // Shakespeare in Love (1998)
     'tt0169547' => '/mRjtupsr34w8iAbRTjVUjFLWTs3.jpg 1920 1080 49 35 49 50 115', // American Beauty (1999)
     'tt0172495' => '/11Nc1edpNxn2lpm8a2XuTVkTH8C.jpg 1458 820 54 35 53 12 124', // Gladiator (2000)

@@ -43,7 +43,7 @@ return array(
     25 => 'tt0044706 /bDcJALuH5fDS7W1goOBl0YysQxL.jpg', // 1952, High Noon
     26 => 'tt0046250 /6A3I9UzGQzsaMK3KMoBFk41R61v.jpg', // 1953, Roman Holiday
     27 => 'tt0047396 /8aEe01VfGtYG2dFy9V5MqyyNPlh.jpg', // 1954, Rear Window
-    28 => 'tt0048545 /9EH3OSdW2ILqG665Y0vbiz4Sd2x.jpg', // 1955, Rebel without a Cause
+    28 => 'tt0048545 /ql96KKUC1wE4aEQyoxm2CKfg3ve.jpg', // 1955, Rebel without a Cause
     29 => 'tt0049833 /ivF1pzU7JaZ7K35UNLl7rTIKfDV.jpg', // 1956, The Ten Commandments
     30 => 'tt0050419 /k1FgO9HcppjgqzmRz6I81E0bvkw.jpg', // 1957, Funny Face
     31 => 'tt0051459 /drG3HpauKYJ7f9dPzpoSn5cpLpj.jpg', // 1958, Cat on a Hot Tin Roof
