@@ -56,8 +56,12 @@ for ($chosen = 0; $chosen <= 4; $chosen++) {
         if ($count - $chosen >= AAT_Explorer_Wall::LONG) {
             $sizes = array_slice($sizes, 0, $count - array_sum(array_map(function ($size) { return $size * $size; }, $sizes)) % $rows);
         }
-        list($wrong, $columns) = $fit(array_map(function ($place) { return array($place[0], $place[1], $place[2], $place[2]); }, AAT_Explorer_Wall::places($sizes)));
-        $check($wrong === '', "$count pictures with $chosen chosen: $wrong");
+        $beside = $sizes; // The same wall with a scene after the chosen pictures.
+        array_splice($beside, $chosen, 0, array(AAT_Explorer_Wall::SCENE));
+        foreach (array('' => $sizes, ' and a scene' => $beside) as $with => $hung) {
+            list($wrong) = $fit(array_map(function ($place) use ($rows) { return array($place[0], $place[1], $place[2], min($place[2], $rows)); }, AAT_Explorer_Wall::places($hung)));
+            $check($wrong === '', "$count pictures with $chosen chosen$with: $wrong");
+        }
     }
 }
 
@@ -85,7 +89,10 @@ foreach (array('', 'decade=1970', 'ceremony=70', 'ceremony=1', 'winner=1', 'by=p
     list($wrong, $columns) = $fit($places);
     $check($pieces && $wrong === '', "$query: $wrong");
     $scenes = array_filter(array_column($pieces, 'scene'));
-    $check(array_keys($scenes) === array_slice(array_keys($pieces), count($pieces) - count($scenes)), "$query: the scenes stand at the end");
+    $chosen = preg_match('/entity=([^&]+)/', $query, $entities) ? count(explode('%2C', $entities[1])) : 0;
+    $check(!$chosen || $scenes, "$query: what the reader chose has a scene");
+    $ends = array_slice(array_keys($pieces), count($pieces) - count($scenes)); // At the end a scene reaches the edge of the screen. A wall that is full has the first one beside the chosen pictures.
+    $check(array_keys($scenes) === ($chosen && $columns >= AAT_Explorer_Wall::FULL ? array_merge(array($chosen), array_slice($ends, 1)) : $ends), "$query: the places of the scenes are " . json_encode(array_keys($scenes)));
     $check($columns >= AAT_Explorer_Wall::SCREEN || !$scenes || count($scenes) === 1, "$query: $columns columns with " . count($scenes) . ' scenes');
     $check(count(array_unique(array_column($pieces, 'src'))) === count($pieces), "$query: no picture hangs there twice");
     $ids[$query] = $pieces;
@@ -102,14 +109,11 @@ foreach (array('', 'by=person') as $query) {
 $check($ids['entity=tt0120338'][0]['id'] === 'tt0120338' && $ids['entity=nm0000658'][0]['id'] === 'nm0000658', 'The one that the reader chose hangs first');
 $check(array_column(array_slice($ids['entity=nm0000031%2Cnm0000658&compare=1'], 0, 2), 'id') === array('nm0000031', 'nm0000658'), 'Two people hang side by side');
 
-// A film whose still is a photo that somebody took on the set gets no scene. Other films of the same Oscar night stand after its people, so the wall has no empty side.
-$chosen = require AAT_PLUGIN_DIR . 'data/film-stills.php';
-$photos = require AAT_PLUGIN_DIR . 'data/film-photos.php';
-$bare = current(array_filter($wpdb->get_results("SELECT film_entity_id AS id, primary_entity_id AS who FROM wp_aat_award_facts WHERE official = 1 AND film_entity_id LIKE 'tt%' ORDER BY ceremony, source_award_id"), function ($one) use ($chosen) {
-    return !isset($chosen[$one['id']]) && isset(Academy_Awards_Table::$posters[$one['id']], Academy_Awards_Table::$portraits[$one['who']]);
-}))['id'];
-update_option('aat_film_stills', array($bare => "/{$photos[0]}.jpg 1920 1080") + (array) get_option('aat_film_stills'));
+// A film of which nobody knows a frame gets no scene. Other films of the same Oscar night stand after its people, so the wall has no empty side.
+$frames = require AAT_PLUGIN_DIR . 'data/film-frames.php';
+$bare = array_search('', $frames, true);
 $night = $number("SELECT last_ceremony FROM wp_aat_entity_stats WHERE entity_id = '$bare'");
+Academy_Awards_Table::$posters += array($bare => 900007);
 $wall = aat_test_dom(aat_test_explorer("entity=$bare")['regions']['wall']);
 $hangs = $places = array();
 foreach ($wall->query('//ol/li') as $piece) {
@@ -127,9 +131,14 @@ $check(strpos($texts($wall, '//*[@data-wall-line]')[0], Academy_Awards_Table::ge
 $wall = aat_test_dom(aat_test_explorer('category=irving-g-thalberg-memorial-award&decade=1950')['regions']['wall']);
 $others = array_filter(array_map(function ($piece) { return $piece->getAttribute('data-id'); }, iterator_to_array($wall->query('//ol/li'))), function ($id) { return strpos($id, 'tt') === 0; });
 $check($others && $number('SELECT COUNT(DISTINCT f.film_entity_id) FROM wp_aat_award_facts f JOIN wp_aat_ceremonies c ON c.ceremony = f.ceremony WHERE c.sort_year BETWEEN 1950 AND 1959 AND f.film_entity_id IN ("' . implode('","', $others) . '")') === count($others), 'An award without films: the wall takes them from a night of the same decade');
-$framed = array_key_first(array_filter($chosen, function ($still) use ($photos) { return $still !== '' && !in_array(substr($still, 1, 8), $photos, true); }));
+// A phone shows a third of a scene at first. The main thing of this one is not in the middle, and the wall says where it is.
+$points = require dirname(__DIR__) . '/data/scene-points.php';
+$framed = array_key_first(array_filter($frames, function ($row) use ($points) { return isset($points[substr($row, 1, 8)]); }));
 $wall = aat_test_dom(aat_test_explorer("entity=$framed")['regions']['wall']);
-$check(strpos($wall->query("//ol/li[{$has('is-scene')}]//img")->item(0)->getAttribute('src'), strtok($chosen[$framed], ' ')) !== false, "$framed: the scene is the frame that somebody chose");
+$scene = $wall->query("//ol/li[{$has('is-scene')}]//img")->item(0);
+$check(strpos($scene->getAttribute('src'), strtok($frames[$framed], ' ')) !== false, "$framed: the scene is the frame of the list");
+$check($style($scene, 'main') === $points[substr($frames[$framed], 1, 8)], "$framed: the wall knows the main thing of the scene");
+$check(min($points) > 0 && max($points) < 100 && array_filter(array_keys($points), function ($name) { return strlen($name) !== 8; }) === array(), 'Each point has the first 8 letters of a picture and a place inside it');
 
 // The words and numbers of the wall.
 $wall = aat_test_dom(aat_test_explorer('')['regions']['wall']);

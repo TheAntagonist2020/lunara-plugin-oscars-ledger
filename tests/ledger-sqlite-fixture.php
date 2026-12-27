@@ -30,6 +30,8 @@ require_once dirname(__DIR__) . '/includes/class-aat-film-stills.php';
 function get_post_meta($id, $key, $single = false) { global $wpdb; return (string) $wpdb->get_var($wpdb->prepare('SELECT meta_value FROM wp_postmeta WHERE post_id = %d AND meta_key = %s', $id, $key)); }
 function update_meta_cache($type, $ids) { return array(); }
 function get_post_thumbnail_id($id) { return (int) get_post_meta($id, '_thumbnail_id', true); }
+/** The library has every poster 780 pixels wide, but a test can say that a file is smaller. */
+function wp_get_attachment_metadata($id) { return $GLOBALS['sizes'][$id] ?? array('width' => 780, 'height' => 1170); }
 
 /** The public helpers of the main plugin class that the ledger classes call. */
 class Academy_Awards_Table {

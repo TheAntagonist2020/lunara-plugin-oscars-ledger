@@ -1,10 +1,10 @@
 <?php
 /**
- * Pictures on these pages that are no frame of the film: a photographer took them on the set, or the studio made them for a
- * poster. TMDB had no frame when somebody looked, picture by picture, in December 2026.
+ * Pictures that TMDB lists as stills, but that are no scene for a page: a photographer took them on the set, the studio made
+ * them for a poster, or a title or a black edge stands on them. Somebody looked at each one in December 2026.
  *
- * A film that won shows such a photo on its race, because its scene fills the stage. For a film that lost, the race shows its
- * poster (AAT_Category_Page::cards()). When TMDB has a frame, put it into data/film-scenes.php and take the photo out here.
+ * No race shows one of them (AAT_Film_Stills::is_photo()). Where TMDB has no frame of a film, its poster stands there. When a
+ * frame comes later, put it into data/film-scenes.php.
  *
  * Each one is the start of its file name, as in data/still-colors.php.
  */
@@ -281,7 +281,6 @@ return array(
     'a19BZX1H', // Close to Eden
     'Aa4UDJWV', // Coal Miner's Daughter
     'kZkk6iLv', // Coco before Chanel
-    'gSYtHsQF', // Cold Mountain
     'z7h0qlr6', // Colors Straight Up
     '9aiwz7W6', // Come and Get It
     '4h91n6QB', // Come Blow Your Horn
@@ -838,7 +837,6 @@ return array(
     'xCLon2Mn', // Madagascar, carnet de voyage (Madagascar, a Journey Diary)
     'ftqzAbXq', // Madame Bovary
     'fGSYPxh8', // Madame Curie
-    '999uuv2P', // Madame Rosa
     'qC23Pvwj', // Madame Rosa
     'whTHWiO7', // Madame X
     '2Rf6jQMH', // The Madness of King George
@@ -1201,7 +1199,6 @@ return array(
     'sIvN2Oqv', // Skippy
     'rBzdv3Ps', // The Sky's the Limit
     '4lSAk6yk', // Skylark
-    'nbbLwrvH', // Slumdog Millionaire
     'fMaqdmcR', // Small Town Girl
     '73b4nTlC', // Smart Money
     'ivcFLwMa', // Smash-Up--The Story of a Woman
@@ -1500,4 +1497,7 @@ return array(
     'oCC3rScc', // Zelig
     '3aKs5sru', // Zus & Zo
     'u0RDI1Dw', // Ådalen '31
+    'qAy58F4Z', // Anchors Aweigh
+    'aBMMkNdq', // Diane Warren: Relentless
+    'AjoaBmNA', // Titanic
 );

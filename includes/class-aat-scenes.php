@@ -32,7 +32,7 @@ final class AAT_Scenes {
 
     /**
      * @param string $film IMDb ID.
-     * @return array path, url, width, height, x, y, face, tint, hue, cell (its place in both files, or -1), or array() when nobody has a still.
+     * @return array path, url, width, height, x and y of a cut, face, main (where its main thing stands, from the left in hundredths), tint, hue, cell (its place in both files, or -1), or array() when nobody has a still.
      */
     public static function of($film) {
         $film = strtolower((string) $film);
@@ -45,13 +45,21 @@ final class AAT_Scenes {
             return array();
         }
         $path = strpos($still['url'], AAT_Film_Stills::ORIGINAL) === 0 ? substr($still['url'], strlen(AAT_Film_Stills::ORIGINAL)) : '';
+        $main = self::main_thing($path);
         return array(
             'path' => $path,
             'url' => $path === '' ? (string) wp_get_attachment_image_url($still['attachment'], 'full') : '',
             'width' => max((int) $still['width'], AAT_Film_Stills::LEAST),
             'height' => (int) $still['height'] ?: 720,
-            'x' => 50, 'y' => 30, 'face' => 50, 'tint' => 50, 'hue' => -1, 'cell' => -1,
+            'x' => $main, 'y' => 30, 'face' => $main, 'main' => $main, 'tint' => 50, 'hue' => -1, 'cell' => -1,
         );
+    }
+
+    /** Where the main thing of a scene stands (data/scene-points.php). A scene that nobody measured shows its middle. */
+    private static function main_thing($path): int {
+        static $points = null;
+        $points = $points ?? (array) require AAT_PLUGIN_DIR . 'data/scene-points.php';
+        return $points[substr($path, 1, 8)] ?? 50;
     }
 
     /** The scenes that were chosen by eye, IMDb ID => scene. */
@@ -61,7 +69,7 @@ final class AAT_Scenes {
             $all = array();
             foreach ((array) require AAT_PLUGIN_DIR . 'data/scenes.php' as $film => $line) {
                 list($path, $width, $height, $x, $y, $face, $tint, $hue) = explode(' ', $line);
-                $all[$film] = array('path' => $path, 'url' => '', 'width' => (int) $width, 'height' => (int) $height, 'x' => (int) $x, 'y' => (int) $y, 'face' => (int) $face, 'tint' => (int) $tint, 'hue' => (int) $hue, 'cell' => count($all));
+                $all[$film] = array('path' => $path, 'url' => '', 'width' => (int) $width, 'height' => (int) $height, 'x' => (int) $x, 'y' => (int) $y, 'face' => (int) $face, 'main' => self::main_thing($path), 'tint' => (int) $tint, 'hue' => (int) $hue, 'cell' => count($all));
             }
         }
         return $all;

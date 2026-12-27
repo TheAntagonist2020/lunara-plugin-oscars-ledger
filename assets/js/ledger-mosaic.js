@@ -101,12 +101,20 @@
         }
         function inside(b, unit) { return b.x < unit.w && b.x + b.w > 0; }
 
-        function move(node, from, to, time) {
+        /** How far the picture of a scene lies beside its frame: on a phone it shows its main thing first (ledger-mosaic.css). */
+        function beside(piece) {
+            return piece.classList.contains('is-scene') ? piece.querySelector('img').getBoundingClientRect().left - piece.getBoundingClientRect().left : 0;
+        }
+
+        /** `lay` is how far its picture lay beside the frame before. */
+        function move(node, from, to, time, lay) {
+            const how = { duration: time, easing: 'cubic-bezier(.3, .75, .15, 1)' }, slip = lay * to.w / from.w - beside(node);
+            if (Math.abs(slip) > 1) node.querySelector('img').animate([{ transform: 'translateX(' + slip + 'px)' }, { transform: 'none' }], how);
             node.style.zIndex = 2;
             const run = node.animate([
                 { transformOrigin: '0 0', transform: 'translate(' + (from.x - to.x) + 'px,' + (from.y - to.y) + 'px) scale(' + from.w / to.w + ',' + from.h / to.h + ')' },
                 { transformOrigin: '0 0', transform: 'none' }
-            ], { duration: time, easing: 'cubic-bezier(.3, .75, .15, 1)' });
+            ], how);
             run.onfinish = run.oncancel = function () { node.style.zIndex = ''; };
         }
 
@@ -184,7 +192,7 @@
 
         function place(all, now, before, time) {
             const unit = measure(), slid = list.scrollLeft;
-            const from = before || { spots: spots, unit: unit, slid: slid };
+            const from = before || { spots: spots, unit: unit, slid: slid }, lay = all.map(beside);
             spots = now;
             all.forEach(function (piece, index) {
                 piece.style.setProperty('--c', now[index].c);
@@ -195,7 +203,7 @@
                 if (calm()) return;
                 all.forEach(function (piece, index) {
                     const a = box(from.spots[index], from.unit, from.slid), b = box(now[index], unit, list.scrollLeft);
-                    if ((inside(a, unit) || inside(b, unit)) && (a.x !== b.x || a.y !== b.y || a.w !== b.w)) move(piece, a, b, time);
+                    if ((inside(a, unit) || inside(b, unit)) && (a.x !== b.x || a.y !== b.y || a.w !== b.w)) move(piece, a, b, time, lay[index]);
                 });
             };
         }
@@ -315,7 +323,7 @@
             const unit = measure(), slid = list.scrollLeft, leaves = new Map();
             pieces().forEach(function (piece, index) {
                 const at = box(spots[index], unit, slid);
-                if (inside(at, unit)) leaves.set(key(piece), { piece: piece, at: at });
+                if (inside(at, unit)) leaves.set(key(piece), { piece: piece, at: at, lay: beside(piece) });
             });
             if (old) old.remove();
             old = el('div', 'lle-wall__old');
@@ -333,7 +341,7 @@
                 const from = leaves.get(key(piece));
                 if (from) {
                     leaves.delete(key(piece));
-                    move(piece, from.at, to, 760);
+                    move(piece, from.at, to, 760, from.lay);
                     return;
                 }
                 const image = piece.querySelector('img');
@@ -346,6 +354,7 @@
                 const at = entry.at, piece = entry.piece;
                 piece.style.cssText = 'position:absolute;left:' + at.x + 'px;top:' + at.y + 'px;width:' + at.w + 'px;height:' + at.h + 'px';
                 piece.classList.remove('is-open');
+                if (entry.lay) piece.querySelector('img').style.transform = 'translateX(' + entry.lay + 'px)'; // A scene leaves as it stood.
                 old.appendChild(piece);
                 piece.animate([{ transform: TURN + '0deg)' }, { transform: TURN + '90deg)' }], { duration: 210, delay: wave(at), easing: 'cubic-bezier(.5, 0, .9, .4)', fill: 'forwards' });
             });

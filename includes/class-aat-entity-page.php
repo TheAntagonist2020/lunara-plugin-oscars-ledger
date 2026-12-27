@@ -241,11 +241,11 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             if ($page['kind'] !== 'film' && count($nom['mine']['films']) > 1) { // The film with a chosen scene stands for all of them, else one with a still.
                 $best = -1;
                 foreach (array_filter(array_column($nom['mine']['films'], 'id')) as $film) {
-                    $rank = AAT_Film_Stills::frame_of_race($film, $nom['slug'], $people) ? 2 : (isset($page['stills'][$film]) ? 1 : 0);
+                    $rank = AAT_Film_Stills::of_race($film, $nom['slug'], $people) ? 2 : (isset($page['stills'][$film]) ? 1 : 0);
                     list($best, $nom['film']) = $rank > $best ? array($rank, $film) : array($best, $nom['film']);
                 }
             }
-            $own = AAT_Film_Stills::frame_of_race($nom['film'], $nom['slug'], $people);
+            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], $people);
             if ($own) {
                 $nom['scene'] = strrchr($own['url'], '/'); // The name of the picture, so 2 races with one scene are one.
                 $page['stills'][$nom['scene']] = $own;

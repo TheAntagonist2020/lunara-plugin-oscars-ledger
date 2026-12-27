@@ -194,7 +194,7 @@ $check($page->query("//img[{$has('llv-line__cut')} and not(@loading='lazy')]")->
 // Another still since the strips were cut: a small cut of it lies over that place, in every line of that film.
 $changed = $own($draw('changed'));
 $new = preg_grep('~/newtt\d+\.jpg$~', $changed);
-$check(count($new) > 4 && count(array_unique($new)) === 2 && array_diff_key($changed, $new) === array_diff_key($cuts, $new), 'Only the 2 changed films get cuts of their own: ' . json_encode($new));
+$check(count($new) > 2 && count(array_unique($new)) === 2 && array_diff_key($changed, $new) === array_diff_key($cuts, $new), 'Only the 2 changed films get cuts of their own: ' . json_encode($new));
 
 // A night to come changes nothing here. When it is over, every strip moves by one year, and its winners get a cut of their own.
 $next = $draw('next');

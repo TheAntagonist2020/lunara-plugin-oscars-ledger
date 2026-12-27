@@ -334,6 +334,12 @@ class AAT_Ledger_Media {
         return $attachment > 0 && method_exists($plugin, 'get_attachment_crop_srcset') ? $plugin->get_attachment_crop_srcset($attachment, 2, 3, array(120, 200), 200)['srcset'] : '';
     }
 
+    /** How wide the file of $media is, or 0 for one that the site does not hold. */
+    public static function file_width($media) {
+        $meta = empty($media['attachment']) ? array() : wp_get_attachment_metadata((int) $media['attachment']);
+        return (int) ($meta['width'] ?? 0);
+    }
+
     /**
      * The same picture for a large 2:3 frame. Without a srcset the site holds one size
      * only. No candidate is wider than the original.

@@ -20,7 +20,7 @@ return array(
     2 => 'tt0019257 /qlTxtyY4i2SE85rjwARmuvATTNn.jpg', // 1928/29, The Patriot
     3 => 'tt0021025 /lrjr3n25Hmwy6foSrr1w9nMi3e8.jpg', // 1929/30, King of Jazz
     4 => 'tt0021156 /h2RIM9HbtNjBb85MIAEX1yjUqYD.jpg', // 1930/31, Morocco
-    5 => 'tt0021622 /iW9Snnfa7DBIwVNcVMY6TYVh1yC.jpg', // 1931/32, Arrowsmith
+    5 => 'tt0023458 /fa2wccG8gL48rHAxAw3lBhuRcyW.jpg', // 1931/32, Shanghai Express
     6 => 'tt0024660 /19kbfE5zM3dOAzKVwOVquRiEVFR.jpg', // 1932/33, The Three Little Pigs
     7 => 'tt0024991 /cN0SIXShEjDBhPAvzVh0T0XC9e7.jpg', // 1934, Cleopatra
     8 => 'tt0027125 /oQniEutoh2cpXgvaEI9iekb8WD3.jpg', // 1935, Top Hat

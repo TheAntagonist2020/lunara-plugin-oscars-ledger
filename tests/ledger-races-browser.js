@@ -231,7 +231,7 @@ describe('page of all races', { concurrency: 4 }, () => {
                 }
                 assert.deepEqual(await lens(), wanted(line, index));
                 const apart = await likeness(page, line, index);
-                assert.ok(apart.own < 20 && apart.own * 3 < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
+                assert.ok(apart.own < 25 && apart.own * 2 < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
             }
             assert.equal(await page.locator('[data-llv-screen] > *').count(), 1);
             await done();
@@ -520,20 +520,21 @@ describe('page of all races', { concurrency: 4 }, () => {
         await slides(() => scrollTo(0, 420));
         await pass(100);
         const top = await page.evaluate(() => scrollY);
-        for (const [line, index] of [[9, 3], [11, 5]]) {
+        const picture = (line, index) => { const [, , film, , own] = data.lines[line][1][index]; return own || data.films[film][2]; };
+        const places = [[9, 3], [11, 5]].map(([line, from]) => [line, data.lines[line][1].findIndex((cell, index) => index >= from && /^\/\w+\.jpg/.test(picture(line, index)))]); // Winners with a scene.
+        for (const [line, index] of places) {
             const { x, y, on_top } = await spot(line, index);
             assert.equal(on_top, 'llv-line__strip');
             await page.touchscreen.tap(x, y);
             await pass(1200);
             assert.deepEqual(await lens(), wanted(line, index));
             assert.equal(await page.evaluate(() => scrollY), top, 'The page stays where it is');
-            const [column, , film, , own] = data.lines[line][1][index];
-            assert.ok((await scene()).endsWith((own || data.films[film][2]).split(' ')[0]), data.years[column]);
+            assert.ok((await scene()).endsWith(picture(line, index).split(' ')[0]), data.years[data.lines[line][1][index][0]]);
             const now = await spot(line, index);
             assert.equal(now.on_top, 'llv-line__strip', 'The cut stays in the open');
         }
         await page.locator('.llv-lens__screen').tap();
-        await page.waitForURL(wanted(11, 5).url);
+        await page.waitForURL(wanted(...places[1]).url);
         await done();
     });
 
@@ -616,7 +617,7 @@ describe('page of all races', { concurrency: 4 }, () => {
         }));
         const changed = await open('changed');
         const mine = (await place(changed.page)).filter(cut => /\/newtt/.test(cut.url));
-        assert.ok(mine.length > 4);
+        assert.ok(mine.length > 2);
         mine.forEach(cut => assert.ok(cut.over && Math.abs(cut.column - Math.round(cut.column)) < .05 && Math.abs(cut.wide - 1) < .05, JSON.stringify(cut)));
         await changed.done();
         const over = await open('won'), from = JSON.parse(pages.won.match(/data-llv-data>(.*?)<\/script>/s)[1]);

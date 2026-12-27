@@ -661,7 +661,9 @@
             /** The still of a film that the data names by its film. */
             scene: function (film, need) { return still(data.stills[film], need); },
             /** The same still out of focus, as a small canvas. It needs no file. */
-            soft: function (film) { const code = data.colors && data.colors[film]; return code ? soft(code) : null; }
+            soft: function (film) { const code = data.colors && data.colors[film]; return code ? soft(code) : null; },
+            /** Where a box that is narrower than this still holds it, from the left: its faces stay in the picture. */
+            from: function (film) { return (data.places && film in data.places ? data.places[film] : 50) + '%'; }
         };
     }
 
