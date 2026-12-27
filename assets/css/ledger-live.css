@@ -320,6 +320,12 @@
     font-size: 0.9rem;
 }
 
+@media (max-width: 599.98px) {
+    .llv .llv-menu__meta {
+        flex-basis: 100%; /* Below each name, also below a short one. */
+    }
+}
+
 /* The Wall */
 
 .llv-wall__stage {

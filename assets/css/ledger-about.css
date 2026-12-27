@@ -164,7 +164,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 }
 
 .llv-about__play.is-playing::before {
-    width: 4px;
+    width: 12px;
     height: 14px;
     border: solid var(--llv-gold);
     border-width: 0 4px;

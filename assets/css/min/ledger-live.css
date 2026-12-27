@@ -40,6 +40,8 @@
 .llv .llv-menu__item[aria-selected="true"]{box-shadow:inset 2px 0 0 var(--llv-gold)}
 .llv .llv-menu__name{color:var(--llv-ink);font-size:1.05rem}
 .llv .llv-menu__meta{color:var(--llv-muted);font-size:0.9rem}
+@media (max-width: 599.98px){.llv .llv-menu__meta{flex-basis:100%}
+}
 .llv-wall__stage{position:relative;width:100%;height:430px}
 .llv-wall.is-by-race .llv-wall__stage{height:1020px}
 .llv-wall__canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-select:none}

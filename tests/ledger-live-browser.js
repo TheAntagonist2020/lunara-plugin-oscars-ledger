@@ -520,6 +520,10 @@ describe('live ledger', { concurrency: 4 }, () => {
         const connect = await open('connect', { phone: true });
         await connect.page.waitForSelector('.llv-chain');
         await connect.page.locator('[data-llv-person="to"]').fill('');
+        await connect.page.locator('[data-llv-person="from"]').fill('cher');
+        await connect.page.waitForSelector('.llv-menu__item:visible');
+        const below = await connect.page.locator('.llv-menu__item:visible').evaluateAll(list => list.map(item => item.lastElementChild.getBoundingClientRect().top >= item.firstElementChild.getBoundingClientRect().bottom - 1));
+        assert.deepEqual([...new Set(below)], [true], 'What a person did stands below each name, a short one too');
         for (const [side, words, next] of [['from', 'kubrick', 'llv-connect-to'], ['to', 'nolan', '']]) {
             await connect.page.tap(`[data-llv-person="${side}"]`);
             await connect.page.locator(`[data-llv-person="${side}"]`).fill(words);

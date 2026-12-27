@@ -16,7 +16,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about .llv-about__play{position:absolute;z-index:3;top:0;right:calc(var(--side-right) - 12px);display:inline-flex;align-items:center;min-width:92px;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--llv-ink);font-family:var(--llv-text);font-size:1rem;font-weight:400;letter-spacing:normal;line-height:1.2;text-transform:none;cursor:pointer}
 .llv-about .llv-about__play[hidden]{display:none}
 .llv-about__play::before{width:0;height:0;margin-right:10px;border:solid transparent;border-width:7px 0 7px 12px;border-left-color:var(--llv-gold);content:""}
-.llv-about__play.is-playing::before{width:4px;height:14px;border:solid var(--llv-gold);border-width:0 4px}
+.llv-about__play.is-playing::before{width:12px;height:14px;border:solid var(--llv-gold);border-width:0 4px}
 .llv-about__words{z-index:2;grid-area:1 / 1 / 2 / 2;align-self:end;padding:0 var(--side-right) 10px var(--side);pointer-events:none}
 .llv-about .llv-about__number{margin:0 0 0 -0.03em;color:var(--llv-gold-light);font-family:var(--llv-display);font-size:var(--big);font-variant-numeric:lining-nums tabular-nums;font-weight:600;letter-spacing:-0.01em;line-height:0.92;text-align:left;white-space:nowrap}
 .llv-about__number b{color:inherit;font-weight:inherit}

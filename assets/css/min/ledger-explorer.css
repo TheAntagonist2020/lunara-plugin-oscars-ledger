@@ -59,6 +59,7 @@
 .lle-pager a:hover{border-color:var(--lle-gold);color:var(--lle-text)}
 .lle-pager__at{color:var(--lle-text);font-size:1rem;font-variant-numeric:tabular-nums;text-align:center}
 .lle-attrib{max-width:var(--lle-measure);margin:12px auto 0;padding:18px var(--lle-gutter) 40px;color:var(--lle-muted);font-size:.875rem;line-height:1.55}
+.lle .lle-attrib a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:0.2em}
 @media (max-width: 600px){.lle-suggest__item{grid-template-columns:32px minmax(0,1fr);grid-template-areas:"thumb kind" "thumb name" "thumb meta";column-gap:12px;row-gap:1px}
 .lle-suggest__thumb{grid-area:thumb}
 .lle-suggest__kind{grid-area:kind;font-size:.875rem}
