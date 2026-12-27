@@ -210,6 +210,20 @@ describe('the list of ceremonies', () => {
         await done();
     });
 
+    test('a button below the screen shows what it does', async () => {
+        for (const name of ['All 98', 'Play']) {
+            const { page, done } = await open(HOME, { phone: true, width: 874, height: 292 });
+            const button = page.getByRole('button', { name, exact: true }), stage = page.locator('[data-reel-stage]');
+            await button.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            const before = await stage.boundingBox();
+            assert.ok(before.y + before.height < 40, 'The scene stands above the screen');
+            await button.tap();
+            await until(async () => Math.abs((await stage.boundingBox()).y) < 2);
+            assert.ok(Math.abs((await stage.boundingBox()).y) < 2, `${name} brings the scene into view`);
+            await done();
+        }
+    });
+
     test('the journey begins by itself, until a visitor does something', async () => {
         const { page, pass, done } = await open(HOME, { still: false, stopped: true });
         const play = page.locator('[data-reel-play]'), at = () => page.locator('[data-reel-range]').inputValue();

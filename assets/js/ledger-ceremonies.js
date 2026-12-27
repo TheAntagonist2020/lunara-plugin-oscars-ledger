@@ -1034,9 +1034,10 @@
         });
         more.addEventListener('click', function () { unfold(); find('shut').focus({ preventScroll: true }); }, on);
         find('shut').addEventListener('click', function () { shut(); more.focus({ preventScroll: true }); }, on);
-        all.addEventListener('click', function () { if (mapped) fly(now); else enter(); }, on);
-        orders.forEach(function (button) { button.addEventListener('click', function () { pause(); arrange(button.dataset.reelOrder); }, on); });
-        playing.addEventListener('click', function () { if (plays) pause(); else play(); }, on);
+        // On a phone that lies on its side, these buttons stand below the screen that shows the scene.
+        all.addEventListener('click', function () { if (mapped) fly(now); else enter(); Atlas.bring(stage); }, on);
+        orders.forEach(function (button) { button.addEventListener('click', function () { pause(); arrange(button.dataset.reelOrder); if (mapped) Atlas.bring(stage); }, on); });
+        playing.addEventListener('click', function () { if (plays) { pause(); return; } play(); Atlas.bring(stage); }, on);
 
         /* ---- Sizes ---- */
 
