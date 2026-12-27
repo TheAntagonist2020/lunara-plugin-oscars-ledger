@@ -539,6 +539,7 @@ describe('page of all races', { concurrency: 4 }, () => {
         for (const phone of [false, true]) {
             const { page, lens, spot, play, done } = await open('today', { phone, still: false, stopped: false });
             await page.locator('[data-llv-light]').filter({ hasText: 'Edith Head' }).click();
+            await page.evaluate(() => scrollTo({ top: 260, behavior: 'instant' }));
             await page.waitForTimeout(1000);
             const line = row('Costume Design'), index = won_in(line, 1973);
             if (phone) {
@@ -547,7 +548,8 @@ describe('page of all races', { concurrency: 4 }, () => {
                 const { x, y } = await spot(line, index);
                 await page.mouse.move(x, y);
             }
-            const before = await lens();
+            const before = await lens(), place = await page.evaluate(() => scrollY);
+            assert.ok(place > 100, `The visitor is further down on the page, at ${place}`);
             await page.evaluate(() => document.querySelector('[data-llv-go]').click());
             await page.waitForURL(before.url);
             assert.equal((await lens()).words[0], '2025', 'Another page starts at its own beginning');
@@ -558,6 +560,8 @@ describe('page of all races', { concurrency: 4 }, () => {
             assert.equal(await page.locator('[data-llv-light][aria-pressed="true"] .llv-light__label').textContent(), 'Edith Head');
             if (phone) await page.waitForFunction(() => { const frame = document.querySelector('.llv-weave__frame').getBoundingClientRect(); return frame.left >= document.querySelector('.llv-line__name').getBoundingClientRect().right - 2 && frame.right <= innerWidth + 2; }); // The strips stand at that year.
             assert.deepEqual(await lens(), before, 'And there it stays');
+            const now = await page.evaluate(() => scrollY);
+            assert.ok(Math.abs(now - place) < 3, `The page stands where it was: ${place} and ${now}`);
             await done();
         }
     });

@@ -413,11 +413,17 @@ describe('page of a ceremony', { concurrency: 4 }, () => {
         const left = await race(), unfolded = () => page.evaluate(() => Array.from(document.querySelectorAll('.llv-record details')).flatMap((fold, index) => fold.open ? [index] : []));
         const lines = await unfolded();
         assert.equal(lines.length, 1);
-        await page.click('.llv-record__races .llv-fold[open] .llv-entry a');
+        const entry = page.locator('.llv-record__races .llv-fold[open] .llv-entry a').first();
+        await entry.scrollIntoViewIfNeeded();
+        const place = await page.evaluate(() => scrollY);
+        await entry.click();
         await page.waitForURL(/\/oscars\/(title|name)\//);
         assert.equal(await race(), 'Best Picture', 'Another page starts at its own beginning');
         await page.goBack();
         await stands(3); // The page comes back at the same race.
+        await page.waitForLoadState('load'); // Until then the browser itself can put the page to a place.
+        const now = await page.evaluate(() => scrollY);
+        assert.ok(place > 100 && Math.abs(now - place) < 3, `The page stands where it was: ${place} and ${now}`);
         assert.equal(await race(), left);
         assert.deepEqual(await unfolded(), lines);
         assert.equal(await play(), 'Play', 'The night that the visitor stopped does not start again by itself');

@@ -636,7 +636,19 @@
                 try { return JSON.parse(window.sessionStorage.getItem(key)) || {}; } catch (error) { return {}; }
             },
             write: function (state) {
-                try { window.sessionStorage.setItem(key, JSON.stringify(state)); } catch (error) { /* The visitor allows no storage. */ }
+                try { window.sessionStorage.setItem(key, JSON.stringify(Object.assign({ top: window.scrollY }, state))); } catch (error) { /* The visitor allows no storage. */ }
+            },
+            /**
+             * Puts the page back to its place. Call it when all parts are as the visitor left them. The browser does it
+             * too early: the parts above are still closed then. Safari cuts a place that the page does not reach yet, and
+             * goes to that wrong place again when the last picture is there. So it gets no turn until then.
+             */
+            stand: function (left) {
+                if (typeof left.top !== 'number') return;
+                const free = function () { window.setTimeout(function () { window.history.scrollRestoration = 'auto'; }, 500); };
+                window.history.scrollRestoration = 'manual';
+                window.scrollTo({ top: left.top, behavior: 'instant' });
+                if (document.readyState === 'complete') free(); else window.addEventListener('load', free, { once: true });
             }
         };
     }
