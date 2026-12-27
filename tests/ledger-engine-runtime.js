@@ -11,7 +11,8 @@ const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const raw = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-live.php')], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).atlas;
 const stored = new Map();
-const window = { localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) } };
+// Nothing mounts here: the lifecycle of the theme takes each part of the page and starts none.
+const window = { LunaraApp: { register() {} }, localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) } };
 for (const name of ['ledger-atlas', 'ledger-engine']) {
     vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/js', name + '.js'), 'utf8'), { window });
 }

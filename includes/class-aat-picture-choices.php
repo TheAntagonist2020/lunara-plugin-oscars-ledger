@@ -3,8 +3,8 @@
  * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), of 297
  * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed and
  * 710 films of the Oscars (2.16.0: about half of the reviews open with the art of a poster, and the
- * pages of the categories and of the films need more scenes), so that an editor can look at them and
- * choose. Only the site has a key for TMDB. No page changes.
+ * pages of the categories and of the films need more scenes; 2.19.0 added 2 films with 3 Oscars), so
+ * that an editor can look at them and choose. Only the site has a key for TMDB. No page changes.
  *
  * A scheduled event works for 25 seconds in each minute and asks for each line of
  * data/picture-choices.txt one time. The answers stand at /wp-json/lunara-ledger/v1/pictures,
@@ -22,7 +22,7 @@ final class AAT_Picture_Choices {
     const ANSWERS = 'aat_picture_choices';   // One row until 2.15.5.
     const ROW = 100;                         // Lines of the list in each row since then (aat_picture_choices_0 …): the cache of a host takes no row above 1 MB.
     const RUNS = 'aat_picture_choices_runs'; // How many there were. The last one sets it to MOST_RUNS.
-    const MOST_RUNS = 180;                   // 60 for each list. Then the work ends, also when TMDB never answers.
+    const MOST_RUNS = 240;                   // 60 for each list. Then the work ends, also when TMDB never answers.
     const SECONDS = 25;                      // Of work in each run.
 
     public static function init() {
