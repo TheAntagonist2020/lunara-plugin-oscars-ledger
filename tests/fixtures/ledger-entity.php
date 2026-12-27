@@ -34,7 +34,7 @@ if (($argv[2] ?? '') === 'next') {
 if (($argv[1] ?? '') === 'examples') {
     // A film gets a chosen scene for each race from time to time. So the ledger names the film with the most
     // acting races that has only one still, the one that has only a poster, and the one without any picture.
-    $chosen = (require dirname(__DIR__, 2) . '/data/film-scenes.php') + (require dirname(__DIR__, 2) . '/data/film-stills.php');
+    $chosen = (require dirname(__DIR__, 2) . '/data/film-scenes.php') + (require dirname(__DIR__, 2) . '/data/film-frames.php');
     $examples = array();
     foreach ($GLOBALS['wpdb']->get_results("SELECT LOWER(a.film_id) AS film FROM wp_aat_award_facts f INNER JOIN wp_academy_awards a ON a.id = f.source_award_id
         WHERE f.category_slug LIKE 'act%' GROUP BY LOWER(a.film_id) ORDER BY COUNT(*) DESC, film") as $row) {

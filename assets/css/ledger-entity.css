@@ -118,13 +118,20 @@
     object-position: 50% 28%;
 }
 
+/* A little larger than its screen: many frames of a film have a thin edge that is black or light. */
 .llv-show__scene .llv-show__still {
     position: absolute;
-    inset: 0;
+    top: -2.2%;
+    left: -2.2%;
+    width: 104.4%;
+    height: 104.4%;
 }
 
-.llv .llv-show__screen > .llv-show__still {
-    width: 74%;
+.llv .llv-show__screen > .llv-show__still { /* The same place, before the script puts it into a scene. */
+    top: -2.2%;
+    right: -1.63%;
+    width: 77.26%;
+    height: 104.4%;
 }
 
 /* The next scene, while a finger pulls it in. */
@@ -160,6 +167,7 @@
 
 /* A film without a scene shows its poster whole. */
 .llv .llv-show__still.is-upright {
+    top: 0;
     right: auto;
     left: 52%;
     width: auto;
@@ -491,6 +499,10 @@
 @keyframes llv-stay {
     from {
         transform: scaleX(0);
+    }
+
+    to {
+        transform: none;
     }
 }
 
@@ -933,9 +945,13 @@
         display: none;
     }
 
-    .llv-show__scene,
-    .llv .llv-show__screen > .llv-show__still {
+    .llv-show__scene {
         width: 100%;
+    }
+
+    .llv .llv-show__screen > .llv-show__still {
+        right: -2.2%;
+        width: 104.4%;
     }
 
     .llv .llv-show__screen .llv-show__still.is-upright {
