@@ -562,9 +562,9 @@ final class AAT_Ledger_Live {
             }
         }
         $doors = array(
+            'play' => array('Beat the Academy', '', 'Play today\'s ballot'),
             'connect' => array('Connect any two nominees', 'Another pair', 'Choose two names'),
             'race' => array('The Oscar race', 'Play again', 'Open the race'),
-            'play' => array('Beat the Academy', '', 'Play today\'s ballot'),
         );
         ob_start();
         ?>
@@ -572,7 +572,7 @@ final class AAT_Ledger_Live {
     <h2 id="llv-doors-title" class="llv-subtitle is-answer"><?php echo esc_html($args['heading']); ?></h2>
     <div class="llv-doors__row">
         <?php foreach ($doors as $view => $words) : ?>
-        <article class="llv-door" data-llv-door="<?php echo esc_attr($view); ?>"<?php echo $view === 'connect' ? ' data-pairs="' . esc_attr(implode(' ', $pairs)) . '"' : ''; ?>>
+        <article class="llv-door is-<?php echo esc_attr($view); ?>" data-llv-door="<?php echo esc_attr($view); ?>"<?php echo $view === 'connect' ? ' data-pairs="' . esc_attr(implode(' ', $pairs)) . '"' : ''; ?>>
             <h3 class="llv-door__title"><?php echo esc_html($words[0]); ?></h3>
             <div class="llv-door__live" data-llv-live><p class="llv-door__line"><?php echo esc_html(self::views()[$view]['dek']); ?></p></div>
             <div class="llv-actions">

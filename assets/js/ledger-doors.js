@@ -1,6 +1,6 @@
 /*
- * The three doors on the Oscars front page: a chain between two names, the race
- * in five seconds, and the first question of the day.
+ * The three doors on the Oscars front page: the first question of the day, a chain
+ * between two names, and the race in five seconds.
  *
  * Each door plays once when it comes into view, stays still after that, and leads
  * to the full page. Nothing here loads before the doors are close to the screen.
@@ -58,7 +58,7 @@
 
     /* ---- The Race ------------------------------------------------------ */
 
-    function race(door, atlas) {
+    function race(door, atlas, faces) {
         const live = door.querySelector('[data-llv-live]');
         const again = door.querySelector('[data-llv-again]');
         const table = Engine.standings(atlas, { who: 'people', measure: 'wins', size: PLACES });
@@ -66,7 +66,7 @@
         clear(live);
         const year = live.appendChild(el('p', 'llv-door__year'));
         const bars = live.appendChild(el('ol', 'llv-race__bars'));
-        const rows = Race.board(bars, table, { atlas: atlas, faces: '', places: PLACES });
+        const rows = Race.board(bars, table, { atlas: atlas, faces: faces, places: PLACES });
         let timer = 0, at = 0;
 
         function show(index, glide) {
@@ -96,7 +96,7 @@
 
     /* ---- Beat the Academy ---------------------------------------------- */
 
-    function question(door, atlas) {
+    function question(door, atlas, faces) {
         const live = door.querySelector('[data-llv-live]');
         const link = door.querySelector('[data-llv-open]');
         const today = new Date();
@@ -112,6 +112,7 @@
         const buttons = first.cards.map(function (card) {
             const button = el('button', 'llv-quick__card');
             button.type = 'button';
+            button.appendChild(Atlas.plate(faces, card.face || { id: '', name: card.title }));
             button.appendChild(el('span', 'llv-quick__name', card.title));
             list.appendChild(el('li', 'llv-quick__item')).appendChild(button);
             return button;

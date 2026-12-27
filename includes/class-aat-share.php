@@ -26,7 +26,7 @@ class AAT_Share {
      */
     public static function card($id) {
         $plugin = self::plugin();
-        $media = AAT_Ledger_Media::shown($id);
+        $media = AAT_Ledger_Media::shown($id) ?: AAT_Ledger_Media::nominee($id);
         $film = $media['film'] ?? (($media['kind'] ?? '') === 'poster' ? $id : '');
         /* translators: %s: film title. */
         $alt = __('Poster of %s', 'academy-awards-table');
@@ -43,7 +43,7 @@ class AAT_Share {
         }
         return array(
             'src' => $src,
-            'alt' => $film !== '' ? sprintf($alt, $plugin->lookup_title_label($film)) : $plugin->get_entity_display_name('name', $id),
+            'alt' => $film !== '' ? sprintf($alt, $plugin->lookup_title_label($film)) : $plugin->get_entity_display_name('name', $media['person'] ?? $id),
             'width' => 1200,
             'height' => 630,
         );

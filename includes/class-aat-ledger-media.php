@@ -236,6 +236,31 @@ class AAT_Ledger_Media {
         return $films + array_map(function ($film) { return array($film); }, array_intersect_key(self::KNOWN_FILMS, array_flip($ids)));
     }
 
+    /**
+     * The portrait that stands on the page of a film without a poster: somebody nominated for
+     * it, a winner first. The page names the person, so nobody takes it for a scene of the film.
+     *
+     * @return array As for_id(), and the ID of the person under 'person'. array() for a film with a poster.
+     */
+    public static function nominee($film) {
+        global $wpdb;
+        $film = strtolower((string) $film);
+        if (strpos($film, 'tt') !== 0 || self::for_id($film)) {
+            return array();
+        }
+        foreach ((array) $wpdb->get_col($wpdb->prepare(
+            "SELECT n.entity_id FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
+            WHERE f.film_entity_id = %s AND n.entity_type = 'name' GROUP BY n.entity_id ORDER BY MAX(f.winner) DESC, MAX(f.official) DESC, MIN(n.id) ASC",
+            $film
+        )) as $person) {
+            $portrait = self::for_id($person);
+            if ($portrait) {
+                return $portrait + array('person' => $person);
+            }
+        }
+        return array();
+    }
+
     /** What a list shows for a film, a person or a company: its own picture, else the poster that stands for it. */
     public static function shown($id) {
         return self::for_id($id) ?: self::stand_in($id);
@@ -288,6 +313,11 @@ class AAT_Ledger_Media {
             }
         }
         return !empty($media['url']) ? (string) $media['url'] : '';
+    }
+
+    /** The other widths of $media for a 2:3 frame, or '' when the site holds one size only. */
+    public static function srcset($media) {
+        return !empty($media['attachment']) ? self::small($media)['srcset'] : self::large($media)['srcset'];
     }
 
     /** Crops for a small 2:3 frame. "medium" is no small picture here: the site keeps it at 2,000 pixels. */

@@ -39,7 +39,7 @@ const php = args => execFileSync(process.env.PHP_BINARY || 'php', [path.join(__d
 const routes = [
   ['categories'],
   ['category', 'premium'], ['category', 'premium', 'full'], ['category', 'generic'], ['category', 'generic', 'full'],
-  ['title', 'poster'], ['title', 'noposter'], ['title', 'unofficial'], ['name', 'portrait'], ['name', 'noportrait'], ['name', 'unofficial'], ['company'],
+  ['title', 'poster'], ['title', 'noposter'], ['title', 'nominee'], ['title', 'unofficial'], ['name', 'portrait'], ['name', 'noportrait'], ['name', 'unofficial'], ['company'],
 ];
 const only = process.argv.find(value => value.startsWith('--only='))?.slice(7);
 const selectedRoutes = only ? routes.filter(args => args[0] === only) : routes;
@@ -226,6 +226,11 @@ function measure({ controls, reading, metadata, surfaces, records, frames }) {
           // No picture exists: the words take the whole width, and no plate stands in for one.
           const bare = await tab.evaluate(() => { const hero = document.querySelector('.aat-entity-hero'), copy = hero.querySelector('.aat-entity-hero-copy').getBoundingClientRect(); return { plates: hero.querySelectorAll('.aat-entity-poster-wrap').length, share: copy.width / hero.getBoundingClientRect().width }; });
           check(page.name, width, 'no plate without a picture', bare.plates === 0 && bare.share > .85, `the hero holds ${bare.plates} picture frames and its words take ${Math.round(bare.share * 100)}% of the width`);
+        }
+        if (page.variant === 'nominee') {
+          // The picture is a person, not the film. So the page says who it is, beside it.
+          const told = await tab.evaluate(() => { const hero = document.querySelector('.aat-entity-hero'), img = hero.querySelector('.aat-entity-poster-wrap img'), line = hero.querySelector('.aat-entity-meta-line'); return img && line ? [img.alt, line.innerText.trim(), line.querySelector('a').pathname] : null; });
+          check(page.name, width, 'a portrait with its name', JSON.stringify(told) === JSON.stringify(['Roy Pomeroy-Lindqvist', 'In the picture: Roy Pomeroy-Lindqvist', '/oscars/name/nm0001009/']), `the hero says ${JSON.stringify(told)}`);
         }
         if (page.name === 'category-premium-full') {
           // The same on the page of a category: the list names everybody, and its number holds the nominees.
