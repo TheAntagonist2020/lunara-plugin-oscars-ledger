@@ -52,9 +52,10 @@ async function stop() {
  * Opens an address of the site. `still` asks for reduced motion: then a page changes at once and never by itself.
  * `stopped` stops the clock of the page: only `pass` moves it. `answer` can take over a request: it gets the URL and
  * returns what page.route().fulfill() takes, or nothing. `before` runs in the page before its scripts. `density` is
- * how many pixels the screen has for each point.
+ * how many pixels the screen has for each point. `camera` is how much of the screen a phone on its side keeps for its
+ * camera, at the left and at the right.
  */
-async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1 } = {}) {
+async function open(address, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, still = true, stopped = false, javaScript = true, answer = null, before = null, density = 1, camera = 0 } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: density, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(10000);
@@ -79,7 +80,9 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
         }
         if (url.pathname.startsWith('/plugin/')) {
             const file = path.join(root, url.pathname.slice(8));
-            return route.fulfill({ contentType: TYPES[path.extname(file)], body: fs.readFileSync(file) });
+            // Only a real phone knows env(safe-area-inset-left). The rules get its number here.
+            const body = camera && file.endsWith('.css') ? fs.readFileSync(file, 'utf8').replace(/env\(safe-area-inset-(?:left|right),\s*0px\)/g, `${camera}px`) : fs.readFileSync(file);
+            return route.fulfill({ contentType: TYPES[path.extname(file)], body });
         }
         const rest = url.pathname.match(/^\/wp-json\/lunara-ledger\/v1(\/.+)$/);
         if (rest) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(await draw(`rest${rest[1]}${url.search}`)) }).catch(() => {});

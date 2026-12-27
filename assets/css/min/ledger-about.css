@@ -1,6 +1,8 @@
 body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !important}
-.llv-about-page{padding-bottom:12px}
-.llv-about{--top:66px;--screen:100vh;--side:max(20px,env(safe-area-inset-left,0px));--side-right:max(20px,env(safe-area-inset-right,0px));--big:min(29vw,22vh);position:relative;display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);height:max(500px,calc(var(--screen) - var(--top)));overflow:hidden;isolation:isolate;background:var(--llv-ground);color:var(--llv-ink);font-family:var(--llv-text);-webkit-tap-highlight-color:rgba(201,169,97,0.22)}
+.llv-about-page{--side:max(20px,env(safe-area-inset-left,0px));--side-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:12px}
+@media (min-aspect-ratio: 1/1),(min-width: 900px){.llv-about-page{--side:max(clamp(20px,3.4vw,80px),env(safe-area-inset-left,0px));--side-right:max(clamp(20px,3.4vw,80px),env(safe-area-inset-right,0px))}
+}
+.llv-about{--top:66px;--screen:100vh;--big:min(29vw,22vh);position:relative;display:grid;grid-template:minmax(0,1fr) auto / minmax(0,1fr);height:max(500px,calc(var(--screen) - var(--top)));overflow:hidden;isolation:isolate;background:var(--llv-ground);color:var(--llv-ink);font-family:var(--llv-text);-webkit-tap-highlight-color:rgba(201,169,97,0.22)}
 @supports (height: 100svh){.llv-about{--screen:100svh}
 }
 .llv-about__stage{position:relative;z-index:0;grid-area:1 / 1 / 3 / 2;overflow:hidden;touch-action:pan-y}
@@ -39,7 +41,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about__label{pointer-events:none}
 .llv-about .llv-about__tab:hover b{color:var(--llv-gold-light)}
 }
-@media (min-aspect-ratio: 1/1){.llv-about{--side:clamp(20px,3.4vw,80px);--side-right:clamp(20px,3.4vw,80px);--big:min(21vw,41vh);--high:max(286px,calc(var(--screen) - var(--top)));height:var(--high)}
+@media (min-aspect-ratio: 1/1){.llv-about{--big:min(21vw,41vh);--high:max(286px,calc(var(--screen) - var(--top)));height:var(--high)}
 .llv-about__wall{right:auto;left:50%;grid-template-columns:repeat(2,minmax(0,1fr));width:max(100%,calc(var(--high) * 2.3));transform:translateX(-50%)}
 .llv-about__numbers{grid-template-columns:repeat(4,minmax(0,1fr))}
 .llv-about .llv-about__play{font-size:clamp(1rem,0.95vw,1.9rem)}
@@ -59,7 +61,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 @media (max-aspect-ratio: 1/1){.llv-about-record .llv-about-record__scene{height:76%}
 }
 .llv-about-record::after{position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,var(--llv-deep) 0,var(--llv-deep) 24%,rgba(5,11,18,0.72) 38%,rgba(5,11,18,0) 56%);content:"";pointer-events:none}
-.llv-about-record__words{position:relative;z-index:2;display:grid;align-content:space-between;padding:26px max(20px,env(safe-area-inset-right,0px)) 24px max(20px,env(safe-area-inset-left,0px))}
+.llv-about-record__words{position:relative;z-index:2;display:grid;align-content:space-between;padding:26px var(--side-right) 24px var(--side)}
 .llv-about-page .llv-about-record .llv-about-record__title{max-width:12ch;margin:0;color:var(--llv-deep);font-family:var(--llv-display);font-size:clamp(2.3rem,11vw,3.4rem);font-weight:600;letter-spacing:normal;line-height:1;text-align:left;text-transform:none}
 .llv-about-record__parts{display:grid;margin:0}
 .llv-about-record__parts > div{display:grid;grid-template-columns:116px minmax(0,1fr);align-items:center;min-height:46px;border-top:1px solid rgba(244,239,227,0.26)}
@@ -68,35 +70,36 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about-record__parts a{display:flex;align-items:center;min-height:46px;text-decoration:none}
 .llv-about-record__parts span{color:var(--llv-ink)}
 .llv-about-record__parts .is-won dd{color:var(--llv-gold-light);font-weight:600}
-.llv-about-record .llv-about-record__face{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:24px;display:block;width:62px;height:auto;margin:0}
+.llv-about-record .llv-about-record__face{position:absolute;right:var(--side-right);bottom:24px;display:block;width:62px;height:auto;margin:0}
 @media (hover: hover){.llv-about-record__parts a:hover span{text-decoration:underline;text-decoration-color:var(--llv-gold);text-decoration-thickness:1px;text-underline-offset:0.24em}
 }
 @media (min-aspect-ratio: 1/1){.llv-about-record{min-height:min(56.25vw,88vh)}
 .llv-about-record::after{background:linear-gradient(0deg,rgba(5,11,18,0.86) 0,rgba(5,11,18,0.5) 26%,rgba(5,11,18,0) 52%)}
-.llv-about-record__words{padding:clamp(28px,4vw,90px) clamp(20px,3.4vw,80px) clamp(22px,2.6vw,56px)}
+.llv-about-record__words{padding:clamp(28px,4vw,90px) var(--side-right) clamp(22px,2.6vw,56px) var(--side)}
 .llv-about-page .llv-about-record .llv-about-record__title{max-width:none;font-size:clamp(2.6rem,6vw,9rem)}
 .llv-about-record__parts{grid-template-columns:repeat(5,minmax(min-content,auto));justify-content:space-between;gap:0 clamp(16px,2vw,48px);padding-right:clamp(110px,11vw,270px)}
 .llv-about-record__parts > div{display:block;border-top:0}
 .llv-about-record__parts dt{font-size:clamp(0.92rem,0.95vw,1.4rem)}
 .llv-about-record__parts dd{font-size:clamp(1.12rem,1.55vw,2.4rem)}
 .llv-about-record__parts .is-won dd{display:flex;align-items:center;min-height:46px}
-.llv-about-record .llv-about-record__face{right:clamp(20px,3.4vw,80px);bottom:clamp(22px,2.6vw,56px);width:clamp(86px,8vw,210px)}
+.llv-about-record .llv-about-record__face{bottom:clamp(22px,2.6vw,56px);width:clamp(86px,8vw,210px)}
 }
-.llv-about-page .llv-about-made .llv-about-made__title{margin:0;padding:clamp(40px,5vw,96px) max(20px,env(safe-area-inset-right,0px)) clamp(22px,2.6vw,48px) max(20px,env(safe-area-inset-left,0px));color:var(--llv-ink);font-family:var(--llv-display);font-size:clamp(2.3rem,6vw,9rem);font-weight:600;letter-spacing:normal;line-height:1.02;text-align:left;text-transform:none}
+.llv-about-page .llv-about-made .llv-about-made__title{margin:0;padding:clamp(40px,5vw,96px) var(--side-right) clamp(22px,2.6vw,48px) var(--side);color:var(--llv-ink);font-family:var(--llv-display);font-size:clamp(2.3rem,6vw,9rem);font-weight:600;letter-spacing:normal;line-height:1.02;text-align:left;text-transform:none}
 .llv-about-made{padding-bottom:clamp(14px,2.4vw,48px)}
 .llv-about-made__scenes{display:grid}
 .llv-about-made__one{position:relative;display:grid;align-items:end;min-height:430px;overflow:hidden;isolation:isolate}
 .llv-about-made .llv-about-made__scene{position:absolute;z-index:0;inset:0;width:100%;height:74%;max-width:none;object-fit:cover}
 .llv-about-made__one::after{position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,var(--llv-ground) 0,var(--llv-ground) 26%,rgba(10,21,32,0.72) 40%,rgba(10,21,32,0) 62%);content:"";pointer-events:none}
-.llv-about-made__words{position:relative;z-index:2;padding:0 max(20px,env(safe-area-inset-right,0px)) 18px max(20px,env(safe-area-inset-left,0px))}
+.llv-about-made__words{position:relative;z-index:2;padding:0 var(--side-right) 18px var(--side)}
 .llv-about-page .llv-about-made__words :is(h2,h3){margin:0 0 8px;color:var(--llv-ink);font-family:var(--llv-display);font-size:clamp(1.6rem,1.1rem + 1.4vw,3.4rem);font-weight:600;letter-spacing:normal;line-height:1.1;text-align:left;text-transform:none;text-wrap:balance}
 .llv-about-made__words p{max-width:40ch;margin:0;color:var(--llv-ink);font-size:clamp(1rem,0.9rem + 0.35vw,1.6rem);line-height:1.45;text-align:left;text-wrap:pretty}
 .llv-about-made__words .llv-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-size:clamp(0.95rem,0.86rem + 0.25vw,1.4rem)}
-.llv-about-made__note{padding:28px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px));color:var(--llv-ink);font-size:1.05rem;line-height:1.55}
+.llv-about-made__note{padding:28px var(--side-right) 0 var(--side);color:var(--llv-ink);font-size:1.05rem;line-height:1.55}
 @media (min-width: 900px){.llv-about-made__scenes{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .llv-about-made__one{min-height:clamp(420px,66vh,1300px)}
 .llv-about-made .llv-about-made__scene{height:100%}
 .llv-about-made__one::after{background:linear-gradient(0deg,rgba(5,11,18,0.94) 0,rgba(5,11,18,0.8) 34%,rgba(5,11,18,0) 72%)}
 .llv-about-made__words{padding:0 clamp(20px,2.2vw,56px) clamp(16px,1.8vw,40px)}
-.llv-about-page .llv-about-made .llv-about-made__title,.llv-about-made__one:first-child .llv-about-made__words,.llv-about-made__note{padding-left:clamp(20px,3.4vw,80px)}
+.llv-about-made__one:first-child .llv-about-made__words{padding-left:var(--side)}
+.llv-about-made__one:last-child .llv-about-made__words{padding-right:var(--side-right)}
 }
