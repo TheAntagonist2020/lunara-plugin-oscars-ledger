@@ -505,7 +505,7 @@ return array(
     'tt1454468' => '/131lKbxFcAvNALpWX9uodjqckLU.jpg 2400 1350', // Gravity (2013)
     'tt1800241' => '/mtZaZaaO1tpz9L7dSF3dIk1ZAxs.jpg 1920 1080', // American Hustle (2013)
     'tt1343092' => '/5mQZqk2qSJCsYmvw1cQJLEcLNYM.jpg 2181 1227', // The Great Gatsby (2013)
-    'tt2294629' => '/6DtJ8BMwre9c4s1G2DjE1UfFMf1.jpg 1920 1080', // Frozen (2013)
+    'tt2294629' => '/1FoN7G9HZschKUxxelVvHNivFTz.jpg 3831 2155', // Frozen (2013)
     'tt3689498' => '/10Ufi8ZYNCRANDNukU0r2j2kZgR.jpg 1920 1080', // Feast (2014)
     'tt2980516' => '/kq2MHrRfH6RTfkvyDEmYLmGHE6U.jpg 3839 2160', // The Theory of Everything (2014)
     'tt2084970' => '/vGq5ruarhC1rEBy63hhNeqCCKDL.jpg 1920 1080', // The Imitation Game (2014)
