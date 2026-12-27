@@ -8,6 +8,14 @@
  * transform and opacity. Every size comes from this sheet.
  */
 
+/*
+ * A year comes in from the side, and the page never gets wider for it. The cut stands on the whole page.
+ * On the stage alone, Safari gives each scene of the wall below a layer of its own, about 100 of them.
+ */
+.llv-category {
+    overflow-x: clip;
+}
+
 /* The stage. On a computer the scene fills the right side of the screen, and the words stand on the left of it. */
 
 .llv.llv-stage {
@@ -32,7 +40,6 @@
     isolation: isolate;
     max-width: none;
     padding: 0;
-    overflow-x: clip;                                   /* A year comes in from the side. The page never gets wider for it. */
     overflow-anchor: none;                              /* What moves here never takes the page with it. */
 }
 
