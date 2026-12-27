@@ -82,7 +82,7 @@ return array(
     64 => 'tt0103074 /h3RPxNpCxaRE7VlAagQrZ5RvzEU.jpg', // 1991, Thelma & Louise
     65 => 'tt0104797 /lV5iOWprIT7E0QMQ6yt6rvgZ7al.jpg', // 1992, Malcolm X
     66 => 'tt0107290 /ouU0mykC43EUdTSy5pUoe3KIIz9.jpg', // 1993, Jurassic Park
-    67 => 'tt0110912 /tfaY1QVIhkr4ft1eUk1UP2ZdfCC.jpg', // 1994, Pulp Fiction
+    67 => 'tt0110912 /g2FTXu2vTQK72mycC99IGI8LJku.jpg', // 1994, Pulp Fiction
     68 => 'tt0114709 /2lhpf6ymXxDHSPQ3TlcQFQrTDgK.jpg', // 1995, Toy Story
     69 => 'tt0116282 /lEoLYXbQGtBL3LSFOhTtsmzCLui.jpg', // 1996, Fargo
     70 => 'tt0118749 /w2QJYRLeiHpCEfIjCCh5SeGyQno.jpg', // 1997, Boogie Nights
