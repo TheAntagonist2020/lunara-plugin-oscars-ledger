@@ -38,6 +38,8 @@ let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
 after(() => browser.close());
 
+/** The file with the first cuts of a strip, and the whole strip when there is such a file for it. (likeness() asks for its own file.) */
+const isStart = url => /\/races\/[\w-]+-start\.webp/.test(url), isStrip = url => { const [, race] = url.match(/\/races\/([\w-]+)-\d+\.webp(?!\?look)/) || []; return Boolean(race) && pages.today.includes(`${race}-start.webp`); };
 /** How wide a picture is, from its address. */
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]resize=(\d+)/) || url.match(/[?&]w=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
@@ -45,22 +47,25 @@ const isStill = url => url.includes('image.tmdb.org');
 /**
  * Opens the page with the clock stopped. `still` asks for reduced motion: then nothing moves by itself.
  * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
+ * `late` names pictures that come only after release(). `camera` is what a phone on its side takes from the left and the right.
  */
-async function open(state = 'today', { phone = false, width = phone ? 390 : 1440, height = phone ? 664 : 900, dpr = 1, still = true, javaScript = true, broken = () => false, stopped = true } = {}) {
+async function open(state = 'today', { phone = false, width = phone ? 390 : 1440, height = phone ? 664 : 900, dpr = 1, still = true, javaScript = true, broken = () => false, late = null, camera = 0, stopped = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
     const errors = [], loaded = [];
+    let release, gate = new Promise(resolve => { release = resolve; });
     page.on('pageerror', error => errors.push(error.message));
     if (javaScript && stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Races</title><style>${base}${css}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[state]}</main>${scripts}</body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Races</title><style>${base}${css.replace(/env\(safe-area-inset-(?:left|right), 0px\)/g, `${camera}px`)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[state]}</main>${scripts}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
             loaded.push(url);
+            if (late && late(url)) await gate;
             if (broken(url)) return route.abort().catch(() => {});
             const strip = url.match(/\/assets\/races\/([\w-]+\.webp)/);
             if (strip) return route.fulfill({ contentType: 'image/webp', body: fs.readFileSync(path.join(root, 'assets/races', strip[1])) }).catch(() => {});
@@ -68,10 +73,10 @@ async function open(state = 'today', { phone = false, width = phone ? 390 : 1440
         }
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort();
     });
-    await page.goto(`${site}/oscars/categories/`);
+    await page.goto(`${site}/oscars/categories/`, { waitUntil: late ? 'domcontentloaded' : 'load' });
     const lens = () => page.evaluate(() => ({ words: ['year', 'name', 'race', 'mark'].map(part => document.querySelector(`[data-llv-${part}]`).textContent), url: document.querySelector('[data-llv-go]').href }));
     return {
-        page, errors, loaded, lens,
+        page, errors, loaded, lens, release,
         pass: ms => page.clock.runFor(ms),
         play: () => page.locator('.llv-lens__play').getAttribute('aria-label'),
         /** The place of one winner on the screen, and what stands there on top. */
@@ -145,6 +150,17 @@ const bright = page => page.evaluate(() => {
         return lit;
     });
 
+/** How far the small scene in the lens is from the cut of this winner in its strip, and from the cuts beside it. */
+const likeness = (page, line, index) => page.evaluate(async ([line, column]) => {
+    const mean = (source, x, y, w, h) => { const canvas = document.createElement('canvas'); canvas.width = 32; canvas.height = 18; const pen = canvas.getContext('2d'); pen.drawImage(source, x, y, w, h, 0, 0, 32, 18); return Array.from({ length: 4 }, (_, i) => Array.from(pen.getImageData(i * 8, 4, 8, 10).data)).map(part => [0, 1, 2].map(c => part.filter((_, i) => i % 4 === c).reduce((a, b) => a + b, 0) / 80)); };
+    const film = document.querySelectorAll('.llv-line')[line].querySelector('.llv-line__film'), at = column - Number(film.style.getPropertyValue('--at')), file = new Image();
+    file.src = film.src.replace(/-\d+\.webp.*/, '-36.webp?look');
+    await file.decode();
+    const shown = mean(document.querySelector('[data-llv-screen] > canvas'), 0, 0, 32, 18);
+    const far = cut => { const wanted = mean(file, cut * 36, (54 - 20.25) * .3, 36, 20.25); return Math.max(...shown.flatMap((part, i) => part.map((value, c) => Math.abs(value - wanted[i][c])))); };
+    return { own: far(at), others: Math.min(...[-1, 1].filter(step => at + step >= 0).map(step => far(at + step))) };
+}, [line, data.lines[line][1][index][0]]);
+
 const apart = (a, b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
 
 describe('page of all races', { concurrency: 4 }, () => {
@@ -210,18 +226,77 @@ describe('page of all races', { concurrency: 4 }, () => {
                     await opened.point(line, index);
                 }
                 assert.deepEqual(await lens(), wanted(line, index));
-                const apart = await page.evaluate(async ([line, column]) => {
-                    const mean = (source, x, y, w, h) => { const canvas = document.createElement('canvas'); canvas.width = 32; canvas.height = 18; const pen = canvas.getContext('2d'); pen.drawImage(source, x, y, w, h, 0, 0, 32, 18); return Array.from({ length: 4 }, (_, i) => Array.from(pen.getImageData(i * 8, 4, 8, 10).data)).map(part => [0, 1, 2].map(c => part.filter((_, i) => i % 4 === c).reduce((a, b) => a + b, 0) / 80)); };
-                    const film = document.querySelectorAll('.llv-line')[line].querySelector('.llv-line__film'), at = column - Number(film.style.getPropertyValue('--at')), file = new Image();
-                    file.src = film.src.replace(/-\d+\.webp/, '-36.webp');
-                    await file.decode();
-                    const shown = mean(document.querySelector('[data-llv-screen] > canvas'), 0, 0, 32, 18);
-                    const far = cut => { const wanted = mean(file, cut * 36, (54 - 20.25) * .3, 36, 20.25); return Math.max(...shown.flatMap((part, i) => part.map((value, c) => Math.abs(value - wanted[i][c])))); };
-                    return { own: far(at), others: Math.min(...[-1, 1].filter(step => at + step >= 0).map(step => far(at + step))) };
-                }, [line, data.lines[line][1][index][0]]);
+                const apart = await likeness(page, line, index);
                 assert.ok(apart.own < 14 && apart.own < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
             }
             assert.equal(await page.locator('[data-llv-screen] > *').count(), 1);
+            await done();
+        }
+    });
+
+    test('on a phone the first look needs only the newest years of each strip, and the rest comes after it', async () => {
+        const starts = loaded => new Set(loaded.filter(isStart)).size, strips = loaded => new Set(loaded.filter(isStrip)).size;
+        const { page, loaded, lens, play, pass, slides, release, done } = await open('today', { phone: true, dpr: 3, still: false, late: isStill });
+        await page.waitForFunction(() => { const img = document.querySelector('.llv-line__film'); return img.complete && img.naturalWidth; });
+        await pass(4000);
+        assert.ok(starts(loaded) > 3 && strips(loaded) === 0, `The first scene is still on its way: ${loaded.filter(url => !isStill(url)).join(' ')}`);
+        assert.deepEqual([await lens(), await play()], [wanted(0, 0), 'Pause'], 'The lens waits too');
+        release();
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-line')).every(line => line.getBoundingClientRect().top > innerHeight || !line.querySelector('.llv-line__start')));
+        const further = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-line')).filter(line => line.getBoundingClientRect().top > innerHeight).map(line => Boolean(line.querySelector('.llv-line__start'))));
+        assert.ok(further.length > 15 && further.filter(Boolean).length > further.length - 3, `The strips further down wait: ${further}`); // 2 races are too young for a second file.
+        await slides(() => document.querySelectorAll('.llv-line')[16].scrollIntoView({ block: 'center' }));
+        await page.waitForFunction(() => !document.querySelectorAll('.llv-line')[16].querySelector('.llv-line__start'));
+        await done();
+        // A hand does not wait for the first scene.
+        const early = await open('today', { phone: true, late: isStill });
+        await early.slides(() => { const film = document.querySelector('[data-llv-film]'); film.scrollLeft = film.scrollWidth; });
+        await early.page.waitForFunction(() => { const film = document.querySelector('.llv-line > .llv-line__strip > .llv-line__film'); return film && film.complete && Math.abs(film.naturalWidth / film.naturalHeight * 1.5 - film.style.getPropertyValue('--cuts')) < 1; });
+        early.release();
+        await early.done();
+    });
+
+    test('while a strip is on its way, the lens shows no scene of another film', async () => {
+        const { page, lens, slides, pass, release, done } = await open('today', { phone: true, broken: isStill, late: isStrip });
+        await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 }); // The first scene did not come.
+        assert.ok((await likeness(page, 0, 0)).own < 14, 'The newest winner is in the file of the first look');
+        await slides(() => { const film = document.querySelector('[data-llv-film]'); film.scrollLeft = (film.scrollWidth - film.clientWidth) * .6; });
+        await pass(300);
+        const { words } = await lens(), index = data.lines[0][1].findIndex((cell, i) => wanted(0, i).words.join() === words.join());
+        assert.ok(index > 22, `${words}`);
+        assert.equal(await page.locator('[data-llv-screen] > *').count(), 0, 'Better no scene than a wrong one');
+        release();
+        await page.waitForFunction(() => document.querySelector('[data-llv-screen] > canvas'), null, { polling: 50 });
+        const seen = await likeness(page, 0, index);
+        assert.ok(seen.own < 14 && seen.own < seen.others, `${words}: ${JSON.stringify(seen)}`);
+        await done();
+    });
+
+    test('the words of every winner fit into the lens, and nothing stands behind the camera of a phone', async () => {
+        const sizes = [[320, 568], [390, 664], [667, 375], [874, 292, 62], [956, 320, 62], [820, 1100], [1280, 680], [1440, 900]];
+        for (const [width, height, camera = 0] of slow ? [sizes[1], sizes[3]] : sizes) {
+            const { page, done } = await open('today', { phone: width < 1000, width, height, camera, broken: isStill });
+            const { seen, wrong } = await page.evaluate(counts => {
+                const wrong = [], field = document.querySelector('.llv-lens__words'), parts = ['.llv-lens__name', '.llv-lens__race'].map(part => document.querySelector(part));
+                let seen = 0;
+                const check = () => {
+                    const box = field.getBoundingClientRect(), high = Array.from(field.children).map(part => part.getBoundingClientRect());
+                    seen++;
+                    if (parts.some(part => part.scrollHeight > part.clientHeight + 2) || Math.min(...high.map(part => part.top)) < box.top - 1 || Math.max(...high.map(part => part.bottom)) > box.bottom + 1) wrong.push(parts.map(part => part.textContent).join(' | '));
+                };
+                document.querySelectorAll('.llv-line__name').forEach((name, line) => {
+                    const key = key => name.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+                    key('Home');
+                    for (let i = 0; i < counts[line]; i++) { check(); key('ArrowRight'); }
+                });
+                return { seen, wrong };
+            }, data.lines.map(([, cells]) => cells.length));
+            assert.ok(seen > 2000, `${seen} winners`);
+            assert.deepEqual(wrong, [], `${width}x${height}`);
+            if (camera) {
+                const hidden = await page.evaluate(camera => Array.from(document.querySelectorAll('.llv-races *')).filter(node => node.getClientRects().length && !node.closest('.llv-sr, script, template') && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim())).filter(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect().left < camera - 1; }).map(node => node.textContent.trim()), camera);
+                assert.deepEqual(hidden, [], `${width}x${height}: a word stands behind the camera`);
+            }
             await done();
         }
     });
@@ -560,11 +635,13 @@ describe('page of all races', { concurrency: 4 }, () => {
 
     test('without the script every race has its link, and the strips stand there', async () => {
         for (const phone of [false, true]) {
-            const { page, done } = await open('today', { phone, javaScript: false });
+            const { page, loaded, done } = await open('today', { phone, javaScript: false });
             assert.equal(await page.locator('.llv-line__name:visible').count(), 25);
             assert.equal(await page.locator('.llv-onward__link').count(), 41);
             assert.ok(!await page.isVisible('[data-llv-lights]') && await page.locator('.llv-lens__play').count() === 0, 'No button that does nothing');
             assert.equal(await page.textContent('[data-llv-name]'), 'One Battle after Another');
+            assert.ok(loaded.some(isStrip) && !loaded.some(isStart), 'Nobody could bring the rest of a strip later');
+            assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-later img')).filter(img => !img.getClientRects().length).length), 0, 'Every picture has its place');
             assert.deepEqual((await places(page)).wrong, []);
             await done();
         }

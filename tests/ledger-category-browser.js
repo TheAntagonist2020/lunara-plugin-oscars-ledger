@@ -307,12 +307,14 @@ describe('page of a race', { concurrency: 4 }, () => {
     test('a mouse takes hold of the row, and letting it go is no click', async () => {
         const { page, years, stands, pass, done } = await open('directing', { width: 1280 });
         const row = await page.locator('.llv-reel').boundingBox();
+        await page.evaluate(() => { const row = document.querySelector('.llv-reel'); row.addEventListener('scroll', () => { row.dataset.heard = row.scrollLeft; }); });
         await page.mouse.move(row.x + row.width - 80, row.y + 60);
         await page.mouse.down();
         await page.mouse.move(row.x + 120, row.y + 64, { steps: 6 });
         const index = await page.evaluate(last => { const row = document.querySelector('.llv-reel'); return Math.round(row.scrollLeft / (row.scrollWidth - row.clientWidth) * last); }, years - 1);
         assert.ok(index > 5, `The row moved to year ${index}`);
         await page.mouse.up();
+        await page.waitForFunction(() => { const row = document.querySelector('.llv-reel'); return Number(row.dataset.heard) === row.scrollLeft; }); // The page heard of it. Only then its time goes on.
         await pass(200);
         await stands(index);
         await done();
@@ -673,7 +675,7 @@ describe('page of a race', { concurrency: 4 }, () => {
         assert.equal(await play(), 'Play', 'What the visitor stopped does not start again by itself');
         assert.equal(await page.locator('[data-llv-light][aria-pressed="true"] .llv-light__label').textContent(), 'William Wyler');
         assert.equal(await page.locator('#aat-decade-2000s .llv-decade__open').getAttribute('aria-expanded'), 'true');
-        assert.ok(await page.evaluate(() => scrollY) > 300, 'The page stands where it was');
+        await page.waitForFunction(() => scrollY > 300); // The page stands where it was. Safari puts it there a moment later.
         await done();
     });
 
@@ -689,6 +691,25 @@ describe('page of a race', { concurrency: 4 }, () => {
             });
             assert.deepEqual(small, { low: [], tiny: [] }, slug);
             await assertSquareSurfaces(page, slug);
+            await done();
+        }
+    });
+
+    test('pictures further down come one screen before the visitor does, and the page keeps its height', async () => {
+        for (const slug of ['directing', SCIENCE]) {
+            const { page, loaded, done } = await open(slug, { phone: true });
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-later')).every(part => part.getBoundingClientRect().top > innerHeight * 1.9 || part.matches('.is-near')));
+            const { early, high } = await page.evaluate(() => ({
+                early: Array.from(document.querySelectorAll('.llv-later')).filter(part => part.getBoundingClientRect().top > innerHeight * 2.1).flatMap(part => part.matches('.is-near') ? [part.id || part.className] : Array.from(part.querySelectorAll('img')).filter(img => img.currentSrc && !document.querySelector(`:not(.llv-later) > * img[src="${img.getAttribute('src')}"]:not(.llv-later img)`)).map(img => img.currentSrc)),
+                high: document.documentElement.scrollHeight
+            }));
+            assert.deepEqual(early.filter(url => !/^https/.test(url) || loaded.includes(url)), [], `${slug}: they load too early`);
+            assert.ok(high > 664 * 3, `${slug} is ${high}px long`);
+            for (let end = false; !end;) {
+                end = await page.evaluate(() => { scrollBy(0, innerHeight * .9); return scrollY + innerHeight > document.documentElement.scrollHeight - 2; });
+                await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-later')).filter(part => { const box = part.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).every(part => part.matches('.is-near') && Array.from(part.querySelectorAll('img[src]')).filter(img => img.getClientRects().length).every(img => img.complete && img.naturalWidth)));
+            }
+            assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), high, `${slug}: nothing moved`);
             await done();
         }
     });
@@ -724,6 +745,7 @@ describe('page of a race', { concurrency: 4 }, () => {
         assert.ok(await page.isVisible(target), 'A small picture leads to its year in the record');
         assert.equal(await page.locator('.llv-decade__record > .llv-year').nth(96).isVisible(), true);
         assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('img:not([src])')).filter(img => img.getClientRects().length).length), 0, 'No empty frame');
+        assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-later img[src]')).filter(img => !img.getClientRects().length).length), 0, 'No picture waits for the script');
         await done();
     });
 

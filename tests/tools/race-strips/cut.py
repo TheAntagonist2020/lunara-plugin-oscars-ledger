@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'
 WIDTH, HEIGHT = 60, 90                      # One cut. 2 winners of one year share it, one above the other.
 QUALITY = {16: 74, 24: 68, 36: 62, 60: 50}  # Of each file, by the width of one cut (AAT_Races_Page::CUTS).
+START = 22                                  # So many cuts stand in the file for the first look on a phone (AAT_Races_Page::START).
 SMALL = 300                                 # So wide is a scene when its cut is chosen.
 
 # Chosen by eye, where the model sees no face, or not the best one: name of the picture => the middle of the cut.
@@ -210,6 +211,8 @@ def main():
             narrow = strip if width == WIDTH else strip.resize(((last - first + 1) * width, width * 3 // 2), Image.LANCZOS).filter(ImageFilter.UnsharpMask(.6, 40, 0))
             narrow.save(file, quality=quality, method=6)
             bytes_of[width] += file.stat().st_size
+        if last - first >= START:
+            strip.crop((0, 0, START * WIDTH, HEIGHT)).save(options.out / ('assets/races/%s-start.webp' % race), quality=QUALITY[WIDTH], method=6)
         version = hashlib.sha256(file.read_bytes()).hexdigest()[:8]  # A strip that changed has a new address.
         lines.append("    '%s' => array(%d, %d, '%s', '%s'),\n" % (race, last, first, version, ' '.join(','.join(marks.get(ceremony, ['-'])) for ceremony in range(last, first - 1, -1))))
     data.write_text(HEAD + ''.join(lines) + ');\n')

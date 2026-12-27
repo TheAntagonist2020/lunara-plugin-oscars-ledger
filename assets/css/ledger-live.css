@@ -2178,6 +2178,19 @@ a.llv-bar__name::after {
     }
 }
 
+/* Pictures further down wait until their part of the page is near (ledger-atlas.js). Their frames stand from the start. */
+@media (scripting: enabled) {
+    .llv-later:not(.is-near) img {
+        display: none;
+    }
+
+    .llv-later:not(.is-near) .llv-onward__link:has(> .llv-onward__img)::before {
+        display: block;
+        aspect-ratio: 16 / 9;
+        content: "";
+    }
+}
+
 /* The theme gives every link its gold, and a button has a gold ground. */
 .llv a.llv-button:not(.is-quiet) > span {
     color: var(--llv-deep);

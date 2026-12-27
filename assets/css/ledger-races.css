@@ -18,7 +18,11 @@
     --pitch: calc(var(--tall) + var(--gap));
     --label: 120px;                             /* The names of the races. */
     --words: 78px;                              /* The words of the lens. */
+    --name: 1.1rem;
+    --race: 0.92rem;
     --lens: 100%;                               /* AAT_Races_Page::LENS_SIZES names the same widths. */
+    --side: max(var(--llv-gutter), env(safe-area-inset-left, 0px)); /* A phone on its side has its camera there. */
+    --side-right: max(var(--llv-gutter), env(safe-area-inset-right, 0px));
     --ease: cubic-bezier(0.22, 0.78, 0.2, 1);
     container-type: inline-size;
     position: relative;
@@ -40,7 +44,7 @@
 }
 
 .llv-weave__head {
-    padding: 4px var(--llv-gutter) 12px;
+    padding: 4px var(--side-right) 12px var(--side);
 }
 
 .llv .llv-weave__head .llv-title {
@@ -122,7 +126,7 @@
     column-gap: 14px;
     box-sizing: border-box;
     height: var(--words);
-    padding: 0 max(var(--llv-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--llv-gutter), env(safe-area-inset-left, 0px));
+    padding: 0 var(--side-right) 0 var(--side);
 }
 
 .llv-lens__year {
@@ -149,20 +153,33 @@
 
 .llv-lens__name {
     color: var(--llv-ink);
-    font-size: 1.1rem;
+    font-size: var(--name);
     line-height: 1.15;
 }
 
 .llv-lens__race {
     padding-top: 2px;
     color: var(--llv-muted);
-    font-size: 0.92rem;
+    font-size: var(--race);
     line-height: 1.2;
 }
 
 .llv-lens__mark {
     display: block;
     color: var(--llv-lit-won);
+}
+
+/* The script found that the words need more room than there is. */
+.llv-lens.is-long .llv-lens__name {
+    font-size: calc(var(--name) * 0.86);
+    line-height: 1.1;
+    -webkit-line-clamp: 4;
+}
+
+.llv-lens.is-long .llv-lens__race {
+    font-size: max(0.8125rem, var(--race) * 0.86);
+    line-height: 1.12;
+    -webkit-line-clamp: 4;
 }
 
 /* The strips */
@@ -243,6 +260,13 @@
 
 .llv-line__film {
     background: var(--llv-raised);
+}
+
+/* Where the strips slide, the first look has only these cuts of each strip. */
+@media (scripting: enabled) and (max-width: 1099.98px), (scripting: enabled) and (hover: none) {
+    .llv-line__start > .llv-line__film {
+        width: calc(var(--start) * var(--cut));
+    }
 }
 
 /* A winner that came after its strip. */
@@ -399,7 +423,7 @@
 
 .llv-weave .llv-lights {
     margin: 0;
-    padding: 22px var(--llv-gutter) 0;
+    padding: 22px var(--side-right) 0 var(--side);
 }
 
 .llv-weave__words {
@@ -496,7 +520,7 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1099px) {
     .llv-weave__head {
         flex-wrap: nowrap;
-        padding: 8px var(--llv-gutter) 7px;
+        padding: 8px var(--side-right) 7px var(--side);
     }
 
     .llv .llv-weave__head .llv-title {
@@ -511,7 +535,21 @@
     }
 }
 
-@media (orientation: landscape) and (max-width: 859px) {
+@media (max-width: 359px) {
+    .llv.llv-weave {
+        --words: 98px;
+    }
+
+    .llv-lens__screen {
+        max-height: 158px;
+    }
+}
+
+@media (orientation: landscape) and (max-width: 960px) {
+    .llv.llv-weave {
+        --words: 118px;
+    }
+
     .llv-weave__head {
         align-items: center;
     }
@@ -550,6 +588,8 @@
         ));
         --lens: min(28 * var(--cq), 62 * var(--sv));
         --words: clamp(78px, 5.2 * var(--cq), 190px);
+        --name: clamp(1.05rem, 0.55rem + 0.62 * var(--cq), 2.4rem);
+        --race: clamp(0.9rem, 0.5rem + 0.46 * var(--cq), 1.8rem);
     }
 
     .llv-weave__head {
@@ -673,14 +713,6 @@
 
     .llv-lens__year {
         font-size: clamp(2rem, 2.1 * var(--cq), 5rem);
-    }
-
-    .llv-lens__name {
-        font-size: clamp(1.05rem, 0.55rem + 0.62 * var(--cq), 2.4rem);
-    }
-
-    .llv-lens__race {
-        font-size: clamp(0.9rem, 0.5rem + 0.46 * var(--cq), 1.8rem);
     }
 
     .llv-weave__door {

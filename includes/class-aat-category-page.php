@@ -857,7 +857,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
                 $scenes .= self::scene($race, $index, self::spoken($night), $night['still'], $night['winners'][0] ?? array());
                 $record .= self::year($race, $night, $index);
             }
-            $html .= '<div class="llv-decade" id="' . esc_attr($id) . '"><div class="llv-decade__row"><div class="llv-decade__label"><button class="llv-decade__open" type="button" aria-expanded="' . ($open ? 'true' : 'false') . '" aria-controls="' . esc_attr($id . '-record') . '"><span class="llv-decade__name">' . esc_html($decade) . '</span><span class="llv-decade__hint">' . ($race['given'] ? 'Every award' : 'All nominees') . '</span></button></div><ol class="llv-decade__scenes">' . $scenes . '</ol></div>'
+            $html .= '<div class="llv-decade llv-later" id="' . esc_attr($id) . '"><div class="llv-decade__row"><div class="llv-decade__label"><button class="llv-decade__open" type="button" aria-expanded="' . ($open ? 'true' : 'false') . '" aria-controls="' . esc_attr($id . '-record') . '"><span class="llv-decade__name">' . esc_html($decade) . '</span><span class="llv-decade__hint">' . ($race['given'] ? 'Every award' : 'All nominees') . '</span></button></div><ol class="llv-decade__scenes">' . $scenes . '</ol></div>'
                 . '<div class="llv-decade__record" id="' . esc_attr($id . '-record') . '"' . ($open ? '' : ' hidden="until-found"') . '>' . $record . '</div></div>';
         }
         return $html . '</section>';
@@ -891,7 +891,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
                 $html .= '<li class="llv-shelf__item"><a class="llv-shelf__link" href="' . esc_url($url) . '">' . self::plate($id) . '<span class="llv-shelf__name">' . esc_html($film['name']) . '</span>' . ($film['won'] ? '<span class="llv-shelf__mark">Won</span>' : '') . '</a></li>';
             }
         }
-        return $html === '' ? '' : '<section class="llv llv-reviews"><h2 class="llv-subtitle is-answer">Reviewed on Lunara Film</h2><ul class="llv-shelf">' . $html . '</ul></section>';
+        return $html === '' ? '' : '<section class="llv llv-reviews llv-later"><h2 class="llv-subtitle is-answer">Reviewed on Lunara Film</h2><ul class="llv-shelf">' . $html . '</ul></section>';
     }
 
     /**
@@ -948,7 +948,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
                 . '<span class="llv-onward__race">' . esc_html(AAT_Read_API::category_name($film['canonical'])) . '</span><span class="llv-onward__film">' . esc_html(self::plain($film['title']) . ', ' . $film['year']) . '</span></a></li>';
         }
         $table = add_query_arg('view', 'table', $race['url']) . '#category-table';
-        return '<nav class="llv llv-onward" aria-label="Other races">' . ($html === '' ? '' : '<h2 class="llv-subtitle is-answer">Other races</h2><ul class="llv-onward__row">' . $html . '</ul>')
+        return '<nav class="llv llv-onward llv-later" aria-label="Other races">' . ($html === '' ? '' : '<h2 class="llv-subtitle is-answer">Other races</h2><ul class="llv-onward__row">' . $html . '</ul>')
             . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_categories_index_url()) . '"><span>All races</span></a>'
             . '<a class="llv-link" href="' . esc_url($table) . '">Open as a table</a><a class="llv-link" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '">All ceremonies</a></div></nav>';
     }

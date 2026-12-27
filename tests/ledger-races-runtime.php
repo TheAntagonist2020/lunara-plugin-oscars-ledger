@@ -128,13 +128,22 @@ foreach ($data['lines'] as $line => list($parts, $cells)) {
 
     // The strip: a file in every width, and the place of each winner on the page is its place in the file.
     list($last, $first, $version, $marks) = $strips[$today_slug];
-    $film = $page->query("./span/img[{$has('llv-line__film')}]", $lines[$line])->item(0);
+    $film = $page->query("./span//img[{$has('llv-line__film')}]", $lines[$line])->item(0);
     $count = $last - $first + 1;
     $check(count(explode(' ', $marks)) === $count && $film && $film->getAttribute('style') === '--at:' . (98 - $last) . ";--cuts:$count", "$today_slug: the strip stands at its years");
-    foreach (AAT_Races_Page::CUTS as $cut) {
+    $cuts = AAT_Races_Page::CUTS;
+    foreach ($cuts as $cut) {
         list($width, $height) = getimagesize(dirname(__DIR__) . "/assets/races/$today_slug-$cut.webp");
         $check($width === $cut * $count && $height === $cut * 3 / 2, "$today_slug: the strip of $cut pixels has $count cuts: $width x $height");
         $check(strpos($film->getAttribute('srcset'), "/assets/races/$today_slug-$cut.webp?v=$version {$width}w") !== false, "$today_slug: the page offers the strip of $cut pixels");
+    }
+    // A long strip has a file with its first cuts, for the first look on a phone.
+    $start = $page->query("./span/picture[{$has('llv-line__start')}]/source", $lines[$line])->item(0);
+    $check(($start !== null) === ($count > AAT_Races_Page::START), "$today_slug: $count cuts");
+    if ($start) {
+        list($width, $height) = getimagesize(dirname(__DIR__) . "/assets/races/$today_slug-start.webp");
+        $check($width === AAT_Races_Page::START * end($cuts) && $height === end($cuts) * 3 / 2, "$today_slug: the first cuts are as sharp as the whole strip: $width x $height");
+        $check(strpos($start->getAttribute('srcset'), "/assets/races/$today_slug-start.webp?v=$version") !== false && $start->parentNode->getAttribute('style') === '--start:' . AAT_Races_Page::START, "$today_slug: the page offers the first cuts");
     }
     $check($version === substr(hash_file('sha256', dirname(__DIR__) . "/assets/races/$today_slug-$cut.webp"), 0, 8), "$today_slug: a strip that changed has a new address");
 }
