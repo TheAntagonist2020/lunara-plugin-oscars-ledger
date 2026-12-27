@@ -2359,4 +2359,183 @@ return array(
         'sound-mixing' => '/qTo8jQri6MCpKjfM5pbxwZMdKJS.jpg 1332',
         'writing-adapted-screenplay' => '/iR9JT1wL4tTDrwpWOQVOwKBFtRH.jpg 1280',
     ),
+    'tt0032551' => array( // The Grapes of Wrath
+        'actress-in-a-supporting-role' => '/eMgflonfRY89Zj4LZykJKPpG4wg.jpg 3000',
+        'directing' => '/p4jrHtmTDbyba8xBeD5OnnPT6Fg.jpg 3072',
+    ),
+    'tt0033563' => array( // Dumbo
+        'music-original-song-score-or-adaptation-score' => '/r1eYmAL3RcHCnYh1LyvhA1gcpj1.jpg 1440',
+    ),
+    'tt0038969' => array( // Song of the South
+        'music-original-song' => '/kMr0v8X73F7wYM2dcjOWeoOiX5Q.jpg 1920',
+    ),
+    'tt0040725' => array( // The Red Shoes
+        'art-direction-color' => '/cSbBSHHiy849SUhyTW6FX4Dbj43.jpg 3840',
+        'music-original-score' => '/oQMoXlJetO87u1Nrd3hUZv2jvrH.jpg 1471',
+    ),
+    'tt0040897' => array( // The Treasure of the Sierra Madre
+        'actor-in-a-supporting-role' => '/6gSYFE2wp3wQjcIs3aS0caWnHGo.jpg 1482',
+        'directing' => '/c6HsdbgYM0eeuuIeeAulOIgyBHv.jpg 1457',
+        'writing-adapted-screenplay' => '/ocR8jdGkcwY177pum8zHk2kkvU9.jpg 1920',
+    ),
+    'tt0041163' => array( // Battleground
+        'cinematography-black-and-white' => '/6MvwcILtzRfaRo39vPvAFiKstPk.jpg 1920',
+    ),
+    'tt0041687' => array( // Neptune's Daughter
+        'music-original-song' => '/AiJoBBuwNNYoHY25AWLf17DUKlK.jpg 2766',
+    ),
+    'tt0041996' => array( // Twelve O'Clock High
+        'actor-in-a-supporting-role' => '/AdOKtSyhNYVmOl2I6R0Dl837aos.jpg 1920',
+        'sound-recording' => '/rAVwOGy3DXUW94N9OO2vRBnsMPh.jpg 1433',
+    ),
+    'tt0041959' => array( // The Third Man
+        'cinematography-black-and-white' => '/zBlYBUoas1JUPOFUXibPyhRaJ8P.jpg 3840',
+    ),
+    'tt0045296' => array( // Viva Zapata!
+        'actor-in-a-supporting-role' => '/f0YbVttBySZdDigrKdZ3Q1I7uPQ.jpg 1478',
+    ),
+    'tt0045943' => array( // Julius Caesar
+        'art-direction-black-and-white' => '/bt92rSj1srzZTcWOepRDD8h0EG1.jpg 3840',
+    ),
+    'tt0046672' => array( // 20,000 Leagues under the Sea
+        'art-direction-color' => '/1TbKAp8o13fnj15fk1sEpQ8vx4M.jpg 1920',
+        'visual-effects' => '/2NcYtogWAIpNseKYQcmkeSZlf1t.jpg 1920',
+    ),
+    'tt0048445' => array( // Oklahoma!
+        'sound-recording' => '/rFHNlniB4qY7Sgrzz4FVM2kvW2O.jpg 1536',
+    ),
+    'tt0051411' => array( // The Big Country
+        'actor-in-a-supporting-role' => '/A2lwI2VjmOisz2LsXCTpvMlFhPT.jpg 1424',
+    ),
+    'tt0056700' => array( // The Wonderful World of the Brothers Grimm
+        'costume-design-color' => '/qNx1xOzz85SGUB7XqiAuXJX1CsP.jpg 1396',
+    ),
+    'tt0057831' => array( // Zorba the Greek
+        'art-direction-black-and-white' => '/yTpAbGShRlT9lrA6bcpbVwZfnZr.jpg 2048',
+        'cinematography-black-and-white' => '/rK22M6yVJgVTQSj91a8ILDJvwhM.jpg 1920',
+    ),
+    'tt0063518' => array( // Romeo and Juliet
+        'cinematography' => '/xv6Tcqgb5BHsrsxTfeeVbdvesKp.jpg 2400',
+        'costume-design' => '/bPCqIPsaHH4g8q6XSLi8O1MQvzx.jpg 1600',
+    ),
+    'tt0063522' => array( // Rosemary's Baby
+        'actress-in-a-supporting-role' => '/zbAhzPz6C9vIYLBPuPHCUiWl7Ht.jpg 1920',
+    ),
+    'tt0064665' => array( // Midnight Cowboy
+        'directing' => '/yTIvOi9x7C9vTbzfG4GqMoh9MaZ.jpg 2048',
+        'writing-adapted-screenplay' => '/pEdb6DfEBgaXF7S0EHzqnJvTGex.jpg 1600',
+    ),
+    'tt0066817' => array( // Bedknobs and Broomsticks
+        'visual-effects' => '/jEOYq2QUmwQk8DeXFqVgQzbs0Nn.jpg 1920',
+    ),
+    'tt0071455' => array( // Earthquake
+        'sound-mixing' => '/tlyxIqohDhvcPBGvcepRSA3fzmZ.jpg 1452',
+    ),
+    'tt0073195' => array( // Jaws
+        'music-original-score' => '/dPsHJCjBwdUbj1f0Y08pFo5BSmz.jpg 3840',
+        'sound-mixing' => '/kJMLPj5enrZti8udTVeULlM70mz.jpg 3840',
+    ),
+    'tt0073440' => array( // Nashville
+        'music-original-song' => '/2pidg6LjoSKMXDwJY8RJNWr4Bof.jpg 2048',
+    ),
+    'tt0078748' => array( // Alien
+        'visual-effects' => '/bJQ7zl9VtY4UUwTfOlMddwdrdhL.jpg 3840',
+    ),
+    'tt0087553' => array( // The Killing Fields
+        'cinematography' => '/aM5lmF12EQJZerqmVxUdeZETgnP.jpg 1541',
+        'film-editing' => '/lNiVKP1hpJjKok1SJShK7JNgndv.jpg 1920',
+    ),
+    'tt0088933' => array( // Cocoon
+        'visual-effects' => '/ekEK9tRvpZVYPl5rjUA5cSWKsER.jpg 1920',
+    ),
+    'tt0097441' => array( // Glory
+        'actor-in-a-supporting-role' => '/plEHHKDM017emB2dEozz8Z5Fvny.jpg 2919',
+        'cinematography' => '/jq4rAanb8JlsPuOKyD75elpr16S.jpg 1491',
+        'sound-mixing' => '/eW8c4u3WhOVkPMnfe294lXggO3i.jpg 1280',
+    ),
+    'tt0097499' => array( // Henry V
+        'costume-design' => '/1qUPGGPVdM0AypGtHYnbRqvAlau.jpg 1809',
+    ),
+    'tt0097757' => array( // The Little Mermaid
+        'music-original-song' => '/bgoth6PHg8rdEvxlzBJ94AzOawk.jpg 3840',
+        'music-original-score' => '/yaLBXDPiedx59wrAfYGLZOIPJ12.jpg 3840',
+    ),
+    'tt0099653' => array( // Ghost
+        'actress-in-a-supporting-role' => '/cerJwGTxiNU6eC9dEO4uapFzHFY.jpg 2048',
+        'writing-original-screenplay' => '/elVcaM6799rtUHQx2eZ2LXMoGFO.jpg 1920',
+    ),
+    'tt0101414' => array( // Beauty and the Beast
+        'music-original-score' => '/pNW7w6a3k4Ig9z5Z3Khwh7lQwxp.jpg 3840',
+    ),
+    'tt0103639' => array( // Aladdin
+        'music-original-score' => '/ZGe9cQ8gsHt5hSY8wTRoHkt3hm.jpg 1846',
+    ),
+    'tt0103874' => array( // Bram Stoker's Dracula
+        'costume-design' => '/3U6AIlY8qmsqtAb2C1E7INFA4yF.jpg 1920',
+        'makeup-and-hairstyling' => '/aLPoFIvBBn66KDvs8cXL2Orcv5r.jpg 1920',
+        'sound-editing' => '/eCbXpP4oloB05yR3UuXgWcosmZS.jpg 1920',
+    ),
+    'tt0107290' => array( // Jurassic Park
+        'visual-effects' => '/22FzwYrAyxngOycq71NIbDds7ul.jpg 1920',
+        'sound-editing' => '/79bJL9ydAMYVltuNTt4VhxORqIz.jpg 3840',
+        'sound-mixing' => '/x1tVfYIm0GBrrVKenOIl2h93w2r.jpg 2466',
+    ),
+    'tt0107818' => array( // Philadelphia
+        'actor-in-a-leading-role' => '/hb4x4BSdmfoGZlApVs1bIKXYT1D.jpg 2753',
+        'music-original-song' => '/eNAjkNVZCLRx2V1pK0HXQfxfoNt.jpg 2770',
+    ),
+    'tt0106226' => array( // The Age of Innocence
+        'costume-design' => '/2nnNOQEv97FlQt8rqzo2UoJvzn6.jpg 2700',
+    ),
+    'tt0114148' => array( // Pocahontas
+        'music-original-song-score-or-adaptation-score' => '/4Uom7UwnTf3YoL7aHaPwSsisUC0.jpg 2048',
+    ),
+    'tt0114814' => array( // The Usual Suspects
+        'actor-in-a-supporting-role' => '/mBzRr3wmf82JiQxVeQ77orVWJ3p.jpg 1920',
+        'writing-original-screenplay' => '/9xVLpzRHUWki4058gYKL80zIBJ6.jpg 1920',
+    ),
+    'tt0181865' => array( // Traffic
+        'actor-in-a-supporting-role' => '/7MnqL8PvruVXbKa46DHrxnQf11i.jpg 3115',
+        'directing' => '/p72nQcFNtxDHym1Gp78dg3SeDWt.jpg 2048',
+        'film-editing' => '/5f9Hw6vQBp2WRleWdasleI6MKRa.jpg 1920',
+        'writing-adapted-screenplay' => '/wno9Cm3ootNac8ctpN2b4HdVVe4.jpg 3131',
+    ),
+    'tt0397535' => array( // Memoirs of a Geisha
+        'art-direction' => '/zqMCoTUod699VoDWbXeIMoMAhpG.jpg 1920',
+        'cinematography' => '/gSjvrsw1FnzJ8fjfL7vUWQz3PdG.jpg 1280',
+        'costume-design' => '/pKNYTqn35zIcLAED7uQmfIjrjvv.jpg 1920',
+    ),
+    'tt1014759' => array( // Alice in Wonderland
+        'art-direction' => '/fH8xTj273aX2xLBmFPXyuHZKPHf.jpg 1920',
+        'costume-design' => '/3P4vVVIegtgwqfdxHW5TP3ss5gV.jpg 2144',
+    ),
+    'tt2294629' => array( // Frozen
+        'animated-feature-film' => '/1FoN7G9HZschKUxxelVvHNivFTz.jpg 3831',
+    ),
+    'tt1343092' => array( // The Great Gatsby
+        'costume-design' => '/6Sn6nioP1Rp8ay2rpGFjmths9iH.jpg 3840',
+        'art-direction' => '/brn4dihc7la6sTYJnfZWkcuKZF.jpg 3840',
+    ),
+    'tt2119532' => array( // Hacksaw Ridge
+        'film-editing' => '/dMBv6xvc5bUn2FCbVOQYZFeEBsm.jpg 3200',
+        'sound-mixing' => '/20QzIiXJpWt7433EGBNNXkOhA40.jpg 1920',
+    ),
+    'tt2380307' => array( // Coco
+        'animated-feature-film' => '/lxfCCC41yC4KEHBYtB7E0YsWA9c.jpg 3840',
+        'music-original-song' => '/9Fs9oONsUDi5Lr7sl8UgrzneLX4.jpg 3038',
+    ),
+    'tt1213641' => array( // First Man
+        'visual-effects' => '/nCBiOnHrgpIHzjCJ0upVIZdYbtY.jpg 3840',
+    ),
+    'tt1950186' => array( // Ford v Ferrari
+        'film-editing' => '/38U05sMJB2fWvRImouUGBbNA1Fn.jpg 1920',
+        'sound-editing' => '/qKZIUJRV7xyO3dZhdBzP4IHjZc3.jpg 3840',
+    ),
+    'tt2948372' => array( // Soul
+        'animated-feature-film' => '/3hrNYIWcQgPmujqJd6h8pcb6mEm.jpg 3840',
+        'music-original-score' => '/qF8eaVidzEsXGMU9qp8owby4bzV.jpg 3840',
+    ),
+    'tt9115530' => array( // The Eyes of Tammy Faye
+        'makeup-and-hairstyling' => '/9xA0LhbkvwOmai1qmSdC66PO3sv.jpg 3840',
+    ),
 );
