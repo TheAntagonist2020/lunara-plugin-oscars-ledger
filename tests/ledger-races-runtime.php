@@ -210,6 +210,14 @@ $of_today = array_keys(array_filter($data['lines'], function ($line) { return $l
 $check(count($of_today) === count($lines) - 1 && array_values(array_unique(array_map(function ($place) { return (int) explode('.', $place)[0]; }, array_keys($latest)))) === $of_today, 'Every race shows its newest winner: ' . count($latest));
 $check(strpos($over['page']->query('//a[@data-llv-go]/@href')->item(0)->nodeValue, '/category/best-picture/#2026') !== false, 'The first scene is the newest one');
 
+// A new race has no strip before its first night. It stands below the strips, with a scene of a nominee.
+$new = $draw('new');
+$card = $new['page']->query("//section[{$has('llv-onward')}][1]/ul/li");
+$words = $texts($new['page'], "//section[{$has('llv-onward')}][1]//span");
+$nominees = array_map(function ($film) { return "Scene from $film, 2026"; }, array_column($wpdb->get_results("SELECT e.label FROM wp_aat_award_facts f INNER JOIN wp_aat_entities e ON e.entity_id = f.film_entity_id WHERE f.category_slug = 'casting'"), 'label'));
+$check(count($new['data']['lines']) === count($lines) - 1 && $texts($new['page'], "//section[{$has('llv-onward')}]/h2")[0] === 'New this year' && $card->length === 1, 'Casting stands below the strips: ' . count($new['data']['lines']));
+$check(array_slice($words, 0, 2) === array('Casting', 'No winner yet') && in_array($words[2], $nominees, true) && $new['page']->query('.//a[contains(@href, "/category/casting/")]//img', $card->item(0))->length === 1, 'It says that nobody has won: ' . json_encode($words));
+
 /* ---- The way to each year ---------------------------------------------------- */
 
 foreach ($wpdb->get_results("SELECT entity_id FROM wp_aat_entities WHERE entity_type = 'title'") as $index => $film) {

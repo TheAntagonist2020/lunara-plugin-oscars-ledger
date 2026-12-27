@@ -448,6 +448,13 @@ foreach (array('casting' => 'The first winner', 'short-subject-color' => 'Both w
     $check($texts($draw($slug)[1], "//h2[@id='llv-scenes-title']") === array($title), "$slug: the wall says how many won: " . json_encode($texts($draw($slug)[1], "//h2[@id='llv-scenes-title']")));
 }
 
+// A new Oscar before its first night: its nominees stand on the stage, and nothing says that somebody won it.
+aat_test_new_race('casting');
+$GLOBALS['options']['aat_dataset_stamp'] = 'new race';
+list(, $page) = $draw('casting');
+$check($texts($page, "//p[{$has('llv-dek')}]") === array('A new Oscar. Its first nominees are from the films of 2026.') && strpos($head(), 'content="Every nominee of the first Oscar for Casting, 2026, with scenes from the films."') !== false, json_encode($texts($page, "//p[{$has('llv-dek')}]")) . $head());
+$check($page->query('//a[@data-llv-go]')->length === count($rows['casting'][$next - 1]) && $page->query('//*[@data-ledger-scenes or @data-llv-all]')->length === 0, 'It has a step for each nominee, and no way to a record that is not there');
+
 // Most of the short films have a poster and no scene: then the wall shows whole posters, also in place of the few scenes.
 $shorts = array_values(array_unique(array_merge(...array_column(array_merge(...array_values($rows['short-subject-two-reel'])), 'films'))));
 foreach ($shorts as $index => $film) {

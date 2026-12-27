@@ -7,6 +7,7 @@
  *   changed  2 winners of Best Picture have another still since the strips were cut
  *   next     one night more is still to come: nominees without a winner
  *   won      that night is over: every race has one winner more than its strip
+ *   new      Casting has its first nominees, and no winner before them
  *   words    the editor wrote a text for this page
  *   empty    the ledger has no rows
  */
@@ -67,6 +68,9 @@ if ($state === 'changed') {
     foreach ($state === 'won' ? array('wp_aat_award_nominees' => 'source_award_id', 'wp_academy_awards' => 'id', 'wp_aat_award_facts' => 'source_award_id') : array() as $table => $key) {
         $wpdb->exec("UPDATE $table SET winner = 1 WHERE $key > 1000000 AND $key - 1000000 IN (SELECT source_award_id FROM wp_aat_award_facts WHERE winner = 1)");
     }
+} elseif ($state === 'new') {
+    aat_test_nominations();
+    aat_test_new_race('casting');
 } elseif ($state === 'empty') {
     foreach (array('wp_aat_award_facts', 'wp_aat_categories') as $table) {
         $wpdb->exec("DELETE FROM $table");
