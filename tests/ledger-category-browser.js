@@ -382,7 +382,7 @@ describe('page of a race', { concurrency: 4 }, () => {
     });
 
     test('the wall shows the colors of a scene until the scene is there', async () => {
-        const { page, arrive, done } = await open('directing', { held: true });
+        const { page, arrive, done } = await open('music-original-song', { held: true }); // Many of these films have no scene that somebody chose.
         await page.evaluate(() => document.querySelector('.llv-decade').scrollIntoView({ block: 'start', behavior: 'instant' }));
         const tiles = () => page.evaluate(() => {
             const { colors } = JSON.parse(document.querySelector('[data-llv-pictures]').textContent), years = document.querySelectorAll('.llv-decade__record > .llv-year');

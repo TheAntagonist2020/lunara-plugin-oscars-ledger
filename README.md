@@ -76,7 +76,7 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - A year has one renderer, `AAT_Category_Page::year()`. It stands in the record of its decade, and the script puts a copy of it on the stage.
 - The rows come from `AAT_Read_API::category_records()`. A page counts official nominations only.
 - `data/film-stills.php` holds the still of a film that somebody chose by eye. `data/film-scenes.php` gives a film with many Oscars another scene for each race. Look at every picture before you add it.
-- `data/still-colors.php` holds the light and the colors of each scene, 58 letters for each. The page draws them in place of a scene that is still on its way, like a camera that is out of focus. After a new scene run `python3 tests/tools/still-colors/mix.py` (it needs pillow and numpy). A scene without colors comes out of the dark.
+- `data/still-colors.php` holds the light and the colors of each scene, 58 letters for each. The page draws them in place of a scene that is still on its way, like a camera that is out of focus. After a new scene run `python3 tests/tools/still-colors/mix.py` (it needs pillow and numpy). With `--stills https://lunarafilm.com/wp-json/lunara-ledger/v1/stills` it adds the stills that the site took for all other films. A scene without colors comes out of the dark.
 
 `/oscars/categories/` (`includes/class-aat-races-page.php`, `templates/races-page.php`, `assets/css/ledger-races.css`, `assets/js/ledger-races.js`) shows each race as a strip of film, with one cut from a scene of every winner.
 
@@ -96,7 +96,7 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - A fact belongs to a page only when its text names the film or the person as whole words. A title of 1 word, or one that 2 films share, needs its year behind it. An Oscar pick belongs to the film of its field and its ceremony. Until 2.20.0 a search for the letters put facts on 78 pages of films they do not name.
 - A picture is a real one of this film or person, or there is none: the words stand alone then. A film without a still shows its own poster, whole and upright. When the film of a nomination has no picture at all, the scene of the film before it goes away.
 - A name is never divided, because the engine of Safari would write "Alexan-der". The column of a nominee gets as wide as the longest word of the name.
-- The scene, the strip and the race load first. The pictures below them wait until the first look is complete and the visitor comes near (`.llv-later`, `Atlas.later()`).
+- The scene, the strip and the race load first. Until the scene has arrived, its colors stand there out of focus (`data/still-colors.php`). The pictures below the race wait until the first look is complete and the visitor comes near (`.llv-later`, `Atlas.later()`). The next nomination loads its scene, its faces and its race before it comes.
 - `AAT_Read_API::entity_records()` and `race_records()` give the rows. The posters and faces of all of them come in one step (`AAT_Record_Page::prime()`). `tests/ledger-entity-runtime.php` compares the pages with the ledger (every 40th page; `4 0` to `4 3` draw all 13,760 in 4 parts), and `tests/ledger-entity-browser.js` checks the stage in Chrome and WebKit.
 
 ## Current Public Surface

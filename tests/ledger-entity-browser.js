@@ -135,7 +135,29 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             await page.waitForFunction(() => document.querySelector('.llv-nom__race img[src]')); // The first nomination has its race.
             const large = data.scenes.filter((scene, i) => data.scenes.indexOf(scene) === i && loaded.some(url => width_of(url) > 780 && url.includes(scene)));
             assert.ok(large.length <= 2, `This scene and the next one: ${large.join(' ')}`);
-            assert.equal(await page.locator('[data-llv-nom][hidden] img[src]').count(), 0, 'Everything else waits');
+            const early = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom][hidden]')).filter(nom => nom.querySelector('img[src]')).map(nom => nom.dataset.llvNom));
+            assert.ok(early.every(nom => nom === '1'), `Only the next nomination loads its pictures early: ${early}`);
+            await done();
+        }
+    });
+
+    test('the first scene is there at once, out of focus, and the next nomination is complete before it comes', async () => {
+        for (const size of [{ phone: true, dpr: 3 }, {}]) {
+            const { page, go, arrive, done } = await open(TITANIC, { ...size, held: true });
+            assert.deepEqual(await page.evaluate(async () => {
+                const scene = document.querySelector('.llv-show__still'), style = getComputedStyle(scene), soft = new Image();
+                soft.src = style.backgroundImage.slice(5, -2);
+                await soft.decode();
+                return [scene.naturalWidth, soft.naturalWidth, soft.naturalHeight, style.backgroundSize, style.backgroundPosition === style.objectPosition];
+            }), [0, 48, 27, 'cover', true]);
+            arrive();
+            const next = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom="1"] img'), img => ({ src: img.src, here: img.complete && img.naturalWidth > 0, painted: Math.max(img.getBoundingClientRect().width, img.dataset.llvStill || img.matches('.llv-band__picture img:not(.is-upright)') ? img.getBoundingClientRect().height * 16 / 9 : 0) })));
+            await page.waitForFunction(() => { const all = Array.from(document.querySelectorAll('[data-llv-nom="1"] img')); return all.length > 4 && all.every(img => img.src && img.complete); });
+            const before = await next();
+            await go(1);
+            const after = await next();
+            assert.deepEqual(after.map(img => img.src), before.map(img => img.src));
+            after.filter(img => img.painted).forEach(img => assert.ok(img.here && width_of(img.src) >= img.painted * Math.min(size.dpr || 1, 2) * .9, `The file fits its frame: ${JSON.stringify(img)}`));
             await done();
         }
     });
@@ -250,7 +272,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
         await pass(200);
         await page.waitForFunction(() => document.querySelector('[data-llv-nom]:not([hidden]) .llv-nom__race img[src]')); // The finger is still down.
-        assert.equal(await page.locator('[data-llv-nom] img[src]').count(), await page.locator('[data-llv-nom]:not([hidden]) img[src], [data-llv-nom="1"] img[src]').count(), 'The nominations under a quick finger load nothing');
+        assert.equal(await page.locator('[data-llv-nom] img[src]').count(), await page.locator('[data-llv-nom]:not([hidden]) img[src], :is([data-llv-nom="1"], [data-llv-nom="2"]) img[src]').count(), 'The nominations under a quick finger load nothing'); // The first one, and the next one, were there before.
         await touch('pointerup', middle(9));
         await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene .llv-show__still'); const last = all[all.length - 1]; return last.src.includes(key) && !last.src.includes('/w300/') && !last.src.includes('/w500/'); }, data.scenes[9]);
         assert.equal(await page.locator('.is-playing').count(), 0, 'The page stopped to turn by itself');

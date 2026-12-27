@@ -110,7 +110,7 @@ foreach ($rows as $slug => $nights) {
     $asked = $GLOBALS['wpdb']->queries - $asked;
     $check($GLOBALS['status'] === 200 && !$GLOBALS['nocache'], "$slug can be stored");
     $check($asked <= 20, "$slug asks the database few questions: $asked");
-    $check(strlen(gzencode($html)) < 75000, "$slug is a light page: " . strlen(gzencode($html))); // The chosen scenes have the long names of TMDB here, the others a short one.
+    $check(strlen(gzencode($html)) < 80000, "$slug is a light page: " . strlen(gzencode($html))); // Each year has the long name of a file at TMDB here, and the 58 letters of its colors.
     $class = $nights[array_key_first($nights)][0]['class'];
 
     // One place and one address for each year.

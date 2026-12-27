@@ -300,11 +300,19 @@
             }
         }
 
-        /** The finger rests: the faces of this nomination load, and the pictures of the next one. */
+        /** The finger rests: the pictures of this nomination load. Then everything of the next one, so that it is complete when it comes. */
         function settle() {
+            const next = (index + 1) % count;
             dress(noms[index]);
             open();
-            large(data.scenes[(index + 1) % count]);
+            large(data.scenes[next]).then(function () { if (next === (index + 1) % count && noms[next].hidden) ahead(noms[next]); });
+        }
+
+        /** The faces and the race of a nomination that is not there yet. It gets its place for a moment, because the size of a frame tells which file it takes. */
+        function ahead(nom) {
+            nom.hidden = false;
+            dress(nom);
+            nom.hidden = true;
         }
 
         /** The words come up one after the other, and the winner lights up last. */

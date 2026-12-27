@@ -631,13 +631,14 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         $nom = $page['noms'][$page['first']];
         if ($nom['scene'] !== '') {
             $sources = array();
-            $set = self::still_set($page['stills'][$nom['scene']]);
+            $still = $page['stills'][$nom['scene']];
+            $set = self::still_set($still);
             foreach ($set as $width => $url) {
                 if ($width >= 780) {
                     $sources[] = esc_url($url) . ' ' . $width . 'w';
                 }
             }
-            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async">';
+            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 28%') . '>';
         }
         return '';
     }

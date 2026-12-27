@@ -64,6 +64,7 @@ foreach ($entities as $index => $entity) {
     }
 }
 $scenes = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+$colors = (array) require AAT_PLUGIN_DIR . 'data/still-colors.php';
 
 // The rows of the ledger, as the file has them: by race, and by film, person and company.
 $races = $rows = array();
@@ -88,7 +89,7 @@ $known = array(
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);
 $sample = array_values(array_unique(array_merge(array_keys($known), array_column(array_filter($entities, function ($index) use ($step, $start) { return $index % $step === $start; }, ARRAY_FILTER_USE_KEY), 'entity_id'))));
-$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0);
+$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0);
 $together = array(); // The posters that the pages so far read in one step.
 foreach ($sample as $id) {
     $mine = $rows[$id] ?? array();
@@ -232,6 +233,11 @@ foreach ($sample as $id) {
     }
     $screen = $page->query("//div[@data-llv-screen]/*")->length;
     $check(($screen === 0) === (strpos($page->query('//section[@data-ledger-show]')->item(0)->getAttribute('class'), 'is-bare') !== false), "$id: without a picture the stage says so");
+    foreach ($page->query("//img[{$has('llv-show__still')} and not({$has('is-upright')})]") as $large) {
+        $known = isset($colors[substr(basename($large->getAttribute('src')), 0, 8)]);
+        $check($known === (strpos($large->getAttribute('style'), 'url(data:image/png;base64,') !== false), "$id: the first scene stands there out of focus until its file has arrived");
+        $totals['soft'] += $known;
+    }
     $totals['bare'] += $screen === 0 ? 1 : 0;
 
     // It opens with Best Picture for a film, and with the first win for a person.
@@ -249,7 +255,7 @@ foreach ($sample as $id) {
     $check($page->query("//a[contains(@href, '/oscars/connect/?from=$id&to=') or contains(@href, '/oscars/connect/?from=$id&amp;to=')]")->length === 1, "$id: a chain leads from this page");
     $check($page->query("//a[@href='https://www.imdb.com/" . $kinds[substr($id, 0, 2)] . "/$id/']")->length === 1, "$id: the page of IMDb");
 }
-$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 20 && $totals['bare'] > 0, 'The pages hold what the ledger holds: ' . json_encode($totals));
+$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 20 && $totals['bare'] > 0 && $totals['soft'] > 40, 'The pages hold what the ledger holds: ' . json_encode($totals));
 
 /* ---- What a page says ------------------------------------------------------- */
 

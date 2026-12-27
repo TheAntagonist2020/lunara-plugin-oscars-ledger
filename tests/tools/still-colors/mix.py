@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
-Writes data/still-colors.php: the light and the colors of every scene of the race pages, 58 letters for each.
+Writes data/still-colors.php: the light and the colors of every scene of the Oscars pages, 58 letters for each.
 
     python3 tests/tools/still-colors/mix.py
     python3 tests/tools/still-colors/mix.py https://lunarafilm.com/oscars/categories/
+    python3 tests/tools/still-colors/mix.py --stills https://lunarafilm.com/wp-json/lunara-ledger/v1/stills
 
 The first line adds the scenes that somebody chose by eye (data/film-stills.php and data/film-scenes.php). The
 second one also reads the list of all races, and the page of each race that the list links to. A folder with saved
-pages (directing.html, best-picture.html and so on) does as well. It needs pillow and numpy, and it keeps the codes
-of the scenes that it knows.
+pages (directing.html, best-picture.html and so on) does as well. The third one also reads the stills that the site
+took for all other films: the page of a film or a person shows them. It needs pillow and numpy, and it keeps the
+codes of the scenes that it knows. With both lists in one call, a scene that no page shows any more goes.
 
 A code is a scene as a camera sees it that is out of focus: its light in 10 x 6 waves, and its 2 colors (yellow
 against blue, red against green) in 4 x 3. Each letter is a number from 0 to 63. First the 3 means, then the 3
@@ -66,6 +68,7 @@ def pages(source):
 def main():
     options = argparse.ArgumentParser(description=__doc__.split('\n')[1])
     options.add_argument('source', nargs='?', default='', help='the address of the list of all races, or a folder with saved race pages')
+    options.add_argument('--stills', default='', help='the list of the stills of all films, or a saved copy of it')
     options.add_argument('--cache', type=pathlib.Path, help='a folder that keeps the pictures')
     options.add_argument('--again', action='store_true', help='make the codes of the known scenes again too')
     options = options.parse_args()
@@ -80,7 +83,11 @@ def main():
                 wanted[path[1:9]] = TMDB + path
             else:
                 wanted[film] = still.get('300') or list(still.values())[0]
-    codes, lost = {} if options.source else dict(known), []
+    if options.stills:
+        for still in json.loads(read(options.stills))['stills'].values():
+            path = still.rsplit(' ', 2)[0]
+            wanted.setdefault(path[1:9], TMDB + path)
+    codes, lost = {} if options.source and options.stills else dict(known), []
     for name, address in sorted(wanted.items()):
         if name in known and not options.again:
             codes[name] = known[name]
@@ -100,7 +107,7 @@ def main():
     lines = ''.join(f"    '{name}' => '{letters}',\n" for name, letters in sorted(codes.items()))
     DATA.write_text(f"""<?php
 /**
- * The light and the colors of every scene on the page of a race, for the moment before the scene is there
+ * The light and the colors of the scenes on the Oscars pages, for the moment before a scene is there
  * (AAT_Film_Stills::colors()). A name is the first 8 letters of a picture at TMDB, or the ID of the film for a
  * picture of the library.
  *
