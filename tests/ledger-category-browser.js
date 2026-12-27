@@ -932,6 +932,50 @@ describe('page of a race', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('a film without a scene stands there with its whole poster', async () => {
+        for (const phone of [false, true]) {
+            // On the wall the poster is as high as its place, on its own colors. They end where the place ends.
+            const wall = await open('documentary-feature', { phone });
+            const place = wall.page.locator('.llv-decade .is-poster').first();
+            await place.scrollIntoViewIfNeeded();
+            await wall.page.waitForFunction(() => { const img = document.querySelector('.llv-decade .is-poster img'); return img.complete && img.naturalWidth; });
+            const box = await place.boundingBox();
+            const [row] = await light(wall.page, { x: box.x - 3, y: Math.round(box.y + box.height / 2), width: box.width + 6, height: 1 });
+            const poster = row[Math.round(row.length / 2)], beside = row[7], outside = row[0];
+            assert.ok(poster > beside * 1.5 && beside > outside * 1.2, `The poster ${poster}, its colors ${beside}, the page ${outside}`);
+            const wide = row.filter(value => value > poster * .95).length;
+            assert.ok(Math.abs(wide - box.height * 2 / 3) < 3, `The poster is ${wide}px wide in a place of ${box.height}px`);
+            await wall.done();
+
+            // In the row it is as high as a scene and its words. Its own words stand beside it.
+            const { page, done } = await open('directing', { phone });
+            const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-poster')));
+            await page.locator('[data-llv-light]').nth(which).click();
+            const row_of = await page.evaluate(() => {
+                const box = node => node.getBoundingClientRect(), card = document.querySelector('.llv-lit .is-poster'), scene = document.querySelector('.llv-lit .llv-scene:not(.is-upright)');
+                const words = box(card.querySelector('.llv-scene__words')), poster = box(card.querySelector('img'));
+                return { shape: poster.width / poster.height, larger: poster.height / box(scene.querySelector('img')).height, below: Math.abs(poster.bottom - box(scene).top - box(scene.querySelector('.llv-scene__year')).height * 2 - box(scene.querySelector('img')).height), gap: words.left - poster.right, end: words.bottom - poster.bottom, wide: box(card).width, pictures: card.querySelectorAll('img').length };
+            });
+            assert.ok(Math.abs(row_of.shape - 2 / 3) < .01 && row_of.larger > 1.25 && row_of.below < 14, JSON.stringify(row_of));
+            assert.ok(row_of.gap >= 8 && Math.abs(row_of.end) < 2 && row_of.wide < (phone ? 300 : 400) && row_of.pictures === 1, JSON.stringify(row_of));
+            await done();
+        }
+    });
+
+    test('a poster flies from its place on the wall without a change of its shape', async () => {
+        const { page, pass, done } = await open('documentary-feature', { still: false });
+        const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-poster a:not([data-llv-lost])')));
+        await page.locator('[data-llv-light]').nth(which).evaluate(button => button.click());
+        const off = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-lit > li')).slice(0, 4).map((card, index) => {
+            const guest = document.querySelectorAll('.llv-lit__guest')[index], place = document.querySelector(`.llv-decade [data-llv-scene="${card.querySelector('a').dataset.llvScene}"]`).getBoundingClientRect();
+            const now = guest.getBoundingClientRect(), shape = card.classList.contains('is-poster') ? 2 / 3 : 16 / 9;
+            return [now.width / now.height / shape - 1, (now.left + now.right - place.left - place.right) / 2, now.top - Math.min(place.top, innerHeight + 60), now.height - place.height].map(value => Math.round(value * 100) / 100);
+        }));
+        assert.ok(off.every(values => Math.abs(values[0]) < .02 && values.slice(1).every(value => Math.abs(value) < 2)), JSON.stringify(off));
+        await pass(3000);
+        await done();
+    });
+
     test('a decade opens its record in place, and its pictures load only then', async () => {
         const { page, loaded, done } = await open('directing', { phone: true });
         const button = page.locator('#aat-decade-1990s .llv-decade__open'), record = page.locator('#aat-decade-1990s-record');

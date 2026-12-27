@@ -102,7 +102,19 @@ final class AAT_Film_Stills {
     public static function colors(array $still): string {
         static $colors = null;
         $colors = $colors ?? (array) require AAT_PLUGIN_DIR . 'data/still-colors.php';
-        return (string) ($colors[$still['url'] === '' ? $still['film'] : substr(basename($still['url']), 0, 8)] ?? '');
+        return (string) ($colors[self::key($still)] ?? '');
+    }
+
+    /** No frame of the film, but a photo from the set or the art of a poster. TMDB had nothing else when somebody looked. */
+    public static function is_photo(array $still): bool {
+        static $photos = null;
+        $photos = $photos ?? array_fill_keys((array) require AAT_PLUGIN_DIR . 'data/film-photos.php', true);
+        return isset($photos[self::key($still)]);
+    }
+
+    /** The name of a still in these two lists: its film for a file of the library, else the start of its own name. */
+    private static function key(array $still): string {
+        return $still['url'] === '' ? $still['film'] : substr(basename($still['url']), 0, 8);
     }
 
     /**

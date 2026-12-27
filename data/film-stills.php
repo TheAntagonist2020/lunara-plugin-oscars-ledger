@@ -2,7 +2,8 @@
 /**
  * The still at the top of these film pages, chosen by eye in December 2026 from what TMDB has of
  * each film: a scene in place of a weak picture or of the art of the poster. Read by
- * AAT_Film_Stills. IMDb ID => the path at TMDB, the width and the height.
+ * AAT_Film_Stills. IMDb ID => the path at TMDB, the width and the height. An empty one: TMDB has
+ * no picture that is from the film, so the pages show its poster.
  */
 
 return array(
@@ -384,7 +385,6 @@ return array(
     'tt0988045' => '/vMuK0MY2Iz09sP3NcX5GNOG9gjp.jpg 3840 2160', // Sherlock Holmes (2009)
     'tt0796366' => '/mYbdgZDVbIBfrKbbEohqm536wPD.jpg 1920 1080', // Star Trek (2009)
     'tt1305806' => '/ZOSPFuocPH8yKn3mq52vVQmoMK.jpg 3840 2160', // The Secret in Their Eyes (2009)
-    'tt1645089' => '/mSLykhhSyfTpWG6a5PCQnjzvCBs.jpg 1920 1080', // Inside Job (2010)
     'tt1229381' => '/hmSG6bHdaNrdUAQG7dsxvHfzl7u.jpg 2880 1620', // Outside the Law (Hors-la-loi) (2010)
     'tt1504320' => '/5eb7l7AE2yU0mvb38fR5qLNhDDH.jpg 1920 1080', // The King's Speech (2010)
     'tt1014759' => '/aFsWIJFZfC55jLDwqRt7u3UlRcT.jpg 1906 1072', // Alice in Wonderland (2010)
@@ -464,4 +464,25 @@ return array(
     'tt29497240' => '/vC0VShbsrtFck9V9gVAWDxS8gxd.jpg 1920 1080', // The Only Girl in the Orchestra (2024)
     'tt1757678' => '/vm4H1DivjQoNIm0Vs6i3CTzFxQ0.jpg 3840 2160', // Avatar: Fire and Ash (2025)
     'tt33508491' => '/vWzZwHIqxFM7u0rZbkfDFJGYrlB.jpg 1920 1080', // The Singers (2025)
+    'tt1631323' => '', // God of Love (2010)
+    'tt1645089' => '', // Inside Job (2010)
+    'tt0230591' => '', // One Day in September (1999)
+    'tt0174852' => '', // The Last Days (1998)
+    'tt0112373' => '', // Anne Frank Remembered (1995)
+    'tt0086388' => '', // Sundae in New York (1983)
+    'tt0080762' => '', // From Mao to Mozart: Isaac Stern in China (1980)
+    'tt0078850' => '', // Best Boy (1979)
+    'tt0079704' => '', // Paul Robeson: Tribute to an Artist (1979)
+    'tt0074987' => '', // Number Our Days (1976)
+    'tt0070135' => '', // The Great American Cowboy (1973)
+    'tt0058472' => '', // The Pink Phink (1964)
+    'tt0054993' => '', // The Horse with the Flying Tail (1960)
+    'tt0051677' => '', // Grand Canyon (1958)
+    'tt0045545' => '', // Bear Country (1953)
+    'tt0045485' => '', // The Alaskan Eskimo (1953)
+    'tt0044009' => '', // The Sea around Us (1952)
+    'tt0041283' => '', // Daybreak in Udi (1949)
+    'tt0038114' => '', // Stairway to Light (1945)
+    'tt0029912' => '', // The Big Broadcast of 1938 (1938)
+    'tt0029347' => '', // One Hundred Men and a Girl (1937)
 );

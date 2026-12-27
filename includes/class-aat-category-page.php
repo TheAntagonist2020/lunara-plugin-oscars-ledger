@@ -914,19 +914,30 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if ($still) {
             $img = self::thumb('llv-scene__img', self::still_set($still), $large ? array(780) : array(185, 300), self::SCENE_SIZES);
         } elseif ($picture !== '') {
-            $class = ' is-upright' . (in_array($picture, self::HIGH_HEADS, true) ? ' is-high' : '');
+            $poster = !$race['posters'] && self::has_poster($nominee);
+            $class = ' is-upright' . ($poster ? ' is-poster' : '') . (in_array($picture, self::HIGH_HEADS, true) ? ' is-high' : '');
             $img = self::thumb('llv-scene__img', self::crops($picture), array(240, 400), self::SCENE_SIZES);
+            $img .= $poster && !$large ? str_replace('llv-scene__img', 'llv-scene__ground', $img) : ''; // On the wall a whole poster stands on its own colors.
         } else {
             $class = ' is-plain';
         }
         return '<li class="llv-scene' . $class . '"><a class="llv-scene__link" href="' . esc_url(self::night_url($race, $night)) . '" data-llv-scene="' . $index . '"' . ($lost ? ' data-llv-lost' : '') . '>' . $img . $words . '</a></li>';
     }
 
-    /** The films of one person in this race. One that lost has its own scene, not the scene of the film that won. */
+    /**
+     * The films of one person in this race. One that lost has its own scene, not the scene of the film that won. Where TMDB
+     * has no frame of it, its poster stands there: the face of this person is on the button already.
+     */
     private static function cards($race, $nominees) {
         $html = '';
         foreach ($nominees as list($index, $nominee)) {
-            $still = AAT_Film_Stills::for_race($nominee['films'][0]['id'] ?? '', $race['slug'], array_column($nominee['people'], 'id'));
+            $film = $nominee['films'][0]['id'] ?? '';
+            $night = self::night_at($race, $index);
+            // An award without a film: the wall has a scene for its year already, from another film of this studio.
+            $borrows = $film === '' && $nominee['won'] && count($night['winners']) === 1 && self::has_poster($nominee);
+            $still = $borrows ? $night['still'] : AAT_Film_Stills::for_race($film, $race['slug'], array_column($nominee['people'], 'id'));
+            $still = $still && !$nominee['won'] && AAT_Film_Stills::is_photo($still) ? array() : $still;
+            $nominee['picture'] = $still || $film === '' ? $nominee['picture'] : (self::pictured(array($film)) ?: $nominee['picture']);
             $html .= self::scene($race, $index, self::listed(array_column($race['face'] ? $nominee['films'] : $nominee['lead'], 'name')), $still, $nominee, true, !$nominee['won']);
         }
         return '<ol>' . $html . '</ol>';
