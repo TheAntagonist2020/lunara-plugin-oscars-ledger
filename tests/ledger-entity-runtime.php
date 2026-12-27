@@ -84,7 +84,7 @@ $head = function () { ob_start(); AAT_Entity_Page::head(); return ob_get_clean()
 $known = array(
     'tt0120338' => 'Titanic', 'tt0063227' => 'The Lion in Winter', 'tt0018578' => 'Wings', 'tt0018455' => 'Sunrise', 'tt0019429' => 'Street Angel', 'tt0025586' => 'Of Human Bondage', 'tt0114709' => 'Toy Story', 'tt0068646' => 'The Godfather',
     'nm0000658' => 'Meryl Streep', 'nm0002354' => 'John Williams', 'nm0000370' => 'Walt Disney', 'nm0000031' => 'Katharine Hepburn', 'nm0000012' => 'Bette Davis', 'nm0000040' => 'Stanley Kubrick', 'nm0000358' => 'Daniel Day-Lewis',
-    'co0007143' => 'Metro-Goldwyn-Mayer',
+    'co0007143' => 'Metro-Goldwyn-Mayer', 'nm0533371' => 'Michael MacKenzie', 'co0066582' => 'Bausch & Lomb Optical Company', // The Academy printed these 2 in capitals.
 );
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);

@@ -150,7 +150,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             return $page;
         }
         $name = self::plugin()->get_entity_display_name(array_search($kind, self::KINDS, true), $id);
-        $page['name'] = $kind === 'person' ? (self::name_used_most($records, $id) ?: self::person($name)) : self::plain($name);
+        $page['name'] = $kind === 'person' ? self::name_used_most($records, $id) : '';
+        $page['name'] = $page['name'] ?: ($kind === 'film' ? self::plain($name) : preg_replace('/^the /', '', self::person($name))); // "the National Carbon Company"
         $asks = array_filter($records, function ($record) { return !self::is_given($record); });
         $races = AAT_Read_API::race_records(array_map(function ($record) { return array($record['ceremony'], $record['category']['slug']); }, $asks));
         self::prime(array_merge($records, ...array_values($races)));
@@ -184,7 +185,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         foreach ($records as $record) {
             foreach ($record['nominees'] as $slot) {
                 $name = $slot['ids'] === array($id) ? self::plain($slot['name']) : '';
-                if ($name !== '' && $name !== mb_strtoupper($name)) {
+                if ($name !== '' && $name !== mb_strtoupper($name) && $name === self::person($name)) {
                     $names[$name] = ($names[$name] ?? 0) + 1;
                 }
             }
