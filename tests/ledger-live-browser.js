@@ -20,8 +20,8 @@ const css = fs.readFileSync(path.join(root, 'assets/css/ledger-live.css'), 'utf8
 const script = name => fs.readFileSync(path.join(root, `assets/js/ledger-${name}.js`), 'utf8');
 const modules = { wall: ['atlas', 'wall'], connect: ['atlas', 'engine', 'connect'], race: ['atlas', 'engine', 'race'], play: ['atlas', 'engine', 'play'], front: ['atlas', 'engine', 'race', 'doors', 'wall'] };
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
-// The theme colours every link gold, whatever a component says.
-const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+// The theme colours every link gold, whatever a component says, and lighter below a mouse or a finger.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn):hover{color:#f4e1a3!important}';
 const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#29465a"/></svg>';
 
 let browser;
@@ -414,6 +414,8 @@ describe('live ledger', { concurrency: 4 }, () => {
         }).reduce((most, one) => ({ larger: Math.max(most.larger, one.larger), empty: Math.max(most.empty, one.empty) })))))));
         const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
         const way = [];
+        // The mouse rests on the wall, as a finger does. Safari stops the scene of a link whose color changes, if the scene takes that color.
+        await page.mouse.move(200, 400);
         for (let top = end - 500; top <= end; top += 100) {
             await page.evaluate(to => window.scrollTo({ top: to, behavior: 'instant' }), top);
             way.push(await scenes());

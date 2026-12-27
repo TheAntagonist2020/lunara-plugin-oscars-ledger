@@ -62,7 +62,7 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies){padding-block-start:0 !imp
 .llv-reel__year{position:absolute;z-index:3;bottom:calc(var(--time) + var(--tools) + 8px);left:calc(50% - 1.21em);display:flex;align-items:baseline;margin:0;color:var(--llv-gold-light);font-family:var(--llv-display);font-size:min(37vw,34vh);font-variant-numeric:lining-nums tabular-nums;font-weight:600;line-height:1;pointer-events:none;transform-origin:0 100%;transition:transform 0.42s cubic-bezier(0.2,0.75,0.2,1);white-space:nowrap}
 .llv-reel .llv-reel__year{margin:0;color:var(--llv-gold-light);line-height:1}
 .is-live .llv-reel__when b{visibility:hidden}
-.llv-reel__digit{display:block;height:1em;overflow:hidden}
+.llv-reel__digit{display:block;height:0.97em;margin-bottom:0.03em;overflow:hidden}
 .llv-reel__digits{display:block;transition:transform var(--roll,0.22s) cubic-bezier(0.2,0.7,0.2,1)}
 .llv-reel__digits i{display:block;height:1em;font-style:normal;text-align:center}
 .llv-reel__second{font-size:0.4em;transition:opacity 0.2s ease}
