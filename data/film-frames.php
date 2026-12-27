@@ -1097,7 +1097,7 @@ return array(
     'tt0046435' => '/3oShsRvAyZiQQ5lP2hszWN9Ri0b.jpg 1280 720', // Titanic (1953)
     'tt0046446' => '', // Torch Song (1953)
     'tt0046564' => '/6X3DqJsqBhylT3iA2vCJXL0wxFx.jpg 1280 720', // Young Bess (1953)
-    'tt0046672' => '', // 20,000 Leagues under the Sea (1954)
+    'tt0046672' => '/mLi9aXTBFjQoZO773BJxZth1nnw.jpg 2052 1154', // 20,000 Leagues under the Sea (1954)
     'tt0047522' => '/x2lhVxB0olQkeI4st721qYqx5zd.jpg 1340 754', // A Star Is Born (1954)
     'tt0044386' => '/qycaM9VWFvm0cvylTXtZV2fgto5.jpg 3840 2160', // Adventures of Robinson Crusoe (1954)
     'tt0046760' => '/cfPgMt4JgQ5rjISXNt1nizaKC7k.jpg 1280 720', // Beauty and the Bull (1954)
