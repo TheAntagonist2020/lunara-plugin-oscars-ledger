@@ -35,9 +35,9 @@ five-minute freshness bound is explicit; an already open page is not a realtime
 subscription to later edits. All arbitrary filter combinations and every pager
 URL remain available through PHP regardless of static-cache capacity.
 
-The HTML Page Store explicitly excludes `/oscars/explore/`; its multi-hour TTL
-does not hold an Explorer descriptor. An already open document or an upstream
-HTML cache can still carry an old descriptor. Each successful dynamic fragment
+Since 2.17.0 the HTML Page Store also keeps `/oscars/explore/`, for up to 30
+minutes. So a page from the store, like an already open document or a page from
+an upstream HTML cache, can carry an old descriptor. Each successful dynamic fragment
 response advertises the current manifest and its newly published snapshot URL.
 The browser learns that descriptor, discards old-generation entries, and can use
 the new static fragments on subsequent visits to those states without reloading

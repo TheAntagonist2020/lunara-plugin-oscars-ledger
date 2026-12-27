@@ -72,12 +72,15 @@ foreach (array('ceremonies-page' => 'Ceremonies', 'categories-page' => 'Categori
 wp('post', 'create', '--post_status=publish', '--post_title=Heat', '--post_name=heat', '--post_content=' . str_repeat('A film by Michael Mann. ', 200), '--porcelain');
 wp('post', 'create', '--post_status=publish', '--post_title=Secret', '--post_name=secret', '--post_password=x', '--porcelain');
 wp('rewrite', 'flush');
+file_put_contents($folder . '/php.log', ''); // From here on every message counts.
 
 /* ---- Each kind of page ---- */
 
-$first = ask('/');
-check('Home answers', $first['code'] === 200, $first['code']);
-check('A release: its first minute keeps no page', state('/') === 'MISS');
+ask('/');
+ask('/');
+check('A page is kept', state('/') === 'HIT');
+touch($folder . '/wordpress/wp-content/themes/twentytwentyone/style.css', time() - 1);
+check('After a release no old page goes out, and its first minute keeps none', array(state('/'), state('/')) === array('MISS', 'MISS'));
 let_time_pass(100);
 $pages = array(
     '/', '/heat/', '/sample-page/', '/category/uncategorized/',
@@ -130,6 +133,8 @@ $password = wp('user', 'application-password', 'create', '1', 'test', '--porcela
 $heat = wp('post', 'list', '--name=heat', '--field=ID');
 $saved = ask('/wp-json/wp/v2/posts/' . $heat, array(CURLOPT_POST => true, CURLOPT_USERPWD => 'local_ci:' . $password, CURLOPT_HTTPHEADER => array('Content-Type: application/json'), CURLOPT_POSTFIELDS => '{"title":"Heat, corrected"}'));
 check('An edit through the REST API', $saved['code'] === 200, $saved['code'] . ' ' . substr($saved['html'], 0, 200));
+$me = ask('/wp-json/wp/v2/users/me', array(CURLOPT_USERPWD => 'local_ci:' . $password)); // TEMP
+echo '      DEBUG ', strlen($password), ' ', json_encode(substr($password, 0, 4)), ' ', $me['code'], ' ', substr($me['html'], 0, 300), "\n", wp('eval', 'var_dump(wp_is_application_passwords_available(), wp_get_environment_type(), wp_is_application_passwords_available_for_user(1), get_userdata(1)->user_login, is_wp_error(wp_authenticate_application_password(null, "local_ci", "x")));'), "\n", wp('user', 'application-password', 'list', '1'), "\n"; // TEMP
 $review = ask('/heat/');
 check('The old text never goes out again', $review['state'] === 'MISS' && strpos($review['html'], 'Heat, corrected') !== false, $review['state']);
 check('Any other page is old', state('/oscars/ceremony/98/') === 'STALE', state('/oscars/ceremony/98/'));
