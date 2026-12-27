@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
-const { faults, open, start, stop } = require('./tools/info-pages.cjs');
+const { faults, open, resize, start, stop } = require('./tools/info-pages.cjs');
 
 const SIZES = [[320, 568], [390, 664], [664, 390], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]];
 
@@ -42,7 +42,7 @@ describe('the list of ceremonies', () => {
         for (const place of [98, 76, 1]) { // A short name, the longest one, and the first night.
             await wind(page, place);
             for (const [width, height] of SIZES) {
-                await page.setViewportSize({ width, height });
+                await resize(page, width, height);
                 const at = `${await film(page)} at ${width}x${height}`, more = page.locator('[data-reel-more]');
                 assert.deepEqual([...await faults(page, CONTROLS), ...await crowded(page, WORDS)], [], at);
                 const low = await page.locator('[data-reel-time]').evaluate(node => Math.round(node.getBoundingClientRect().bottom + scrollY));
@@ -195,7 +195,7 @@ describe('the about page', () => {
         const { page, done } = await open(HOME);
         await page.waitForSelector('[data-ledger-about].is-live');
         for (const [width, height] of SIZES) {
-            await page.setViewportSize({ width, height });
+            await resize(page, width, height);
             for (const index of [0, 1, 2, 3]) {
                 await tab(page, index).click();
                 assert.deepEqual([...await faults(page, CONTROLS), ...await crowded(page, WORDS)], [], `number ${index} at ${width}x${height}`);

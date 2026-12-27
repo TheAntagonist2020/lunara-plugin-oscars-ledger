@@ -88,6 +88,12 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
     return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };
 }
 
+/** Another size of the window. The page answers in the next frame, in the engine of Safari one later. */
+async function resize(page, width, height) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+}
+
 /** What is wrong on the page for a hand or an eye: a list of words. `controls` are the things that a finger touches. */
 const faults = (page, controls) => page.evaluate(controls => {
     const wrong = [], seen = node => { const box = node.getBoundingClientRect(), style = getComputedStyle(node); return box.width > 1 && box.height > 1 && style.visibility !== 'hidden' && +style.opacity > 0.05 && !node.closest('[aria-hidden="true"],noscript') && node.checkVisibility(); };
@@ -117,4 +123,4 @@ const faults = (page, controls) => page.evaluate(controls => {
     return Array.from(new Set(wrong));
 }, controls);
 
-module.exports = { SITE, draw, faults, open, start, stop };
+module.exports = { SITE, draw, faults, open, resize, start, stop };

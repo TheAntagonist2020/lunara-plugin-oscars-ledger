@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
-const { SITE, draw, faults, open, start, stop } = require('./tools/info-pages.cjs');
+const { SITE, draw, faults, open, resize, start, stop } = require('./tools/info-pages.cjs');
 
 const HOME = '/oscars/explore/';
 const STREEP = 'nm0000658', HEPBURN = 'nm0000031', TITANIC = 'tt0120338';
@@ -44,7 +44,7 @@ describe('at every size', () => {
         test(name, async () => {
             const { page, done } = await open(HOME + state);
             for (const [width, height] of SIZES) {
-                await page.setViewportSize({ width, height });
+                await resize(page, width, height);
                 const at = `${name} at ${width}x${height}`;
                 assert.deepEqual(await faults(page, CONTROLS), [], at);
                 assert.deepEqual(await flaws(page), [], at);
@@ -285,7 +285,7 @@ describe('below the wall', () => {
         assert.equal(await drawer.isVisible(), false);
         assert.ok(await button.evaluate(node => document.activeElement === node));
         await button.tap();
-        await page.setViewportSize({ width: 1280, height: 800 });
+        await resize(page, 1280, 800);
         await page.waitForFunction(() => !document.querySelector('#lle').classList.contains('is-drawer-open') && !document.body.style.overflow);
         await done();
     });
