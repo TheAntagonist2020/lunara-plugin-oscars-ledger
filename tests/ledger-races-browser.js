@@ -10,6 +10,7 @@ const { execFileSync } = require('node:child_process');
 const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const slow = engine.name() === 'webkit'; // 3 times slower, so it gets fewer sizes and more time.
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { CAMERA, rules, behind } = require('./tools/behind-camera.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -60,7 +61,7 @@ async function open(state = 'today', { phone = false, width = phone ? 390 : 1440
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Races</title><style>${base}${css.replace(/env\(safe-area-inset-(?:left|right), 0px\)/g, `${camera}px`)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[state]}</main>${script ? scripts : ''}</body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Races</title><style>${base}${rules(css, camera)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[state]}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
@@ -273,7 +274,7 @@ describe('page of all races', { concurrency: 4 }, () => {
     });
 
     test('the words of every winner fit into the lens, and nothing stands behind the camera of a phone', async () => {
-        const sizes = [[320, 568], [390, 664], [667, 375], [874, 292, 62], [956, 320, 62], [820, 1100], [1280, 680], [1440, 900]];
+        const sizes = [[320, 568], [390, 664], [667, 375], [874, 292, CAMERA], [956, 320, CAMERA], [820, 1100], [1280, 680], [1440, 900]];
         for (const [width, height, camera = 0] of slow ? [sizes[1], sizes[3]] : sizes) {
             const { page, done } = await open('today', { phone: width < 1000, width, height, camera, broken: isStill });
             const { seen, wrong } = await page.evaluate(counts => {
@@ -293,10 +294,7 @@ describe('page of all races', { concurrency: 4 }, () => {
             }, data.lines.map(([, cells]) => cells.length));
             assert.ok(seen > 2000, `${seen} winners`);
             assert.deepEqual(wrong, [], `${width}x${height}`);
-            if (camera) {
-                const hidden = await page.evaluate(camera => Array.from(document.querySelectorAll('.llv-races *')).filter(node => node.getClientRects().length && !node.closest('.llv-sr, script, template') && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim())).filter(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect().left < camera - 1; }).map(node => node.textContent.trim()), camera);
-                assert.deepEqual(hidden, [], `${width}x${height}: a word stands behind the camera`);
-            }
+            if (camera) assert.deepEqual(await behind(page), [], `${width}x${height}: this stands behind the camera`);
             await done();
         }
     });

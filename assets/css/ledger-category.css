@@ -24,6 +24,9 @@
     --won: calc(var(--tall) * 2 / 3);
     --small: calc(var(--tall) * 0.35);                  /* The picture of another nominee. */
     --under: 64px;                                      /* The scene goes on below the row of winners. */
+    --side: max(var(--llv-gutter), env(safe-area-inset-left, 0px)); /* A phone on its side has its camera there. */
+    --side-right: max(var(--llv-gutter), env(safe-area-inset-right, 0px));
+    --inside: calc(min(100 * var(--cq), 2800px) - var(--side) - var(--side-right)); /* What is left between the 2 sides. */
     container-type: inline-size;
     position: relative;
     isolation: isolate;
@@ -103,7 +106,7 @@
     max-width: 2800px;
     min-height: calc(100 * var(--sv) - var(--bar) - var(--row));
     margin: 0 auto;
-    padding: 14px max(var(--llv-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--llv-gutter), env(safe-area-inset-left, 0px));
+    padding: 14px var(--side-right) 0 var(--side);
 }
 
 .llv-stage__head {
@@ -466,14 +469,14 @@
 /* 15 nominees or more, as for Original Score in the 1940s, take the whole width, so that each picture stays large enough. */
 @media (min-width: 760px) and (orientation: landscape), (min-width: 1025px) {
     .llv-stage__scene > .llv-year.is-many:has(> .llv-year__also) .llv-year__others:has(> :nth-child(15)) {
-        max-width: calc(min(100 * var(--cq), 2800px) - 2 * var(--llv-gutter)); /* As wide as .llv-stage__inner. */
+        max-width: var(--inside);
     }
 }
 
 /* A phone on its side: many nominees and their names take the whole width, over the dark foot of the scene. */
 @media (min-width: 760px) and (max-width: 1024px) and (orientation: landscape) {
     .llv-stage__scene > .llv-year.is-many:has(> .llv-year__also) .llv-year__others {
-        max-width: calc(100 * var(--cq) - 2 * var(--llv-gutter));
+        max-width: var(--inside);
     }
 
     .llv-stage__scene > .llv-year.is-many:has(> .llv-year__also) .llv-year__others:has(> :nth-child(17)) {
@@ -482,7 +485,7 @@
     }
 
     .llv .llv-stage__scene > .llv-year.is-many:not(.is-open) .llv-year__also {
-        width: calc(100 * var(--cq) - 2 * var(--llv-gutter));
+        width: var(--inside);
     }
 
     /* A year without a scene stands in the middle, and it is narrower than its names. */
@@ -635,7 +638,7 @@
     gap: clamp(12px, 1.6vw, 28px);
     max-width: 2800px;
     margin: 0 auto;
-    padding: 6px max(var(--llv-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--llv-gutter), env(safe-area-inset-left, 0px));
+    padding: 6px var(--side-right) 0 var(--side);
 }
 
 .llv-stage__player {

@@ -10,6 +10,7 @@ const { execFileSync } = require('node:child_process');
 const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const slow = engine.name() === 'webkit'; // 3 times slower, so it gets fewer sizes and more time.
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { CAMERA, rules, behind } = require('./tools/behind-camera.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -41,9 +42,10 @@ const isStill = url => url.includes('image.tmdb.org');
 /**
  * Opens a race with the clock stopped. `still` asks for reduced motion: then the stage changes at once and never by itself.
  * `script: false` is the page of a browser that has no script yet, `javaScript: false` of one that never runs one.
+ * `camera` is what a phone on its side takes from the left and the right.
  * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
  */
-async function open(slug, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', broken = () => false, held = false, stopped = true } = {}) {
+async function open(slug, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', broken = () => false, held = false, camera = 0, stopped = true } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
@@ -57,7 +59,7 @@ async function open(slug, { phone = false, width = phone ? 390 : 1280, height = 
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${slug}</title><style>${base}${css}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[slug]}</main>${script ? scripts : ''}</body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${slug}</title><style>${base}${rules(css, camera)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[slug]}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
@@ -704,6 +706,29 @@ describe('page of a race', { concurrency: 4 }, () => {
             assert.equal(await page.evaluate(() => document.activeElement.className), 'llv-stage__open', 'The focus goes back');
             assert.ok(await page.evaluate(() => document.querySelector('.llv-category > .llv-stage') !== null), 'The stage is in its place again');
             await done();
+        }
+    });
+
+    test('on a phone that lies on its side no word, no face and no button stands behind the camera', async () => {
+        for (const slug of slow ? ['documentary-feature'] : ['directing', 'best-picture', 'music-original-score', 'documentary-feature', 'assistant-director', 'honorary-award']) {
+            for (const [width, height] of [[874, 292], [956, 320]]) { // An iPhone 17 Pro, and the largest iPhone.
+                const { page, years, go, done } = await open(slug, { phone: true, width, height, camera: CAMERA });
+                // The records of all years stand open. The years with the most nominees come onto the stage, and the oldest one.
+                const full = await page.evaluate(() => {
+                    document.querySelectorAll('.llv-decade__open').forEach(open => open.click());
+                    const names = year => year.querySelectorAll('.llv-year__others .llv-year__tile').length;
+                    return Array.from(document.querySelectorAll('.llv-decade__record .llv-year')).sort((a, b) => names(b) - names(a)).slice(0, 4).map(year => Number(year.dataset.llvYear));
+                });
+                for (const index of new Set([0, ...full, years - 1])) {
+                    if (index) await go(index);
+                    assert.deepEqual(await behind(page, 'main', '.llv-year__picture'), [], `${slug}, ${width}x${height}, year ${index}`);
+                }
+                await go(full[0]);
+                await page.locator('.llv-stage__open').evaluate(open => open.click());
+                await page.waitForSelector('dialog[open]');
+                assert.deepEqual(await behind(page, 'dialog[open]', '.llv-year__picture'), [], `${slug}, ${width}x${height}, the whole screen`);
+                await done();
+            }
         }
     });
 
