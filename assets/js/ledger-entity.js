@@ -269,10 +269,15 @@
 
         /* ---- From one nomination to the next --------------------------- */
 
+        /** The address names the nomination on the screen, so that a copied link opens it. */
+        function name() {
+            try { window.history.replaceState(window.history.state, '', '#' + noms[index].id); } catch (error) { /* Safari allows 100 changes in 30 seconds. */ }
+        }
+
         function go(i, how) {
             how = how || {};
             i = (i + count) % count;
-            if (i === index) { if (how.settle) settle(); return; }
+            if (i === index) { if (how.settle) { settle(); name(); } return; }
             const old = noms[index];
             index = i;
             const nom = noms[i];
@@ -284,10 +289,8 @@
             if (how.quick) { dressing = window.setTimeout(dress, REST, nom); return; }
             settle();
             enter(nom);
-            if (how.spoken) {
-                spoken.textContent = slices[i] ? slices[i].querySelector('.llv-sr').textContent : '';
-                window.history.replaceState(window.history.state, '', '#' + nom.id);
-            }
+            if (how.spoken) spoken.textContent = slices[i] ? slices[i].querySelector('.llv-sr').textContent : '';
+            if (how.spoken || window.location.hash) name(); // A page that only plays by itself keeps its plain address.
         }
 
         /**

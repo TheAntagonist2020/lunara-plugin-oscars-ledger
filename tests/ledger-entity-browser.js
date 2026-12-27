@@ -377,7 +377,9 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await pass(200);
         await page.waitForFunction(() => document.querySelector('[data-llv-nom]:not([hidden]) .llv-nom__race img[src]')); // The finger is still down.
         assert.equal(await page.locator('[data-llv-nom] img[src]').count(), await page.locator('[data-llv-nom]:not([hidden]) img[src], :is([data-llv-nom="1"], [data-llv-nom="2"]) img[src]').count(), 'The nominations under a quick finger load nothing'); // The first one, and the next one, were there before.
+        assert.ok(!page.url().includes('#'), 'Under a finger the address stays as it is');
         await touch('pointerup', middle(9));
+        assert.equal(await page.evaluate(() => location.hash), await page.evaluate(() => '#' + document.querySelector('[data-llv-nom="9"]').id), 'A link that the reader copies now opens this nomination');
         await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene .llv-show__still'); const last = all[all.length - 1]; return last.src.includes(key) && !last.src.includes('/w300/') && !last.src.includes('/w500/'); }, data.scenes[9]);
         assert.equal(await page.locator('.is-playing').count(), 0, 'The page stopped to turn by itself');
         assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.llv-reel')).touchAction), 'pan-y pinch-zoom', 'Up and down still scroll the page, and 2 fingers still make it larger');
@@ -443,6 +445,9 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await stands(7);
         await pass(20000);
         await stands(7);
+        await page.click('[data-llv-play]');
+        await stands(8);
+        assert.equal(await page.evaluate(() => location.hash), await page.evaluate(() => '#' + document.querySelector('[data-llv-nom="8"]').id), 'An address that names a nomination goes on with the page');
         await done();
     });
 
