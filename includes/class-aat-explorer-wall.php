@@ -30,6 +30,7 @@ final class AAT_Explorer_Wall {
     const AT_ONCE = 9;
     /** A film scene is as high as the wall and at least this wide. */
     const SCENE = 13;
+    const CINEMA = 18;
     /** With this many columns a wall fills the lowest window of a computer, too. */
     const FULL = 33;
 
@@ -54,13 +55,13 @@ final class AAT_Explorer_Wall {
         foreach (array_merge($wall['items'], $beside['items']) as $item) {
             $items += array($item['value'] => $item);
         }
-        $items = self::pictured(array_slice($items, 0, self::PIECES + count($first), true));
-        list($items, $pieces, $columns) = self::hung($items, $first);
+        $pictures = self::pictured(array_slice($items, 0, self::PIECES + count($first), true));
+        list($items, $pieces, $columns) = self::hung($pictures, $first);
         $films = $first + array_column(array_merge($wall['items'], $beside['items']), null, 'value');
-        if ($columns < self::FULL && $kind === 'person' && !$beside['items']) { // Only people: their films with the same filters give the scene.
+        if (($first || $columns < self::FULL) && $kind === 'person' && !$beside['items']) { // Only people: their films with the same filters give the scene.
             $films += array_column(self::top('film', $filters, 'wins')['items'], null, 'value');
         }
-        $scenes = self::scenes($films, $columns);
+        $scenes = self::scenes($films, $columns, (bool) $first);
         $then = '';
         $room = $scenes || $columns >= self::FULL ? 0 : self::PLENTY - count($items);
         if ($room > 0 && $films && ($night = self::night($state, $facets))) { // No scene of these films is known, so films of the same Oscar night fill the wall.
@@ -71,10 +72,13 @@ final class AAT_Explorer_Wall {
                 list($items, $pieces, $columns) = self::hung($items + $more, $first);
             }
         }
-        foreach ($scenes as $id => $item) {
+        if ($scenes && $first && $columns + array_sum(array_column($scenes, 'wide')) >= self::FULL) { // The first scene hangs beside the picture that the reader chose.
+            list($items, $pieces, $columns) = self::hung($pictures, $first, array_splice($scenes, 0, 1));
+        }
+        foreach ($scenes as $id => $item) { // The last one stands at the end: there it reaches the edge of the screen.
             $pieces[] = array($columns + 1, 1, $item['wide']);
             $columns += $item['wide'];
-            $items[$id . ' scene'] = $item;
+            $items[$id] = $item;
         }
 
         $length = self::length($title = self::title($state, $entities, $ceremonies));
@@ -90,8 +94,8 @@ final class AAT_Explorer_Wall {
      * What hangs on the wall
      * ------------------------------------------------------------------ */
 
-    /** @return array What hangs there (a long wall leaves out a few, so its last column is full, too), the places, and how many columns they take. */
-    private static function hung($items, $first) {
+    /** @return array What hangs there (a long wall leaves out a few, so its last column is full, too), the places, and how many columns they take. `$scene` hangs after the pictures that the reader chose. */
+    private static function hung($items, $first, $scene = array()) {
         $chosen = count(array_intersect_key($items, $first));
         $sizes = self::sizes(count($items), $chosen);
         if (count($items) - $chosen >= self::LONG) {
@@ -99,6 +103,8 @@ final class AAT_Explorer_Wall {
             $items = array_slice($items, 0, count($items) - $over, true);
             $sizes = array_slice($sizes, 0, count($items));
         }
+        $items = array_slice($items, 0, $chosen, true) + $scene + $items;
+        array_splice($sizes, $chosen, 0, array_column($scene, 'wide'));
         $places = self::places($sizes);
         return array($items, $places, $places ? max(array_map(function ($place) { return $place[0] + $place[2] - 1; }, $places)) : 0);
     }
@@ -158,14 +164,14 @@ final class AAT_Explorer_Wall {
     }
 
     /**
-     * A wall with few pictures ends in one or two scenes of its films, so it has no empty side.
+     * A film or a person that the reader chose has a scene. A wall with few pictures has one or two, so it has no empty side.
      *
-     * @return array IMDb ID => the film, with `scene` and `wide`.
+     * @return array IMDb ID and " scene" => the film, with `scene` and `wide`.
      */
-    private static function scenes($items, $columns) {
+    private static function scenes($items, $columns, $chosen) {
         $scenes = array();
         foreach ($items as $id => $item) {
-            if ($columns >= self::FULL || count($scenes) > 1) {
+            if (count($scenes) > 1 || ($columns >= self::FULL && ($scenes || !$chosen))) {
                 break;
             }
             if (strpos((string) $id, 'tt') !== 0 || !($scene = AAT_Scenes::of($id))) {
@@ -174,14 +180,16 @@ final class AAT_Explorer_Wall {
             $scenes[$id] = $item + array('scene' => $scene, 'wide' => self::SCENE);
             $columns += self::SCENE;
         }
-        if (count($scenes) === 1 && $columns < self::SCREEN) { // A single scene may be as wide as a cinema screen.
-            $scenes[key($scenes)]['wide'] += min(4, self::SCREEN - $columns);
+        if (count($scenes) === 1) { // A single scene may be as wide as a cinema screen (12:5). So the wall is full, or the scene ends at the edge.
+            $more = ($chosen && $columns + self::CINEMA - self::SCENE >= self::FULL ? self::FULL : self::SCREEN) - $columns;
+            $scenes[key($scenes)]['wide'] += max(0, min(self::CINEMA - self::SCENE, $more));
         }
         $years = self::years(array_keys($scenes));
+        $dated = array();
         foreach ($scenes as $id => $item) {
-            $scenes[$id] = ($years[$id] ?? array()) + $item;
+            $dated[$id . ' scene'] = ($years[$id] ?? array()) + $item;
         }
-        return $scenes;
+        return $dated;
     }
 
     /** @return array ID => years ("1997", or "1954 to 2024" for a person) and last (the newest ceremony). */
@@ -244,7 +252,8 @@ final class AAT_Explorer_Wall {
         $long = count(array_keys($sizes, 1, true)) > 16; // Under 4 chosen pictures stand 16 small ones.
         $large = 0;
         foreach ($sizes as $index => $size) {
-            $rows = range(1, self::ROWS - $size + 1);
+            $high = min($size, self::ROWS); // A scene is wider than the wall is high.
+            $rows = range(1, self::ROWS - $high + 1);
             $turn = 0;
             if ($size > 1 && $size < self::ROWS) {
                 $turn = $long ? ($index * 2) % count($rows) : ($size === 3 && $large % 4 > 1 ? 2 : 0);
@@ -253,7 +262,7 @@ final class AAT_Explorer_Wall {
             $rows = array_merge(array_slice($rows, $turn), array_slice($rows, 0, $turn));
             for ($column = 1; ; $column++) {
                 foreach ($rows as $row) {
-                    $mask = ((1 << $size) - 1) << ($row - 1);
+                    $mask = ((1 << $high) - 1) << ($row - 1);
                     $free = true;
                     for ($at = $column; $at < $column + $size; $at++) {
                         $free = $free && !(($taken[$at] ?? 0) & $mask);
@@ -295,13 +304,19 @@ final class AAT_Explorer_Wall {
      * paints. It has 3 pixels for each point, and the largest picture takes the file of 400 pixels, not the one of 600.
      */
     private static function piece($media, $name, $size, $now, $first) {
-        return self::picture($media, $size > 1 ? '(min-width: 2400px) ' . (204 * $size) . 'px, (min-width: 1000px) ' . (84 * $size) . 'px, ' . (44 * $size) . 'px' : '', $name, $first ? ' fetchpriority="high"' : ($now ? '' : ' loading="lazy"'));
+        return self::picture($media, $size > 1 ? self::widths($size, 44 * $size) : '', $name, $first ? ' fetchpriority="high"' : ($now ? '' : ' loading="lazy"'));
+    }
+
+    /** How wide this many columns are: on a 4K screen, a computer, a tablet and a phone. */
+    private static function widths($columns, $phone) {
+        return '(min-width: 2400px) ' . (204 * $columns) . 'px, (min-width: 1000px) ' . (84 * $columns) . 'px, (min-width: 700px) and (min-height: 700px) ' . (96 * $columns) . 'px, ' . $phone . 'px';
     }
 
     private static function scene($scene, $name, $size, $now) {
         $set = AAT_Scenes::srcset($scene);
-        return '<img src="' . esc_url(AAT_Scenes::src($scene, 1280)) . '"' . ($set !== '' ? ' srcset="' . esc_attr($set) . '" sizes="(min-width: 2400px) ' . (204 * $size) . 'px, (min-width: 1000px) ' . (84 * $size) . 'px, 416px"' : '')
-            . ' style="object-position:' . $scene['x'] . '% ' . $scene['y'] . '%" alt="' . esc_attr($name . ', a scene') . '" width="1280" height="720" decoding="async"' . ($now ? '' : ' loading="lazy"') . '>';
+        $pan = $scene['x'] === 50 ? '' : ';--pan:-' . (int) round(100 * max(0, min(1, ($scene['x'] / 100 - 0.19) / 0.62))) . '%'; // On a phone the main thing stands in the middle of the part that is on the screen.
+        return '<img src="' . esc_url(AAT_Scenes::src($scene, 1280)) . '"' . ($set !== '' ? ' srcset="' . esc_attr($set) . '" sizes="' . self::widths($size, 416) . '"' : '')
+            . ' style="object-position:' . $scene['x'] . '% ' . $scene['y'] . '%' . $pan . '" alt="' . esc_attr($name . ', a scene') . '" width="1280" height="720" decoding="async"' . ($now ? ' fetchpriority="high"' : ' loading="lazy"') . '>';
     }
 
     /** A portrait or a poster in 2:3. With `$sizes` it has several widths. */

@@ -315,7 +315,7 @@
             const unit = measure(), slid = list.scrollLeft, leaves = new Map();
             pieces().forEach(function (piece, index) {
                 const at = box(spots[index], unit, slid);
-                if (inside(at, unit)) leaves.set(key(piece), { piece: piece, at: at });
+                if (inside(at, unit)) leaves.set(key(piece), { piece: piece, at: at, pan: at.w > at.h * 1.2 ? window.getComputedStyle(piece.querySelector('img')).transform : '' });
             });
             if (old) old.remove();
             old = el('div', 'lle-wall__old');
@@ -346,6 +346,7 @@
                 const at = entry.at, piece = entry.piece;
                 piece.style.cssText = 'position:absolute;left:' + at.x + 'px;top:' + at.y + 'px;width:' + at.w + 'px;height:' + at.h + 'px';
                 piece.classList.remove('is-open');
+                piece.querySelector('img').style.transform = entry.pan; // A scene leaves as it stood.
                 old.appendChild(piece);
                 piece.animate([{ transform: TURN + '0deg)' }, { transform: TURN + '90deg)' }], { duration: 210, delay: wave(at), easing: 'cubic-bezier(.5, 0, .9, .4)', fill: 'forwards' });
             });

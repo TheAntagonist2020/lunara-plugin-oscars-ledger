@@ -158,7 +158,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     background: none;
 }
 
-/* A film scene closes a wall with few pictures. The last one reaches the edge of the screen. */
+/* A film scene hangs beside the film or the person that the reader chose, or closes a wall with few pictures. The last one reaches the edge of the screen. */
 .lle .lle-wall__pieces > li.is-scene {
     grid-area: 1 / var(--c) / -1 / span var(--k);
 }
@@ -191,6 +191,25 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     z-index: 1;
     outline: 3px solid var(--lle-gold);
     outline-offset: -3px;
+}
+
+/* A phone shows only the start of a wide scene. So its picture goes along with the finger, and what matters in it is there at once. */
+@supports (animation-timeline: view(inline)) {
+    @media (prefers-reduced-motion: no-preference) {
+        .lle .lle-wall__pieces > li.is-scene {
+            overflow: clip;
+        }
+
+        .lle .lle-wall__pieces > li.is-scene img {
+            animation: lle-pan linear both;
+            animation-timeline: view(inline);
+            animation-range: entry-crossing;
+        }
+    }
+}
+
+@keyframes lle-pan {
+    from { transform: translateX(var(--pan, -50%)); }
 }
 
 /*
@@ -511,6 +530,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 .lle-wall__old li {
     margin: 0;
     padding: 0;
+    overflow: clip;
     list-style: none;
 }
 

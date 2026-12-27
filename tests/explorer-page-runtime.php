@@ -56,8 +56,12 @@ for ($chosen = 0; $chosen <= 4; $chosen++) {
         if ($count - $chosen >= AAT_Explorer_Wall::LONG) {
             $sizes = array_slice($sizes, 0, $count - array_sum(array_map(function ($size) { return $size * $size; }, $sizes)) % $rows);
         }
-        list($wrong, $columns) = $fit(array_map(function ($place) { return array($place[0], $place[1], $place[2], $place[2]); }, AAT_Explorer_Wall::places($sizes)));
-        $check($wrong === '', "$count pictures with $chosen chosen: $wrong");
+        $beside = $sizes; // The same wall with a scene after the chosen pictures.
+        array_splice($beside, $chosen, 0, array(AAT_Explorer_Wall::SCENE));
+        foreach (array('' => $sizes, ' and a scene' => $beside) as $with => $hung) {
+            list($wrong) = $fit(array_map(function ($place) use ($rows) { return array($place[0], $place[1], $place[2], min($place[2], $rows)); }, AAT_Explorer_Wall::places($hung)));
+            $check($wrong === '', "$count pictures with $chosen chosen$with: $wrong");
+        }
     }
 }
 
@@ -85,7 +89,10 @@ foreach (array('', 'decade=1970', 'ceremony=70', 'ceremony=1', 'winner=1', 'by=p
     list($wrong, $columns) = $fit($places);
     $check($pieces && $wrong === '', "$query: $wrong");
     $scenes = array_filter(array_column($pieces, 'scene'));
-    $check(array_keys($scenes) === array_slice(array_keys($pieces), count($pieces) - count($scenes)), "$query: the scenes stand at the end");
+    $chosen = preg_match('/entity=([^&]+)/', $query, $entities) ? count(explode('%2C', $entities[1])) : 0;
+    $check(!$chosen || $scenes, "$query: what the reader chose has a scene");
+    $ends = array_slice(array_keys($pieces), count($pieces) - count($scenes)); // At the end a scene reaches the edge of the screen. A wall that is full has the first one beside the chosen pictures.
+    $check(array_keys($scenes) === ($chosen && $columns >= AAT_Explorer_Wall::FULL ? array_merge(array($chosen), array_slice($ends, 1)) : $ends), "$query: the places of the scenes are " . json_encode(array_keys($scenes)));
     $check($columns >= AAT_Explorer_Wall::SCREEN || !$scenes || count($scenes) === 1, "$query: $columns columns with " . count($scenes) . ' scenes');
     $check(count(array_unique(array_column($pieces, 'src'))) === count($pieces), "$query: no picture hangs there twice");
     $ids[$query] = $pieces;

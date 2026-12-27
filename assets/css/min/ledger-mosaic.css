@@ -22,6 +22,12 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle-wall__pieces a{display:block;width:100%;height:100%}
 .lle .lle-wall__pieces img{display:block;width:100%;max-width:none;height:100%;margin:0;border:0;border-radius:0;box-shadow:none;object-fit:cover;object-position:50% 30%}
 .lle .lle-wall__pieces a:focus-visible{position:relative;z-index:1;outline:3px solid var(--lle-gold);outline-offset:-3px}
+@supports (animation-timeline: view(inline)){@media (prefers-reduced-motion: no-preference){.lle .lle-wall__pieces > li.is-scene{overflow:clip}
+.lle .lle-wall__pieces > li.is-scene img{animation:lle-pan linear both;animation-timeline:view(inline);animation-range:entry-crossing}
+}
+}
+@keyframes lle-pan{from{transform:translateX(var(--pan,-50%))}
+}
 @media (scripting: enabled){.lle:not(.is-complete) > :not(.lle-stage) img{animation:lle-wait 1ms 12s backwards !important}
 }
 @keyframes lle-wait{from{translate:0 -9999px}
@@ -71,7 +77,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 }
 .lle .lle-wall__step{display:none}
 .lle-wall__old{position:relative;z-index:1;grid-area:wall;overflow:hidden;pointer-events:none}
-.lle-wall__old li{margin:0;padding:0;list-style:none}
+.lle-wall__old li{margin:0;padding:0;overflow:clip;list-style:none}
 .lle-wall__old a{display:block;height:100%}
 .lle .lle-wall__old img{display:block;width:100%;max-width:none;height:100%;margin:0;object-fit:cover;object-position:50% 30%}
 .lle-stage.is-waiting .lle-wall__pieces{opacity:0.55;transition:opacity 0.3s 0.15s}
