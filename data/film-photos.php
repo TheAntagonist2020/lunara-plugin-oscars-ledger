@@ -1589,4 +1589,20 @@ return array(
     '9xA0Lhbk', // The Eyes of Tammy Faye
     '37nMVOAV', // The Departed
     'iF9t7ErE', // All Quiet on the Western Front
+    'xv6ALcLM', // Lincoln
+    '2JyZ4B3c', // The Hurt Locker
+    'hCm6k2Ya', // The Muppets
+    'tiOy4tAl', // La La Land
+    'c3CBqj5w', // Ivanhoe
+    'yJCOTcyV', // Green Book
+    '3syvlYWP', // There Will Be Blood
+    'vftCvkrJ', // There Will Be Blood
+    'pdVjObLw', // There Will Be Blood
+    '34drX01P', // There Will Be Blood
+    'esdhJI8D', // Death on the Nile
+    'KZYPIbm4', // Unforgiven
+    '5UlUXIhf', // Fame
+    'aFfKEkLA', // Fame
+    'yCDSn2dO', // A Tree Grows in Brooklyn
+    'eCoQVARw', // A Tree Grows in Brooklyn
 );
