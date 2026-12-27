@@ -352,7 +352,7 @@
     background: var(--lle-ground-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23a8a8b8' d='M1.4 0 6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E") no-repeat right 12px center;
     color: var(--lle-text);
     font-family: var(--lle-body);
-    font-size: 0.95rem;
+    font-size: 1rem; /* With smaller letters, Safari on a phone makes the page larger when a finger takes the field. */
     appearance: none;
     cursor: pointer;
     width: 100%;
@@ -645,6 +645,12 @@ body.aat-shell-page.aat-shell-explorer .site-main {
 .lle-suggest__group:first-child {
     margin-top: 0;
     border-top: 0;
+}
+
+.lle-suggest__row ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .lle.lle--landing {

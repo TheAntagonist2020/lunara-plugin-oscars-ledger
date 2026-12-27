@@ -130,6 +130,7 @@
         /** "1970s" becomes "1980s": only the digit that changes rolls. Other words arrive from below. */
         function roll(head, before, after) {
             head.textContent = after;
+            head.removeAttribute('aria-label');
             if (calm()) return;
             const same = /^\d{4}s?$/.test(before) && /^\d{4}s?$/.test(after) && before.length === after.length;
             if (!same) { head.animate([{ transform: 'translateY(.3em)', opacity: 0.01 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }); return; }
@@ -373,7 +374,7 @@
             grip = { x: event.clientX, slid: list.scrollLeft };
         }
         window.addEventListener('pointermove', function (event) {
-            mouseAt = event.screenX + ' ' + event.screenY;
+            mouseAt = event.clientX + ' ' + event.clientY;
             if (!grip) return;
             const far = event.clientX - grip.x;
             if (Math.abs(far) > 6) { dragged = true; stage.classList.add('is-dragged'); }
@@ -416,7 +417,7 @@
             // Only a mouse that moves asks for a name, not one that stands still while the page moves below it.
             list.addEventListener('pointermove', function (event) {
                 const piece = event.target.closest && event.target.closest('li');
-                if (!piece || event.pointerType !== 'mouse' || grip || opened || mouseAt === event.screenX + ' ' + event.screenY) return;
+                if (!piece || event.pointerType !== 'mouse' || grip || opened || mouseAt === event.clientX + ' ' + event.clientY) return;
                 over = true;
                 tell(piece);
             }, quiet);

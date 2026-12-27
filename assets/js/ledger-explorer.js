@@ -142,6 +142,15 @@
             list.hidden = false;
             root.classList.add('is-suggesting');
             input.setAttribute('aria-expanded', 'true');
+            fit();
+        }
+
+        /** The keyboard of a phone lies over the page. The answers end above it. */
+        function fit() {
+            var eye = window.visualViewport;
+            if (list.hidden || !eye || !window.matchMedia('(hover: none)').matches || window.getComputedStyle(list).position !== 'absolute') { return; }
+            var top = list.getBoundingClientRect().top - document.documentElement.getBoundingClientRect().top - eye.pageTop;
+            list.style.maxHeight = Math.max(170, Math.round(eye.height - top - 8)) + 'px';
         }
 
         function closeList() {
@@ -174,7 +183,9 @@
             var renderedGrouped = false;
 
             if (grouped) {
-                GROUPS.forEach(function (spec) {
+                /* Films and people come first, and the one with the strongest answer leads. */
+                var most = function (spec) { return Math.max.apply(null, [0].concat((Array.isArray(grouped[spec[0]]) ? grouped[spec[0]] : []).map(function (item) { return Number(item && item.nominations) || 0; }))); };
+                GROUPS.slice(0, 2).sort(function (a, b) { return most(b) - most(a); }).concat(GROUPS.slice(2)).forEach(function (spec) {
                     var bucket = Array.isArray(grouped[spec[0]]) ? grouped[spec[0]] : [];
                     bucket = bucket.filter(function (item) {
                         return item && typeof item === 'object';
@@ -192,10 +203,18 @@
                     heading.textContent = spec[1];
                     list.appendChild(heading);
 
-                    bucket.forEach(function (result) {
+                    var row = document.createElement('li');
+                    var answers = document.createElement('ul');
+                    row.className = 'lle-suggest__row is-' + spec[0];
+                    row.setAttribute('role', 'presentation');
+                    answers.setAttribute('role', 'group');
+                    answers.setAttribute('aria-label', spec[1]);
+                    row.appendChild(answers);
+                    list.appendChild(row);
+                    bucket.filter(function (item) { return item.image; }).concat(bucket.filter(function (item) { return !item.image; })).forEach(function (result) {
                         var index = results.length;
                         results.push(result);
-                        list.appendChild(buildOptionElement(result, index, idPrefix));
+                        answers.appendChild(buildOptionElement(result, index, idPrefix));
                     });
                 });
             }
@@ -276,13 +295,12 @@
             options.onChoose(result);
         }
 
-        listen(list, 'mousedown', function (event) {
+        listen(list, 'mousedown', function (event) { event.preventDefault(); }); // The field keeps the focus until the choice.
+        listen(list, 'click', function (event) {
             var option = event.target && event.target.closest ? event.target.closest('[data-lle-option]') : null;
-            if (option && list.contains(option)) {
-                event.preventDefault();
-                choose(Number(option.getAttribute('data-lle-option')));
-            }
+            if (option && list.contains(option)) { choose(Number(option.getAttribute('data-lle-option'))); }
         });
+        if (window.visualViewport) { listen(window.visualViewport, 'resize', fit); }
 
         listen(input, 'input', function () {
             window.clearTimeout(timer);
@@ -519,7 +537,12 @@
 
         if (findBtn && searchForm) {
             listen(findBtn, 'click', function () { find(true); combobox.focus(); });
-            listen(searchForm, 'focusin', function () { find(true); });
+            listen(searchForm, 'focusin', function (event) {
+                find(true);
+                if (event.target.name !== 'q' || !touches.matches) { return; }
+                /* The field goes to the top: more room for the answers above the keyboard. The header of the site goes away with the page, up to 1024px. */
+                window.scrollBy({ top: searchForm.getBoundingClientRect().top - (window.innerWidth > 1024 ? parseFloat(window.getComputedStyle(stage).scrollMarginTop) : 0) - 5, behavior: 'instant' });
+            });
             listen(searchForm, 'focusout', function () {
                 window.setTimeout(function () {
                     var field = searchForm.querySelector('input[name="q"]');
@@ -1034,7 +1057,7 @@
         /* The pictures of the first view (ledger-mosaic.js). Without that script the server's wall takes the place of the old one. */
         var wall = window.LunaraLedgerMosaic ? window.LunaraLedgerMosaic.create(root, {
             base: base,
-            filtered: new URL(window.location.href).search !== '',
+            filtered: root.hasAttribute('data-lle-chosen'), // Not the address: a link from another site can add a mark of its own to it.
             go: load,
             ready: ready
         }) : null;

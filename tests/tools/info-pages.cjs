@@ -52,16 +52,20 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
     const session = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(10000);
-    const errors = [], asked = [];
+    const errors = [], asked = [], pending = new Set(); // What the page asked for, and what has no answer yet.
     page.on('pageerror', error => errors.push(error.message));
     if (before) await page.addInitScript(before);
     if (stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    await page.route('**/*', async route => {
+    await page.route('**/*', route => {
         const url = new URL(route.request().url());
         asked.push(url.href);
+        pending.add(url.href);
+        return serve(route, url).finally(() => pending.delete(url.href));
+    });
+    async function serve(route, url) {
         const mine = answer && await answer(url);
         if (mine) return route.fulfill(mine).catch(() => {});
         if (url.origin !== SITE || url.pathname.startsWith('/media/')) { // The scenes of TMDB, and the pictures of the library.
@@ -83,8 +87,8 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
         const links = files.filter(file => file.endsWith('.css')).map(file => `<link rel="stylesheet" href="${file}">`).join('');
         const scripts = files.filter(file => file.endsWith('.js')).map(file => `<script src="${file}" defer></script>`).join('');
         return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>${links}<style>${THEME}</style></head><body class="aat-shell-page"><header></header><main id="main">${html}</main><footer style="height:300px"></footer>${scripts}</body></html>` });
-    });
-    await page.goto(SITE + address);
+    }
+    await page.goto(SITE + address).catch(error => { throw new Error(`${address} did not load: ${error.message.split('\n')[0]} It asked for ${asked.length} files. No answer yet: ${Array.from(pending).join(', ') || 'none'}`); });
     return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };
 }
 
@@ -110,6 +114,10 @@ const faults = (page, controls) => page.evaluate(controls => {
         if (!text.data.trim() || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(node.tagName) || !seen(node)) continue;
         if (parseFloat(getComputedStyle(node).fontSize) < 13) wrong.push(`${say(node)} has letters of ${getComputedStyle(node).fontSize}`);
     }
+    // Safari on a phone makes the page larger when a finger takes a field with small letters, and leaves it so.
+    document.querySelectorAll('#main :is(select, textarea, input:not([type=checkbox], [type=radio], [type=range]))').forEach(node => {
+        if (seen(node) && parseFloat(getComputedStyle(node).fontSize) < 16) wrong.push(`the field ${node.name || node.id} has letters of ${getComputedStyle(node).fontSize}`);
+    });
     // Letters on a ground of their own color: a button is never gold on gold.
     const light = color => { const [r, g, b, a = 1] = (color.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number); const one = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; return a < 0.9 ? null : 0.2126 * one(r) + 0.7152 * one(g) + 0.0722 * one(b); };
     document.querySelectorAll('#main :is(a,button)').forEach(node => {

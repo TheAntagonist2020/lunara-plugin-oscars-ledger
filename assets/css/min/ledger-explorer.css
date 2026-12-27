@@ -35,7 +35,7 @@
 .lle-filters__row{display:flex;flex-wrap:wrap;gap:12px;overflow-x:visible;padding:0;justify-content:center}
 .lle-field{flex:1 1 124px;display:grid;gap:4px;min-width:0}
 .lle-field__label{padding-left:2px;font-family:var(--lle-label);font-size:.875rem;line-height:1.4;letter-spacing:normal;text-transform:none;color:var(--lle-muted)}
-.lle-select{max-width:100%;height:44px;padding:0 34px 0 12px;border:1px solid var(--lle-line);border-radius:0;background:var(--lle-ground-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23a8a8b8' d='M1.4 0 6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--lle-text);font-family:var(--lle-body);font-size:0.95rem;appearance:none;cursor:pointer;width:100%}
+.lle-select{max-width:100%;height:44px;padding:0 34px 0 12px;border:1px solid var(--lle-line);border-radius:0;background:var(--lle-ground-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23a8a8b8' d='M1.4 0 6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--lle-text);font-family:var(--lle-body);font-size:1rem;appearance:none;cursor:pointer;width:100%}
 .lle-toggle{flex:0 1 auto;display:flex;align-items:center;gap:8px;align-self:end;min-height:44px;padding:0 14px;border:1px solid var(--lle-line);border-radius:0;background:var(--lle-ground-2);font-size:0.95rem;line-height:1.3;white-space:normal;cursor:pointer}
 .lle-toggle input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--lle-gold)}
 .lle-select:has(option:checked:not([value=""])),.lle-toggle:has(input:checked){border-color:var(--lle-gold);color:var(--lle-gold-light)}
@@ -74,6 +74,7 @@ body.aat-shell-page.aat-shell-explorer .site-main{padding-block-start:0 !importa
 }
 .lle-suggest__group{padding:8px 12px 4px;margin-top:4px;border-top:1px solid var(--lle-line-soft);font-family:var(--lle-label);font-size:.875rem;line-height:1.4;letter-spacing:normal;text-transform:none;color:var(--lle-gold-light);text-align:left}
 .lle-suggest__group:first-child{margin-top:0;border-top:0}
+.lle-suggest__row ul{margin:0;padding:0;list-style:none}
 .lle.lle--landing{width:100%;min-width:0;margin:18px 0 4px;padding:0;background:transparent}
 .lle.lle--landing .lle-search--landing{max-width:760px;margin:0 auto}
 .lle.lle--landing .lle-suggest{position:static;margin-top:8px;max-height:min(440px,60vh);overflow-y:auto}

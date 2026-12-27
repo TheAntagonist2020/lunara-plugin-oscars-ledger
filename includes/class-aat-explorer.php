@@ -535,7 +535,7 @@ final class AAT_Explorer {
 
         ob_start();
         ?>
-<div id="lle" class="lle" data-lle-root data-lle-base="<?php echo esc_url(self::base_url()); ?>" data-lle-search="<?php echo esc_url($search_url); ?>" data-lle-duels="<?php echo esc_url($duels_url); ?>" data-lle-entity-base="<?php echo esc_url($entity_api_base); ?>" data-lle-connections-base="<?php echo esc_url($connections_api_base); ?>" data-lle-faces="<?php echo esc_url(rest_url(AAT_Read_API::NS . '/faces')); ?>" data-lle-snapshot="<?php echo esc_attr(wp_json_encode($snapshot)); ?>">
+<div id="lle" class="lle" data-lle-root<?php echo self::has_state($state) ? ' data-lle-chosen' : ''; ?> data-lle-base="<?php echo esc_url(self::base_url()); ?>" data-lle-search="<?php echo esc_url($search_url); ?>" data-lle-duels="<?php echo esc_url($duels_url); ?>" data-lle-entity-base="<?php echo esc_url($entity_api_base); ?>" data-lle-connections-base="<?php echo esc_url($connections_api_base); ?>" data-lle-faces="<?php echo esc_url(rest_url(AAT_Read_API::NS . '/faces')); ?>" data-lle-snapshot="<?php echo esc_attr(wp_json_encode($snapshot)); ?>">
     <section class="lle-stage" data-lle-stage aria-labelledby="lle-title">
         <h1 id="lle-title" class="lle-title">Oscar Ledger Explorer</h1>
         <button type="button" class="lle-find" data-lle-find aria-expanded="false" aria-controls="lle-q"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>Find</button>

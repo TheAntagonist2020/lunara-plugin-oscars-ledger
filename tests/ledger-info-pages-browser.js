@@ -213,7 +213,7 @@ describe('the list of ceremonies', () => {
         const { page, pass, done } = await open(HOME, { still: false, stopped: true });
         const play = page.locator('[data-reel-play]'), at = () => page.locator('[data-reel-range]').inputValue();
         await page.waitForSelector('[data-ledger-reel].is-live');
-        await pass(3100);
+        for (let turn = 0; turn < 20 && await play.innerText() === 'Play'; turn++) await pass(300);
         assert.equal(await play.innerText(), 'Pause');
         for (let turn = 0; turn < 12 && await film(page) !== 'Wings'; turn++) await pass(500);
         assert.equal(await film(page), 'Wings');

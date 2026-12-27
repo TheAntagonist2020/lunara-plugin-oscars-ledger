@@ -194,26 +194,29 @@ describe('the wall', () => {
     });
 
     test('it plays by itself, until a visitor does something', async () => {
-        const { page, pass, done } = await open(HOME, { still: false, stopped: true });
+        const { page, pass, done } = await open(`${HOME}?fbclid=mark`, { still: false, stopped: true }); // A link on another site adds a mark. That is no choice of the visitor.
         const play = page.locator('[data-wall-play]');
         assert.equal(await play.innerText(), 'Play');
         await page.waitForSelector('[data-lle-stage].is-live');
         const steps = await page.evaluate(() => history.length);
-        await pass(3300);
-        await page.waitForFunction(() => /decade=1920/.test(location.search));
+        for (let turn = 0; turn < 20 && await play.innerText() === 'Play'; turn++) await pass(300);
         assert.equal(await play.innerText(), 'Pause');
+        await page.waitForFunction(() => /decade=1920/.test(location.search));
         await pass(900);
         await says(page, '1920s');
-        await pass(7000);
+        await pass(6800);
         await says(page, '1920s');
         assert.equal(query(page), '?decade=1920', 'A reader has 8 seconds for each decade');
-        await pass(1200);
+        await pass(1600);
         await page.waitForFunction(() => /decade=1930/.test(location.search));
         assert.equal(await page.evaluate(() => history.length), steps, 'The way back stays short');
         await page.locator('[data-wall-title]').click();
         assert.equal(await play.innerText(), 'Play');
         await pass(30000);
         assert.equal(query(page), '?decade=1930');
+        const one = piece(page).nth(2), film = await one.locator('img').getAttribute('alt');
+        await one.hover();
+        assert.ok(await page.getByRole('heading', { name: film, exact: true }).isVisible(), 'After the digits of a decade, a screen reader hears the name of the film');
         await done();
     });
 
@@ -332,6 +335,21 @@ describe('the search', () => {
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => /entity=tt/.test(location.search));
         assert.equal(await page.locator('#lle-suggest').isVisible(), false);
+        await done();
+    });
+
+    test('on a phone the faces and the posters stand above the keyboard, and a finger takes one', async () => {
+        const keyboard = () => Object.defineProperty(window, 'visualViewport', { value: { height: 380, get pageTop() { return scrollY; }, addEventListener() {}, removeEventListener() {} } });
+        const { page, done } = await open(HOME, { phone: true, before: keyboard });
+        await page.locator('[data-lle-find]').tap();
+        await found(page, 'mer');
+        const answer = page.getByRole('option', { name: /Meryl Streep.*21 nominations/ });
+        await answer.waitFor();
+        assert.deepEqual(await page.getByRole('group', { name: /Films|People/ }).evaluateAll(rows => rows.map(row => { const box = row.querySelector('img').getBoundingClientRect(); return box.top > 0 && box.bottom < 380; })), [true, true]);
+        assert.ok(await page.locator('#lle-suggest').evaluate(list => list.getBoundingClientRect().bottom <= 380));
+        await answer.tap();
+        await says(page, 'Meryl Streep');
+        assert.equal(query(page), `?entity=${STREEP}`);
         await done();
     });
 

@@ -237,7 +237,8 @@
 
         /** @return {boolean} false when this browser cannot draw the pieces: then the wall stays a picture. */
         function build(sheet) {
-            gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false });
+            // Without preserveDrawingBuffer the engine of Safari shows a black canvas when the pieces stand still after one drawing.
+            gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
             if (!gl) return false;
             program = gl.createProgram();
             shader(gl.VERTEX_SHADER, VERTEX);

@@ -376,19 +376,57 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     margin-right: 5px;
 }
 
-/* The answers show a poster or a face that is large enough to know. */
+/* The answers: a row of posters and a row of faces. A phone shows both above its keyboard. */
+.lle .lle-stage .lle-suggest {
+    padding: 4px 0 6px;
+    overscroll-behavior: contain;
+}
+
+.lle .lle-stage .lle-suggest__group {
+    margin: 0;
+    padding: 4px 12px 0;
+    border-top: 0;
+    font-size: .8125rem;
+}
+
+.lle .lle-stage .lle-suggest__row ul {
+    display: flex;
+    gap: 6px;
+    padding: 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.lle .lle-stage .lle-suggest__row ul::-webkit-scrollbar {
+    display: none;
+}
+
 .lle .lle-stage .lle-suggest__item {
-    grid-template-columns: 60px minmax(0, 1fr);
-    grid-template-areas: "thumb name" "thumb kind" "thumb meta";
-    gap: 0 14px;
-    align-content: center;
-    padding: 6px 10px;
+    position: relative;
+    display: block;
+    flex: 0 0 76px;
+    min-height: 44px;
+    padding: 4px;
 }
 
 .lle .lle-stage .lle-suggest__thumb {
-    grid-area: thumb;
-    width: 60px;
-    height: 90px;
+    display: block;
+    width: 68px;
+    height: 102px;
+}
+
+.lle .lle-stage .lle-suggest__thumb:empty {
+    display: none; /* Without a picture there is no box. */
+}
+
+/* The group says what it is, and the picture which one. A screen reader hears these words too. */
+.lle .lle-stage :is(.lle-suggest__kind, .lle-suggest__meta) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .lle .lle-stage .lle-suggest__thumb img {
@@ -396,21 +434,44 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 }
 
 .lle .lle-stage .lle-suggest__name {
-    grid-area: name;
-    align-self: end;
-    color: var(--lle-text);
-    font-size: 1.1rem;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    margin-top: 4px;
+    font-size: .8125rem;
     line-height: 1.2;
-    white-space: normal;
+    overflow-wrap: break-word;
 }
 
-.lle .lle-stage .lle-suggest__kind {
-    grid-area: kind;
+/* These come last, so a long name costs nothing. */
+.lle .lle-stage .lle-suggest__row:is(.is-ceremonies, .is-categories, .is-studios) .lle-suggest__name {
+    -webkit-line-clamp: 6;
 }
 
-.lle .lle-stage .lle-suggest__meta {
-    grid-area: meta;
-    align-self: start;
+.lle .lle-stage .lle-suggest__item:not(:has(img)) {
+    flex: 0 0 auto;
+    max-width: 200px;
+    padding: 10px 12px;
+}
+
+.lle .lle-stage .lle-suggest__item:not(:has(img)) .lle-suggest__name {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* A mouse cannot slide a row: all answers of a group are there. */
+@media (hover: hover) and (pointer: fine) {
+    .lle .lle-stage .lle-suggest__row ul {
+        flex-wrap: wrap;
+    }
+}
+
+@media (min-width: 900px) {
+    .lle .lle-stage .lle-suggest {
+        min-width: 540px; /* 6 pictures. */
+        max-height: min(600px, 66vh);
+    }
 }
 
 /* ---- On a computer ---- */
