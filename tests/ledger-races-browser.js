@@ -373,7 +373,7 @@ describe('page of all races', { concurrency: 4 }, () => {
                 await pass(40);
                 await rest();
             };
-            for (const share of [.2, .5, 1, 0]) {
+            for (const share of [.2, .6, 1, 0]) {
                 await slide(share);
                 const { words } = await lens();
                 assert.equal(words[0], data.years[Math.round(share * 97)], `${share} of the way`);
