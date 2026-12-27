@@ -90,10 +90,11 @@
     /**
      * Goes to a part of the page that a tap has changed, unless half of the screen shows it already.
      * With `block` 'nearest' it goes no farther than necessary, so the button stays in view too.
+     * `heart` is what counts in a large part: the page stays only when all of it is in view.
      */
-    function bring(node, block) {
-        const box = node.getBoundingClientRect(), high = window.innerHeight;
-        if (Math.min(box.bottom, high) - Math.max(box.top, 0) >= Math.min(box.height, high) / 2) return;
+    function bring(node, block, heart) {
+        const box = (heart || node).getBoundingClientRect(), high = window.innerHeight, whole = Math.min(box.height, high);
+        if (Math.min(box.bottom, high) - Math.max(box.top, 0) >= (heart ? whole - 8 : whole / 2)) return;
         node.scrollIntoView({ block: block || 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
     }
 

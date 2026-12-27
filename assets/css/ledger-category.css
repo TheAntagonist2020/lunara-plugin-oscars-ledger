@@ -51,7 +51,7 @@
 
 .llv-stage__screen {
     position: absolute;
-    z-index: -1;
+    z-index: -2;
     top: 0;
     right: 0;
     bottom: calc(var(--under) * -1);
@@ -99,6 +99,19 @@
     pointer-events: none;
 }
 
+/* On many screens the scene ends between 2 rows of pixels, and a thin line of its light would stand there. This covers the line. */
+.llv-stage__frame::after {
+    position: absolute;
+    z-index: -2;
+    top: 0;
+    bottom: calc(var(--under) * -1);
+    left: calc(34% - 1px);
+    width: 2px;
+    background: var(--llv-ground);
+    content: "";
+    pointer-events: none;
+}
+
 .llv-stage__inner {
     display: grid;
     grid-template-rows: auto 1fr;
@@ -118,7 +131,6 @@
     margin: 0;
     font-size: clamp(1.9rem, 1.1rem + 2vw, 3.6rem);
     text-align: left;
-    text-shadow: 0 1px 14px rgba(10, 21, 32, 0.75); /* A long name reaches into the scene. */
 }
 
 .llv .llv-stage__head .llv-dek {
@@ -270,6 +282,7 @@
     text-wrap: balance;
 }
 
+.llv .llv-year__state,
 .llv .llv-year__second,
 .llv .llv-year__fact,
 .llv .llv-year__note,
@@ -298,11 +311,42 @@
 /* On the stage */
 
 .llv-stage__scene > .llv-year {
+    --lines: calc(var(--tall) - 8 * var(--cq));
     display: grid;
     grid-template-columns: var(--won) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(var(--lines), 1fr) auto;
     column-gap: clamp(18px, 1.8vw, 44px);
     width: min(100%, 45 * var(--cq));
+}
+
+/*
+ * On a light scene the words bring their own dark ground, as soft as smoke. It is only the
+ * shadow of a box that stands outside of the screen: a browser leaves out the part of a shadow
+ * below its own box, and the edge of that part would show.
+ */
+@media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
+    .llv-stage__head .llv-title,
+    .llv-stage__scene .llv-year__words,
+    .llv-stage__scene .llv-year__also {
+        position: relative;
+    }
+
+    .llv-stage__head .llv-title::before,
+    .llv-stage__scene .llv-year__words::before,
+    .llv-stage__scene .llv-year__also::before {
+        --soft: clamp(22px, 2 * var(--cq), 54px);
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        right: calc(100vw + 0.5 * var(--soft));
+        bottom: calc(0.5 * var(--soft));
+        left: calc(0.5 * var(--soft) - 100vw);
+        box-shadow:
+            100vw 0 calc(1.5 * var(--soft)) calc(1.2 * var(--soft)) rgba(10, 21, 32, 0.5),
+            100vw 0 calc(4 * var(--soft)) calc(2.1 * var(--soft)) rgba(10, 21, 32, 0.54);
+        content: "";
+        pointer-events: none;
+    }
 }
 
 .llv-stage__scene .llv-year__number {
@@ -325,6 +369,10 @@
     align-self: end;
 }
 
+.llv-stage__scene .llv-year__front .llv-plate {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
 .llv-stage__scene .llv-year__tile.is-won .llv-plate {
     box-shadow: 0 0 0 1px var(--llv-gold), 0 24px 60px rgba(0, 0, 0, 0.45);
 }
@@ -334,8 +382,14 @@
     grid-column: 2;
     gap: 4px;
     align-content: start;
-    min-height: calc(var(--tall) - 8 * var(--cq));
+    place-self: start; /* Their ground is as large as they are. */
     padding-top: 12px;
+}
+
+/* Before the night: who stands in front has won nothing yet. */
+.llv-stage__scene .llv-year__state {
+    font-size: clamp(0.95rem, var(--cq), 1.4rem);
+    line-height: 1.3;
 }
 
 .llv-stage__scene .llv-year__winner {
@@ -429,7 +483,7 @@
 }
 
 /* Many nominees: their pictures in one row, and one line that names them all. */
-@media (min-width: 760px) and (orientation: landscape), (min-width: 1025px) {
+@media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-stage__scene > .llv-year.is-many:has(> .llv-year__also):not(.is-open) .llv-year__others :is(.llv-year__name, .llv-year__film) {
         display: none;
     }
@@ -467,14 +521,14 @@
 }
 
 /* 15 nominees or more, as for Original Score in the 1940s, take the whole width, so that each picture stays large enough. */
-@media (min-width: 760px) and (orientation: landscape), (min-width: 1025px) {
+@media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-stage__scene > .llv-year.is-many:has(> .llv-year__also) .llv-year__others:has(> :nth-child(15)) {
         max-width: var(--inside);
     }
 }
 
 /* A phone on its side: many nominees and their names take the whole width, over the dark foot of the scene. */
-@media (min-width: 760px) and (max-width: 1024px) and (orientation: landscape) {
+@media (min-width: 560px) and (max-width: 1024px) and (orientation: landscape) {
     .llv-stage__scene .llv-year__others .llv-year__tile {
         flex-basis: max(calc(var(--small) * 2 / 3), 10.4 * var(--cq));
         container-type: inline-size;
@@ -538,7 +592,7 @@
 }
 
 /* A year without a scene: its picture is larger, and it stands in the middle. */
-@media (min-width: 760px) and (orientation: landscape), (min-width: 1025px) {
+@media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-stage__scene > .llv-year.is-bare:not(.is-open) {
         --tall: clamp(250px, 42 * var(--sv), 860px);
         --won: calc(var(--tall) * 2 / 3);
@@ -583,7 +637,7 @@
     width: 100%;
 }
 
-.llv-stage__scene > .llv-year.is-open .llv-year__tile.is-won .llv-plate {
+.llv-stage__scene > .llv-year.is-open .llv-year__front .llv-plate {
     box-shadow: none;
 }
 
@@ -625,6 +679,7 @@
 }
 
 /* The words come after the picture. The first year stands there at once. */
+.is-moving > .llv-year .llv-year__words::before,
 .is-moving > .llv-year .llv-year__words > *,
 .is-moving > .llv-year .llv-year__others :is(.llv-year__name, .llv-year__film),
 .is-moving > .llv-year .llv-year__also {
@@ -1291,7 +1346,7 @@
  * edge, whole and without a shade, and the winner stands on its lower edge.
  */
 
-@media (max-width: 759px), (max-width: 1024px) and (orientation: portrait) {
+@media (max-width: 559px), (max-width: 1024px) and (orientation: portrait) {
     .llv.llv-stage {
         --face: 58px;
         --won: clamp(104px, 29 * var(--cq), 210px);
@@ -1345,16 +1400,23 @@
         background: linear-gradient(0deg, #0a1520, rgba(10, 21, 32, 0.35) 12%, transparent 30%);
     }
 
+    .llv-stage__frame::after {
+        z-index: 0;
+        top: -1px;
+        bottom: auto;
+        left: 0;
+        grid-row: 3; /* It begins where the scene ends. */
+        grid-column: 1;
+        width: 100%;
+        height: 2px;
+    }
+
     .llv-stage__scene {
         z-index: 1;
         grid-row: 3;
         min-height: 0;
         margin-top: calc(var(--lift) * -1);
         padding: 0 var(--llv-gutter);
-    }
-
-    .llv-stage__scene:has(> .llv-year.is-open) {
-        min-height: calc(var(--tall) + var(--small) + 60px); /* Nominees without a winner. */
     }
 
     .llv-stage__scene > .llv-year {
@@ -1520,7 +1582,10 @@
     .llv .llv-reel {
         padding: 10px var(--llv-gutter) 8px;
     }
+}
 
+/* The wall. A small phone that lies on its side also has 4 scenes in a row, so that a finger can hit them. */
+@media (max-width: 759px), (max-width: 1024px) and (orientation: portrait) {
     .llv-lights__group {
         flex: none;
         flex-wrap: nowrap;
@@ -1552,7 +1617,7 @@
 }
 
 /* A low screen gives the head less room, so the row of winners stands on the first screen too. */
-@media (min-width: 760px) and (orientation: landscape) and (max-height: 800px) {
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 800px) {
     .llv.llv-stage {
         --head: 130px;
     }
@@ -1571,7 +1636,84 @@
     }
 }
 
-@media (min-width: 760px) and (orientation: landscape), (min-width: 1025px) {
+/*
+ * A phone on its side: the winner in the scene, and the row of all winners below, fill one
+ * screen. So a tap in the row changes what the visitor sees. The other nominees stand there
+ * before the winner, and in the record.
+ */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 520px) {
+    .llv.llv-stage {
+        --head: 50px;
+        --face: 48px;
+        --space: 0px;
+        --names: 0px;
+        --low: clamp(128px, 100 * var(--sv) - var(--row) - 34px, 300px);
+        --tall: var(--low);
+    }
+
+    .llv-stage__scene > .llv-year.is-bare:not(.is-open) {
+        --tall: var(--low);
+    }
+
+    .llv-stage__inner {
+        min-height: 0;
+        padding-top: 10px;
+    }
+
+    .llv-stage__head {
+        padding-bottom: 6px;
+    }
+
+    .llv-stage__head > :is(.llv-trail, .llv-dek),
+    .llv-stage__scene .llv-year__night,
+    .llv-stage__scene > .llv-year:not(.is-open) .llv-year__others,
+    .llv .llv-stage__scene > .llv-year:not(.is-open) .llv-year__also {
+        display: none !important;
+    }
+
+    .llv-stage__screen {
+        left: 40%;
+    }
+
+    /* The words reach farther into the scene here. */
+    .llv-stage__screen::after {
+        background:
+            linear-gradient(90deg, #0a1520, rgba(10, 21, 32, 0.86) 14%, rgba(10, 21, 32, 0.56) 28%, rgba(10, 21, 32, 0.14) 42%, transparent 54%),
+            linear-gradient(0deg, #0a1520 4%, rgba(10, 21, 32, 0.72) 15%, rgba(10, 21, 32, 0.2) 30%, transparent 42%);
+    }
+
+    .llv-stage__frame::after {
+        left: calc(40% - 1px);
+    }
+
+    .llv-stage__scene {
+        min-height: 0;
+    }
+
+    .llv-stage__scene > .llv-year {
+        --lines: calc(var(--tall) - 2.2rem);
+        width: min(100%, 53 * var(--cq));
+    }
+
+    .llv-stage__scene .llv-year__digits {
+        font-size: 2.2rem;
+    }
+
+    .llv-stage__scene .llv-year__winner {
+        font-size: clamp(1.25rem, 2.75 * var(--cq), 1.55rem);
+    }
+
+    .llv-stage__scene .llv-year__winner.is-long {
+        font-size: clamp(1.1rem, 2.3 * var(--cq), 1.3rem);
+    }
+
+    .llv-stage__scene .llv-year__words {
+        gap: 1px;
+        padding-top: 4px;
+    }
+}
+
+@media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-category {
         margin-top: calc(-1 * min(4vw, 54px)); /* The theme leaves room for a title. Here the scene begins below the header. */
     }
@@ -1662,9 +1804,13 @@
     pointer-events: none;
 }
 
-@media (min-width: 760px) and (orientation: landscape), (min-width: 1025px) {
+@media (min-width: 560px) and (orientation: landscape), (min-width: 1025px) {
     .llv-theater .llv-stage__screen {
         left: 0;
+    }
+
+    .llv-theater .llv-stage__frame::after {
+        display: none;
     }
 
     .llv-theater .llv-stage__screen::after {
@@ -1678,32 +1824,24 @@
     }
 }
 
-/* A phone on its side: the winner and the row of all winners fill the screen. The other nominees stand there before the winner. */
-@media (min-width: 760px) and (orientation: landscape) and (max-height: 520px) {
-    .llv-theater .llv.llv-stage {
-        --bar: 0px;
-        --head: 14px;
-        --space: 0px;
-        --names: 0px;
-        --tall: clamp(120px, 100 * var(--sv) - var(--row) - 40px, 300px);
+/* A phone on its side has no room for the name of the race above the winner. */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 520px) {
+    .llv-theater .llv-stage__head {
+        display: none;
     }
 
-    .llv-theater .llv-stage__head,
-    .llv-theater .llv-year:not(.is-open) .llv-year__others,
-    .llv .llv-theater .llv-stage__scene > .llv-year:not(.is-open) .llv-year__also {
-        display: none !important;
+    .llv-theater .llv-stage__screen::after {
+        background:
+            linear-gradient(90deg, rgba(10, 21, 32, 0.94), rgba(10, 21, 32, 0.78) 26%, rgba(10, 21, 32, 0.42) 46%, transparent 66%),
+            linear-gradient(0deg, #0a1520 5%, rgba(10, 21, 32, 0.7) 17%, rgba(10, 21, 32, 0.16) 36%, transparent 48%);
     }
 
     .llv-theater .llv-stage__inner {
         grid-template-rows: 1fr;
     }
-
-    .llv-theater .llv-stage__scene {
-        min-height: 0;
-    }
 }
 
-@media (max-width: 759px), (max-width: 1024px) and (orientation: portrait) {
+@media (max-width: 559px), (max-width: 1024px) and (orientation: portrait) {
     /* A tall phone gives the winner more room. */
     .llv-theater .llv.llv-stage {
         --scene: min(56.25 * var(--cq), max(150px, 100 * var(--sv) - 490px));
@@ -1753,7 +1891,10 @@
         --llv-muted: #444;
     }
 
-    .llv-stage__screen::after {
+    .llv-stage__screen::after,
+    .llv-stage__head .llv-title::before,
+    .llv-stage__scene .llv-year__words::before,
+    .llv-stage__scene .llv-year__also::before {
         display: none;
     }
 }

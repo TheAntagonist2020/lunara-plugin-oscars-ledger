@@ -357,15 +357,97 @@ $check($texts($page, "//ul[{$has('llv-shelf')}]//a/@href") === array('https://ex
 
 /* ---- The weeks before the night, and a race without any picture ------------- */
 
-$next = aat_test_nominations();
+$next = aat_test_nominations(); // The nominees of the last night once more, and nobody has won.
 $GLOBALS['options']['aat_dataset_stamp'] = 'nominations';
+$past = array(); // What a person did until now in the races that have nominees: nominations and wins.
+foreach ($rows as $slug => $nights) {
+    foreach (array_merge(...array_values($nights)) as $row) {
+        if ($row['official'] && !in_array($row['class'], array('Special', 'SciTech'), true)) {
+            foreach (array_unique($row['people']) as $person) {
+                $past[$person] = array(($past[$person][0] ?? 0) + 1, ($past[$person][1] ?? 0) + (int) $row['winner']);
+            }
+        }
+    }
+}
+/** The row of the ledger that these words are about. */
+$row_of = function ($text, $records) use ($flat) {
+    $found = array_filter($records, function ($row) use ($text, $flat) {
+        return !array_filter(array_filter(array_merge(explode('|', $row['film']), explode('|', $row['nominees'] ?: $row['name']))), function ($said) use ($text, $flat) { return strpos($flat($text), $flat($said)) === false; });
+    });
+    return count($found) === 1 ? key($found) : -1;
+};
+$races = 0;
+foreach ($rows as $slug => $nights) {
+    $records = $nights[$next - 1] ?? array();
+    if (!$records || in_array($records[0]['class'], array('Special', 'SciTech'), true)) {
+        continue;
+    }
+    $races++;
+    list($html, $page) = $draw($slug);
+    $many = count($records);
+    $words = function ($year) use ($page, $texts, $has) { return $texts($page, "./div[{$has('llv-year__words')}]/*", $year); };
+    $steps = iterator_to_array($page->query('//a[@data-llv-go]'));
+    $turns = iterator_to_array($page->query("//template[@data-llv-turns]/div[{$has('llv-year')}]"));
+    $front = array();
+    foreach ($turns as $place => $turn) {
+        $said = $words($turn);
+        $front[$place] = $row_of(implode(' ', $said), $records);
+        $row = $records[$front[$place]] ?? array('films' => array(), 'people' => array());
+        $check($said[0] === 'Nominated. No winner yet.' && strpos($steps[$place]->getAttribute('title'), '2026: ' . $said[1]) === 0 && substr($steps[$place]->getAttribute('title'), -15) === '. No winner yet', "$slug: step $place says who stands in front: " . $steps[$place]->getAttribute('title'));
+        $check((int) $steps[$place]->getAttribute('data-llv-go') === $place && $steps[$place]->getAttribute('href') === "#ceremony-$next", "$slug: step $place has its place, and without the script it leads to the record");
+        $still = $turn->getAttribute('data-llv-still');
+        $check($still === '' || in_array($still, $row['films'], true), "$slug: behind {$said[1]} stands a scene of their film, not of $still");
+        $others = array_map(function ($text) use ($row_of, $records) { return $row_of($text, $records); }, $texts($page, "./ol[{$has('llv-year__others')}]/li", $turn));
+        sort($others);
+        $check($others === array_values(array_diff(array_keys($records), array($front[$place]))), "$slug: all others stand beside {$said[1]}");
+        $check($page->query("./ol[{$has('llv-year__front')}]/li", $turn)->length === 0 || $page->query('.//img', $steps[$place])->length === 1, "$slug: {$said[1]} has a picture in the row too");
+        if (count($row['people']) === 1 && strpos($row['people'][0], 'nm') === 0 && $slug !== 'best-picture') {
+            list($nominations, $wins) = $past[$row['people'][0]];
+            $counts = array(preg_match('/(\d+) earlier nomination/', implode(' ', $said), $found) ? (int) $found[1] : $wins, preg_match('/(\d+) earlier win/', implode(' ', $said), $found) ? (int) $found[1] : 0);
+            $check($counts === array($nominations, $wins), "$slug: the ledger has $nominations nominations and $wins wins, and the page says: " . implode(' ', $said));
+        }
+    }
+    sort($front);
+    $check($front === array_keys($records), "$slug: each nominee stands in front once: " . json_encode($front));
+    $check($page->query("//*[{$has('is-won')} and not(ancestor::div[{$has('llv-decade__record')}])]")->length === 0, "$slug: nobody has won");
+
+    // The page opens with the first of them, and its scene is in the page.
+    $stands = $page->query("//div[@data-llv-scene]/div[{$has('llv-year')}]")->item(0);
+    $still = $turns[0]->getAttribute('data-llv-still');
+    $check($words($stands) === $words($turns[0]) && $stands->getAttribute('data-llv-still') === $still && $still !== '', "$slug: the first nominee stands on the stage");
+    $check($page->query("//img[{$has('llv-stage__still')}]")->length === 1, "$slug: the page opens with a scene");
+
+    // The record has the night once. Behind it every year keeps its place: in the row, on the wall and in the lights.
+    $record = iterator_to_array($page->query("//div[{$has('llv-decade__record')}]/div[{$has('llv-year')}]"));
+    $check($words($record[0]) === array('No winner yet') && $page->query("./ol[{$has('llv-year__others')}]/li", $record[0])->length === $many, "$slug: the record has all nominees of the night");
+    $check(count($steps) === $many + count($record) - 1, "$slug: a step for each nominee and for each year before");
+    foreach (array_slice($record, 1) as $index => $year) {
+        $check((int) $year->getAttribute('data-llv-year') === $many + $index && $steps[$many + $index]->getAttribute('href') === '#' . $year->getAttribute('id'), "$slug: year $index before the night keeps its place");
+    }
+    $check(array_map('intval', $texts($page, "//ol[{$has('llv-decade__scenes')}]//@data-llv-scene")) === range($many, count($steps) - 1), "$slug: the wall shows the winners only");
+    $check(!array_filter($texts($page, '//@data-llv-light'), function ($on) use ($many) { return array_filter(explode(' ', $on), function ($place) use ($many) { return $place !== '' && (int) $place < $many; }); }), "$slug: a light shows winners only");
+    foreach ($page->query('//button[@data-llv-light]/template//a[@data-llv-scene]') as $card) {
+        $place = (int) $card->getAttribute('data-llv-scene');
+        $name = $texts($page, ".//span[{$has('llv-scene__name')}]", $card)[0];
+        $check($place >= $many || strpos(implode(' ', $words($turns[$place])), $name) !== false, "$slug: the scene \"$name\" leads to the nominee");
+    }
+}
+$check($races > 20, "$races races stand before a night");
+$turn = function ($slug, $place) use ($draw, $texts, $has) { return $texts($draw($slug)[1], "//template[@data-llv-turns]/div[$place]/div[{$has('llv-year__words')}]/*"); };
+foreach (array(
+    array('music-original-song', 1, array('Nominated. No winner yet.', "\u{201C}Dear Me\u{201D}", 'Diane Warren, for Diane Warren: Relentless', '17 earlier nominations, none of them won.')),
+    array('directing', 1, array('Nominated. No winner yet.', "Chlo\u{E9} Zhao", 'Hamnet', '2 earlier wins from 6 earlier nominations.')),
+    array('sound-mixing', 1, array('Nominated. No winner yet.', 'F1', 'Gareth John, Al Nelson, Gwendolyn Yates Whittle, Gary A. Rizzo and Juan Peralta', '4 nominations this year.')),
+    array('documentary-feature', 1, array('Nominated. No winner yet.', 'Come See Me in the Good Light', 'Ryan White, Jessica Hargrave, Tig Notaro and Stef Willen')),
+) as list($slug, $place, $expected)) {
+    $check($turn($slug, $place) === $expected, "$slug, nominee $place: " . json_encode($turn($slug, $place), JSON_UNESCAPED_UNICODE));
+}
 list($html, $page) = $draw('directing');
-$stands = "//div[@data-llv-scene]/div[{$has('llv-year')}]";
-$check($texts($page, "$stands//span[{$has('llv-year__digits')}]") === array('2026') && $page->query("$stands//*[{$has('is-won')}]")->length === 0 && $texts($page, "$stands/div[{$has('llv-year__words')}]/*") === array('No winner yet'), 'Before the night nobody has won: ' . json_encode($texts($page, "$stands/div[{$has('llv-year__words')}]/*")));
-$check($page->query("{$stands}[{$has('is-open')}]//li")->length === 5, 'The nominees stand side by side, also without the script');
 $check($texts($page, "//p[{$has('llv-dek')}]") === array('97 winners, 1928/29 to 2025.'), 'The winners end with the last night: ' . json_encode($texts($page, "//p[{$has('llv-dek')}]")));
 $check(strpos($head(), '1928/29 to 2026, with scenes from the films. The latest: Paul Thomas Anderson') !== false, $head());
-$check($texts($page, "//a[@data-llv-go='0']/@title") === array('2026: No winner yet'), json_encode($texts($page, "//a[@data-llv-go='0']/@title")));
+foreach (array('casting' => 'The first winner', 'short-subject-color' => 'Both winners', 'directing' => 'All 97 winners') as $slug => $title) {
+    $check($texts($draw($slug)[1], "//h2[@id='llv-scenes-title']") === array($title), "$slug: the wall says how many won: " . json_encode($texts($draw($slug)[1], "//h2[@id='llv-scenes-title']")));
+}
 
 // Most of the short films have a poster and no scene: then the wall shows whole posters, also in place of the few scenes.
 $shorts = array_values(array_unique(array_merge(...array_column(array_merge(...array_values($rows['short-subject-two-reel'])), 'films'))));

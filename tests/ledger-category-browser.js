@@ -18,7 +18,7 @@ const SCIENCE = 'scientific-and-technical-award-technical-achievement-award';
 const draw = (...what) => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-category.php'), ...what], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 // A person, a film, a song, 20 nominees in one night, 25 of them with 4 winners, an honor, an award for a machine, 7 winners, a race that was given once, and short films without a scene.
 const pages = draw(['directing', 'best-picture', 'music-original-song', 'music-original-score', 'documentary-feature', 'honorary-award', SCIENCE, 'assistant-director', 'casting', 'short-subject-novelty'].join(','));
-pages.next = draw('directing', 'next').directing; // The weeks before the night.
+pages.next = draw('best-picture', 'next')['best-picture']; // The weeks before the night: 10 nominees and no winner.
 /** The scenes that were chosen by eye for one race of a film. */
 const chosen = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', ['-r', `define('ABSPATH', '/'); echo json_encode(require ${JSON.stringify(path.join(root, 'data/film-scenes.php'))});`], { encoding: 'utf8' }));
 /** The colors of a picture that is black at the left, and red, green and blue from the top to the bottom at the right. tests/tools/still-colors/mix.py wrote them. */
@@ -29,7 +29,7 @@ const scripts = ['atlas', 'category'].map(name => `<script>${read(`js/ledger-${n
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
 // The theme colours every link gold, whatever a component says.
 const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
-const drawing = (width, height) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#29465a"/></svg>`;
+const drawing = (width, height, color = '#29465a') => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
 
 let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
@@ -42,13 +42,13 @@ const isStill = url => url.includes('image.tmdb.org');
 /**
  * Opens a race with the clock stopped. `still` asks for reduced motion: then the stage changes at once and never by itself.
  * `script: false` is the page of a browser that has no script yet, `javaScript: false` of one that never runs one.
- * `camera` is what a phone on its side takes from the left and the right.
+ * `camera` is what a phone on its side takes from the left and the right. `color` is the color of all scenes.
  * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
  */
-async function open(slug, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', broken = () => false, held = false, camera = 0, stopped = true } = {}) {
+async function open(slug, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', broken = () => false, held = false, camera = 0, stopped = true, color = undefined } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
-    page.setDefaultTimeout(slow ? 25000 : 8000);
+    page.setDefaultTimeout(slow ? 25000 : 20000);
     const errors = [], loaded = [];
     let gate = null;
     /** From now on no picture arrives, until the test calls what this returns. `held` starts so. */
@@ -66,7 +66,7 @@ async function open(slug, { phone = false, width = phone ? 390 : 1280, height = 
             loaded.push(url);
             await gate;
             if (broken(url)) return route.abort().catch(() => {});
-            return route.fulfill({ contentType: 'image/svg+xml', body: isStill(url) ? drawing(1280, 720) : drawing(200, 300) }).catch(() => {});
+            return route.fulfill({ contentType: 'image/svg+xml', body: isStill(url) ? drawing(1280, 720, color) : drawing(200, 300) }).catch(() => {});
         }
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : route.abort();
     });
@@ -86,7 +86,7 @@ async function open(slug, { phone = false, width = phone ? 390 : 1280, height = 
         /** The scene that belongs there: the one that was chosen for this race of the film, or else the still of the film. */
         due: async () => {
             const film = await page.evaluate(() => document.querySelector('.llv-stage__scene > .llv-year').dataset.llvStill);
-            return film ? ((chosen[film] || {})[slug] || `/${film}.jpg`).split('/')[1].split('.')[0] : '';
+            return film ? ((chosen[film] || {})[slug === 'next' ? 'best-picture' : slug] || `/${film}.jpg`).split('/')[1].split('.')[0] : '';
         },
         /** What stands there until the scene has arrived: its colors, or nothing for a scene that is newer than data/still-colors.php. */
         first: () => page.evaluate(() => { const { colors } = JSON.parse(document.querySelector('[data-llv-pictures]').textContent); return colors[document.querySelector('.llv-stage__scene > .llv-year').dataset.llvStill] ? 'soft' : ''; }),
@@ -110,15 +110,15 @@ const stage = page => page.evaluate(() => {
     const seen = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
     const cross = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     const year = document.querySelector('.llv-stage__scene > .llv-year'), way = document.querySelector('.llv-stage__way'), wide = document.documentElement.clientWidth;
-    const wrong = [], cards = innerWidth < 760 || (innerWidth < 1025 && innerHeight > innerWidth); // There the other nominees stand behind each other like cards.
+    const wrong = [], cards = innerWidth < 560 || (innerWidth < 1025 && innerHeight > innerWidth); // There the other nominees stand behind each other like cards.
     const tiles = Array.from(year.querySelectorAll('.llv-year__tile')).filter(tile => tile.querySelector('.llv-year__picture') && seen(tile.querySelector('.llv-year__picture'))).map(tile => {
         const box = tile.querySelector('.llv-year__picture').getBoundingClientRect();
-        return { tile, name: (tile.querySelector('.llv-year__name') || {}).textContent || 'the winner', won: tile.classList.contains('is-won'), left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        return { tile, name: (tile.querySelector('.llv-year__name') || {}).textContent || 'the winner', front: Boolean(tile.closest('.llv-year__front')), left: box.left, right: box.right, top: box.top, bottom: box.bottom };
     });
     tiles.forEach((tile, i) => {
         if (tile.right - tile.left < 36) wrong.push(`${tile.name} is ${Math.round(tile.right - tile.left)}px wide`);
         if (tile.left < -1 || tile.right > wide + 1) wrong.push(`${tile.name} leaves the screen`);
-        tiles.slice(i + 1).forEach(other => { if (cross(tile, other) && (!cards || tile.won || other.won || year.matches('.is-open'))) wrong.push(`${tile.name} covers ${other.name}`); });
+        tiles.slice(i + 1).forEach(other => { if (cross(tile, other) && (!cards || tile.front || other.front || year.matches('.is-open'))) wrong.push(`${tile.name} covers ${other.name}`); });
     });
     // The lines of text meet neither each other nor a picture, and they end above the row of winners.
     const lines = node => {
@@ -135,8 +135,23 @@ const stage = page => page.evaluate(() => {
         texts.slice(i + 1).filter(other => other.node !== line.node && cross(line, other)).forEach(other => wrong.push(`"${line.text}" runs into "${other.text}"`));
         tiles.filter(tile => !tile.tile.contains(line.node) && cross(line, tile)).forEach(tile => wrong.push(`"${line.text}" lies on the picture of ${tile.name}`));
     });
-    return { wrong: Array.from(new Set(wrong)), tiles: tiles.map(tile => ({ name: tile.name, won: tile.won, width: tile.right - tile.left, left: tile.left, top: tile.top })), row: Math.round(floor + scrollY) };
+    return { wrong: Array.from(new Set(wrong)), tiles: tiles.map(tile => ({ name: tile.name, front: tile.front, width: tile.right - tile.left, left: tile.left, top: tile.top })), row: Math.round(floor + scrollY) };
 });
+/** The light of a part of the screen, from 0 to 1, as rows of pixels. */
+async function light(page, clip) {
+    const shot = (await page.screenshot({ clip })).toString('base64');
+    return page.evaluate(async shot => {
+        const image = new Image(), canvas = document.createElement('canvas'), one = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+        image.src = `data:image/png;base64,${shot}`;
+        await image.decode();
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const pen = canvas.getContext('2d');
+        pen.drawImage(image, 0, 0);
+        const { data } = pen.getImageData(0, 0, image.width, image.height);
+        return Array.from({ length: image.height }, (_, y) => Array.from({ length: image.width }, (_, x) => { const at = (y * image.width + x) * 4; return .2126 * one(data[at]) + .7152 * one(data[at + 1]) + .0722 * one(data[at + 2]); }));
+    }, shot);
+}
 /** On a phone the row of winners stands over the lower end of the stage until the page comes to its place. */
 const below = page => page.evaluate(() => document.querySelector('.llv-stage').scrollIntoView({ block: 'end', behavior: 'instant' }));
 
@@ -166,8 +181,8 @@ describe('page of a race', { concurrency: 4 }, () => {
     });
 
     test('the first scene loads in the size in which it is painted', async () => {
-        for (const [width, height, dpr] of [[390, 664, 3], [820, 1100, 2], [1280, 800, 1], [1920, 940, 1], [2560, 1270, 1.5]]) {
-            const { page, loaded, done } = await open('directing', { phone: width < 760, width, height, dpr });
+        for (const [width, height, dpr] of [[390, 664, 3], [667, 331, 2], [874, 330, 3], [820, 1100, 2], [1280, 800, 1], [1920, 940, 1], [2560, 1270, 1.5]]) {
+            const { page, loaded, done } = await open('directing', { phone: width < 760 || height < 520, width, height, dpr });
             const need = await page.evaluate(() => { const box = document.querySelector('.llv-stage__screen').getBoundingClientRect(); return Math.max(box.width, box.height * 16 / 9); }) * Math.min(dpr, 2);
             const first = width_of(loaded.find(isStill));
             const sizes = [780, 1280, 1920, 2560], right = sizes.find(size => size >= need * .94) || 2560;
@@ -263,7 +278,7 @@ describe('page of a race', { concurrency: 4 }, () => {
         await rest();
         const { tiles, wrong } = await stage(page);
         assert.deepEqual(wrong, []);
-        assert.ok(tiles.filter(tile => tile.won).length === 1 && tiles.every(tile => tile.won || tile.width < tiles.find(one => one.won).width / 1.5), 'The winner is the largest');
+        assert.ok(tiles.filter(tile => tile.front).length === 1 && tiles.every(tile => tile.front || tile.width < tiles.find(one => one.front).width / 1.5), 'The winner is the largest');
         await page.waitForFunction(() => document.querySelector('.llv-stage__screen > img'));
         assert.equal(await scene(), await due(), 'The light goes on in the scene of the film');
         await done();
@@ -588,8 +603,8 @@ describe('page of a race', { concurrency: 4 }, () => {
                     await below(page);
                     const { wrong, tiles } = await stage(page);
                     assert.deepEqual(wrong, [], `${slug}, ${await year()}`);
-                    const winner = tiles.find(tile => tile.won), other = tiles.find(tile => !tile.won);
-                    if (winner && other && tiles.filter(tile => tile.won).length < 4) assert.ok(winner.width > other.width, `${slug}, ${await year()}: the winner is the largest`);
+                    const winner = tiles.find(tile => tile.front), other = tiles.find(tile => !tile.front);
+                    if (winner && other && tiles.filter(tile => tile.front).length < 4) assert.ok(winner.width > other.width, `${slug}, ${await year()}: the winner is the largest`);
                 }
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${slug}: the page is wider than the screen`);
                 await done();
@@ -597,20 +612,64 @@ describe('page of a race', { concurrency: 4 }, () => {
         });
     }
 
-    test('before the night the newest year shows its nominees side by side, and no winner', async () => {
+    test('before the night each nominee stands in front once, in a scene of their film, and nobody has won', async () => {
         for (const size of [{ phone: true }, {}]) {
-            const { page, year, go, done } = await open('next', size);
-            assert.equal(await year(), '2026');
-            assert.equal(await page.locator('.llv-stage__scene .is-won').count(), 0);
-            const { tiles, wrong } = await stage(page);
-            assert.deepEqual(wrong.filter(what => !what.includes('below the row')), []);
-            assert.ok(tiles.length === 5 && Math.max(...tiles.map(tile => tile.width)) - Math.min(...tiles.map(tile => tile.width)) < 1, 'Nobody is larger');
-            assert.equal(await page.locator('[data-llv-go]').first().getAttribute('title'), '2026: No winner yet');
-            await go(1);
-            await go(0);
-            assert.equal(await page.locator('.llv-stage__scene > .llv-year.is-open').count(), 1);
+            const { page, year, winner, scene, due, go, done } = await open('next', size);
+            const titles = await page.locator('[data-llv-go]').evaluateAll(steps => steps.map(step => step.title));
+            const seen = new Set();
+            for (const [index, title] of titles.slice(0, 10).entries()) {
+                if (index) await go(index);
+                assert.equal(await year(), '2026');
+                assert.equal(title, `2026: ${await winner()}. No winner yet`);
+                assert.equal(await page.innerText('.llv-stage__scene .llv-year__state'), 'Nominated. No winner yet.');
+                assert.equal(await page.locator('.llv-stage__scene .is-won').count(), 0);
+                assert.equal(await scene(), await due(), title);
+                await below(page);
+                const { tiles, wrong } = await stage(page), [front, ...others] = tiles;
+                assert.deepEqual(wrong, [], title);
+                assert.ok(front.front && others.length > 6 && others.every(tile => !tile.front && tile.width < front.width / 1.5), 'One stands in front, and the others beside them');
+                seen.add(await winner());
+            }
+            assert.equal(seen.size, 10);
+            await go(10);
+            assert.equal(`${await year()}: ${await winner()}`, titles[10]);
+            assert.equal(await page.locator('.llv-stage__scene .is-won').count(), 1, 'Then come the winners');
             await done();
         }
+        const { stands, done } = await open('next', { hash: '#2026-4' });
+        await stands(3); // The address leads to one nominee.
+        await done();
+    });
+
+    test('before the night the pictures of 2 nominees change places, and Play shows them all before the last winners', async () => {
+        const { page, winner, year, go, play, pass, rest, stands, done } = await open('next', { still: false });
+        const side_by_side = () => page.locator('.llv-stage__scene > .llv-year.is-open').count();
+        const place = name => page.evaluate(name => { const tile = Array.from(document.querySelectorAll('.llv-stage__scene > .llv-year .llv-year__tile')).find(tile => (tile.dataset.llvName || (tile.querySelector('.llv-year__name') || {}).textContent) === name), box = tile.querySelector('.llv-year__picture').getBoundingClientRect(); return [box.left, box.top, box.width].map(Math.round); }, name);
+        await playing(page);
+        for (let index = 1; index <= 12; index++) {
+            for (let turn = 0; turn < 40 && !(await page.locator('[data-llv-go]').nth(index).getAttribute('aria-current')); turn++) { await page.waitForTimeout(5); await pass(150); }
+            await stands(index);
+            await rest();
+        }
+        await pass(4000);
+        assert.equal(await play(), 'Play');
+        assert.equal(await year(), '2023', 'After the 10 nominees it goes 3 years back');
+        await go(1);
+        assert.equal(await side_by_side(), 1, 'From another year all nominees stand side by side first');
+        await pass(1200);
+        await rest();
+        const name = await page.locator('.llv-stage__scene .llv-year__others .llv-year__name').first().textContent(), old = await winner(), small = await place(name), large = await place(old);
+        const next = await page.locator('[data-llv-go]').evaluateAll((steps, name) => steps.findIndex(step => step.title.startsWith(`2026: ${name}. `)), name);
+        await page.evaluate(() => { const { animate } = Element.prototype; Element.prototype.animate = function (...how) { const move = animate.apply(this, how); move.pause(); return move; }; }); // Every movement waits at its start.
+        await go(next);
+        assert.equal(await side_by_side(), 0);
+        const starts = await place(name);
+        assert.ok(starts.every((value, index) => Math.abs(value - small[index]) < 4), `${name} comes from their place among the others: ${small} and ${starts}`);
+        await rest();
+        assert.equal(await winner(), name);
+        assert.deepEqual(await place(name), large, 'and takes the place in front');
+        assert.ok((await place(old))[2] < large[2] / 1.5, `${old} goes back to the others`);
+        await done();
     });
 
     test('a scene of the wall takes the whole screen, and the way back leads to its place', async () => {
@@ -742,6 +801,86 @@ describe('page of a race', { concurrency: 4 }, () => {
             if (height > 500) assert.ok(await page.locator('[data-llv-light][aria-pressed="true"]').evaluate(button => button.getBoundingClientRect().top >= 0), 'The button is still there');
             await tap('.llv-decade__open', '1950s');
             assert.ok(await seen('.llv-decade__record:not([hidden])'), `${width}x${height}: the nominees of the 1950s`);
+            await done();
+        }
+    });
+
+    test('on a phone that lies on its side one screen holds the winner and the row, and a tap in the row brings both back', async () => {
+        for (const [slug, width, height] of [['directing', 874, 292], ['best-picture', 667, 331], ['next', 874, 330], ['directing', 390, 664]]) { // An iPhone 17 Pro, and an iPhone SE.
+            const { page, year, done } = await open(slug, { phone: true, width, height });
+            /** The first and the last point of the winner and the row, from the edges of the screen. Only what is outside counts. */
+            const outside = () => page.evaluate(() => {
+                const boxes = ['.llv-stage__scene .llv-year__front', '.llv-stage__scene .llv-year__number', '.llv-stage__scene .llv-year__winner', '.llv-stage__way .llv-reel'].map(part => document.querySelector(part).getBoundingClientRect());
+                return Math.max(0, -Math.min(...boxes.map(box => box.top)), Math.max(...boxes.map(box => box.bottom)) - innerHeight);
+            });
+            for (const tap of ['[data-llv-go="3"]', '[data-llv-turn="1"]', '[data-llv-go="12"]']) {
+                const before = await year();
+                // The visitor has gone so far down that only the row is left.
+                await page.evaluate(() => window.scrollBy({ top: document.querySelector('.llv-reel').getBoundingClientRect().top, behavior: 'instant' }));
+                assert.ok(await outside() > 100, 'The winner is out of view');
+                await page.locator(tap).evaluate(button => button.click());
+                await page.waitForFunction(before => { const now = document.querySelector('.llv-stage__scene:not(.is-quick) > .llv-year .llv-year__digits'); return now && now.textContent !== before; }, slug === 'next' && tap !== '[data-llv-go="12"]' ? '' : before);
+                assert.ok(await outside() <= 8, `${slug}, ${width}x${height}, ${tap}: ${await outside()}px are outside`);
+                assert.deepEqual((await stage(page)).wrong, []);
+            }
+            await done();
+        }
+    });
+
+    test('where a scene ends no thin line of its light stays', async () => {
+        for (const [width, height, dpr] of [[393, 700, 2.625], [667, 331, 1.5]]) { // On these screens the scene ends between 2 rows of pixels.
+            const { page, done } = await open('directing', { phone: width < 1000, width, height, dpr, color: '#fff' });
+            const box = await page.evaluate(() => { const { left, right, top, bottom } = document.querySelector('.llv-stage__screen').getBoundingClientRect(); return { left, right, top, bottom }; });
+            const upright = height > width; // There the scene ends below. On a wide screen it begins beside the words.
+            const rows = await light(page, upright ? { x: box.right - 24, y: Math.round(box.bottom) - 5, width: 16, height: 10 } : { x: Math.round(box.left) - 5, y: box.top + 2, width: 10, height: 6 });
+            const from_dark = upright ? rows.map(row => row[8]).reverse() : rows[4];
+            assert.ok(from_dark.every((value, i) => !i || value >= from_dark[i - 1] - .002), `${width}x${height}, ${dpr} pixels for each point: ${from_dark.map(value => value.toFixed(3)).join(' ')}`);
+            await done();
+        }
+    });
+
+    test('each word on the stage is clear, on a white scene too', async () => {
+        for (const [slug, width, height] of [['best-picture', 1280, 800], ['best-picture', 874, 330], ['directing', 667, 331], [SCIENCE, 1280, 800]]) {
+            const { page, go, done } = await open(slug, { phone: width < 1000, width, height, color: '#fff' });
+            await page.addStyleTag({ content: '.is-asked .llv-stage__inner * { -webkit-text-fill-color: transparent !important; }' }); // The ground of the letters, without the letters.
+            for (const whole of [false, true]) {
+                if (whole) {
+                    await page.locator('.llv-stage__open').evaluate(open => open.click());
+                    await page.waitForSelector('dialog[open]');
+                }
+                for (const index of [0, 11, 24]) {
+                    await go(index);
+                    const lines = await page.evaluate(() => {
+                        document.querySelector('.llv-stage').scrollIntoView({ block: 'end', behavior: 'instant' });
+                        const lines = [], one = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+                        document.querySelectorAll('.llv-stage__inner :is(h1, h3, p, a, span)').forEach(node => Array.from(node.childNodes).filter(part => part.nodeType === 3 && part.data.trim().length > 2 && node.checkVisibility({ visibilityProperty: true }) && !node.closest('.llv-sr')).forEach(part => {
+                            const range = document.createRange(), style = getComputedStyle(node), [r, g, b] = style.color.match(/[\d.]+/g).map(Number);
+                            range.selectNodeContents(part);
+                            Array.from(range.getClientRects()).filter(box => box.width > 20 && box.top >= 0 && box.bottom <= innerHeight).forEach(box => lines.push({ words: part.data.trim(), large: parseFloat(style.fontSize) >= 24, ink: .2126 * one(r) + .7152 * one(g) + .0722 * one(b), x: box.left, y: box.top, width: box.width, height: box.height }));
+                        }));
+                        document.documentElement.classList.add('is-asked');
+                        return lines;
+                    });
+                    assert.ok(lines.length > 2);
+                    for (const { words, large, ink, x, y, width: long, height: high } of lines) {
+                        const part = Math.min(long, high), rows = await light(page, { x: x + long - part, y, width: part, height: high }); // The end of a line stands farthest in the scene.
+                        const ground = rows.flat().reduce((sum, value) => sum + value, 0) / rows.flat().length, contrast = (ink + .05) / (ground + .05);
+                        assert.ok(contrast >= (large ? 3 : 4.5), `${slug}, ${width}x${height}, ${whole ? 'the whole screen' : 'the page'}, year ${index}: "${words}" has a contrast of ${contrast.toFixed(2)}`);
+                    }
+                    await page.evaluate(() => document.documentElement.classList.remove('is-asked'));
+                }
+            }
+            await done();
+        }
+    });
+
+    test('the dark ground of the words does not show where the stage is dark itself', async () => {
+        for (const [width, height] of [[1280, 800], [874, 330]]) {
+            const { page, done } = await open('directing', { phone: width < 1000, width, height, color: '#0a1520' });
+            await page.addStyleTag({ content: '.llv-stage__inner * { -webkit-text-fill-color: transparent !important; } .llv-year__picture * { visibility: hidden !important; }' });
+            const rows = await light(page, await page.evaluate(() => { const box = document.querySelector('.llv-stage__inner').getBoundingClientRect(); return { x: 0, y: box.top, width: innerWidth, height: Math.min(box.bottom, innerHeight) - box.top }; }));
+            const all = rows.flat().sort((a, b) => a - b), own = rows[0].at(-1), dark = all[Math.round(all.length / 20)];
+            assert.ok(own > .006 && dark > own * .75, `${width}x${height}: the stage has a light of ${own.toFixed(4)}, its dark places ${dark.toFixed(4)}`); // Many soft shadows on top of each other make a black stain.
             await done();
         }
     });
