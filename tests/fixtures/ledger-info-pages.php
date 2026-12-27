@@ -17,13 +17,6 @@ foreach (array('film-stills', 'scenes', 'ledger-live', 'ceremonies-page', 'about
     require_once dirname(__DIR__, 2) . '/includes/class-aat-' . $class . '.php';
 }
 
-function wp_get_attachment_image($id, $size, $icon, $attributes) {
-    $html = '<img src="' . esc_attr(wp_get_attachment_image_url($id, $size)) . '" width="200" height="300"';
-    foreach ($attributes as $name => $value) {
-        $html .= ' ' . $name . '="' . esc_attr($value) . '"';
-    }
-    return $html . '>';
-}
 function selected($actual, $expected, $echo = true) { return (string) $actual === (string) $expected ? ' selected="selected"' : ''; }
 function checked($actual, $expected = true, $echo = true) { return $actual == $expected ? ' checked="checked"' : ''; }
 function _n($one, $many, $number) { return (int) $number === 1 ? $one : $many; }

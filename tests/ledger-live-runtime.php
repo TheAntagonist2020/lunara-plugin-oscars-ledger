@@ -9,6 +9,7 @@
  */
 
 require __DIR__ . '/ledger-sqlite-fixture.php';
+require dirname(__DIR__) . '/includes/class-aat-scenes.php';
 require dirname(__DIR__) . '/includes/class-aat-ledger-live.php';
 
 class AAT_Test_Query {
@@ -174,7 +175,18 @@ $race = $open('oscars/race/')['html'];
 foreach ($atlas['leaders'] as $leader) {
     $check(strpos($race, '/name/' . $leader[0] . '/') !== false && strpos($race, esc_html($leader[1])) !== false, 'The Race must print its standings: ' . $leader[1]);
 }
-$check(substr_count($open('oscars/play/')['html'], 'llv-years__item') === count($atlas['ceremonies']), 'Beat the Academy must link every ceremony.');
+$document = new DOMDocument();
+@$document->loadHTML('<?xml encoding="utf-8"?>' . $open('oscars/play/97/')['html']);
+$play = new DOMXPath($document);
+$years = $play->query('//a[contains(@class, "llv-years__item")]');
+$check(array_map(function ($link) { return basename($link->getAttribute('href')); }, iterator_to_array($years)) === array_map('strval', array_reverse(array_column($atlas['ceremonies'], 0))), 'Beat the Academy must link every ceremony, the newest first.');
+foreach ($years as $link) {
+    $check(trim($play->query('.//*[@class="llv-years__film"]', $link)->item(0)->textContent) !== '' && $play->query('.//img', $link)->length === 1, 'Each year must have a scene and the name of its film.');
+}
+foreach ($play->query('//ul[@class="llv-years__row"]') as $row) {
+    $check($play->query('./li', $row)->length >= 5 && $row->getAttribute('aria-label') !== '', 'A row of years must hold 5 pictures or more, and say which years.');
+}
+$check($play->query('//a[@aria-current="page" and contains(@class, "llv-years__item")]')->length === 1, 'The wall must mark the year of the page.');
 $check(substr_count($open('oscars/wall/')['html'], 'data-llv-spot=') === count(AAT_Ledger_Live::SPOTLIGHTS), 'Every spotlight of the Wall must be in the ledger.');
 $check(substr_count($open('oscars/connect/')['html'], 'data-llv-example=') === count(AAT_Ledger_Live::PAIRS), 'Every example of Connect must be in the ledger.');
 
