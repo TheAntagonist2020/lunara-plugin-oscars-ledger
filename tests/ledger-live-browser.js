@@ -69,15 +69,21 @@ const paint = page => page.evaluate(() => {
     for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 40) { if (pixels[i] > pixels[i + 2] + 40) gold++; else other++; }
     return { gold, other };
 });
-/** Where a picture does not come: how many such places there are, and how many show a box or letters. */
-const bare = page => page.evaluate(() => {
-    const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
-    const seen = places.filter(place => {
-        const look = getComputedStyle(place);
-        return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
-    });
-    return { places: places.length, seen: seen.length };
-});
+/** Where a picture does not come: how many such places there are, and how many show a box or letters after all answers. */
+async function bare(page) {
+    for (const end = Date.now() + 10000;;) { // A place keeps its box until the answer about its picture is here.
+        const found = await page.evaluate(() => {
+            const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
+            const seen = places.filter(place => {
+                const look = getComputedStyle(place);
+                return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
+            });
+            return { places: places.length, seen: seen.length };
+        });
+        if (!found.seen || Date.now() > end) return found;
+        await new Promise(go => setTimeout(go, 50));
+    }
+}
 const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
 const inWords = n => n.toLocaleString('en-US');
 const nominations = data.atlas.race.length - data.atlas.unofficial.length;
@@ -416,9 +422,9 @@ describe('live ledger', { concurrency: 4 }, () => {
         const { page, done } = await open('play/97', { phone: true, still: false, stopped: false });
         await page.waitForSelector('[data-llv-card]');
         const year = page.locator('.llv-years__item[href$="/play/57/"]');
-        const place = () => year.evaluate(link => { const box = link.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.top)]; });
+        const place = () => year.evaluate(link => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => { const box = link.getBoundingClientRect(); done([Math.round(box.left), Math.round(box.top)]); }))));
         await year.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
-        // The rows arrive from the sides, so the place is known when the row stands still.
+        // The rows arrive from the sides, so the place is known when the row stands still. The engine of Safari moves it in its next frame, and on a busy machine that takes a while.
         let left = [], next = await place();
         while (String(left) !== String(next)) { left = next; await new Promise(resolve => setTimeout(resolve, 150)); next = await place(); }
         await year.click();
