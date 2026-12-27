@@ -392,15 +392,15 @@
                 .then(function (answer) {
                     some.forEach(function (id) {
                         const url = String((answer.faces || {})[id] || '');
-                        batch.get(id)(/^https:\/\//.test(url) ? url : '');
+                        batch.get(id)(/^https:\/\//.test(url) ? { url: url, set: String((answer.sets || {})[id] || '') } : null);
                     });
                 });
         }
     }
 
-    /** The poster or portrait the site holds for an IMDb ID, or ''. */
+    /** The poster or portrait the site holds for an IMDb ID, with its other widths, or null. */
     function face(endpoint, id) {
-        if (!endpoint || !/^(tt|nm)\d{6,10}$/.test(id)) return Promise.resolve('');
+        if (!endpoint || !/^(tt|nm)\d{6,10}$/.test(id)) return Promise.resolve(null);
         if (!faceUrls.has(id)) {
             faceUrls.set(id, new Promise(function (resolve) {
                 waiting.set(id, resolve);
@@ -419,10 +419,10 @@
         const box = el('span', 'llv-plate' + (className ? ' ' + className : ''));
         box.setAttribute('aria-hidden', 'true');
         const bare = function () { box.classList.add('is-bare'); };
-        face(endpoint, entity.id).then(function (url) {
-            return url || face(endpoint, entity.poster);
-        }).then(function (url) {
-            if (!url) { bare(); return; }
+        face(endpoint, entity.id).then(function (picture) {
+            return picture || face(endpoint, entity.poster);
+        }).then(function (picture) {
+            if (!picture) { bare(); return; }
             if (!box.isConnected && !box.parentNode) return;
             const img = el('img', 'llv-plate__img');
             img.alt = '';
@@ -431,7 +431,11 @@
             img.height = 300;
             img.addEventListener('load', function () { box.classList.add('has-image'); });
             img.addEventListener('error', function () { img.remove(); bare(); });
-            img.src = url;
+            if (picture.set) {
+                img.sizes = (box.offsetWidth || 100) + 'px';
+                img.srcset = picture.set;
+            }
+            img.src = picture.url;
             box.appendChild(img);
         });
         return box;

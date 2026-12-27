@@ -6,7 +6,8 @@
  *
  *   categories                          templates/hub-page.php, the index of the categories
  *   category premium|generic [full]     hub-page.php for best-picture or sound; "full" sets ?history=full
- *   title poster|noposter|unofficial    templates/entity-page.php; "unofficial" has a win, a nomination and a write-in
+ *   title poster|noposter|nominee|unofficial  templates/entity-page.php; "nominee" has no poster, but a nominee with a
+ *                                       portrait; "unofficial" has a win, a nomination and a write-in
  *   name portrait|noportrait|unofficial templates/entity-page.php; "unofficial" was only considered
  *   company                             templates/entity-page.php
  *   stylesheets hub|entity|landing|table   prints the plugin stylesheets that route kind loads, in cascade
@@ -760,7 +761,12 @@ switch ($route) {
         $template = 'hub-page.php';
         break;
     case 'title':
-        $GLOBALS['query'] = array('aat_entity' => 'title', 'aat_entity_id' => array('noposter' => 'tt0001001', 'unofficial' => 'tt0007001')[$variant] ?? 'tt0098000');
+        $GLOBALS['query'] = array('aat_entity' => 'title', 'aat_entity_id' => array('noposter' => 'tt0001001', 'nominee' => 'tt0001001', 'unofficial' => 'tt0007001')[$variant] ?? 'tt0098000');
+        if ($variant === 'nominee') {
+            class AAT_Ledger_Media {
+                public static function nominee($film) { return array('attachment' => 9001, 'url' => '', 'kind' => 'portrait', 'person' => 'nm0001009'); }
+            }
+        }
         $template = 'entity-page.php';
         break;
     case 'name':
