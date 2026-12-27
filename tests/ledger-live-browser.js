@@ -422,6 +422,11 @@ describe('live ledger', { concurrency: 4 }, () => {
         assert.ok(way.every(one => one.empty < 0.6), 'A scene that glides leaves no part of its place empty ' + JSON.stringify(way));
         assert.ok(way[0].larger > 10 && way.at(-1).larger < 1, 'The scenes glide while the wall comes, and at the end of the page each one fits its place ' + JSON.stringify(way));
         assert.deepEqual([...new Set(await page.locator('.llv-years__row').evaluateAll(rows => rows.map(row => Math.round(row.firstElementChild.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft))))], [0], 'The places of a row stand still');
+        // Safari on an iPhone stops a moving picture that a finger touches. So a finger finds the link, also at the upper edge of a scene.
+        assert.equal(await page.locator('.llv-years__row').last().locator('.llv-years__item').first().evaluate(link => {
+            const box = link.getBoundingClientRect();
+            return document.elementFromPoint(box.left + 20, box.top + 8) === link;
+        }), true, 'A finger on a scene finds its link');
         const seen = await page.locator('.llv-years__item[aria-current="page"]').evaluate(link => {
             const box = link.getBoundingClientRect(), row = link.closest('ul');
             return { left: box.left, right: innerWidth - box.right, slides: row.scrollWidth > row.clientWidth * 2, film: link.querySelector('.llv-years__film').offsetHeight };

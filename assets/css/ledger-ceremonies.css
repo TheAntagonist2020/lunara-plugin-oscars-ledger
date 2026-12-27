@@ -528,9 +528,11 @@ body.aat-shell-page .site-main:has(> .llv-ceremonies) {
     visibility: hidden;
 }
 
+/* The next digit waits below. In some fonts its top stands a little above its line, so this window ends before it. */
 .llv-reel__digit {
     display: block;
-    height: 1em;
+    height: 0.97em;
+    margin-bottom: 0.03em;
     overflow: hidden;
 }
 

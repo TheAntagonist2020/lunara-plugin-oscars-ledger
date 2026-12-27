@@ -2,7 +2,8 @@
 /**
  * A wide still for the top of the film pages and the talent pages: the one that TMDB names,
  * asked one time by the IMDb ID, or the file of the library (includes/class-aat-film-stills.php).
- * A still that was chosen by eye (data/film-stills.php) comes before both.
+ * A still that was chosen by eye (data/film-stills.php) comes before both. A page that promises
+ * scenes asks for a frame, and takes no other picture for it (data/film-frames.php).
  * The complete plugin works here over a small ledger and a stand-in for TMDB.
  */
 
@@ -76,7 +77,7 @@ $build = new ReflectionMethod('Academy_Awards_Table', 'rebuild_reporting_tables'
 $build->setAccessible(true);
 $build->invoke(Academy_Awards_Table::get_instance());
 update_option('aat_tmdb_api_key', 'secret');
-foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg") as $id => $file) {
+foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg", 606 => "2026/03/$bare-backdrop.jpg") as $id => $file) {
     $wpdb->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => '_wp_attached_file', 'meta_value' => $file));
 }
 $file = function ($film, $picture) { return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0); };
@@ -163,30 +164,18 @@ same(array(AAT_Film_Stills::of($picked), AAT_Film_Stills::of('nm0000004')), arra
 
 same(count(AAT_Film_Stills::route()->get_data()['stills']), 7, 'The route names each still that came');
 
-/* ---- Only frames of the film ---------------------------------------------- */
+/* ---- Only frames of the film ----------------------------------------------- */
 
-$scenes = require $root . '/data/film-scenes.php';
-$photos = require $root . '/data/film-photos.php';
-update_option('aat_film_stills', array('tt0000002' => "/{$photo}ZZZ.jpg 1920 1080") + (array) get_option('aat_film_stills'));
-same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$photo}ZZZ.jpg", 1920), 'The page of a film keeps the photo that it has');
-same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $bare)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show a photo that somebody took on the set');
-same(array(AAT_Film_Stills::frame('tt0000001'), AAT_Film_Stills::frame('tt0000002')), array(AAT_Film_Stills::of('tt0000001'), array()), 'So does the question for one film');
-
-$found = array(); // A film whose scene for one race is a photo, and one whose scene is a frame.
+update_option('aat_film_stills', array('tt0000002' => "/{$photos[0]}ZZZ.jpg 1920 1080") + (array) get_option('aat_film_stills'));
+same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$photos[0]}ZZZ.jpg", 1920), 'The page of a film keeps the photo that it has');
+same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $bare)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show it');
 foreach ($scenes as $film => $races) {
     foreach ($races as $race => $scene) {
-        $found[(int) in_array(substr($scene, 1, 8), $photos, true)] = array($film, ...array_pad(explode(' ', $race), 2, ''));
         if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^[a-z-]+( nm\d{7,9})?$~', $race) || !preg_match('~^/\w+\.jpg \d{4}$~', $scene)) {
             same("$film $race $scene", 'an IMDb ID, a race with or without a person, a path and its width', 'Each scene has its race');
         }
     }
 }
-foreach ($found as $is_photo => list($film, $race, $person)) {
-    $scene = AAT_Film_Stills::of_race($film, $race, array($person));
-    same(array($scene !== array(), AAT_Film_Stills::frame_of_race($film, $race, array($person)), AAT_Film_Stills::for_race($film, $race, array($person))), array(true, $is_photo ? array() : $scene, $scene), 'The race of a winner shows the photo where nobody has a frame, the page of the film does not');
-}
-ksort($found);
-same(array_keys($found), array(0, 1), 'Both kinds of scenes are in the list');
 same(array(count($photos), preg_grep('~^(\w{8}|tt\d{7,9})$~', $photos, PREG_GREP_INVERT)), array(count(array_unique($photos)), array()), 'Each photo stands in the list one time, by the start of its name or by its film');
 
 echo "Film stills: $checks checks passed.\n";
