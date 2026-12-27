@@ -387,15 +387,18 @@ final class AAT_Races_Page extends AAT_Record_Page {
     /**
      * What the lens needs, for the script.
      *
-     * @return array years => labels, the newest first; films => array(title, Oscars, still or poster ID);
+     * @return array years => labels, the newest first; films => array(title, Oscars, still or poster ID, when a race needs it);
      *               lines => array(array(race, address, does a name lead), cells => array(column, race, film, who, scene of this race)); and the patterns of the pictures
      */
     private static function data($page) {
         $races = self::races();
         $places = array_flip(array_keys($page['films']));
-        $films = array();
-        foreach ($page['films'] as $film) {
-            $films[] = array($film['title'], $film['oscars'], $film['still'] ? self::still_address($film['still']) : $film['poster']);
+        $films = $asked = array();
+        foreach ($page['lines'] as $line) { // A film with a scene for each of its races needs no other still.
+            $asked += array_flip(array_column(array_filter($line['cells'], function ($cell) { return !$cell[4]; }), 2));
+        }
+        foreach ($page['films'] as $id => $film) {
+            $films[] = array($film['title'], $film['oscars'], isset($asked[$id]) ? ($film['still'] ? self::still_address($film['still']) : $film['poster']) : '');
         }
         $lines = array();
         foreach ($page['lines'] as $line) {

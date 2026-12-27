@@ -2178,10 +2178,10 @@ a.llv-bar__name::after {
     }
 }
 
-/* Pictures further down wait until their part of the page is near (ledger-atlas.js). Their frames stand from the start. */
+/* Pictures further down wait until their part of the page is near (ledger-atlas.js), whatever a part says of its pictures. Their frames stand from the start. */
 @media (scripting: enabled) {
     .llv-later:not(.is-near) img {
-        display: none;
+        display: none !important;
     }
 
     .llv-later:not(.is-near) .llv-onward__link:has(> .llv-onward__img)::before {

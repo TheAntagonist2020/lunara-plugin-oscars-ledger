@@ -3,6 +3,7 @@
  * Pages of films, people and companies over the bundled dataset, as JSON for the browser test: {ID: html}.
  * Most films have a poster and a still and most people a portrait, but some have none.
  * With "next" the ledger holds one night more that is still to come: nominees without a winner.
+ * With "examples" it names films in place of pages (below).
  *
  * Usage: php tests/fixtures/ledger-entity.php tt0120338,nm0000658 [next]
  */
@@ -29,6 +30,31 @@ $GLOBALS['wpdb']->exec("INSERT INTO wp_posts (ID, post_type, post_status, post_t
     (900002, 'oscar_fact', 'publish', 'Paper Moon…', '<p>Tatum O\u{2019}Neal remains the youngest ever acting winner, taking home Best Supporting Actress for Paper Moon (1973) at just 10 years old.</p>', '2026-01-01')");
 if (($argv[2] ?? '') === 'next') {
     aat_test_nominations();
+}
+if (($argv[1] ?? '') === 'examples') {
+    // A film gets a chosen scene for each race from time to time. So the ledger names the film with the most
+    // acting races that has only one still, the one that has only a poster, and the one without any picture.
+    $chosen = (require dirname(__DIR__, 2) . '/data/film-scenes.php') + (require dirname(__DIR__, 2) . '/data/film-stills.php');
+    $examples = array();
+    foreach ($GLOBALS['wpdb']->get_results("SELECT LOWER(a.film_id) AS film FROM wp_aat_award_facts f INNER JOIN wp_academy_awards a ON a.id = f.source_award_id
+        WHERE f.category_slug LIKE 'act%' GROUP BY LOWER(a.film_id) ORDER BY COUNT(*) DESC, film") as $row) {
+        if (preg_match('/^tt\d+$/', $row['film']) && !isset($chosen[$row['film']])) {
+            $kind = $GLOBALS['options'][AAT_Film_Stills::STILLS][$row['film']] ? 'still' : (isset(Academy_Awards_Table::$posters[$row['film']]) ? 'poster' : 'bare');
+            $examples += array($kind => $row['film']);
+        }
+    }
+    // The person with the most nominations on whose page a film that has only a poster follows a film with a scene.
+    foreach ($GLOBALS['wpdb']->get_results("SELECT entity_id FROM wp_aat_entity_stats WHERE entity_id LIKE 'nm%' ORDER BY nominations DESC, entity_id LIMIT 100") as $row) {
+        $GLOBALS['query_vars'] = array('aat_entity' => 'name', 'aat_entity_id' => $row['entity_id']);
+        $pictures = preg_match('~data-llv-pictures[^>]*>(.*?)</script>~s', AAT_Entity_Page::render(), $found) ? json_decode($found[1], true) : array('scenes' => array());
+        foreach ($pictures['scenes'] as $index => $film) {
+            if ($index && $film && empty($pictures['stills'][$film]) && !empty($pictures['stills'][$pictures['scenes'][$index - 1]])) {
+                $examples['poster_after_scene'] = $row['entity_id'];
+                break 2;
+            }
+        }
+    }
+    exit(json_encode($examples, JSON_THROW_ON_ERROR));
 }
 $pages = array();
 foreach (explode(',', (string) ($argv[1] ?? '')) as $id) {

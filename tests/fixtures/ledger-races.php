@@ -4,7 +4,7 @@
  * Every winner has the picture that stands in the strips of the plugin (data/race-strips.php).
  *
  * Usage: php tests/fixtures/ledger-races.php [state]
- *   changed  2 winners of Best Picture have another still since the strips were cut
+ *   changed  2 films with several Oscars have another still since the strips were cut
  *   next     one night more is still to come: nominees without a winner
  *   won      that night is over: every race has one winner more than its strip
  *   words    the editor wrote a text for this page
@@ -33,7 +33,7 @@ $won = array();
 foreach ($wpdb->get_results('SELECT category_slug AS race, ceremony, film_entity_id AS film, primary_entity_id AS who FROM wp_aat_award_facts WHERE winner = 1 ORDER BY ceremony DESC, source_award_id ASC') as $winner) {
     $won[$winner['race']][] = $winner;
 }
-$stills = array();
+$stills = $scenes = $wins = array();
 foreach (require dirname(__DIR__, 2) . '/data/race-strips.php' as $slug => list($last, , , $marks)) {
     $marks = explode(' ', $marks);
     $years = array();
@@ -45,7 +45,10 @@ foreach (require dirname(__DIR__, 2) . '/data/race-strips.php' as $slug => list(
     foreach ($years as $ceremony => $films) {
         $there = explode(',', $marks[$last - $ceremony] ?? '-');
         foreach (array_keys($films) as $place => $film) {
-            if (isset($there[$place]) && $film !== '' && !AAT_Film_Stills::of_race($film, $films[$film][0], array($films[$film][1]))) {
+            $wins[$film] = ($wins[$film] ?? 0) + 1;
+            if ($film !== '' && AAT_Film_Stills::of_race($film, $films[$film][0], array($films[$film][1]))) {
+                $scenes[$film] = "/own$film.jpg 3840 2160";
+            } elseif (isset($there[$place]) && $film !== '') {
                 $stills[$film] = strlen($there[$place]) === 1 ? '' : '/' . $there[$place] . $film . '.jpg 3840 2160';
                 if ($there[$place] === 'a') {
                     $wpdb->exec("INSERT INTO wp_postmeta VALUES (" . (900000 + count($stills)) . ", '_wp_attached_file', '2026/03/$film-backdrop.jpg')");
@@ -54,12 +57,13 @@ foreach (require dirname(__DIR__, 2) . '/data/race-strips.php' as $slug => list(
         }
     }
 }
-$GLOBALS['options'][AAT_Film_Stills::STILLS] = $stills;
+$GLOBALS['options'][AAT_Film_Stills::STILLS] = $stills + $scenes; // A film with a scene for each of its races has a still too.
 
 if ($state === 'changed') {
-    $own = (require dirname(__DIR__, 2) . '/data/film-stills.php') + (require dirname(__DIR__, 2) . '/data/film-scenes.php');
-    $films = array_values(array_diff(array_column($won['best-picture'], 'film'), array_keys($own)));
-    foreach (array($films[3], $films[20]) as $film) {
+    // A film with a chosen scene keeps it. So these are the 2 films with the most Oscars that have none.
+    $films = array_diff_key($wins, array('' => 0), require dirname(__DIR__, 2) . '/data/film-stills.php', require dirname(__DIR__, 2) . '/data/film-scenes.php');
+    arsort($films);
+    foreach (array_slice(array_keys($films), 0, 2) as $film) {
         $GLOBALS['options'][AAT_Film_Stills::STILLS][$film] = "/new$film.jpg 3840 2160";
     }
 } elseif ($state === 'next' || $state === 'won') {

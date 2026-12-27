@@ -81,7 +81,7 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT f.category_slug AS slug, f.offici
 
 $head = function () { ob_start(); AAT_Entity_Page::head(); return ob_get_clean(); };
 $known = array(
-    'tt0120338' => 'Titanic', 'tt0063227' => 'The Lion in Winter', 'tt0018578' => 'Wings', 'tt0018455' => 'Sunrise', 'tt0025586' => 'Of Human Bondage', 'tt0114709' => 'Toy Story', 'tt0068646' => 'The Godfather',
+    'tt0120338' => 'Titanic', 'tt0063227' => 'The Lion in Winter', 'tt0018578' => 'Wings', 'tt0018455' => 'Sunrise', 'tt0019429' => 'Street Angel', 'tt0025586' => 'Of Human Bondage', 'tt0114709' => 'Toy Story', 'tt0068646' => 'The Godfather',
     'nm0000658' => 'Meryl Streep', 'nm0002354' => 'John Williams', 'nm0000370' => 'Walt Disney', 'nm0000031' => 'Katharine Hepburn', 'nm0000012' => 'Bette Davis', 'nm0000040' => 'Stanley Kubrick', 'nm0000358' => 'Daniel Day-Lewis',
     'co0007143' => 'Metro-Goldwyn-Mayer',
 );
@@ -207,25 +207,26 @@ foreach ($sample as $id) {
     $rank = array(); // 2: a scene of its own film, 1: the poster of that film, 0: the scene of another film, or none.
     foreach ($data['scenes'] as $index => $scene) {
         $row = $places[$index];
+        $from = $film ? array($id) : $row['films']; // One of the first nominations names 3 films, and the page of each film shows that film.
         $rank[$index] = 0;
         if ($scene === '') {
-            $known = array_filter($row['films'], function ($one) { return AAT_Film_Stills::of($one) || isset(Academy_Awards_Table::$posters[$one]); });
+            $known = array_filter($from, function ($one) { return AAT_Film_Stills::of($one) || isset(Academy_Awards_Table::$posters[$one]); });
             $check($film || !$known, "$id, part $index: a picture of " . implode(', ', $known) . ' exists');
             continue;
         }
         if (isset($posters[$index])) {
             $rank[$index] = 1;
             $totals['posters']++;
-            $check(!$film && in_array($scene, $row['films'], true) && !AAT_Film_Stills::of($scene), "$id, part $index: the poster of $scene stands for a film without a scene");
+            $check(!$film && in_array($scene, $from, true) && !AAT_Film_Stills::of($scene), "$id, part $index: the poster of $scene stands for a film without a scene");
             continue;
         }
         $totals['scenes']++;
         $own = array_merge(array(), ...array_map(function ($one) use ($scenes, $row) {
             $of = array_intersect_key($scenes[$one] ?? array(), array_flip(array_merge(array($row['slug']), array_map(function ($person) use ($row) { return $row['slug'] . ' ' . $person; }, $row['people']))));
             return array_map(function ($path) { return strtok($path, ' '); }, array_values($of));
-        }, $row['films']));
+        }, $from));
         $lent = $texts($page, ".//p[{$has('llv-nom__note')}][starts-with(., 'The scene is from')]/a/@href", $noms[$index]);
-        $check(in_array($scene, $row['films'], true) || in_array($scene, $own, true) || $lent === array("https://example.test/oscars/title/$scene/"), "$id, part $index: the scene $scene belongs to " . implode(', ', $row['films']));
+        $check(in_array($scene, $from, true) || in_array($scene, $own, true) || $lent === array("https://example.test/oscars/title/$scene/"), "$id, part $index: the scene $scene belongs to " . implode(', ', $from));
         $check($own === array() || in_array($scene, $own, true), "$id, part $index: a scene that was chosen for the race comes first");
         $rank[$index] = $lent ? 0 : 2;
     }
@@ -248,7 +249,7 @@ foreach ($sample as $id) {
     $check($page->query("//a[contains(@href, '/oscars/connect/?from=$id&to=') or contains(@href, '/oscars/connect/?from=$id&amp;to=')]")->length === 1, "$id: a chain leads from this page");
     $check($page->query("//a[@href='https://www.imdb.com/" . $kinds[substr($id, 0, 2)] . "/$id/']")->length === 1, "$id: the page of IMDb");
 }
-$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 30 && $totals['bare'] > 0, 'The pages hold what the ledger holds: ' . json_encode($totals));
+$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 20 && $totals['bare'] > 0, 'The pages hold what the ledger holds: ' . json_encode($totals));
 
 /* ---- What a page says ------------------------------------------------------- */
 

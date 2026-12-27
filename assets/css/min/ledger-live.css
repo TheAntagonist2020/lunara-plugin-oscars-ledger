@@ -345,7 +345,7 @@ a.llv-bar__name::after{position:absolute;inset:0;content:""}
 .llv-onward__film{display:block;padding-top:2px;color:var(--llv-muted);font-size:0.92rem;line-height:1.3}
 @media (hover: hover){.llv-shelf__link:hover .llv-shelf__name,.llv-onward__link:hover .llv-onward__race{color:var(--llv-gold-light)}
 }
-@media (scripting: enabled){.llv-later:not(.is-near) img{display:none}
+@media (scripting: enabled){.llv-later:not(.is-near) img{display:none !important}
 .llv-later:not(.is-near) .llv-onward__link:has(> .llv-onward__img)::before{display:block;aspect-ratio:16 / 9;content:""}
 }
 .llv a.llv-button:not(.is-quiet) > span{color:var(--llv-deep)}

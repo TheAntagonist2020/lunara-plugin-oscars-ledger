@@ -218,7 +218,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             'ceremony' => (int) $record['ceremony'], 'year' => (string) $record['year_label'],
             'race' => self::called($category['name']), 'slug' => $category['slug'], 'group' => $group, 'place' => $place,
             'given' => self::is_given($record), 'won' => $mine['won'], 'mine' => $mine, 'rivals' => $rivals,
-            'film' => (string) (array_values(array_filter(array_column($mine['films'], 'id')))[0] ?? ''),
+            'film' => $kind === 'film' ? $id : (string) (array_values(array_filter(array_column($mine['films'], 'id')))[0] ?? ''), // Some of the first nominations name 3 films.
             'scene' => '', 'poster' => '', 'of' => null, 'anchor' => '',
         );
     }
@@ -232,12 +232,20 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     private static function add_scenes(&$page) {
         $films = array();
         foreach ($page['noms'] as $nom) {
-            $films = array_merge($films, array($nom['film']), array_merge(array(), ...array_map(function ($rival) { return array_column($rival['films'], 'id'); }, $nom['rivals'])));
+            $films = array_merge($films, array_column($nom['mine']['films'], 'id'), ...array_map(function ($rival) { return array_column($rival['films'], 'id'); }, $nom['rivals']));
         }
         $page['stills'] = AAT_Film_Stills::of_films(array_values(array_filter($films)));
         $nights = null;
         foreach ($page['noms'] as &$nom) {
-            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], array_column($nom['mine']['people'], 'id'));
+            $people = array_column($nom['mine']['people'], 'id');
+            if ($page['kind'] !== 'film' && count($nom['mine']['films']) > 1) { // The film with a chosen scene stands for all of them, else one with a still.
+                $best = -1;
+                foreach (array_filter(array_column($nom['mine']['films'], 'id')) as $film) {
+                    $rank = AAT_Film_Stills::of_race($film, $nom['slug'], $people) ? 2 : (isset($page['stills'][$film]) ? 1 : 0);
+                    list($best, $nom['film']) = $rank > $best ? array($rank, $film) : array($best, $nom['film']);
+                }
+            }
+            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], $people);
             if ($own) {
                 $nom['scene'] = strrchr($own['url'], '/'); // The name of the picture, so 2 races with one scene are one.
                 $page['stills'][$nom['scene']] = $own;
@@ -762,10 +770,11 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             $faces[] = self::item(self::face($rival['id']), $rival['name'], 'Met ' . (count($rival['meets']) === 2 ? 'twice' : number_format_i18n(count($rival['meets'])) . ' times'), $rival['url'], false, ' data-llv-rival="' . $index . '"');
             foreach ($rival['meets'] as $meet) {
                 $nom = $page['noms'][$meet['nom']];
+                $film = array_values(array_filter($nom['mine']['films'], function ($film) use ($nom) { return $film['id'] === $nom['film']; }))[0] ?? $nom['mine']['films'][0];
                 $winner = $nom['won'] ? esc_html($page['name']) : ($meet['won'] ? esc_html($rival['name']) : '');
                 $told = $winner !== '' ? 'The Oscar went to ' . $winner . self::stop($winner) : (self::outcome($nom) ?: 'The winner is not known yet.');
                 $meets .= '<div class="llv-duel__meet" data-llv-meet="' . $index . '" data-llv-year="' . esc_attr($nom['year']) . '"' . ($meets === '' ? '' : ' hidden') . '>'
-                    . self::half('is-mine', $nom['scene'], $page['name'], $nom['mine']['films'][0], $nom['won']) . self::half('is-theirs', $meet['film']['id'], $rival['name'], $meet['film'], $meet['won'])
+                    . self::half('is-mine', $nom['scene'], $page['name'], $film, $nom['won']) . self::half('is-theirs', $meet['film']['id'], $rival['name'], $meet['film'], $meet['won'])
                     . '<p class="llv-duel__told"><a class="llv-duel__race" href="' . esc_url(self::night_url($nom)) . '">' . esc_html($nom['race'] . ', ' . $nom['year']) . '</a> ' . $told . '</p></div>';
             }
         }
@@ -995,6 +1004,10 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     public static function sections($page) {
         $page['notes'] = self::notes($page);
         $parts = array('stage' => self::stage($page), 'people' => self::people($page), 'duels' => self::duels($page), 'facts' => self::facts($page), 'together' => self::partners($page), 'stories' => self::stories($page), 'onward' => self::onward($page));
+        if (count($page['noms']) > 1) {
+            // Below the strip and the race the pictures wait until the first look is complete (.llv-later in ledger-live.css). With 1 nomination these parts begin in the first screen.
+            $parts = str_replace('<section class="llv llv-part', '<section class="llv llv-part llv-later', $parts);
+        }
         return $parts + array('pictures' => self::pictures($page, implode('', $parts)));
     }
 

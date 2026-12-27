@@ -648,13 +648,7 @@
         });
         years.hidden = false;
         mark();
-        const near = new IntersectionObserver(function (entries) {
-            if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
-            near.disconnect();
-            dress(shown);
-        }, { rootMargin: '400px 0px' });
-        near.observe(section);
-        on.signal.addEventListener('abort', function () { near.disconnect(); });
+        on.signal.addEventListener('abort', Atlas.later(section, function () { dress(shown); }));
     }
 
     Atlas.register('ledger-entity', '.llv-entity', create);

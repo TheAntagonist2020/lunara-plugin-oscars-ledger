@@ -65,17 +65,18 @@ foreach ($GLOBALS['wpdb']->get_results('SELECT entity_id, entity_type FROM wp_aa
 
 $chosen = require dirname(__DIR__) . '/data/film-stills.php';
 $of_races = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
-/** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else the still of the film. */
+/** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else the still of the film. A film that did not win here (a film of the person, or of another race of that night) shows its still. */
 $scenes_of = function ($film, $slug, $night) use ($chosen, $of_races) {
     $won = array_filter($night, function ($row) use ($film) { return (int) $row['winner'] === 1 && in_array($film, $row['films'], true); });
-    return array_map(function ($row) use ($film, $slug, $chosen, $of_races) {
+    $still = strtok($chosen[$film] ?? "/$film.jpg", ' ');
+    return $won ? array_map(function ($row) use ($film, $slug, $of_races, $still) {
         foreach (array_merge($row['people'], array('')) as $person) {
             if (isset($of_races[$film][trim("$slug $person")])) {
                 return strtok($of_races[$film][trim("$slug $person")], ' ');
             }
         }
-        return strtok($chosen[$film] ?? "/$film.jpg", ' ');
-    }, $won ?: array(array('people' => array()))); // The film of a person, or of another race of that night.
+        return $still;
+    }, $won) : array($still);
 };
 
 $rows = array();
@@ -104,7 +105,7 @@ foreach ($rows as $slug => $nights) {
     $asked = $GLOBALS['wpdb']->queries - $asked;
     $check($GLOBALS['status'] === 200 && !$GLOBALS['nocache'], "$slug can be stored");
     $check($asked <= 20, "$slug asks the database few questions: $asked");
-    $check(strlen(gzencode($html)) < 70000, "$slug is a light page: " . strlen(gzencode($html)));
+    $check(strlen(gzencode($html)) < 75000, "$slug is a light page: " . strlen(gzencode($html))); // The chosen scenes have the long names of TMDB here, the others a short one.
     $class = $nights[array_key_first($nights)][0]['class'];
 
     // One place and one address for each year.

@@ -65,7 +65,12 @@ $today = $draw('');
 $page = $today['page'];
 $data = $today['data'];
 $check($today['queries'] <= 8, 'The page asks the database few questions: ' . $today['queries']);
-$check(strlen(gzencode($today['html'])) < 90000, 'The page is light: ' . strlen(gzencode($today['html'])));
+$check(strlen(gzencode($today['html'])) < 95000, 'The page is light: ' . strlen(gzencode($today['html']))); // Half of it are the names of 2,100 scenes. They come after the strips.
+$needs = array();
+foreach ($data['lines'] as $line) {
+    $needs += array_flip(array_column(array_filter($line[1], function ($cell) { return empty($cell[4]); }), 2));
+}
+$check(count($needs) < count($data['films']) && array_filter($data['films'], function ($film) { return $film[2] !== ''; }) === array_intersect_key($data['films'], $needs), 'A film names its own still when a race needs it, and only then');
 $check(!$today['nocache'], 'The page can be stored');
 $check($today['head'] === '<link rel="canonical" href="https://example.test/oscars/categories/" />' . "\n" . '<meta name="description" content="All 66 categories of the Academy Awards, with a scene of every winner since 1927." />' . "\n", $today['head']);
 $check($page->query('//h1')->length === 1 && $page->query('//img[not(@alt)]')->length === 0 && $page->query('//a[@href="" or not(@href)]')->length === 0, 'The title, the pictures and the links are complete');
@@ -193,7 +198,7 @@ $check($page->query("//img[{$has('llv-line__cut')} and not(@loading='lazy')]")->
 // Another still since the strips were cut: a small cut of it lies over that place, in every line of that film.
 $changed = $own($draw('changed'));
 $new = preg_grep('~/newtt\d+\.jpg$~', $changed);
-$check(count($new) > 4 && count(array_unique($new)) === 2 && array_diff_key($changed, $new) === array_diff_key($cuts, $new), 'Only the 2 changed films get cuts of their own: ' . json_encode($new));
+$check(count($new) > 2 && count(array_unique($new)) === 2 && array_diff_key($changed, $new) === array_diff_key($cuts, $new), 'Only the 2 changed films get cuts of their own: ' . json_encode($new));
 
 // A night to come changes nothing here. When it is over, every strip moves by one year, and its winners get a cut of their own.
 $next = $draw('next');

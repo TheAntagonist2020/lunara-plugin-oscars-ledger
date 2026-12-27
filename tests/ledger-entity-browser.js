@@ -14,8 +14,9 @@ const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
 const draw = (...what) => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-entity.php'), ...what], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
-const TITANIC = 'tt0120338', STREEP = 'nm0000658', WILLIAMS = 'nm0002354', ONE_STILL = 'tt0045793', ONE_NOMINATION = 'tt19770238', POSTER = 'tt0076843', BARE = 'tt0069946', FACELESS = 'nm0000706', HONOR = 'nm0000036', STUDIO = 'co0007143', REMARK = 'nm0933858', FACT = 'tt0070510';
-const pages = draw([TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, FACELESS, HONOR, STUDIO, REMARK, FACT].join(','));
+const TITANIC = 'tt0120338', STREEP = 'nm0000658', WILLIAMS = 'nm0002354', ONE_NOMINATION = 'tt19770238', FACELESS = 'nm0000706', HONOR = 'nm0000036', STUDIO = 'co0007143', REMARK = 'nm0933858', FACT = 'tt0070510';
+const { still: ONE_STILL, poster: POSTER, bare: BARE, poster_after_scene: MIXED } = draw('examples');
+const pages = draw([TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, MIXED, FACELESS, HONOR, STUDIO, REMARK, FACT].join(','));
 const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
 const css = read('css/ledger-live.css') + read('css/ledger-entity.css');
 const scripts = ['atlas', 'entity'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
@@ -32,13 +33,15 @@ after(() => browser.close());
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
 
-/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. */
-async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', broken = () => false, html = pages[id] } = {}) {
+/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). */
+async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', held = false, broken = () => false, html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
     const errors = [], loaded = [];
-    let gate = null;
+    let gate = null, arrive = () => {};
+    const hold = () => { gate = new Promise(resolve => { arrive = () => { gate = null; resolve(); }; }); return arrive; };
+    if (held) hold();
     page.on('pageerror', error => errors.push(error.message));
     if (javaScript) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
@@ -55,7 +58,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
         }
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: document }) : route.abort();
     });
-    await page.goto(`${site}/oscars/${{ t: 'title', n: 'name', c: 'company' }[id[0]]}/${id}/${hash}`);
+    await page.goto(`${site}/oscars/${{ t: 'title', n: 'name', c: 'company' }[id[0]]}/${id}/${hash}`, { waitUntil: held ? 'domcontentloaded' : 'load' });
     if (javaScript) await page.waitForFunction(() => document.querySelector('.llv-show__light')); // The script stands.
     const data = javaScript ? await page.evaluate(() => JSON.parse(document.querySelector('[data-llv-pictures]').textContent)) : null;
     /** Waits until a nomination is on the stage with its scene. */
@@ -71,7 +74,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
         pass: ms => page.clock.runFor(ms),
         rest: () => page.evaluate(() => document.getAnimations().forEach(animation => animation.finish())),
         /** From now on no picture arrives, until the test calls what this returns. */
-        hold: () => { let open; gate = new Promise(resolve => { open = resolve; }); return () => { gate = null; open(); }; },
+        hold, arrive: () => arrive(),
         done: async () => { assert.deepEqual(errors, []); await session.close(); }
     };
 }
@@ -135,6 +138,31 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.equal(await page.locator('[data-llv-nom][hidden] img[src]').count(), 0, 'Everything else waits');
             await done();
         }
+    });
+
+    test('pictures below the race wait for the first look, and nothing moves when they come', async () => {
+        for (const id of [TITANIC, STREEP]) {
+            for (const size of [{ phone: true }, {}]) {
+                const { page, loaded, arrive, done } = await open(id, { ...size, held: true });
+                const below = await page.evaluate(() => { // A face can stand in the strip too. Then it is there already.
+                    const above = new Set(Array.from(document.images).filter(img => !img.closest('.llv-later')).map(img => img.src));
+                    return Array.from(document.querySelectorAll('.llv-later img[src]'), img => img.src).filter(url => !above.has(url));
+                });
+                assert.ok(below.length > 2, 'There are other pictures below the race');
+                assert.deepEqual(below.filter(url => loaded.includes(url)), [], `${id}: the scene, the strip and the race come first`);
+                const high = await page.evaluate(() => document.documentElement.scrollHeight);
+                arrive();
+                for (let end = false; !end;) {
+                    end = await page.evaluate(() => { scrollBy(0, innerHeight * .8); return scrollY + innerHeight > document.documentElement.scrollHeight - 2; });
+                    await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-later img[src]')).filter(img => { const box = img.closest('li, a').getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).every(img => img.complete && img.naturalWidth && img.getClientRects().length));
+                }
+                assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), high, `${id}: nothing moved`);
+                await done();
+            }
+        }
+        const { page, done } = await open(ONE_NOMINATION);
+        assert.equal(await page.locator('.llv-later').count(), 0, 'With 1 nomination these parts begin in the first screen');
+        await done();
     });
 
     test('a tap on a slice brings its nomination: the words, the scene, the race and an address', async () => {
@@ -470,7 +498,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('a film of which only the poster is known shows it, and never the scene of the film before', async () => {
         for (const still of [true, false]) {
-            const { page, data, go, rest, done } = await open(WILLIAMS, { phone: true, still });
+            const { page, data, go, rest, done } = await open(MIXED, { phone: true, still });
             const index = data.scenes.findIndex((key, i) => i && key && !data.stills[key] && data.stills[data.scenes[i - 1]]);
             assert.ok(index > 0, 'A film with a poster after one with a scene');
             const stage = () => page.locator('.llv-show__scene').evaluateAll(all => all.map(scene => ({ key: scene.dataset.key, poster: !!scene.querySelector('.llv-show__still.is-upright') })));
