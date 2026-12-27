@@ -7,7 +7,7 @@ const { after, before, describe, test } = require('node:test');
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
 const { faults, open, resize, start, stop } = require('./tools/info-pages.cjs');
 
-const SIZES = [[320, 568], [390, 664], [664, 390], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]];
+const SIZES = [[320, 568], [390, 664], [664, 390], [874, 292], [768, 1024], [1024, 700], [1280, 800], [1920, 940], [2560, 1270], [3840, 1990]]; // Safari on an iPhone on its side, with its row of tabs, leaves 874 x 292.
 
 /** Words that leave the screen, or stand on other words. The box of a letter is higher than its ink, by about a fifth of its size. */
 const crowded = (page, words) => page.evaluate(words => {
@@ -62,8 +62,9 @@ describe('the list of ceremonies', () => {
                 await resize(page, width, height);
                 const at = `${await film(page)} at ${width}x${height}`, more = page.locator('[data-reel-more]');
                 assert.deepEqual([...await faults(page, CONTROLS), ...await crowded(page, WORDS)], [], at);
-                const low = await page.locator('[data-reel-time]').evaluate(node => Math.round(node.getBoundingClientRect().bottom + scrollY));
-                assert.ok(low <= height + (height < 500 ? 130 : 0), `${at}: the strip of the years ends at ${low}px`); // A phone on its side is too low for all of it.
+                const part = height < 500 ? '.llv-reel__line' : '[data-reel-time]'; // A phone on its side is too low for the strip of the years. Its first screen still names the film.
+                const low = await page.locator(part).evaluate(node => Math.round(node.getBoundingClientRect().bottom + scrollY));
+                assert.ok(low <= height, `${at}: ${part} ends at ${low}px`);
                 if (!await more.isVisible()) continue; // A large screen shows the winners all the time.
                 await more.click();
                 assert.deepEqual([...await faults(page, CONTROLS), ...await crowded(page, WORDS)], [], `${at}, winners`);
@@ -289,8 +290,9 @@ describe('the about page', () => {
                 await tab(page, index).click();
                 assert.deepEqual([...await faults(page, CONTROLS), ...await crowded(page, WORDS)], [], `number ${index} at ${width}x${height}`);
             }
-            const low = await page.locator('.llv-about__numbers').evaluate(node => Math.round(node.getBoundingClientRect().bottom + scrollY));
-            assert.ok(low <= height, `${width}x${height}: the 4 numbers end at ${low}px`);
+            const part = height < 300 ? '.llv-about__door' : '.llv-about__numbers'; // The lowest screen has one number and its words, and the 4 numbers come with the finger.
+            const low = await page.locator(part).evaluate(node => Math.round(node.getBoundingClientRect().bottom + scrollY));
+            assert.ok(low <= height, `${width}x${height}: ${part} ends at ${low}px`);
         }
         await assertSquareSurfaces(page, 'About');
         await done();
