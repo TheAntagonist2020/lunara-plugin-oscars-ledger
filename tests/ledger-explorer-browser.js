@@ -157,6 +157,22 @@ describe('the wall', () => {
         await done();
     });
 
+    test('a record from below the wall: the reader sees all of the new wall, and its name', async () => {
+        const { page, done } = await open(HOME);
+        const door = page.locator('[data-lle-preset]').first(), name = await door.locator('strong').innerText();
+        await door.click();
+        await page.waitForFunction(() => /^\?preset=/.test(location.search) && Math.abs(document.querySelector('.lle-stage').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom) < 1);
+        await says(page, name);
+        // The mouse stands on a picture now. The wall tells of that picture when the mouse moves.
+        const { x, y } = await piece(page).nth(1).boundingBox();
+        await page.mouse.move(x + 20, y + 20);
+        assert.equal(await title(page).innerText(), await piece(page).nth(1).locator('img').getAttribute('alt'));
+        await page.mouse.move(x + 20, y + 700);
+        assert.equal(await title(page).innerText(), name, 'And of all of them again when it leaves');
+        assert.deepEqual(await flaws(page), []);
+        await done();
+    });
+
     test('the keys', async () => {
         const { page, done } = await open(HOME);
         assert.equal(await page.locator('[data-wall-pieces] a[tabindex="0"]').count(), 1, 'The wall is one stop for the key Tab');

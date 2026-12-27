@@ -42,9 +42,7 @@ foreach ($wpdb->get_results('SELECT entity_id, entity_type FROM wp_aat_entities 
 }
 update_option('aat_film_stills', $stills);
 update_option('aat_explorer_snapshots', 'off');
-$wpdb->posts = 'wp_posts';
-$wpdb->postmeta = 'wp_postmeta';
-$wpdb->exec('CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_status TEXT, post_mime_type TEXT, post_date TEXT); CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT); CREATE TABLE wp_options (option_name TEXT, option_value TEXT)');
+$wpdb->exec('CREATE TABLE wp_options (option_name TEXT, option_value TEXT)');
 AAT_Read_API::register_routes();
 AAT_Atlas::register_routes();
 

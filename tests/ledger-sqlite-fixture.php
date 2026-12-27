@@ -165,8 +165,12 @@ class Academy_Awards_Table {
         CREATE INDEX nominee_entity ON wp_aat_award_nominees (entity_id, source_award_id);
         CREATE INDEX nominee_award ON wp_aat_award_nominees (source_award_id);
         CREATE INDEX fact_film ON wp_aat_award_facts (film_entity_id);
+        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_type TEXT, post_status TEXT, post_title TEXT, post_mime_type TEXT, post_date TEXT);
+        CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
     ');
     $GLOBALS['wpdb'] = new AAT_SQLite_WPDB($pdo);
+    $GLOBALS['wpdb']->posts = 'wp_posts'; // An empty media library.
+    $GLOBALS['wpdb']->postmeta = 'wp_postmeta';
 })();
 
 /** The weeks before a night: the last ceremony once more as the next one, with nominees and without a winner. Returns its number. */

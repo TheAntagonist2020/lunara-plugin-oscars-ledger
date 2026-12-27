@@ -135,6 +135,38 @@ class AAT_Ledger_Media {
         return self::$memo[$id] = $media;
     }
 
+    /**
+     * Reads the pictures of many IDs in a few steps: the kept answers, the posters, then the attachments
+     * with their sizes. After it for_id() and img() ask nothing for an ID that has a picture here.
+     */
+    public static function prime($ids) {
+        $open = $attachments = array();
+        foreach (array_unique(array_map('strtolower', array_map('strval', (array) $ids))) as $id) {
+            if (!array_key_exists($id, self::$memo) && preg_match('/^(tt|nm)\d{6,10}$/', $id)) {
+                $open[$id] = self::key($id);
+            }
+        }
+        if (!$open || !function_exists('wp_cache_get_multiple')) {
+            return;
+        }
+        $kept = wp_cache_get_multiple(array_values($open), self::CACHE_GROUP);
+        foreach ($open as $id => $key) {
+            if (is_array($kept[$key] ?? null)) {
+                self::$memo[$id] = $kept[$key];
+                $attachments[] = (int) ($kept[$key]['attachment'] ?? 0);
+                unset($open[$id]);
+            }
+        }
+        $films = array_filter(array_keys($open), function ($id) { return strpos($id, 'tt') === 0; });
+        if ($films) {
+            $attachments = array_merge($attachments, Academy_Awards_Table::get_instance()->prime_posters($films));
+        }
+        if (count($films) < count($open)) {
+            $attachments = array_merge($attachments, array_values(array_intersect_key(self::portraits(), $open)));
+        }
+        _prime_post_caches(array_filter($attachments), false, true);
+    }
+
     /** An ID has a new picture, so the answer from before it goes. */
     public static function forget($id) {
         unset(self::$memo[$id]);
@@ -300,6 +332,10 @@ class AAT_Ledger_Media {
     }
 
     private static function person($nm) {
+        $attachment = (int) (self::portraits()[$nm] ?? 0); // Also the first choice of get_person_visual_package(), which reads all rows of the person first.
+        if ($attachment > 0 && wp_attachment_is_image($attachment)) {
+            return array('attachment' => $attachment, 'url' => '', 'kind' => 'portrait');
+        }
         $plugin = Academy_Awards_Table::get_instance();
         $package = method_exists($plugin, 'get_person_visual_package') ? (array) $plugin->get_person_visual_package($nm, 'medium', false) : array();
         $attachment = (int) ($package['portrait_attachment_id'] ?? 0);

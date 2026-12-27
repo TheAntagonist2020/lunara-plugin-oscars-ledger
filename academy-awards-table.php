@@ -15089,6 +15089,32 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
     /** @var array The answers of this request: IMDb title ID => attachment. */
     private $poster_ids = array();
 
+    /**
+     * Finds the posters of many titles with two questions, not with two for each title. A title with a
+     * review has the poster of the review, and get_poster_attachment_id_for_title() finds that one.
+     *
+     * @return int[] The attachments that the poster table names.
+     */
+    public function prime_posters($titles) {
+        global $wpdb;
+        $new = array_values(array_diff(preg_grep('/^tt\d{6,10}$/', (array) $titles), array_keys($this->poster_ids)));
+        if (!$new) {
+            return array();
+        }
+        $in = implode(',', array_fill(0, count($new), '%s'));
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT imdb_id, attachment_id FROM {$wpdb->prefix}aat_posters WHERE imdb_id IN ($in)", $new), ARRAY_A);
+        $reviewed = $wpdb->get_col($wpdb->prepare(
+            "SELECT m.meta_value FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_key = %s AND m.meta_value IN ($in)",
+            array_merge(array($this->get_review_post_type(), $this->get_review_imdb_meta_key()), $new)
+        ));
+        if (!is_array($rows) || !is_array($reviewed) || !empty($wpdb->last_error)) {
+            return array();
+        }
+        $posters = array_map('intval', array_column($rows, 'attachment_id', 'imdb_id'));
+        $this->poster_ids += array_diff_key($posters + array_fill_keys($new, 0), array_flip($reviewed));
+        return array_values(array_filter($posters));
+    }
+
     private function find_poster_attachment_id_for_title($tt) {
 
         // 1) Review featured image

@@ -40,6 +40,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     --row: calc((var(--high) - 4 * var(--gap)) / 5);
     --column: calc(var(--row) * 2 / 3);
     position: relative;
+    scroll-margin-top: var(--top);
     display: grid;
     grid-template: "title find play" 46px "wall wall wall" var(--high) "words words words" auto "line line line" auto "when when when" 46px "kinds kinds kinds" auto / minmax(0, 1fr) auto auto;
     padding-bottom: 2px;

@@ -11,6 +11,7 @@
  */
 
 define('ABSPATH', __DIR__ . '/');
+define('ARRAY_A', 'ARRAY_A');
 
 $root = dirname(__DIR__);
 $failures = array();
@@ -38,6 +39,15 @@ function number_format_i18n($n) { return number_format((float) $n); }
 function _n($single, $plural, $n) { return (int) $n === 1 ? $single : $plural; }
 function add_query_arg($args, $url) { return $url . '?' . http_build_query($args); }
 
+/** The media library: one portrait that names its person. */
+$wpdb = new class {
+    public $posts = 'wp_posts';
+    public $postmeta = 'wp_postmeta';
+    public function get_results($sql, $output) {
+        return array(array('id' => '201', 'title' => 'Person One', 'file' => '2025/01/person-one.jpg', 'person' => 'nm0000001', 'alt' => ''));
+    }
+};
+
 class Academy_Awards_Table {
     private static $instance;
     public static function get_instance() { return self::$instance ?: (self::$instance = new self()); }
@@ -46,9 +56,6 @@ class Academy_Awards_Table {
         return $tt === 'tt0000003' ? array('poster_full' => 'https://image.tmdb.org/t/p/w780/three.jpg') : array();
     }
     public function get_person_visual_package($nm, $size, $allow_remote) {
-        if ($nm === 'nm0000001') {
-            return array('portrait_attachment_id' => 201, 'portrait_url' => 'https://example.test/uploads/201.jpg', 'visual_source' => 'local-media-library');
-        }
         if ($nm === 'nm0000002') {
             return array('portrait_attachment_id' => 0, 'portrait_url' => 'https://image.tmdb.org/t/p/w500/two.jpg', 'visual_source' => 'tmdb-person-profile');
         }

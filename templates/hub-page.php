@@ -21,22 +21,7 @@ $hub_id = sanitize_text_field(get_query_var('aat_hub_id'));
 global $wpdb;
 $table_name = $wpdb->prefix . 'academy_awards';
 
-// Common dynamic scope values are supplied by projection-aware helpers.
-$hub_stats = $aat->get_hub_page_stats();
-$total_nominations = intval($hub_stats['total_nominations'] ?? 0);
-$total_winners    = intval($hub_stats['total_winners'] ?? 0);
-$total_categories = intval($hub_stats['total_categories'] ?? 0);
-$total_ceremonies = intval($hub_stats['total_ceremonies'] ?? 0);
-$min_ceremony     = intval($hub_stats['min_ceremony'] ?? 0);
-$max_ceremony     = intval($hub_stats['max_ceremony'] ?? 0);
-$span = '';
-if ($min_ceremony > 0 && $max_ceremony > 0) {
-    $first_year = $aat->get_ceremony_year($min_ceremony);
-    $last_year = $aat->get_ceremony_year($max_ceremony);
-    if ($first_year && $last_year) {
-        $span = $first_year . "\u{2013}" . $last_year;
-    }
-}
+$total_categories = intval($aat->get_hub_page_stats()['total_categories'] ?? 0);
 
 // Helper: mark 404 and show friendly page
 $mark_404 = function() {

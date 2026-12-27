@@ -38,9 +38,9 @@ final class AAT_Explorer_Wall {
         $kind = self::kind($state, $entities);
         $filters = AAT_Explorer::api_filters($state);
         $by = self::order($state, $kind);
-        $wall = self::top($kind, $filters, $by, self::PIECES);
+        $wall = self::top($kind, $filters, $by);
         $other = $kind === 'film' ? 'person' : 'film';
-        $beside = self::top($other, $filters, 'wins', count($wall['items']) < self::PLENTY ? self::PIECES : 1);
+        $beside = count($wall['items']) < self::PLENTY ? self::top($other, $filters, 'wins') : array('total' => self::total($other, $filters), 'items' => array());
         $total = array($kind => $wall['total'], $other => $beside['total']);
 
         // The people or films that the reader chose stand first, as large as two hands.
@@ -51,7 +51,7 @@ final class AAT_Explorer_Wall {
             }
         }
         $items = $first;
-        foreach (array_merge($wall['items'], count($wall['items']) < self::PLENTY ? $beside['items'] : array()) as $item) {
+        foreach (array_merge($wall['items'], $beside['items']) as $item) {
             $items += array($item['value'] => $item);
         }
         $items = self::pictured(array_slice($items, 0, self::PIECES + count($first), true));
@@ -102,30 +102,24 @@ final class AAT_Explorer_Wall {
         return $chosen ? $state['sort'] : (in_array($state['preset'], array('most-nominated-people', 'unwon'), true) ? 'nominations' : 'wins');
     }
 
-    /** The first $many films or people, and how many there are. */
-    private static function top($kind, $filters, $sort, $many) {
-        $items = array();
-        for ($page = 1; ; $page++) {
-            $list = AAT_Explorer::api('/groups', $filters + array('by' => $kind, 'sort' => $sort, 'page' => $page, 'per_page' => min($many, AAT_Read_API::PER_PAGE_MAX)));
-            if (!is_array($list)) {
-                return array('total' => 0, 'items' => array());
-            }
-            $items = array_merge($items, (array) $list['items']);
-            if (count($items) >= $many || $page >= $list['pages']) {
-                return array('total' => (int) $list['total'], 'items' => array_slice($items, 0, $many));
-            }
-        }
+    /** The first 100 films or people, and how many there are. */
+    private static function top($kind, $filters, $sort) {
+        $list = AAT_Explorer::api('/groups', $filters + array('by' => $kind, 'sort' => $sort, 'page' => 1, 'per_page' => self::PIECES));
+        return is_array($list) ? array('total' => (int) $list['total'], 'items' => (array) $list['items']) : array('total' => 0, 'items' => array());
+    }
+
+    private static function total($kind, $filters) {
+        $list = AAT_Explorer::api('/groups', $filters + array('by' => $kind, 'only' => 'total'));
+        return is_array($list) ? (int) $list['total'] : 0;
     }
 
     /** Only what has a picture of its own hangs on the wall: no poster stands for a person here. */
     private static function pictured($items) {
+        AAT_Ledger_Media::prime(array_keys($items));
         foreach ($items as $id => $item) {
             $items[$id]['media'] = AAT_Ledger_Media::for_id($id);
         }
         $items = array_filter($items, function ($item) { return !empty($item['media']); });
-        if (function_exists('_prime_post_caches')) {
-            _prime_post_caches(array_filter(array_map(function ($item) { return (int) ($item['media']['attachment'] ?? 0); }, $items)), false, true);
-        }
         foreach (self::years(array_keys($items)) as $id => $years) {
             $items[$id]['years'] = $years;
         }
@@ -358,12 +352,23 @@ final class AAT_Explorer_Wall {
      */
     public static function doors($active) {
         $html = '';
-        foreach (AAT_Explorer::presets() as $slug => $preset) {
+        $lists = array_map(function ($preset) {
             $state = array_merge(AAT_Explorer::blank(), $preset['state']);
             $kind = self::kind($state, array());
-            $by = self::order($state, $kind);
-            $wall = self::top($kind, AAT_Explorer::api_filters($state), $by, 1);
-            $first = $wall['items'][0] ?? null;
+            return AAT_Explorer::api_filters($state) + array('by' => $kind, 'sort' => self::order($state, $kind));
+        }, AAT_Explorer::presets());
+        // The slowest questions of the page, and the same ones for each reader. So their answer is kept, when it is whole.
+        $leaders = AAT_Read_API::keep(array('explorer_doors', $lists), function () use ($lists) {
+            $leaders = array_map(function ($list) {
+                $first = AAT_Explorer::api('/groups', $list + array('per_page' => 1, 'only' => 'items'));
+                return is_array($first) ? $first['items'][0] ?? null : null;
+            }, $lists);
+            return in_array(null, $leaders, true) ? new WP_Error('aat_no_leader', '', $leaders) : $leaders;
+        });
+        $leaders = is_wp_error($leaders) ? $leaders->get_error_data() : $leaders;
+        foreach (AAT_Explorer::presets() as $slug => $preset) {
+            $first = $leaders[$slug] ?? null;
+            $by = $lists[$slug]['sort'];
             $picture = $first ? self::door_picture((string) $first['value']) : '';
             $count = $first ? (int) $first[$by] : 0;
             $says = $first ? $first['label'] . ', ' . number_format_i18n($count) . ($by === 'wins' ? ($count === 1 ? ' Oscar' : ' Oscars') : ' nominations') : '';
@@ -371,8 +376,8 @@ final class AAT_Explorer_Wall {
                 . ' href="' . esc_url(AAT_Explorer::preset_url($slug)) . '">' . $picture . '<span class="lle-door__words"><strong>' . esc_html($preset['label']) . '</strong><span>' . esc_html($says) . '</span></span></a>';
         }
         $pair = '';
-        foreach ((array) (AAT_Read_API::duels_data()['duels'] ?? array()) as $duel) {
-            $faces = array_map(array('AAT_Ledger_Media', 'for_id'), (array) $duel['ids']);
+        foreach (AAT_Read_API::DUELS as $duel) {
+            $faces = array_map(array('AAT_Ledger_Media', 'for_id'), $duel['ids']);
             if (count(array_filter($faces, function ($face) { return ($face['kind'] ?? '') === 'portrait'; })) === 2) {
                 $pair = self::picture($faces[0], '(min-width: 1000px) 130px, 86px') . self::picture($faces[1], '(min-width: 1000px) 130px, 86px');
                 break;

@@ -14,7 +14,7 @@ const SITE = 'https://example.test';
 const PAGES = { '/oscars/ceremonies/': 'ceremonies', '/oscars/about/': 'about', '/oscars/explore/': 'explore' };
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp' };
 // What the theme says about every page: a header, its own colors, and gold for every link, whatever a component says.
-const THEME = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif;overflow-x:clip}*,*::before,*::after{box-sizing:border-box}button,input,select{font:inherit}'
+const THEME = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif;overflow-x:clip}header{height:66px}@media (min-width:1025px){header{position:sticky;top:0;z-index:99;background:#0a1520}}*,*::before,*::after{box-sizing:border-box}button,input,select{font:inherit}'
     + 'body.aat-shell-page h1,body.aat-shell-page h2,body.aat-shell-page h3{font-size:40px;letter-spacing:.04em;margin:0 0 24px}'
     + 'body:not(.wp-admin) a:not(.button):not(.wp-block-button__link):not(.lunara-button):not(.lunara-button-ghost):not(.lunara-btn):not(.aat-btn){color:#e0c481!important}';
 const picture = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#29465a"/><path d="M0 ${h}L${w} 0V${h}Z" fill="#8a5a3c"/></svg>`;
@@ -82,7 +82,7 @@ async function open(address, { phone = false, width = phone ? 390 : 1280, height
         const { html, files } = await draw(name + (name === 'explore' ? url.search : ''));
         const links = files.filter(file => file.endsWith('.css')).map(file => `<link rel="stylesheet" href="${file}">`).join('');
         const scripts = files.filter(file => file.endsWith('.js')).map(file => `<script src="${file}" defer></script>`).join('');
-        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>${links}<style>${THEME}</style></head><body class="aat-shell-page"><header style="height:66px"></header><main id="main">${html}</main><footer style="height:300px"></footer>${scripts}</body></html>` });
+        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title>${links}<style>${THEME}</style></head><body class="aat-shell-page"><header></header><main id="main">${html}</main><footer style="height:300px"></footer>${scripts}</body></html>` });
     });
     await page.goto(SITE + address);
     return { page, errors, asked, pass: ms => page.clock.runFor(ms), done: async () => { assert.deepEqual(errors, []); await session.close(); } };

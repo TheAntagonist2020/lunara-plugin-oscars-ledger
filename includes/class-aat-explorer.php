@@ -451,11 +451,7 @@ final class AAT_Explorer {
         }
 
         if ($state['by'] !== '') {
-            $group_params = $filters + array('by' => $state['by'], 'page' => $state['pg'], 'per_page' => self::PER_PAGE);
-            if (in_array($state['by'], array('film', 'person', 'company'), true) && in_array($state['sort'] ?? '', array('wins', 'nominations'), true)) {
-                $group_params['sort'] = $state['sort'];
-            }
-            $list = self::api('/groups', $group_params);
+            $list = self::groups_page($state, $filters);
         } else {
             $list = self::api('/nominations', $filters + array('sort' => ($state['sort'] ?? 'newest') === 'oldest' ? 'oldest' : 'newest', 'page' => $state['pg'], 'per_page' => self::PER_PAGE));
         }
@@ -493,6 +489,25 @@ final class AAT_Explorer {
             ),
         );
         return self::$page;
+    }
+
+    /**
+     * One page of the list of groups. The wall above a list of films or people shows the first 100 of the
+     * same list, so a page of 25 comes out of the same answer.
+     */
+    private static function groups_page($state, $filters) {
+        $params = $filters + array('by' => $state['by']);
+        if (in_array($state['by'], array('film', 'person', 'company'), true) && in_array($state['sort'] ?? '', array('wins', 'nominations'), true)) {
+            $params['sort'] = $state['sort'];
+        }
+        $many = in_array($state['by'], array('film', 'person'), true) ? AAT_Read_API::PER_PAGE_MAX : self::PER_PAGE;
+        $before = ($state['pg'] - 1) * self::PER_PAGE;
+        $list = self::api('/groups', $params + array('page' => intdiv($before, $many) + 1, 'per_page' => $many));
+        if (is_array($list)) {
+            $list['items'] = array_slice($list['items'], $before % $many, self::PER_PAGE);
+            $list = array_merge($list, array('page' => $state['pg'], 'per_page' => self::PER_PAGE, 'pages' => (int) max(1, ceil($list['total'] / self::PER_PAGE))));
+        }
+        return $list;
     }
 
     /** The identical transport contract for full pages and enhanced navigation. */

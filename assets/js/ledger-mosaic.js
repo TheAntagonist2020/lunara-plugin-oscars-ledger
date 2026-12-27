@@ -365,7 +365,7 @@
             arrows[1].hidden = list.scrollLeft > list.scrollWidth - list.clientWidth - 4;
         }
 
-        let grip = null;
+        let grip = null, mouseAt = '';
         function press(event) {
             hurry();
             dragged = false;
@@ -373,6 +373,7 @@
             grip = { x: event.clientX, slid: list.scrollLeft };
         }
         window.addEventListener('pointermove', function (event) {
+            mouseAt = event.screenX + ' ' + event.screenY;
             if (!grip) return;
             const far = event.clientX - grip.x;
             if (Math.abs(far) > 6) { dragged = true; stage.classList.add('is-dragged'); }
@@ -412,10 +413,12 @@
                 event.preventDefault();
                 open(piece);
             }, on);
-            list.addEventListener('pointerover', function (event) {
-                if (event.pointerType !== 'mouse' || grip || opened) return;
+            // Only a mouse that moves asks for a name, not one that stands still while the page moves below it.
+            list.addEventListener('pointermove', function (event) {
                 const piece = event.target.closest && event.target.closest('li');
-                if (piece) { over = true; tell(piece); }
+                if (!piece || event.pointerType !== 'mouse' || grip || opened || mouseAt === event.screenX + ' ' + event.screenY) return;
+                over = true;
+                tell(piece);
             }, quiet);
             list.addEventListener('pointerleave', function () { over = false; }, quiet);
             list.addEventListener('focusin', function (event) {

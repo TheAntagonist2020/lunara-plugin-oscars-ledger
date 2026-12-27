@@ -315,6 +315,8 @@ eval('class Academy_Awards_Table {' . $plugin_body . '}');
 
 class Showcase_WPDB_Bridge {
     public $prefix = 'wp_';
+    public $posts = 'wp_posts';
+    public $postmeta = 'wp_postmeta';
     public $pdo;
     public $queries = 0;
     public $suppressed = false;
@@ -382,6 +384,8 @@ function build_sqlite_db_from_csv($csv_path) {
             category TEXT, film TEXT, film_id TEXT, name TEXT, nominees TEXT, nominee_ids TEXT,
             winner INTEGER, detail TEXT, note TEXT, citation TEXT
         );
+        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_mime_type TEXT, post_date TEXT);
+        CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
         CREATE TABLE wp_aat_ceremonies (ceremony INTEGER PRIMARY KEY, year_label TEXT, ceremony_label TEXT, sort_year INTEGER);
         CREATE TABLE wp_aat_categories (category_slug TEXT PRIMARY KEY, canonical_category TEXT, display_category TEXT, award_class TEXT);
         CREATE TABLE wp_aat_entities (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, sort_label TEXT);

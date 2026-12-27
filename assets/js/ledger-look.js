@@ -104,7 +104,7 @@
                 link(film ? 'See its people' : id.indexOf('co') === 0 ? 'See its films' : 'See their films', explorer.base + '?entity=' + id, true),
                 link('+ Compare', explorer.compare(id), true)
             );
-            const entity = ask(routes.entity + encodeURIComponent(id)).then(function (data) {
+            const entity = ask(routes.entity + encodeURIComponent(id)).catch(function () { return null; }).then(function (data) {
                 if (mine !== turn) return null;
                 if (!data || !data.name) { line.textContent = 'The ledger did not answer. Please try again.'; return null; }
                 const first = (data.first_ceremony || {}).year_label || '', last = (data.last_ceremony || {}).year_label || '';
@@ -139,7 +139,6 @@
                     ].forEach(function (part) { if (part) sheet.appendChild(part); });
                 });
             }).catch(function () { /* The reader went on, or the network failed: the first part stays. */ });
-            entity.catch(function () {});
         }
 
         return {
