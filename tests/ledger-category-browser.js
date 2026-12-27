@@ -1024,9 +1024,9 @@ describe('page of a race', { concurrency: 4 }, () => {
         for (const phone of [false, true]) {
             // On the wall the poster is as high as its place, on its own colors. They end where the place ends.
             const wall = await open('best-picture', { phone });
-            const place = wall.page.locator('.llv-decade .is-poster').first();
+            const place = wall.page.locator('.llv-decade .is-whole').first();
             await place.scrollIntoViewIfNeeded();
-            await wall.page.waitForFunction(() => { const img = document.querySelector('.llv-decade .is-poster img'); return img.complete && img.naturalWidth; });
+            await wall.page.waitForFunction(() => { const img = document.querySelector('.llv-decade .is-whole img'); return img.complete && img.naturalWidth; });
             const box = await place.boundingBox();
             const [row] = await light(wall.page, { x: box.x - 3, y: Math.round(box.y + box.height / 2), width: box.width + 6, height: 1 });
             const poster = row[Math.round(row.length / 2)], beside = row[7], outside = row[0];
@@ -1037,10 +1037,10 @@ describe('page of a race', { concurrency: 4 }, () => {
 
             // In the row it is as high as a scene and its words. Its own words stand beside it.
             const { page, done } = await open('directing', { phone });
-            const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-poster')));
+            const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-whole')));
             await page.locator('[data-llv-light]').nth(which).click();
             const row_of = await page.evaluate(() => {
-                const box = node => node.getBoundingClientRect(), card = document.querySelector('.llv-lit .is-poster'), scene = document.querySelector('.llv-lit .llv-scene:not(.is-upright)');
+                const box = node => node.getBoundingClientRect(), card = document.querySelector('.llv-lit .is-whole'), scene = document.querySelector('.llv-lit .llv-scene:not(.is-upright)');
                 const words = box(card.querySelector('.llv-scene__words')), poster = box(card.querySelector('img'));
                 return { shape: poster.width / poster.height, larger: poster.height / box(scene.querySelector('img')).height, below: Math.abs(poster.bottom - box(scene).top - box(scene.querySelector('.llv-scene__year')).height * 2 - box(scene.querySelector('img')).height), gap: words.left - poster.right, end: words.bottom - poster.bottom, wide: box(card).width, pictures: card.querySelectorAll('img').length };
             });
@@ -1052,10 +1052,10 @@ describe('page of a race', { concurrency: 4 }, () => {
 
     test('a poster flies from its place on the wall without a change of its shape', async () => {
         const { page, pass, done } = await open('best-picture', { still: false });
-        const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-poster a:not([data-llv-lost])')));
+        const which = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-light]')).findIndex(one => one.querySelector('template').content.querySelector('.is-whole a:not([data-llv-lost])')));
         const off = await page.evaluate(which => document.querySelectorAll('[data-llv-light]')[which].click() || Array.from(document.querySelectorAll('.llv-lit > li')).slice(0, 4).map((card, index) => { // In one step: the flight starts at once.
             const guest = document.querySelectorAll('.llv-lit__guest')[index], place = document.querySelector(`.llv-decade [data-llv-scene="${card.querySelector('a').dataset.llvScene}"]`).getBoundingClientRect();
-            const now = guest.getBoundingClientRect(), shape = card.classList.contains('is-poster') ? 2 / 3 : 16 / 9;
+            const now = guest.getBoundingClientRect(), shape = card.classList.contains('is-whole') ? 2 / 3 : 16 / 9;
             return [now.width / now.height / shape - 1, (now.left + now.right - place.left - place.right) / 2, now.top - Math.min(place.top, innerHeight + 60), now.height - place.height].map(value => Math.round(value * 100) / 100);
         }), which);
         assert.ok(off.every(values => Math.abs(values[0]) < .02 && values.slice(1).every(value => Math.abs(value) < 2)), JSON.stringify(off));

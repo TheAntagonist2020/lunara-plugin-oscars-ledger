@@ -1069,18 +1069,14 @@
     object-position: 50% 35%;
 }
 
-.llv-scene.is-high .llv-scene__img {
-    object-position: 50% 12%;
-}
-
-/* No scene, but the poster: it stands there as a whole, on its own colors. */
-.llv-scene.is-poster .llv-scene__link {
+/* No scene, but a poster or a portrait: it stands there as a whole, on its own colors. */
+.llv-scene.is-whole .llv-scene__link {
     position: relative;
     isolation: isolate;
     overflow: hidden;
 }
 
-.llv-scene.is-poster .llv-scene__img {
+.llv-scene.is-whole .llv-scene__img {
     object-fit: contain;
 }
 
@@ -1190,23 +1186,23 @@
 }
 
 /* A poster is as high as a scene and its words, and its own words stand beside it. */
-.llv .llv-lit .llv-scene.is-poster {
+.llv .llv-lit .llv-scene.is-whole {
     width: auto;
 }
 
-.llv-lit .llv-scene.is-poster .llv-scene__link {
+.llv-lit .llv-scene.is-whole .llv-scene__link {
     display: flex;
     align-items: end;
     gap: 12px;
 }
 
-.llv-lit .llv-scene.is-poster .llv-scene__img {
+.llv-lit .llv-scene.is-whole .llv-scene__img {
     width: auto;
     height: calc(var(--card) * 9 / 16 + 46px);
     aspect-ratio: 2 / 3;
 }
 
-.llv-lit .llv-scene.is-poster .llv-scene__words {
+.llv-lit .llv-scene.is-whole .llv-scene__words {
     width: clamp(96px, 9vw, 160px);
     padding: 0;
     overflow-wrap: break-word;
