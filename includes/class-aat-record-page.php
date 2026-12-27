@@ -349,6 +349,12 @@ abstract class AAT_Record_Page {
         return self::still_set($still);
     }
 
+    /** Lets the first scene of a page stand there at once, out of focus, until its file has arrived. `$at` is the `object-position` of the scene. */
+    protected static function out_of_focus($still, $at) {
+        $colors = AAT_Film_Stills::soft($still);
+        return $colors === '' ? '' : ' style="background:' . $at . '/cover url(' . esc_attr($colors) . ')"';
+    }
+
     /** @return array width => address */
     protected static function still_set($still) {
         $set = array();

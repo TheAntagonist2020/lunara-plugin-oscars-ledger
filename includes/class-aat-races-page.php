@@ -356,7 +356,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
             $sources[] = esc_url($url) . ' ' . $width . 'w';
         }
         return '<div class="llv-lens" data-llv-lens><a class="llv-lens__link" href="' . esc_url($said['url']) . '" data-llv-go><span class="llv-lens__screen" data-llv-screen><img class="llv-lens__img" src="' . esc_url($set[780] ?? end($set)) . '" srcset="' . implode(', ', $sources) . '" sizes="' . self::LENS_SIZES . '"'
-            . ' width="780" height="439" alt="" fetchpriority="high" decoding="async"></span><span class="llv-lens__words"><span class="llv-lens__year" data-llv-year>' . esc_html($said['year']) . '</span> <span class="llv-lens__name" data-llv-name>' . esc_html($said['name']) . '</span>'
+            . ' width="780" height="439" alt="" fetchpriority="high" decoding="async"' . ($still ? self::out_of_focus($still, '50% 50%') : '') . '></span><span class="llv-lens__words"><span class="llv-lens__year" data-llv-year>' . esc_html($said['year']) . '</span> <span class="llv-lens__name" data-llv-name>' . esc_html($said['name']) . '</span>'
             . ' <span class="llv-lens__race"><span data-llv-race>' . esc_html($said['race']) . '</span> <span class="llv-lens__mark" data-llv-mark>' . esc_html($said['mark']) . '</span></span></span></a></div>';
     }
 

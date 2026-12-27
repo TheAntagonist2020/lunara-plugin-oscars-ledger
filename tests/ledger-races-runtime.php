@@ -199,6 +199,7 @@ $check(count($new) > 4 && count(array_unique($new)) === 2 && array_diff_key($cha
 $next = $draw('next');
 $check($next['html'] === $today['html'], 'Nominees without a winner change nothing');
 $over = $draw('won');
+$check(strpos($texts($page, "//img[{$has('llv-lens__img')}]/@style")[0] ?? '', 'url(data:image/png;base64,') !== false, 'The first scene has its colors behind it, until its file is there');
 $check($over['data']['years'] === array_merge(array('2026'), $data['years']) && $over['page']->query('//section[contains(@style, "--columns:99;")]')->length === 1, 'After the night the page has one year more');
 $places = $texts($over['page'], "//img[{$has('llv-line__film')}]/@style");
 foreach ($texts($page, "//img[{$has('llv-line__film')}]/@style") as $line => $style) {

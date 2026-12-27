@@ -159,20 +159,6 @@
             return files.get(url);
         }
 
-        /** A part of a picture as a camera sees it that is out of focus: very small, and then twice as large 3 times. The canvas of Safari has no blur. */
-        function blur(file, x, y, wide_part, high) {
-            let canvas = null;
-            [16, 32, 64, 128].forEach(function (size) {
-                const next = el('canvas');
-                next.width = size;
-                next.height = size * 9 / 16;
-                const brush = next.getContext('2d');
-                if (canvas) brush.drawImage(canvas, 0, 0, next.width, next.height); else brush.drawImage(file, x, y, wide_part, high, 0, 0, next.width, next.height);
-                canvas = next;
-            });
-            return canvas;
-        }
-
         /** The cut itself stands in the lens at once, large and soft, until the whole scene is there. */
         function wash() {
             const one = cell(), of_year = cells[line].filter(function (other) { return other[0] === one[0]; }), part = of_year.indexOf(one);
@@ -186,7 +172,11 @@
                 if (place >= count) { screen.replaceChildren(); return; } // It comes with the rest of the strip.
                 const wide_cut = file.naturalWidth / count, high = file.naturalHeight / (own ? 1 : of_year.length);
                 const part_high = Math.min(high, wide_cut * 9 / 16);
-                screen.replaceChildren(blur(file, place * wide_cut, (own ? 0 : part * high) + (high - part_high) * .3, wide_cut, part_high));
+                const canvas = el('canvas');
+                canvas.width = 16;
+                canvas.height = 9;
+                canvas.getContext('2d').drawImage(file, place * wide_cut, (own ? 0 : part * high) + (high - part_high) * .3, wide_cut, part_high, 0, 0, 16, 9);
+                screen.replaceChildren(Atlas.enlarge(canvas));
             };
             if (file.complete && file.naturalWidth) draw(); else file.decode().then(draw, function () {});
         }
