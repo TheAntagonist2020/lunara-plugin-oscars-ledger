@@ -432,15 +432,29 @@
     pointer-events: none;
 }
 
-/* What did not win is grey and darker. */
-.llv-reel__item.is-lost .llv-reel__slice img {
-    filter: grayscale(1);
-    opacity: 0.56;
+/* A slice has the color of its scene from the start. The picture comes when the large scene is there (ledger-entity.js). */
+.llv-reel__slice::before {
+    position: absolute;
+    inset: 0;
+    background: var(--color, transparent);
+    content: "";
 }
 
-.llv-reel__item .llv-reel__link[aria-current] .llv-reel__slice img {
+@media (scripting: enabled) {
+    .llv.llv-show:not(.is-lit) .llv-reel__slice img {
+        display: none;
+    }
+}
+
+/* What did not win is grey and darker. */
+.llv-reel__item.is-lost .llv-reel__slice img,
+.llv-reel__item.is-lost .llv-reel__slice::before {
+    filter: grayscale(1) brightness(0.6);
+}
+
+.llv-reel__item .llv-reel__link[aria-current] .llv-reel__slice img,
+.llv-reel__item .llv-reel__link[aria-current] .llv-reel__slice::before {
     filter: none;
-    opacity: 1;
 }
 
 .llv-reel__link[aria-current] .llv-reel__slice::after {
@@ -1279,6 +1293,15 @@
     padding: 0 var(--llv-gutter);
     overflow-x: auto;
     scrollbar-width: none;
+}
+
+/* The row has its place before the script fills it, so nothing below it moves. */
+@media (scripting: enabled) {
+    .llv .llv-duel__years[hidden] {
+        display: block !important;
+        height: 44px;
+        visibility: hidden;
+    }
 }
 
 .llv .llv-duel__years button {

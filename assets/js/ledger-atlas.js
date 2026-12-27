@@ -611,7 +611,7 @@
     /* ---- Addresses of pictures ---------------------------------------- */
 
     const CROPS = [200, 400, 600, 780];
-    const SCENES = [300, 780, 1280];
+    const SCENES = [300, 500, 780, 1280];
     const WIDE_SCENES = [1920, 2560];
 
     /** The pictures that a page of the record names in its data (AAT_Record_Page::addresses()), each at least `need` pixels wide where the original allows it. */

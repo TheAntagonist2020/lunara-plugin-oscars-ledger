@@ -22,36 +22,25 @@
 
     const make = Atlas.el;
 
-    /** The addresses of all pictures of the page, by the width that a picture needs. */
+    /**
+     * The addresses of all pictures of the page, by the width of their frame. A screen with 3 pixels for each point gets
+     * 2 of them, as `sizes` in class-aat-entity-page.php says. A file may be 5 of 100 too narrow: nobody sees that.
+     */
     function addresses(data) {
-        const pixels = Math.min(window.devicePixelRatio || 1, 3);
-        const fits = function (set, need) {
-            const widths = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
-            return set[widths.find(function (width) { return width >= need; }) || widths[widths.length - 1]];
-        };
+        const from = Atlas.addresses(data), density = Math.min(window.devicePixelRatio || 1, 2) * 0.95;
         return {
-            face: function (id, box) {
-                const file = data.files[id];
-                if (!file) return '';
-                if (typeof file !== 'string') return fits(file, box * pixels);
-                const cut = file.lastIndexOf(' ');
-                const most = Number(file.slice(cut + 1));
-                const width = [120, 200, 300, 400, 600, 800].find(function (size) { return size >= box * pixels; }) || 800;
-                const use = Math.min(width, most);
-                return data.crop[0] + file.slice(0, cut) + data.crop[1].replace('{w}', use).replace('{h}', Math.round(use * 1.5));
-            },
-            still: function (key, box) {
-                const still = data.stills[key];
-                if (!still) return '';
-                const need = box * pixels;
-                if (typeof still !== 'string') return fits(still, need);
-                const cut = still.lastIndexOf(' ');
-                const path = still.slice(0, cut), most = Number(still.slice(cut + 1));
-                const wide = data.wide.length ? [1920, 2560].find(function (width) { return width >= Math.min(need, 2560) && width <= most; }) : 0;
-                if (need > 1280 && wide) return data.wide[0].replace('{w}', wide) + path + data.wide[1].replace('{w}', wide);
-                return data.tmdb + 'w' + (need <= 300 ? 300 : need <= 500 ? 500 : need <= 780 ? 780 : 1280) + path;
-            }
+            face: function (id, box) { return from.face(id, box * density); },
+            still: function (key, box) { return from.scene(key, box * density); }
         };
+    }
+
+    /** Calls `done` when a loaded picture stands on the screen. */
+    function painted(img, done) {
+        const next = function () {
+            const watch = new IntersectionObserver(function () { watch.disconnect(); done(); });
+            watch.observe(img);
+        };
+        img.decode ? img.decode().then(next, next) : next();
     }
 
     function create(root) {
@@ -535,24 +524,16 @@
 
         /* ---- The opening ----------------------------------------------- */
 
-        /** The slices come up one after the other, each win gets its gold bar, and the numbers count with them. */
-        function overture() {
-            if (!reel || Atlas.reducedMotion() || !reel.animate) return;
-            const step = Math.min(46, 900 / count);
-            const numbers = Array.from(show.querySelectorAll('.llv-show__tally b')).map(function (node) { return { node: node, text: node.textContent, most: parseInt(node.textContent.replace(/\D/g, ''), 10) }; });
+        /** The pictures of the strip come up out of the colors of their slices, one after the other, each as soon as it is there. */
+        function develop() {
+            if (Atlas.reducedMotion() || !show.animate) return;
+            const began = performance.now(), step = Math.min(46, 900 / count);
             slices.forEach(function (link, k) {
-                const item = link.parentNode, bar = link.querySelector('.llv-reel__bar'), label = link.querySelector('.llv-reel__label');
-                link.querySelector('.llv-reel__slice').animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 520, delay: k * step, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
-                if (item.classList.contains('is-won')) bar.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 420, delay: 300 + k * step, easing: 'cubic-bezier(.3, 0, .1, 1)', fill: 'backwards' });
-                if (label) label.animate([{ opacity: 0.01 }, { opacity: 1 }], { duration: 400, delay: 320 + k * step, fill: 'backwards' });
+                const img = link.querySelector('img');
+                const up = function () { img.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 520, delay: Math.max(0, began + k * step - performance.now()), easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }); };
+                if (img && img.naturalWidth) up();
+                else if (img) img.addEventListener('load', up, { once: true, signal: controller.signal });
             });
-            const whole = 420 + count * step, began = performance.now();
-            const tick = function (now) {
-                const part = Math.min(1, Math.max(0, (now - began) / whole));
-                numbers.forEach(function (number) { number.node.textContent = part === 1 ? number.text : Math.round(number.most * part).toLocaleString('en-US'); });
-                if (part < 1 && !controller.signal.aborted) window.requestAnimationFrame(tick);
-            };
-            if (numbers.every(function (number) { return number.most > 3; })) window.requestAnimationFrame(tick);
         }
 
         /* ---- Start ----------------------------------------------------- */
@@ -581,14 +562,20 @@
                 scene.appendChild(first);
                 shine(first, false);
             }
-            settle();
+            // Everything else waits until the scene is painted: the strip, the faces, and the next scene.
+            const rest = function () {
+                if (controller.signal.aborted) return;
+                show.classList.add('is-lit');
+                if (!noms[left.index]) develop();
+                settle();
+            };
+            if (ready) painted(first, rest); else rest();
             stop();
             if (noms[left.index]) { // The way back: the page stands as the visitor left it.
                 go(left.index);
                 memory.stand(left);
                 return;
             }
-            overture();
             const wanted = noms.findIndex(function (nom) { return '#' + nom.id === window.location.hash; });
             if (wanted >= 0 && wanted !== index) go(wanted);
             else if (reel && !Atlas.reducedMotion()) play();

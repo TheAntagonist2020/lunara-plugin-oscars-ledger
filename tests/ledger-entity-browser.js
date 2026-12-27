@@ -33,8 +33,8 @@ after(() => browser.close());
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
 
-/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
-async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, hash = '', held = false, stopped = true, broken = () => false, html = pages[id] } = {}) {
+/** Opens a page with the clock stopped. `still` asks for reduced motion: then a scene changes at once, and never by itself. With `held` no picture arrives before arrive(). `script: false` is the page of a browser that waits for the script. A clock that is not `stopped` runs as in life: the browser says only then that a visitor came back. */
+async function open(id, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 800, dpr = 1, still = true, javaScript = true, script = true, hash = '', held = false, stopped = true, broken = () => false, html = pages[id] } = {}) {
     const session = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: still ? 'reduce' : 'no-preference', javaScriptEnabled: javaScript, ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const page = await session.newPage();
     page.setDefaultTimeout(slow ? 25000 : 8000);
@@ -47,7 +47,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
         await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
     }
-    const document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${id}</title><style>${base}${css}${themeLinks}</style></head><body><main>${html}</main>${scripts}</body></html>`;
+    const document = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${id}</title><style>${base}${css}${themeLinks}</style></head><body><main>${html}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
         const url = route.request().url();
         if (route.request().resourceType() === 'image') {
@@ -59,7 +59,7 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
         return route.request().isNavigationRequest() ? route.fulfill({ contentType: 'text/html; charset=utf-8', body: document }) : route.abort();
     });
     await page.goto(`${site}/oscars/${{ t: 'title', n: 'name', c: 'company' }[id[0]]}/${id}/${hash}`, { waitUntil: held ? 'domcontentloaded' : 'load' });
-    if (javaScript) await page.waitForFunction(() => document.querySelector('.llv-show__light')); // The script stands.
+    if (javaScript && script) await page.waitForFunction(() => document.querySelector('.llv-show__light')); // The script stands.
     const data = javaScript ? await page.evaluate(() => JSON.parse(document.querySelector('[data-llv-pictures]').textContent)) : null;
     /** Waits until a nomination is on the stage with its scene. */
     const stands = index => page.waitForFunction(([i, key]) => {
@@ -141,16 +141,40 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
     });
 
+    test('a phone with 3 pixels for each point gets no picture that is too heavy', async () => {
+        const widths = { still: [300, 500, 780, 1280], face: [240, 300, 400, 600, 800] };
+        for (const id of [TITANIC, STREEP, FACELESS]) {
+            const { page, go, done } = await open(id, { phone: true, dpr: 3 });
+            await go(1);
+            await page.evaluate(() => document.querySelectorAll('.llv-later').forEach(part => part.classList.add('is-near')));
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img, .llv-nom:not([hidden]) img')).every(img => img.currentSrc));
+            const all = await page.evaluate(() => Array.from(document.images).filter(img => img.getClientRects().length && img.currentSrc && !img.closest('.llv-nom[hidden]')).map(img => {
+                const box = img.getBoundingClientRect(), upright = img.matches('.is-upright') || !/tmdb/.test(img.currentSrc);
+                return { src: img.currentSrc, upright, wide: Math.max(box.width, box.height * (upright ? 2 / 3 : 16 / 9)) };
+            }));
+            assert.ok(all.length > 20, `${id}: ${all.length} pictures`);
+            all.forEach(({ src, upright, wide }) => {
+                const most = widths[upright ? 'face' : 'still'].find(width => width >= wide * 2) || 1280;
+                assert.ok(width_of(src) <= most, `${id}: ${Math.round(wide)} points wide, ${most} pixels are enough: ${src}`);
+            });
+            await done();
+        }
+    });
+
     test('the first scene is there at once, out of focus, and the next nomination is complete before it comes', async () => {
         for (const size of [{ phone: true, dpr: 3 }, {}]) {
-            const { page, go, arrive, done } = await open(TITANIC, { ...size, held: true });
+            const { page, loaded, go, arrive, done } = await open(TITANIC, { ...size, held: true });
             assert.deepEqual(await page.evaluate(async () => {
                 const scene = document.querySelector('.llv-show__still'), style = getComputedStyle(scene), soft = new Image();
                 soft.src = style.backgroundImage.slice(5, -2);
                 await soft.decode();
                 return [scene.naturalWidth, soft.naturalWidth, soft.naturalHeight, style.backgroundSize, style.backgroundPosition === style.objectPosition];
             }), [0, 48, 27, 'cover', true]);
+            const strip = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-reel__slice'), slice => ({ src: slice.querySelector('img').src, color: getComputedStyle(slice, '::before').backgroundColor })));
+            assert.ok(strip.length === 14 && strip.every(slice => /^rgb\(/.test(slice.color)) && new Set(strip.map(slice => slice.color)).size > 10, 'Each slice stands there in the color of its scene');
+            assert.deepEqual(strip.filter(slice => loaded.includes(slice.src)), [], 'The pictures of the strip wait for the scene');
             arrive();
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel__slice img')).every(img => img.complete && img.naturalWidth && img.getClientRects().length));
             const next = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom="1"] img'), img => ({ src: img.src, here: img.complete && img.naturalWidth > 0, painted: Math.max(img.getBoundingClientRect().width, img.dataset.llvStill || img.matches('.llv-band__picture img:not(.is-upright)') ? img.getBoundingClientRect().height * 16 / 9 : 0) })));
             await page.waitForFunction(() => { const all = Array.from(document.querySelectorAll('[data-llv-nom="1"] img')); return all.length > 4 && all.every(img => img.src && img.complete); });
             const before = await next();
@@ -160,6 +184,43 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             after.filter(img => img.painted).forEach(img => assert.ok(img.here && width_of(img.src) >= img.painted * Math.min(size.dpr || 1, 2) * .9, `The file fits its frame: ${JSON.stringify(img)}`));
             await done();
         }
+    });
+
+    test('everything stands at its place before the script comes', async () => {
+        const sizes = [{ phone: true }, { width: 820, height: 1100 }, { width: 1280, height: 800 }, { phone: true, width: 874, height: 292 }];
+        for (const id of [TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, HONOR, STUDIO, FACT]) {
+            for (const size of slow ? sizes.slice(0, 1) : sizes) {
+                const places = [];
+                for (const script of [false, true]) {
+                    const { page, done } = await open(id, { ...size, script });
+                    await page.waitForFunction(() => !document.querySelector('.llv-show:not(.is-lit)') || !window.LunaraLedgerAtlas);
+                    places.push(await page.evaluate(() => Array.from(document.querySelectorAll('h1, h2, h3, p, .llv-show__screen, .llv-show__way, .llv-reel__label, .llv-band__item, .llv-part, .llv-onward__item')).filter(part => part.getClientRects().length && getComputedStyle(part).visibility !== 'hidden').map(part => {
+                        const box = part.getBoundingClientRect(), slides = part.matches('.llv-reel__label'); // The slice of the nomination on the stage opens.
+                        return [part.className.replace(' is-near', '') || part.nodeName, ...(slides ? [box.top] : [box.left, box.top, box.width, box.height]).map(Math.round), part.textContent.trim().slice(0, 24)].join(' ');
+                    })));
+                    await done();
+                }
+                assert.ok(places[0].length > 5);
+                assert.deepEqual(places[1], places[0], `${id}, ${JSON.stringify(size)}`);
+            }
+        }
+    });
+
+    test('the strip never goes away at the start: each picture comes up out of the color of its slice', async () => {
+        const { page, arrive, rest, done } = await open(TITANIC, { still: false, held: true });
+        const look = () => page.evaluate(() => Array.from(document.querySelectorAll('.llv-reel__link')).map(link => {
+            const slice = link.querySelector('.llv-reel__slice'), img = slice.querySelector('img');
+            const whole = [slice, link.querySelector('.llv-reel__bar'), link.querySelector('.llv-reel__label')].every(part => { const style = getComputedStyle(part); return part.getBoundingClientRect().height > 0 && style.clipPath === 'none' && style.opacity === '1' && style.transform === 'none'; });
+            return [whole, img.getClientRects().length > 0 && getComputedStyle(img).clipPath];
+        }));
+        assert.ok((await look()).every(([whole, img]) => whole && !img), 'The colors stand there alone');
+        arrive();
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel__slice img')).every(img => img.getAnimations().length));
+        const coming = await look();
+        assert.ok(coming.every(([whole, img]) => whole && /^inset\(100%/.test(img)), JSON.stringify(coming));
+        await rest();
+        assert.ok((await look()).every(([whole, img]) => whole && img === 'none'), 'Then all pictures stand there');
+        await done();
     });
 
     test('pictures below the race wait for the first look, and nothing moves when they come', async () => {

@@ -25,10 +25,6 @@ final class AAT_Entity_Page extends AAT_Record_Page {
 
     const KINDS = array('title' => 'film', 'name' => 'person', 'company' => 'company');
     const LETTERS = array('film' => 'tt', 'person' => 'nm', 'company' => 'co'); // The start of an ID.
-    /** How wide the scene is painted: it fills the right side of a computer and the whole width of a phone. */
-    const STILL_SIZES = '(max-width: 860px) 109vw, max(74vw, 104vh)';
-    /** How wide a portrait is painted in a band. */
-    const BAND_SIZES = '(max-width: 860px) 104px, 15vw';
     const FACES_MAX = 4;     // Beside the words of one nomination.
     const BRIEF = 170;       // Longer texts of the Academy stand below the strip.
     const STOP = '[^.\s]{3}(?<!Bros|Inc|Corp|Dept|Blvd|Ltd)[.!?]["\x{201D})]?(?=\s+["\x{201C}(]?\p{Lu})'; // The end of a sentence, not of "Mr." or "Warner Bros."
@@ -363,13 +359,21 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             . '<p class="llv-show__tally">' . self::tally($page) . $years . '</p></div></div>';
     }
 
+    /**
+     * How wide a picture is painted, on a phone and on a computer. A screen with 3 pixels for each point gets 2 of them:
+     * nobody sees the difference, and the file has half of the weight. `density` in ledger-entity.js does the same.
+     */
+    private static function sizes($phone, $wide) {
+        return "(max-width: 860px) and (min-resolution: 2.5dppx) calc($phone / 1.5), (max-width: 860px) $phone, (min-resolution: 2.5dppx) calc($wide / 1.5), $wide";
+    }
+
     /** The portrait of a person or the poster of a film. The one at the head of the page does not wait. */
     private static function face($id, $first = false) {
         $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($id));
         if ($large['src'] === '') {
             return '';
         }
-        $sizes = $first ? '(max-width: 860px) 92px, 11vw' : self::BAND_SIZES;
+        $sizes = $first ? self::sizes('92px', '11vw') : self::sizes('104px', '15vw');
         return '<img class="is-upright" src="' . esc_url($large['src']) . '"' . ($large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . $sizes . '"') . ' alt="" width="400" height="600"' . ($first ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
     }
 
@@ -382,7 +386,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 $src[] = esc_url($url) . ' ' . $width . 'w';
             }
         }
-        return '<img src="' . esc_url($set[780] ?? end($set)) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="(max-width: 860px) 62vw, 34vw"' : '') . ' alt="" width="780" height="439" loading="lazy" decoding="async">';
+        return '<img src="' . esc_url($set[780] ?? end($set)) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="' . self::sizes('62vw', '34vw') . '"' : '') . ' alt="" width="780" height="439" loading="lazy" decoding="async">';
     }
 
     /** The race of a nomination on the page of its night. */
@@ -573,7 +577,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             $said = ($film ? $nom['race'] : $nom['year'] . ': ' . self::listed(array_column($nom['mine']['films'] ?: array(self::name($nom['race'])), 'name')) . ($nom['mine']['films'] ? ', ' . $nom['race'] : '')) . ($nom['won'] ? '. Won' : ($nom['given'] ? '' : '. Nominated'));
             $slice = self::slice($page, $nom, $count);
             $html .= '<li class="llv-reel__item ' . ($nom['won'] ? 'is-won' : 'is-lost') . (strpos($slice, 'is-upright') ? ' is-face' : '') . '"><a class="llv-reel__link" href="#' . esc_attr($nom['anchor']) . '" data-llv-go="' . $index . '" title="' . esc_attr($said) . '"' . ($index === $page['first'] ? ' aria-current="true"' : '') . '>'
-                . '<span class="llv-reel__slice">' . $slice . '</span><span class="llv-reel__bar"></span>' . ($label === '' ? '' : '<span class="llv-reel__label" aria-hidden="true">' . esc_html($label) . '</span>') . '<span class="llv-sr">' . esc_html($said) . '</span></a></li>';
+                . $slice . '<span class="llv-reel__bar"></span>' . ($label === '' ? '' : '<span class="llv-reel__label" aria-hidden="true">' . esc_html($label) . '</span>') . '<span class="llv-sr">' . esc_html($said) . '</span></a></li>';
         }
         $class = 'llv-reel' . ($count >= self::MANY ? ' is-many' : '') . ($count < self::FEW ? ' is-few' : '') . ($page['one'] ? ' is-parts' : '');
         return '<div class="llv-show__way" data-llv-way><div class="llv-show__player" data-llv-player hidden>'
@@ -601,25 +605,29 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         return str_replace('Cinematography', "Cinema\u{AD}tography", $race);
     }
 
+    /** The picture of a slice. A scene lays its color into the slice, for the moment before it comes. */
     private static function slice($page, $nom, $count) {
+        $slice = '<span class="llv-reel__slice">';
         $person = $page['one'] && $page['kind'] === 'film' ? self::pictured(array_column($nom['mine']['people'], 'id')) : '';
         $lazy = ' alt="" loading="lazy" decoding="async">';
         if ($person !== '' || ($nom['scene'] === '' && $nom['mine']['picture'] !== '')) {
             $url = AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($person !== '' ? $person : ($nom['poster'] ?: $nom['mine']['picture'])));
-            return $url === '' ? '' : '<img class="is-upright" src="' . esc_url($url) . '" width="200" height="300"' . $lazy;
+            return $slice . ($url === '' ? '' : '<img class="is-upright" src="' . esc_url($url) . '" width="200" height="300"' . $lazy) . '</span>';
         }
         if ($nom['scene'] === '') {
-            return '';
+            return $slice . '</span>';
         }
         $still = $page['stills'][$nom['scene']];
+        $color = AAT_Film_Stills::color($still);
+        $slice = $color === '' ? $slice : '<span class="llv-reel__slice" style="--color:' . $color . '">';
         if ($still['url'] === '') {
             $set = self::still_set($still);
-            return '<img src="' . esc_url($set[300] ?? reset($set)) . '" width="300" height="169"' . $lazy;
+            return $slice . '<img src="' . esc_url($set[300] ?? reset($set)) . '" width="300" height="169"' . $lazy . '</span>';
         }
         $path = preg_replace('~^.*/t/p/[^/]+~', '', $still['url']);
         $sizes = $count >= self::MANY ? array(300) : array(300, 500);
         $src = array_map(function ($width) use ($path) { return esc_url(self::TMDB . 'w' . $width . $path) . ' ' . $width . 'w'; }, $sizes);
-        return '<img src="' . esc_url(self::TMDB . 'w300' . $path) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="(max-width: 860px) 114px, 199px"' : '') . ' width="300" height="169"' . $lazy;
+        return $slice . '<img src="' . esc_url(self::TMDB . 'w300' . $path) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="' . self::sizes('114px', '199px') . '"' : '') . ' width="300" height="169"' . $lazy . '</span>';
     }
 
     /* ------------------------------------------------------------------
@@ -638,7 +646,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                     $sources[] = esc_url($url) . ' ' . $width . 'w';
                 }
             }
-            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::STILL_SIZES . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 28%') . '>';
+            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::sizes('108vw', 'max(74vw, 104vh)') . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 28%') . '>';
         }
         return '';
     }
@@ -647,7 +655,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     private static function upright($page) {
         $film = $page['kind'] !== 'film' ? $page['noms'][$page['first']]['poster'] : (array_filter(array_column($page['noms'], 'scene')) ? '' : $page['id']);
         $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($film));
-        return $large['src'] === '' ? '' : '<img class="llv-show__still is-upright" src="' . esc_url($large['src']) . '"' . ($large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="(max-width: 860px) 60vw, 42vh"') . ' width="400" height="600" alt="" fetchpriority="high" decoding="async">';
+        return $large['src'] === '' ? '' : '<img class="llv-show__still is-upright" src="' . esc_url($large['src']) . '"' . ($large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . self::sizes('60vw', '42vh') . '"') . ' width="400" height="600" alt="" fetchpriority="high" decoding="async">';
     }
 
     /** About how many lines the words of one nomination need. The title has large letters and counts twice. */
