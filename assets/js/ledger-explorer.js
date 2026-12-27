@@ -1062,6 +1062,15 @@
             ready: ready
         }) : null;
 
+        /* On a slow line the wall comes first. The pictures below it wait until it is complete (ledger-mosaic.css), or until the visitor goes on. */
+        function complete() { root.classList.add('is-complete'); }
+        if (wall) {
+            wall.first.then(complete);
+            listen(window, 'scroll', complete);
+        } else {
+            complete();
+        }
+
         return function dispose() {
             disposed = true;
             if (wall) { wall.dispose(); }

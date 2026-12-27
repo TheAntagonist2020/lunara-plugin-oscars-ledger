@@ -193,6 +193,20 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     outline-offset: -3px;
 }
 
+/*
+ * On a slow line the wall comes first: the pictures below it wait until it is complete (ledger-explorer.js). A picture
+ * outside its frame is not loaded, and it moves nothing. After 12 seconds it comes by itself, also when a script fails.
+ */
+@media (scripting: enabled) {
+    .lle:not(.is-complete) > :not(.lle-stage) img {
+        animation: lle-wait 1ms 12s backwards !important;
+    }
+}
+
+@keyframes lle-wait {
+    from { translate: 0 -9999px; }
+}
+
 /* ---- The words ---- */
 
 .lle .lle-stage .lle-wall__title {
@@ -706,6 +720,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 .lle .lle-duel__strip a {
     display: block;
     height: 100%;
+    overflow: hidden;
 }
 
 @media (min-width: 1000px) {

@@ -325,7 +325,12 @@
         const watch = window.ResizeObserver ? new ResizeObserver(arrange) : null;
         if (watch) watch.observe(result);
 
-        ready().then(function (answer) {
+        // The way back: the chain comes after the browser has put the page back, so the page goes to its place again.
+        const memory = Atlas.memory('lunara-connect');
+        const left = memory.read();
+        window.addEventListener('pagehide', function () { memory.write({ part: result.getBoundingClientRect().top }); }, on);
+
+        const example = ready().then(function (answer) {
             if (!alive) return;
             atlas = answer;
             if (chosen.from || chosen.to || inputs.from.value !== inputs.from.defaultValue || inputs.to.value !== inputs.to.defaultValue) return;
@@ -347,7 +352,9 @@
             set('from', pair[0]);
             set('to', pair[1]);
             run(true);
+            if (!Atlas.touched()) memory.stand(left, result);
         }).catch(failed);
+        Atlas.first(root, example, controller.signal);
 
         return function () {
             alive = false;

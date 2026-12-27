@@ -510,8 +510,9 @@
         centre(false);
         stage.classList.add('is-live');
         playing.hidden = false;
+        const first = arrive(list, function () {});
         if (!calm() && !explorer.filtered) turn = window.setTimeout(function () {
-            within(SLOW, arrive(list, function () {})).then(function () {
+            within(SLOW, first).then(function () {
                 if (began || gone || !seen || document.hidden || window.scrollY > 40) return;
                 play(true);
                 rest(0);
@@ -519,6 +520,7 @@
         }, WAIT);
 
         return {
+            first: first,
             swap: swap,
             dispose: function () {
                 gone = true;

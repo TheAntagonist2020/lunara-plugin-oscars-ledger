@@ -207,6 +207,33 @@ describe('the wall', () => {
         await done();
     });
 
+    test('its pictures come before those below it, and nothing moves when they come', async () => {
+        for (const [state, phone] of [['', true], ['', false], ['?by=person', true], [`?entity=${STREEP},${HEPBURN}&compare=1`, true], ['?category=best-picture&decade=1930', false]]) {
+            let come;
+            const wall = new Promise(go => { come = go; });
+            const { page, asked, done } = await open(HOME + state, { phone, complete: false, answer: async url => { if (/\.jpg$/.test(url.pathname)) await wall; } });
+            await page.waitForSelector('[data-lle-stage].is-live');
+            const stand = () => page.evaluate(() => Array.from(document.querySelectorAll('.lle > :not(.lle-stage), .lle > :not(.lle-stage) :not(img, noscript, option)'), node => { const box = node.getBoundingClientRect(); return [box.x, box.y, box.width, box.height].map(Math.round).join(' '); }));
+            const own = await page.evaluate(() => Array.from(document.querySelectorAll('[data-wall-pieces] img'), image => `${image.src} ${image.srcset}`).join(' '));
+            const files = () => asked.filter(file => /\.jpg/.test(file)), others = () => files().filter(file => !own.includes(file));
+            const before = await stand();
+            assert.ok(files().length > 5, `${state}: the wall asked for only ${files().length} pictures`);
+            assert.deepEqual(others(), [], `${state}: these came before the wall was complete`);
+            come();
+            await until(() => others().length);
+            assert.ok(others().length, `${state}: the pictures below the wall do not come`);
+            assert.deepEqual(await stand(), before, `${state}: a part below the wall moved`);
+            await done();
+        }
+        const { page, asked, done } = await open(HOME, { answer: url => url.pathname.endsWith('/ledger-explorer.js') ? { status: 503, body: '' } : null }); // The script does not come at all.
+        const doors = await page.evaluate(() => Array.from(document.querySelectorAll('.lle-door img'), image => image.src)), come = () => asked.filter(file => doors.includes(file)).length;
+        assert.equal(come(), 0);
+        await page.evaluate(() => document.getAnimations().forEach(wait => { wait.currentTime = 12001; }));
+        await until(come);
+        assert.ok(come(), 'No picture below the wall without the script');
+        await done();
+    });
+
     test('it plays by itself, until a visitor does something', async () => {
         const { page, pass, done } = await open(`${HOME}?fbclid=mark`, { still: false, stopped: true }); // A link on another site adds a mark. That is no choice of the visitor.
         const play = page.locator('[data-wall-play]');
@@ -496,8 +523,8 @@ test('a page change takes everything away', async () => {
     await page.waitForSelector('[data-lle-stage].is-live');
     await page.locator('[data-lle-drawer-open]').tap();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('lunara:page:teardown', { detail: { root: document.querySelector('#main') } })));
-    const left = await page.evaluate(() => ({ drawer: document.querySelector('#lle').className, live: document.querySelector('[data-lle-stage]').classList.contains('is-live'), arrows: document.querySelectorAll('.lle-wall__step').length, scroll: document.body.style.overflow }));
-    assert.deepEqual(left, { drawer: 'lle', live: false, arrows: 0, scroll: '' });
+    const left = await page.evaluate(() => ({ drawer: Array.from(document.querySelector('#lle').classList).filter(name => /drawer|look/.test(name)).join(' '), live: document.querySelector('[data-lle-stage]').classList.contains('is-live'), arrows: document.querySelectorAll('.lle-wall__step').length, scroll: document.body.style.overflow }));
+    assert.deepEqual(left, { drawer: '', live: false, arrows: 0, scroll: '' });
     const requests = asked.length;
     await pass(30000);
     assert.equal(asked.slice(requests).filter(url => url.includes('fragment')).length, 0, 'Nothing plays on');

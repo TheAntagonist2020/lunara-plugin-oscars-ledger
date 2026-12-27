@@ -29,19 +29,24 @@ before(async () => { browser = await engine.launch({ headless: true, ...(process
 after(() => browser.close());
 
 /** Opens /oscars/{view}/ with the clock stopped at noon. `phone` is a touch screen; `edit` changes the page before the browser reads it.
- * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`). */
-async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, stopped = true, status = 200, edit = html => html, context } = {}) {
+ * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
+ * The file with the whole record waits for the promise `slow`. `scripts: false` is a page whose scripts did not come. `asked` holds the address of each picture that the page asked for. */
+async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, stopped = true, status = 200, slow = null, scripts = true, edit = html => html, context } = {}) {
     const session = context || await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {}) });
     const page = await session.newPage();
     await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: text => { window.copied = text; return Promise.resolve(); } } }));
-    const errors = [];
+    const errors = [], asked = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => { if (request.resourceType() === 'image') asked.push(request.url()); });
     if (stopped) await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
     const name = view.split('/')[0];
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${view}</title><style>${base}${css}${themeLinks}</style></head><body><main style="max-width:1200px;margin:0 auto;padding:24px 20px">${edit(data.pages[view])}</main>${modules[name].map(file => `<script>${script(file)}</script>`).join('')}</body></html>`;
-    await page.route('**/*', route => {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${view}</title><style>${base}${css}${themeLinks}</style></head><body><main style="max-width:1200px;margin:0 auto;padding:24px 20px">${edit(data.pages[view])}</main>${(scripts ? modules[name] : []).map(file => `<script>${script(file)}</script>`).join('')}</body></html>`;
+    await page.route('**/*', async route => {
         const url = new URL(route.request().url());
-        if (url.pathname.endsWith('/atlas')) return route.fulfill({ status, contentType: 'application/json', body: atlasFile });
+        if (url.pathname.endsWith('/atlas')) {
+            await slow;
+            return route.fulfill({ status, contentType: 'application/json', body: atlasFile }).catch(() => {});
+        }
         if (url.pathname.endsWith('/faces')) {
             const ids = url.searchParams.get('ids').split(',');
             const pictures = address => Object.fromEntries(ids.filter((id, i) => i % 3).map(id => [id, address(`${site}/media/${id}.svg`)]));
@@ -53,7 +58,7 @@ async function open(view, { phone = false, width = phone ? 390 : 1280, height = 
     });
     await page.goto(`${site}/oscars/${view === 'front' ? '' : view + '/'}${query}`);
     return {
-        page, errors, session,
+        page, errors, asked, session,
         text: selector => page.locator(selector).first().innerText(),
         /** Lets time pass for timers and frames. */
         pass: ms => page.clock.runFor(ms),
@@ -83,6 +88,12 @@ async function bare(page) {
         if (!found.seen || Date.now() > end) return found;
         await new Promise(go => setTimeout(go, 50));
     }
+}
+/** A place on the page, measured when it no longer changes. */
+async function rest(place) {
+    let last, now = await place();
+    do { last = now; await new Promise(go => setTimeout(go, 150)); now = await place(); } while (String(last) !== String(now));
+    return now;
 }
 const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
 const inWords = n => n.toLocaleString('en-US');
@@ -418,27 +429,85 @@ describe('live ledger', { concurrency: 4 }, () => {
         }
     });
 
+    // Some browsers hold the page in its place while a part above it grows, and not every Safari does. So the page may not count on it, and it may not suffer from it.
+    const alone = html => '<style>html{overflow-anchor:none}</style>' + html;
+
     test('the way back from another year finds the same scenes at the same place', async () => {
-        const { page, done } = await open('play/97', { phone: true, still: false, stopped: false });
-        await page.waitForSelector('[data-llv-card]');
-        const year = page.locator('.llv-years__item[href$="/play/57/"]');
-        const place = () => year.evaluate(link => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => { const box = link.getBoundingClientRect(); done([Math.round(box.left), Math.round(box.top)]); }))));
-        await year.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
-        // The rows arrive from the sides, so the place is known when the row stands still. The engine of Safari moves it in its next frame, and on a busy machine that takes a while.
-        let left = [], next = await place();
-        while (String(left) !== String(next)) { left = next; await new Promise(resolve => setTimeout(resolve, 150)); next = await place(); }
-        await year.click();
-        await page.waitForURL(/\/play\/57\/$/);
-        await page.waitForSelector('[data-llv-card]');
-        assert.ok(await page.evaluate(() => scrollY) < 40, 'Another year starts at its own beginning');
-        await page.goBack();
-        await page.waitForSelector('[data-llv-card]');
-        const near = now => now.every((at, index) => Math.abs(at - left[index]) <= 4);
-        const end = Date.now() + 8000;
-        let now = await place();
-        while (!near(now) && Date.now() < end) { await new Promise(resolve => setTimeout(resolve, 100)); now = await place(); }
-        assert.ok(near(now), JSON.stringify({ left, now }));
-        await done();
+        for (const holds of [true, false]) {
+            const { page, done } = await open('play/97', { phone: true, still: false, stopped: false, ...(holds ? {} : { edit: alone }) });
+            await page.waitForSelector('[data-llv-card]');
+            const year = page.locator('.llv-years__item[href$="/play/57/"]');
+            const place = () => year.evaluate(link => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => { const box = link.getBoundingClientRect(); done([Math.round(box.left), Math.round(box.top)]); }))));
+            await year.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
+            const left = await rest(place); // The rows arrive from the sides. The engine of Safari moves them in its next frame, and on a busy machine that takes a while.
+            await year.click();
+            await page.waitForURL(/\/play\/57\/$/);
+            await page.waitForSelector('[data-llv-card]');
+            assert.ok(await page.evaluate(() => scrollY) < 40, 'Another year starts at its own beginning');
+            await page.goBack();
+            await page.waitForSelector('[data-llv-card]');
+            const near = now => now.every((at, index) => Math.abs(at - left[index]) <= 4);
+            const same = async () => { let now = await place(); for (const end = Date.now() + 8000; !near(now) && Date.now() < end; now = await place()) await new Promise(resolve => setTimeout(resolve, 100)); return now; };
+            const back = await same();
+            assert.ok(near(back), JSON.stringify({ holds, left, back }));
+            await page.reload(); // A phone does this by itself when it needs the room.
+            await page.waitForSelector('[data-llv-card]');
+            const again = await same();
+            assert.ok(near(again), JSON.stringify({ holds, left, again }));
+            await done();
+        }
+    });
+
+    test('the way back from a film or a person finds the chain at the same place', async () => {
+        for (const holds of [true, false]) {
+            const { page, done } = await open('connect', { phone: true, still: false, stopped: false, query: '?from=nm0000658&to=nm0000138', ...(holds ? {} : { edit: alone }) });
+            const last = page.locator('.llv-chain a').last(), place = () => last.evaluate(link => Math.round(link.getBoundingClientRect().top));
+            const chain = async () => { // With all answers about its faces, and when each part has arrived.
+                await last.waitFor();
+                await bare(page);
+                await page.waitForFunction(() => document.querySelector('.llv-chain').getAnimations({ subtree: true }).every(one => one.playState !== 'running'));
+            };
+            await chain();
+            await last.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center' }));
+            const left = await rest(place);
+            await last.click();
+            await page.waitForURL(/\/name\/nm0000138\/$/);
+            await chain(); // The test gives the same page for every address.
+            await page.goBack();
+            await chain();
+            const back = await rest(place);
+            assert.ok(Math.abs(back - left) <= 4, JSON.stringify({ holds, left, back }));
+            await done();
+        }
+    });
+
+    test('the record comes before the pictures below a game, and nothing moves when they come', async () => {
+        const never = new Promise(() => {}), bring = async asked => { for (const end = Date.now() + 10000; !asked.length && Date.now() < end;) await new Promise(go => setTimeout(go, 50)); return asked.length; };
+        for (const view of ['play', 'connect']) {
+            for (const phone of [true, false]) {
+                let come;
+                const { page, asked, done } = await open(view, { phone, height: 2400, slow: new Promise(go => { come = go; }) }); // The pictures stand on the first screen.
+                const stand = () => page.evaluate(() => {
+                    const part = document.querySelector('.llv-more'), top = part.getBoundingClientRect().top;
+                    return Array.from(part.querySelectorAll(':not(img)'), node => { const box = node.getBoundingClientRect(); return [box.x, box.y - top, box.width, box.height].map(Math.round).join(' '); });
+                });
+                const before = await stand();
+                assert.deepEqual(asked, [], `${view}: a picture came before the record`);
+                come();
+                assert.ok(await bring(asked), `${view}: the pictures do not come`);
+                assert.deepEqual(await stand(), before, `${view}: a part moved`);
+                await done();
+            }
+            const goes = await open(view, { phone: true, slow: never }); // The visitor goes on before the record is there.
+            await goes.page.locator('.llv-more').scrollIntoViewIfNeeded();
+            assert.ok(await bring(goes.asked), `${view}: no picture for a visitor who goes on`);
+            await goes.done();
+            const lost = await open(view, { height: 2400, scripts: false });
+            assert.deepEqual(lost.asked, []);
+            await lost.page.evaluate(() => document.getAnimations().forEach(wait => { wait.currentTime = 12001; }));
+            assert.ok(await bring(lost.asked), `${view}: no picture without the scripts`);
+            await lost.done();
+        }
     });
 
     test('a tie is right for each of its winners', async () => {

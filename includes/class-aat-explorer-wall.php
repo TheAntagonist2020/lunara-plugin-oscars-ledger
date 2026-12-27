@@ -263,9 +263,12 @@ final class AAT_Explorer_Wall {
         return $html;
     }
 
-    /** One picture of the wall: a small one has a single address, a large one several widths. */
+    /**
+     * One picture of the wall: a small one has a single address, a large one several widths. A phone gets less than it
+     * paints. It has 3 pixels for each point, and the largest picture takes the file of 400 pixels, not the one of 600.
+     */
     private static function piece($media, $name, $size, $now, $first) {
-        return self::picture($media, $size > 1 ? '(min-width: 2400px) ' . (204 * $size) . 'px, (min-width: 1000px) ' . (84 * $size) . 'px, ' . (46 * $size) . 'px' : '', $name, $first ? ' fetchpriority="high"' : ($now ? '' : ' loading="lazy"'));
+        return self::picture($media, $size > 1 ? '(min-width: 2400px) ' . (204 * $size) . 'px, (min-width: 1000px) ' . (84 * $size) . 'px, ' . (44 * $size) . 'px' : '', $name, $first ? ' fetchpriority="high"' : ($now ? '' : ' loading="lazy"'));
     }
 
     private static function scene($scene, $name, $size, $now) {
