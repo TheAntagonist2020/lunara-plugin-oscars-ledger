@@ -45,6 +45,9 @@ final class AAT_Film_Stills {
         $stills = (array) get_option(self::STILLS, array());
         $library = self::library();
         foreach (strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array()) as $film) {
+            if (self::none($film)) {
+                continue;
+            }
             if (self::row($film) !== '') {
                 return self::at_tmdb($film, self::row($film));
             }
@@ -74,11 +77,23 @@ final class AAT_Film_Stills {
         return $still === '' || substr($still, -6) === ' photo' ? array() : self::at_tmdb($film, $still);
     }
 
+    /**
+     * 2.21.1: true for a film with an empty row. Somebody looked at all that TMDB has of it: only the art
+     * of its poster, a picture with a mark on it, a damaged one. So the still that a program brought does
+     * not count, and the page of the film shows its whole poster.
+     */
+    public static function none($film): bool {
+        return (self::rows()[$film] ?? null) === '';
+    }
+
     /** @return string What data/film-stills.php says about a film, or ''. */
     private static function row($film) {
+        return self::rows()[$film] ?? '';
+    }
+
+    private static function rows(): array {
         static $rows = null;
-        $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
-        return $rows[$film] ?? '';
+        return $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
     }
 
     /** @param string $still The path at TMDB, the width and the height. */

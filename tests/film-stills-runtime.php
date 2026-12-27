@@ -23,7 +23,8 @@ function same($actual, $wanted, $message) {
 
 $chosen = require $root . '/data/film-stills.php';
 $photos = preg_grep('/ photo$/', $chosen);
-$picked = array_key_first(array_diff_key($chosen, $photos)); // A film whose frame was chosen by eye.
+$bare = array_search('', $chosen, true); // A film of which nobody knows a good still.
+$picked = array_key_first(array_diff_key(array_filter($chosen), $photos)); // A film whose frame was chosen by eye.
 
 /* ---- TMDB ------------------------------------------------------------------ */
 
@@ -68,6 +69,8 @@ foreach (range(1, 9) as $number) {
     $row('tt000000' . $number, 'nm0000009');
 }
 $row($picked, 'nm0000004');
+$row($bare, 'nm0000005');
+$row('tt0000008', 'nm0000005', 0, 90);
 $row('tt0000006', 'nm0000001', 1, 98); // The newest win is a film without a still.
 $row('tt0000007', 'nm0000001', 1, 90);
 $row('tt0000001', 'nm0000001', 0, 98);
@@ -76,7 +79,7 @@ $build = new ReflectionMethod('Academy_Awards_Table', 'rebuild_reporting_tables'
 $build->setAccessible(true);
 $build->invoke(Academy_Awards_Table::get_instance());
 update_option('aat_tmdb_api_key', 'secret');
-foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg") as $id => $file) {
+foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg", 606 => "2026/03/$bare-backdrop.jpg") as $id => $file) {
     $wpdb->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => '_wp_attached_file', 'meta_value' => $file));
 }
 $file = function ($film, $picture) { return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0); };
@@ -93,7 +96,10 @@ foreach (array_slice($photos, 0, 1) as $film => $choice) {
     same(AAT_Film_Stills::chosen($film), array(), 'A photo of the set is no scene of the film');
     same(AAT_Film_Stills::of($film)['url'], 'https://image.tmdb.org/t/p/original' . strtok($choice, ' '), 'But the page of that film shows it');
 }
-foreach ($chosen as $film => $choice) {
+same(array(AAT_Film_Stills::none($bare), AAT_Film_Stills::of($bare), AAT_Film_Stills::chosen($bare)), array(true, array(), array()), 'An empty row: the file of the library is only the art of the poster, so the film has no still');
+same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), AAT_Film_Stills::none('nm0000005')), array(false, false, false), 'All others can have one');
+same(AAT_Film_Stills::of('nm0000005'), $file('tt0000008', 603), 'A person stands beside the next film of theirs');
+foreach (array_filter($chosen) as $film => $choice) {
     $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)( photo)?$~', $choice, $size) ? array_map('intval', array_slice($size, 1, 2)) : array(0, 0);
     if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
         same($film . ' ' . $choice, 'an IMDb ID, a path and the size of a wide still', 'Each chosen still can stand at the top of a page');
@@ -115,7 +121,7 @@ function next_run() {
 }
 
 $silent = true;
-same(next_run(), 10, 'TMDB does not answer');
+same(next_run(), 11, 'TMDB does not answer');
 same($asked, array('movie/tt0000006', 'movie/tt0000007', 'movie/tt0000001'), 'The most Oscars come first, and 3 questions without an answer end the run');
 $silent = false;
 same(next_run(), 0, 'The next run asks for all of them');
