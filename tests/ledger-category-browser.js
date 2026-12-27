@@ -28,7 +28,7 @@ const css = read('css/ledger-live.css') + read('css/ledger-category.css');
 const scripts = ['atlas', 'category'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3;text-decoration:none}button,input,select{font:inherit}';
 // The theme colours every link gold and gives every span the font of the text, whatever a component says.
-const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}span{font-family:"Tiempos Text",Georgia,serif}';
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}span{font-family:"Tiempos Text",Georgia,"Times New Roman",serif}';
 const drawing = (width, height, color = '#29465a') => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
 
 let browser;
