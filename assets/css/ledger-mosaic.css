@@ -444,6 +444,12 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     overflow-wrap: break-word;
 }
 
+@media (max-width: 899.98px) {
+    .lle .lle-stage .lle-suggest__name {
+        -webkit-line-clamp: 2; /* So both rows end above the keyboard. */
+    }
+}
+
 /* These come last, so a long name costs nothing. */
 .lle .lle-stage .lle-suggest__row:is(.is-ceremonies, .is-categories, .is-studios) .lle-suggest__name {
     -webkit-line-clamp: 6;
@@ -1100,8 +1106,8 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 
 .lle-door::after {
     position: absolute;
-    inset: 40% 0 0;
-    background: linear-gradient(0deg, rgba(5, 11, 18, 0.92) 0, rgba(5, 11, 18, 0.72) 45%, rgba(5, 11, 18, 0) 100%);
+    inset: 28% 0 0;
+    background: linear-gradient(0deg, rgba(5, 11, 18, 0.92) 0, rgba(5, 11, 18, 0.74) 62%, rgba(5, 11, 18, 0) 100%);
     content: "";
 }
 
@@ -1395,6 +1401,19 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     text-decoration: none;
 }
 
+/* A finger needs 24px for each link, so the room above and below its words belongs to it. */
+.lle .lle-row__main :is(p, .lle-row__races) a {
+    padding-block: 4px;
+}
+
+.lle .lle-row .lle-row__result:has(a) + .lle-row__lead {
+    margin-top: 6px;
+}
+
+.lle .lle-row p:has(.lle-name ~ .lle-name) {
+    line-height: 1.5;
+}
+
 .lle .lle-row .lle-row__result {
     color: var(--lle-muted);
 }
@@ -1415,7 +1434,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 }
 
 .lle .lle-row .lle-row__sub {
-    margin-top: 3px;
+    padding-block: 4px;
     color: var(--lle-muted);
 }
 
@@ -1431,14 +1450,14 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 }
 
 .lle .lle-row__races {
-    margin: 3px 0 0;
+    margin: 6px 0 0;
     padding: 0;
     list-style: none;
 }
 
 .lle .lle-row__races li {
     margin: 0;
-    padding: 2px 0;
+    padding: 3px 0;
     font-size: 0.95rem;
     line-height: 1.28;
 }
@@ -1456,7 +1475,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    margin: -5px 0;
+    margin: 0 0 -5px;
     color: var(--lle-muted);
     font-size: 0.9rem;
     list-style: none;

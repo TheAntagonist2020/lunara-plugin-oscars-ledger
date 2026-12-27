@@ -10,6 +10,7 @@ const { execFileSync } = require('node:child_process');
 // LEDGER_ENGINE=webkit runs the same checks in the engine of Safari, which every browser on an iPhone uses.
 const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { WHITE, faint } = require('./tools/faint.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -400,6 +401,17 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('the years are clear on a white scene', async () => {
+        const edit = html => html.replace(/(<a class="llv-years__item[^>]*>\s*<img)[^>]*>/g, `$1 src="data:image/svg+xml,${encodeURIComponent(WHITE)}" alt="">`);
+        for (const size of [{ phone: true }, { width: 1440, height: 789 }, { width: 2560, height: 1270 }]) {
+            const { page, done } = await open('play', { ...size, edit });
+            await page.locator('.llv-years').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-years__item img')).every(image => image.complete && image.naturalWidth));
+            assert.deepEqual(await faint(page, size.phone ? '.llv-years__year, .llv-years__film' : '.llv-years__year'), []); // On a computer the name comes with the mouse.
+            await done();
+        }
+    });
+
     test('the way back from another year finds the same scenes at the same place', async () => {
         const { page, done } = await open('play/97', { phone: true, still: false, stopped: false });
         await page.waitForSelector('[data-llv-card]');
@@ -508,6 +520,10 @@ describe('live ledger', { concurrency: 4 }, () => {
         const connect = await open('connect', { phone: true });
         await connect.page.waitForSelector('.llv-chain');
         await connect.page.locator('[data-llv-person="to"]').fill('');
+        await connect.page.locator('[data-llv-person="from"]').fill('cher');
+        await connect.page.waitForSelector('.llv-menu__item:visible');
+        const below = await connect.page.locator('.llv-menu__item:visible').evaluateAll(list => list.map(item => item.lastElementChild.getBoundingClientRect().top >= item.firstElementChild.getBoundingClientRect().bottom - 1));
+        assert.deepEqual([...new Set(below)], [true], 'What a person did stands below each name, a short one too');
         for (const [side, words, next] of [['from', 'kubrick', 'llv-connect-to'], ['to', 'nolan', '']]) {
             await connect.page.tap(`[data-llv-person="${side}"]`);
             await connect.page.locator(`[data-llv-person="${side}"]`).fill(words);

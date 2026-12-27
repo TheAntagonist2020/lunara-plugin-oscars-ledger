@@ -320,6 +320,12 @@
     font-size: 0.9rem;
 }
 
+@media (max-width: 599.98px) {
+    .llv .llv-menu__meta {
+        flex-basis: 100%; /* Below each name, also below a short one. */
+    }
+}
+
 /* The Wall */
 
 .llv-wall__stage {
@@ -1655,8 +1661,9 @@ a.llv-bar__name::after {
     position: absolute;
     inset: auto 0 -1px; /* A picture can end between 2 pixels. */
     padding: 24px 9px 7px;
-    background: linear-gradient(rgba(5, 11, 18, 0), rgba(5, 11, 18, 0.8));
+    background: linear-gradient(rgba(5, 11, 18, 0), rgba(5, 11, 18, 0.6) 42%, rgba(5, 11, 18, 0.86));
     color: var(--llv-ink);
+    text-shadow: 0 0 5px rgba(5, 11, 18, 0.85);
 }
 
 .llv-years__year {

@@ -791,7 +791,8 @@
                 x = cuts.edges[at] + cuts.widths[at] / 2;
                 y = time.offsetTop - label.offsetHeight - 6;
             }
-            x = clamp(x - label.offsetWidth / 2, 6, box.w - label.offsetWidth - 6);
+            const room = window.getComputedStyle(label), from = parseFloat(room.marginLeft); // Its margins keep it off the edge, and off the camera of a phone that lies on its side.
+            x = clamp(x - label.offsetWidth / 2, from, box.w - label.offsetWidth - parseFloat(room.marginRight)) - from;
             label.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
         }
 

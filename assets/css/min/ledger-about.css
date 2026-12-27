@@ -16,7 +16,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about .llv-about__play{position:absolute;z-index:3;top:0;right:calc(var(--side-right) - 12px);display:inline-flex;align-items:center;min-width:92px;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--llv-ink);font-family:var(--llv-text);font-size:1rem;font-weight:400;letter-spacing:normal;line-height:1.2;text-transform:none;cursor:pointer}
 .llv-about .llv-about__play[hidden]{display:none}
 .llv-about__play::before{width:0;height:0;margin-right:10px;border:solid transparent;border-width:7px 0 7px 12px;border-left-color:var(--llv-gold);content:""}
-.llv-about__play.is-playing::before{width:4px;height:14px;border:solid var(--llv-gold);border-width:0 4px}
+.llv-about__play.is-playing::before{width:12px;height:14px;border:solid var(--llv-gold);border-width:0 4px}
 .llv-about__words{z-index:2;grid-area:1 / 1 / 2 / 2;align-self:end;padding:0 var(--side-right) 10px var(--side);pointer-events:none}
 .llv-about .llv-about__number{margin:0 0 0 -0.03em;color:var(--llv-gold-light);font-family:var(--llv-display);font-size:var(--big);font-variant-numeric:lining-nums tabular-nums;font-weight:600;letter-spacing:-0.01em;line-height:0.92;text-align:left;white-space:nowrap}
 .llv-about__number b{color:inherit;font-weight:inherit}
@@ -31,7 +31,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about .llv-about__tab[aria-pressed="true"]{border-top-color:var(--llv-gold);box-shadow:inset 0 1px 0 var(--llv-gold)}
 .llv-about__tab[aria-pressed="true"] b{color:var(--llv-gold-light)}
 .llv-about :is(.llv-about__tab,.llv-about__play):focus-visible{outline:2px solid var(--llv-gold-light);outline-offset:-3px}
-.llv-about .llv-about__label{position:absolute;z-index:4;top:0;left:0;display:flex;align-items:baseline;max-width:calc(100% - 16px);min-height:30px;padding:7px 12px 6px;gap:8px;border:1px solid rgba(201,169,97,0.55);background:rgba(5,11,18,0.94);font-family:var(--llv-text);font-size:0.95rem;line-height:1.25;text-decoration:none;white-space:nowrap}
+.llv-about .llv-about__label{position:absolute;z-index:4;top:0;left:0;display:flex;align-items:baseline;max-width:calc(100% - 16px);min-height:30px;margin:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));padding:7px 12px 6px;gap:8px;border:1px solid rgba(201,169,97,0.55);background:rgba(5,11,18,0.94);font-family:var(--llv-text);font-size:0.95rem;line-height:1.25;text-decoration:none;white-space:nowrap}
 .llv-about .llv-about__label[hidden]{display:none}
 .llv-about__label b{flex:none;color:var(--llv-gold-light);font-weight:600}
 .llv-about__label span{overflow:hidden;color:var(--llv-ink);text-overflow:ellipsis}
@@ -56,7 +56,10 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about::after{height:64%;background:linear-gradient(0deg,var(--llv-ground) 0,var(--llv-ground) 60%,rgba(10,21,32,0) 100%)}
 .llv-about-page .llv-about .llv-about__heading{font-size:clamp(1.1rem,1.5vw,3rem)}
 }
-.llv-about-record{position:relative;display:grid;min-height:min(92vh,1100px);overflow:hidden;isolation:isolate;background:var(--llv-deep)}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px){.llv-about__say{position:relative}
+.llv-about__say::before{position:absolute;z-index:-1;top:-30px;bottom:-10px;left:-44px;width:calc(36ch + 154px);background:linear-gradient(0deg,var(--llv-ground) 0,var(--llv-ground) calc(100% - 84px),rgba(10,21,32,0.76) calc(100% - 38px),rgba(10,21,32,0) 100%);content:"";-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0,#000 60px,#000 calc(100% - 110px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0,#000 60px,#000 calc(100% - 110px),rgba(0,0,0,0) 100%)}
+}
+.llv-about-record{position:relative;display:grid;min-height:min(92vh,1100px);overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#feb720 0,#fca11c 35%,#ed8414 55%,#b94703 78%,#902b03 100%)}
 .llv-about-record__scene{position:absolute;z-index:0;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%}
 @media (max-aspect-ratio: 1/1){.llv-about-record .llv-about-record__scene{height:76%}
 }
@@ -83,6 +86,9 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about-record__parts dd{font-size:clamp(1.12rem,1.55vw,2.4rem)}
 .llv-about-record__parts .is-won dd{display:flex;align-items:center;min-height:46px}
 .llv-about-record .llv-about-record__face{bottom:clamp(22px,2.6vw,56px);width:clamp(86px,8vw,210px)}
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px){.llv-about-record{min-height:320px}
+.llv-about-record::after{background:linear-gradient(0deg,rgba(5,11,18,0.9) 0,rgba(5,11,18,0.72) 32%,rgba(5,11,18,0) 60%)}
 }
 .llv-about-page .llv-about-made .llv-about-made__title{margin:0;padding:clamp(40px,5vw,96px) var(--side-right) clamp(22px,2.6vw,48px) var(--side);color:var(--llv-ink);font-family:var(--llv-display);font-size:clamp(2.3rem,6vw,9rem);font-weight:600;letter-spacing:normal;line-height:1.02;text-align:left;text-transform:none}
 .llv-about-made{padding-bottom:clamp(14px,2.4vw,48px)}
