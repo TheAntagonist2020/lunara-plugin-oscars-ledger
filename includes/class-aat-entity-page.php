@@ -330,19 +330,10 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             $words[] = $number($page['count'], 'nomination');
         }
         if ($page['wins'] === 0) {
-            $words[] = self::waits($page) ? 'the night is still to come' : 'no Oscar';
+            $open = count(array_filter(array_column($page['noms'], 'open')));
+            $words[] = $open === 0 ? 'no Oscar' : ($open === count($page['noms']) ? 'the night is still to come' : 'no Oscar yet');
         }
         return implode(', ', $words);
-    }
-
-    /** All races of this page are still open: the weeks before a ceremony. */
-    private static function waits($page) {
-        foreach ($page['noms'] as $nom) {
-            if ($nom['given'] || $nom['won'] || !$nom['rivals'] || $nom['rivals'][0]['won']) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static function heading($page) {

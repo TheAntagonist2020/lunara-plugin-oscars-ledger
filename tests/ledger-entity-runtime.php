@@ -450,6 +450,13 @@ $check($due === count($open) && $page->query("//li[{$has('is-lost')}]")->length 
 // Leonardo DiCaprio won years ago. A visitor of these weeks wants to see the new nomination.
 list(, $page) = $draw('nm0000138');
 $check($texts($page, "//div[@data-llv-nom and not(@hidden)]//p[{$has('llv-nom__result')}]") === array('Nominated, 2026'), 'A person opens with the open race');
+$tally = function ($id) use ($draw, $texts, $has) { return $texts($draw($id)[1], "//p[{$has('llv-show__tally')}]")[0]; };
+$check(strpos($tally('nm3154303'), 'nominations, no Oscar yet') !== false, 'Timoth\u{E9}e Chalamet can still win: ' . $tally('nm3154303'));
+foreach (array('wp_aat_award_nominees', 'wp_aat_award_facts', 'wp_academy_awards') as $table) {
+    $GLOBALS['wpdb']->exec("UPDATE $table SET winner = 0 WHERE ceremony = $next - 1");
+}
+$GLOBALS['options']['aat_dataset_stamp'] = 'nominations only';
+$check(strpos($tally('tt31193180'), 'nominations, the night is still to come') !== false, 'A film with open races alone: ' . $tally('tt31193180'));
 
 Academy_Awards_Table::$posters = Academy_Awards_Table::$portraits = array();
 $GLOBALS['options'][AAT_Film_Stills::STILLS] = array();
