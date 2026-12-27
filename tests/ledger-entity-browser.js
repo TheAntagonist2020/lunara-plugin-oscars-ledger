@@ -673,13 +673,21 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.deepEqual(await race(), [5, 5], `Each nomination that comes by itself is complete: ${await words()}`);
         }
         assert.deepEqual(Array.from(new Set(seen)).sort(), names.slice(0, 2).sort(), 'These two were there');
-        await page.locator('[data-llv-go]').nth(7).tap();
-        await stands(7);
+        await page.evaluate(() => {
+            window.empty = 0;
+            new MutationObserver(list => list.forEach(({ target }) => { if (!target.hidden && target.querySelector('img') && !target.matches('[data-llv-nom]')) window.empty++; })).observe(document.querySelector('.llv-entity'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+        });
+        for (const index of [7, 9, 7]) {
+            await page.locator('[data-llv-go]').nth(index).tap();
+            await pass(950);
+            await stands(index);
+        }
         await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-llv-nom="7"] .llv-band__picture')).every(box => !box.getClientRects().length || box.querySelector('img').naturalWidth));
         assert.ok((await race())[0] < 2, 'Only the scene of Titanic is in the strip already');
         assert.equal(await page.locator('[data-llv-nom="7"] .llv-band__name:visible').count(), 5, 'The names stay, without an empty frame');
         const file = () => page.evaluate(() => document.querySelector('.llv-show__scene:last-child img:last-child').src);
         assert.ok(/\/w(300|500)\//.test(await file()), 'The small scene of the slice stands in');
+        assert.equal(await page.evaluate(() => window.empty), 0, 'No empty frame comes for a moment when it asks again');
         lost = false;
         await page.evaluate(() => window.dispatchEvent(new Event('online')));
         await complete(7);
@@ -690,7 +698,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('a page whose pictures all failed gets every one of them when the connection is back', async () => {
-        for (const id of [STREEP, TITANIC]) {
+        for (const [id, sign] of [[STREEP, 'online'], [TITANIC, 'visibilitychange']]) { // Or the visitor comes back to the page.
             let lost = true;
             const { page, data, words, rest, done } = await open(id, { phone: true, still: false, broken: () => lost });
             const pictures = '.llv-show__face img, .llv-reel img, [data-llv-nom]:not([hidden]) .llv-nom__race img, .is-people img';
@@ -701,7 +709,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.deepEqual(await seen(), [0, 0], 'No empty frame');
             const name = await words();
             lost = false;
-            await page.evaluate(() => { scrollTo(0, 0); window.dispatchEvent(new Event('online')); });
+            await page.evaluate(sign => { scrollTo(0, 0); document.dispatchEvent(new Event(sign, { bubbles: true })); }, sign);
             const all = await page.locator(pictures).count();
             await until(async () => (await seen())[1] === all);
             assert.deepEqual(await seen(), [all, all], `${id}: every picture is there`);
@@ -772,6 +780,55 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('a visitor who leaves while the pictures are on their way, and comes back, gets all of them', async () => {
+        const first = url => url.includes('/sCzcYW9h55WcesOqA12cgEr9Exw.jpg');
+        for (const [held, index] of [[true, 0], [url => !first(url), 0], [url => !first(url), 5]]) {
+            const { page, data, pass, rest, stands, arrive, done } = await open(TITANIC, { phone: true, still: false, held });
+            if (held !== true) await page.waitForFunction(() => document.querySelector('.llv-show.is-playing'));
+            if (index) {
+                await page.locator('[data-llv-go]').nth(index).tap();
+                await pass(950);
+                await stands(index);
+            }
+            // Safari keeps the page as it is, and drops what is still on its way. No event tells of it.
+            await page.evaluate(() => window.stop());
+            arrive();
+            await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+            await page.waitForFunction(key => { const last = document.querySelector('.llv-show__scene:last-child').lastElementChild; return last.naturalWidth && last.src.includes(key); }, data.scenes[index]);
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img, [data-llv-nom]:not([hidden]) img')).every(img => img.naturalWidth && !img.closest('[hidden]')));
+            if (!index) { // It goes on by itself, as before.
+                await rest();
+                await pass(5300);
+                await stands(1);
+            }
+            await done();
+        }
+    });
+
+    test('a pull that goes back while the scene is still on its way does not keep it from coming', async () => {
+        const { page, data, words, stands, hold, pass, rest, done } = await open(STREEP, { phone: true, still: false, dpr: 3 });
+        await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.naturalWidth));
+        const back = async () => {
+            for (const [type, x] of [['pointerdown', 300], ['pointermove', 288], ['pointermove', 280], ['pointercancel', 280]]) await page.evaluate(([type, x]) => document.querySelector('[data-llv-screen]').dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: 330 })), [type, x]);
+            await rest();
+        };
+        for (const [index, wait] of [[14, 0], [11, 950]]) { // The first pull comes before anything of the scene is on the stage, the second one when the small picture stands there.
+            const release = hold();
+            await page.locator('[data-llv-go]').nth(index).tap();
+            await pass(wait);
+            if (wait) await stands(index);
+            await back();
+            await pass(950);
+            await stands(index);
+            release();
+            await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene'), last = all[all.length - 1].lastElementChild; return last.src.includes(key) && !/\/w(300|500)\//.test(last.src); }, data.scenes[index]);
+            await rest();
+            await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1 && document.querySelectorAll('.llv-show__still').length === 1);
+            assert.equal(await words(), await page.locator('.llv-nom__title').nth(index).textContent());
+        }
+        await done();
+    });
+
     test('a visitor who chooses before the first scene is there gets the right scene, and then the page stands still', async () => {
         const first = url => url.includes('/sCzcYW9h55WcesOqA12cgEr9Exw.jpg');
         for (const [name, how] of Object.entries({
@@ -834,6 +891,20 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.deepEqual(await stage(), [{ key: data.scenes[index - 1], poster: false }]);
             await done();
         }
+    });
+
+    test('a poster that did not arrive comes when the connection is back, and until then the words stand alone', async () => {
+        let lost = true;
+        const { page, data, pass, rest, done } = await open(MIXED, { phone: true, still: false, broken: () => lost });
+        const index = data.scenes.findIndex((key, i) => i && key && !data.stills[key] && data.stills[data.scenes[i - 1]]);
+        await page.locator('[data-llv-go]').nth(index).tap();
+        await pass(950);
+        await rest();
+        await page.waitForFunction(() => !document.querySelector('.llv-show__scene'));
+        lost = false;
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await page.waitForFunction(() => { const poster = document.querySelector('.llv-show__scene .is-upright'); return poster && poster.naturalWidth; });
+        await done();
     });
 
     test('no name is divided, and 5 faces fit a phone', async () => {

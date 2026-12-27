@@ -67,12 +67,12 @@
 
         /* ---- Pictures ------------------------------------------------- */
 
-        const lost = new Set(); // The pictures that did not arrive.
+        const lost = new Set(); // The pictures that did not arrive. Their frames are hidden until they do.
         const frame = function (img) { return img.closest('.llv-nom__faces li, .llv-band__picture, .llv-show__face') || img; };
 
         /** A picture that does not arrive leaves no empty frame: the words beside it stand alone. */
         function lose(img) {
-            if (img.src) lost.add(img);
+            lost.add(img);
             frame(img).hidden = true;
         }
 
@@ -83,12 +83,14 @@
             img.src = file;
         }
 
-        /** Asks for the lost pictures again: when their nomination comes back, or when the phone has a connection again. */
-        function retry(part) {
-            lost.forEach(function (img) {
-                if (!part.contains(img)) return;
-                lost.delete(img);
-                frame(img).hidden = false;
+        /**
+         * Asks again for each picture that did not arrive. One that is not complete is on its way, but not when
+         * the browser has dropped everything: then nothing is. Safari also calls a lazy picture complete that it did not ask for yet.
+         */
+        function retry(part, dropped) {
+            part.querySelectorAll('img[src]').forEach(function (img) {
+                if (img.naturalWidth || !(img.complete || dropped)) return;
+                if (lost.has(img)) img.loading = 'eager'; // A lazy picture would wait until its frame is in view.
                 again(img);
             });
         }
@@ -96,8 +98,10 @@
         root.addEventListener('error', function (event) {
             if (event.target.matches('img:not(.llv-show__still, .llv-band__film)')) lose(event.target);
         }, { capture: true, passive: true, signal: controller.signal });
-        // One that failed before this script came is asked for again. Safari also calls a lazy picture complete that it did not ask for yet.
-        root.querySelectorAll('img[src]:not(.llv-show__still)').forEach(function (img) { if (img.complete && !img.naturalWidth) again(img); });
+        root.addEventListener('load', function (event) {
+            if (lost.delete(event.target)) frame(event.target).hidden = false;
+        }, { capture: true, passive: true, signal: controller.signal });
+        retry(root); // Some can fail before this script comes.
 
         /** The pictures of one nomination: the faces beside its words, and its race. */
         function dress(nom) {
@@ -305,6 +309,13 @@
             const end = function () { still.remove(); };
             if (over.animate && !Atlas.reducedMotion()) over.animate([{ opacity: 0.01 }, { opacity: 1 }], { duration: 260 }).finished.then(end, end);
             else end();
+        }
+
+        /** After a pull that went back, and after a time without a connection: the scene of this nomination comes, and it is sharp. */
+        function restore() {
+            const key = data.scenes[index];
+            if (key && key !== shown) { put(index); return; }
+            large(key).then(function (img) { if (img && scene && shown === key) sharpen(img, scene); });
         }
 
         /* ---- From one nomination to the next --------------------------- */
@@ -556,7 +567,7 @@
                 if (!own.step) return;
                 const on = event.type === 'pointerup' && (Math.abs(own.far) > wide * 0.24 || (Math.abs(own.far) > 24 && Math.abs(own.far) / Math.max(1, event.timeStamp - own.began) > 0.35));
                 const to = (index + own.step + count) % count;
-                if (!own.next) { if (on) go(to, { spoken: true }); return; }
+                if (!own.next) { if (on) go(to, { spoken: true }); else restore(); return; }
                 const old = scene, next = own.next, time = Atlas.reducedMotion() ? 1 : 300;
                 const glide = function (box, from, where) {
                     shift(box, 0);
@@ -566,7 +577,7 @@
                 last[1].finished.then(function () {
                     last[0].cancel();
                     last[1].cancel();
-                    if (!on) { next.box.remove(); return; }
+                    if (!on) { next.box.remove(); restore(); return; }
                     next.box.classList.remove('is-beside');
                     next.box.classList.add('is-live');
                     old.remove();
@@ -604,12 +615,20 @@
 
         /* ---- Start ----------------------------------------------------- */
 
-        // The connection is back: what did not arrive is asked for again.
-        window.addEventListener('online', function () {
-            const key = data.scenes[index];
-            retry(root);
-            large(key).then(function (img) { if (img && scene && shown === key) sharpen(img, scene); });
+        // The connection is back, or the visitor comes back to the page: what did not arrive is asked for again.
+        const recover = function (dropped) {
+            if (dropped) loaded.forEach(function (promise, key) { if (!here.has(key) && !(arrive && key === opening)) loaded.delete(key); });
+            retry(root, dropped);
+            restore();
             settle();
+        };
+        window.addEventListener('online', function () { recover(false); }, quiet);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) recover(false); }, quiet);
+        // The way back to a page that the browser kept. Safari dropped each picture that was still on its way when the visitor left, and tells nobody.
+        window.addEventListener('pageshow', function (event) {
+            if (!event.persisted) return;
+            recover(true);
+            wait();
         }, quiet);
 
         const watcher = new IntersectionObserver(function (entries) { visible = entries[entries.length - 1].isIntersecting; }, { threshold: 0.4 });
@@ -650,6 +669,7 @@
                 }
             }
             if (arrive) arrive(ready ? first : null);
+            arrive = null;
             // Everything else waits until the scene is painted: the strip, the faces, and the next scene.
             const rest = function () {
                 if (controller.signal.aborted) return;
