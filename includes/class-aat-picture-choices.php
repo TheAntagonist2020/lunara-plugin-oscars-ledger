@@ -1,8 +1,9 @@
 <?php
 /**
  * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), of 297
- * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed
- * (2.16.0: about half of the reviews open with the art of a poster), so that an editor can look at
+ * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed and
+ * 133 Oscar winners (2.16.0: about half of the reviews open with the art of a poster, and these
+ * winners have no better picture for the pages of the categories), so that an editor can look at
  * them and choose. Only the site has a key for TMDB. No page changes.
  *
  * A scheduled event works for 25 seconds in each minute and asks for each line of
