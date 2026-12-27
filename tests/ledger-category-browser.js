@@ -57,7 +57,7 @@ async function open(slug, { phone = false, width = phone ? 390 : 1280, height = 
     page.on('pageerror', error => errors.push(error.message));
     if (javaScript && stopped) {
         await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
-        await page.clock.pauseAt(new Date('2026-03-10T12:00:01')); // Without this the time runs on between two steps of a test.
+        await page.clock.pauseAt(new Date('2026-03-10T12:01:00')); // Without this the time runs on between two steps of a test. A busy machine needs seconds to come here, so the time stops a minute later.
     }
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${slug}</title><style>${base}${rules(css, camera)}${themeLinks}</style></head><body><header style="height:66px"></header><main>${pages[slug]}</main>${script ? scripts : ''}</body></html>`;
     await page.route('**/*', async route => {
