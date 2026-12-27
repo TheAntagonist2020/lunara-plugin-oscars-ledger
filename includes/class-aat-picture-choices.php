@@ -3,9 +3,10 @@
  * What pictures TMDB has of the films and people that the Journal writes about (2.15.1), of 297
  * films whose own page needs a better still (2.15.4), and of the films that Lunara reviewed and
  * 710 films of the Oscars (2.16.0: about half of the reviews open with the art of a poster, and the
- * pages of the categories and of the films need more scenes), and of 900 films whose own page opens
- * with the art of a poster or with a studio portrait (2.22.0), so that an editor can look at them
- * and choose. Only the site has a key for TMDB. No page changes.
+ * pages of the categories and of the films need more scenes), and of 1,047 films that fill a screen
+ * with the art of a poster or with a studio portrait, on their own page or at the end of a review
+ * (2.22.0), so that an editor can look at them and choose. Only the site has a key for TMDB. No page
+ * changes.
  *
  * A scheduled event works for 25 seconds in each minute and asks for each line of
  * data/picture-choices.txt one time. The answers stand at /wp-json/lunara-ledger/v1/pictures,

@@ -101,7 +101,9 @@ update_option(AAT_Picture_Choices::RUNS, 180); // As its last run left it.
 $asked = array();
 $stills = 100;
 same(next_run(), 0, 'One run');
-same($asked, array_map(function ($line) { return strtok($line, ' '); }, $newest), 'It asks for each film of the newest list by its IMDb ID, and for nothing else');
+same($asked, array_merge(...array_map(function ($line) {
+    return preg_match('~^tv/\? (.+) \((\d{4})\)$~', $line, $of) ? array("search/tv $of[1] $of[2]", 'tv/2') : array(strtok($line, ' '));
+}, $newest)), 'It asks for each film of the newest list by its IMDb ID, for a series by its title and its year, and for nothing else');
 $data = AAT_Picture_Choices::route()->get_data()['pictures'];
 same(array(count($data), count($data[$newest[0]]['wide'])), array(count($lines), 60), 'The route shows the answers of all 4 lists, and the first 60 stills of a film that has more');
 same(next_run(), false, 'Then that work ends too');
