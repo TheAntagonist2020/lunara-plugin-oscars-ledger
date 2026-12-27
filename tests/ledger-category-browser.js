@@ -168,7 +168,11 @@ describe('page of a race', { concurrency: 4 }, () => {
     test('small pictures load in the size in which they are painted', async () => {
         for (const [width, height, dpr] of [[390, 664, 3], [844, 390, 3], [820, 1100, 2], [1440, 900, 1], [1440, 900, 2], [3840, 1990, 1]]) {
             const { page, done } = await open('directing', { phone: dpr === 3, width, height, dpr });
-            await page.waitForFunction(() => document.querySelector('.llv-decade .llv-scene__img').naturalWidth);
+            // Safari loads a small picture only when its place is near, so the test goes from decade to decade.
+            for (const decade of await page.locator('.llv-decade').elementHandles()) {
+                await decade.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+                await page.waitForFunction(node => Array.from(node.querySelectorAll('.llv-scene__img')).every(img => img.naturalWidth), decade);
+            }
             // A picture fills its frame, so of a wide scene in an upright frame only the middle can be seen.
             const seen = await page.evaluate(() => ['.llv-reel__link', '.llv-light', '.llv-decade .llv-scene', '.llv-onward__link'].flatMap(place => Array.from(document.querySelectorAll(`${place} img`)).filter(img => img.naturalWidth).map(img => {
                 const box = img.getBoundingClientRect();
