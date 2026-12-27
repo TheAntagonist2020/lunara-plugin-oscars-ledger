@@ -31,6 +31,11 @@ let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
 after(() => browser.close());
 
+/** The file of a scene. Its key is this file when it was chosen for the race, and else the film. Only a poster has none. */
+const file_of = (data, index) => (data.stills[data.scenes[index]] || '').split(' ')[0];
+/** What the script of a drawn page knows of its pictures. */
+const pictures_of = id => JSON.parse(pages[id].match(/<script[^>]*data-llv-pictures[^>]*>([\s\S]*?)<\/script>/)[1]);
+
 /** How wide a picture is, from its address. */
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
@@ -70,6 +75,9 @@ async function open(id, { phone = false, width = phone ? 390 : 1280, height = ph
     }, [index, data.scenes[index]]);
     return {
         page, errors, loaded, data, stands,
+        file: index => file_of(data, index),
+        /** Every picture that was asked for so far, without the ones of the parts below the stage. */
+        asked: async () => { const all = loaded.slice(), below = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-entity img')).filter(img => !img.closest('[data-ledger-show]')).map(img => img.currentSrc)); return all.filter(url => !below.includes(url)); },
         count: await page.locator('[data-llv-nom]').count(),
         words: () => page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).find(nom => !nom.hidden).querySelector('.llv-nom__title').textContent),
         go: async index => { await page.locator('[data-llv-go]').nth(index).evaluate(slice => slice.click()); await stands(index); },
@@ -152,14 +160,14 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('only the first scene loads in full, in the size in which it is painted', async () => {
         for (const [width, height, dpr] of [[390, 664, 3], [820, 1100, 2], [1280, 800, 1], [1920, 940, 1], [2560, 1270, 1.5]]) {
-            const { page, loaded, data, done } = await open(TITANIC, { phone: width < 760, width, height, dpr });
+            const { page, loaded, asked, data, file, done } = await open(TITANIC, { phone: width < 760, width, height, dpr });
             const need = await page.evaluate(phone => { const box = document.querySelector('.llv-show__still').getBoundingClientRect(); return Math.max(box.width, box.height * 16 / 9); }, width < 861) * Math.min(dpr, 2);
             const first = width_of(loaded.find(isStill)), sizes = [780, 1280, 1920, 2560];
             assert.ok(first >= need * .8 || first === 2560 || first === Number(data.stills[data.scenes[0]].split(' ')[1]), `${width}x${height}, ${dpr} pixels for each point: painted ${Math.round(need)} pixels wide, the file has ${first}`);
             assert.ok(first <= (sizes.find(size => size >= need * .94) || 2560), `${width}x${height}: the file is not too large: ${first} for ${Math.round(need)}`);
             await page.waitForFunction(() => document.querySelector('.llv-nom__race img[src]')); // The first nomination has its race.
-            const large = data.scenes.filter((scene, i) => data.scenes.indexOf(scene) === i && loaded.some(url => width_of(url) > 780 && url.includes(scene)));
-            assert.ok(large.length <= 2, `This scene and the next one: ${large.join(' ')}`);
+            const heavy = (await asked()).filter(url => width_of(url) > 780), large = Array.from(new Set(data.scenes.map((scene, i) => file(i)))).filter(file => heavy.some(url => url.includes(file)));
+            assert.ok(large.length <= 2 && large.every(one => [file(0), file(1)].includes(one)), `This scene and the next one: ${large.join(' ')}`);
             const early = await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom][hidden]')).filter(nom => nom.querySelector('img[src]')).map(nom => nom.dataset.llvNom));
             assert.ok(early.every(nom => nom === '1'), `Only the next nomination loads its pictures early: ${early}`);
             await done();
@@ -188,7 +196,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('the first scene is there at once, out of focus, and the next nomination is complete before it comes', async () => {
         for (const size of [{ phone: true, dpr: 3 }, {}]) {
-            const { page, loaded, go, arrive, done } = await open(TITANIC, { ...size, held: true });
+            const { page, loaded, data, go, arrive, done } = await open(TITANIC, { ...size, held: true });
             assert.deepEqual(await page.evaluate(async () => {
                 const scene = document.querySelector('.llv-show__still'), style = getComputedStyle(scene), soft = new Image();
                 soft.src = style.backgroundImage.slice(5, -2);
@@ -196,7 +204,8 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
                 return [scene.naturalWidth, soft.naturalWidth, soft.naturalHeight, style.backgroundSize, style.backgroundPosition === style.objectPosition];
             }), [0, 48, 27, 'cover', true]);
             const strip = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-reel__slice'), slice => ({ src: slice.querySelector('img').src, color: getComputedStyle(slice, '::before').backgroundColor })));
-            assert.ok(strip.length === 14 && strip.every(slice => /^rgb\(/.test(slice.color)) && new Set(strip.map(slice => slice.color)).size > 10, 'Each slice stands there in the color of its scene');
+            assert.ok(strip.length === 14 && strip.every(slice => /^rgb\(/.test(slice.color)), 'Each slice stands there in a color');
+            assert.equal(new Set(strip.map(slice => slice.color)).size, new Set(data.scenes.map((scene, i) => file_of(data, i))).size, 'It is the color of its own scene');
             assert.deepEqual(strip.filter(slice => loaded.includes(slice.src)), [], 'The pictures of the strip wait for the scene');
             arrive();
             await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel__slice img')).every(img => img.complete && img.naturalWidth && img.getClientRects().length));
@@ -315,7 +324,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('a tap on a slice brings its nomination: the words, the scene, the race and an address', async () => {
         for (const size of [{ phone: true }, {}]) {
-            const { page, data, words, go, done } = await open(TITANIC, size);
+            const { page, file, words, go, done } = await open(TITANIC, size);
             const names = await page.locator('[data-llv-go]').evaluateAll(all => all.map(slice => slice.querySelector('.llv-sr').textContent));
             const costumes = names.indexOf('Costume Design. Won');
             assert.ok(costumes > 0);
@@ -327,7 +336,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.equal(await page.evaluate(() => window.history.length), 2, 'The way back leaves the page with one step'); // about:blank and the page
             assert.equal(await page.evaluate(() => window.scrollY), 0, 'The page stays where it is');
             const scene = await page.evaluate(() => { const all = document.querySelectorAll('.llv-show__scene'); return all[all.length - 1].querySelector('img').src; });
-            assert.ok(scene.includes(data.scenes[costumes]), 'The scene is the one of this race');
+            assert.ok(scene.includes(file(costumes)), 'The scene is the one of this race');
             await page.waitForFunction(() => { const race = document.querySelectorAll('[data-llv-nom]:not([hidden]) .llv-nom__race img'); return race.length === 5 && Array.from(race).every(img => img.naturalWidth); });
             assert.deepEqual(await faults(page), []);
             await done();
@@ -380,7 +389,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('a finger moves through the strip as through a film', async () => {
-        const { page, data, stands, words, pass, done } = await open(STREEP, { phone: true, still: false, dpr: 3 });
+        const { page, data, file, stands, words, pass, done } = await open(STREEP, { phone: true, still: false, dpr: 3 });
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.complete));
         const strip = await place(page, '.llv-reel'), count = data.scenes.length, y = strip.top + strip.height / 2;
         const touch = (type, x) => page.evaluate(([type, x, y]) => (type === 'pointerdown' ? document.elementFromPoint(x, y) : window).dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 5, pointerType: 'touch', clientX: x, clientY: y })), [type, x, y]);
@@ -402,7 +411,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         assert.ok(!page.url().includes('#'), 'Under a finger the address stays as it is');
         await touch('pointerup', middle(9));
         assert.equal(await page.evaluate(() => location.hash), await page.evaluate(() => '#' + document.querySelector('[data-llv-nom="9"]').id), 'A link that the reader copies now opens this nomination');
-        await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene .llv-show__still'); const last = all[all.length - 1]; return last.src.includes(key) && !last.src.includes('/w300/') && !last.src.includes('/w500/'); }, data.scenes[9]);
+        await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene .llv-show__still'); const last = all[all.length - 1]; return last.src.includes(key) && !last.src.includes('/w300/') && !last.src.includes('/w500/'); }, file(9));
         assert.equal(await page.locator('.is-playing').count(), 0, 'The page stopped to turn by itself');
         assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.llv-reel')).touchAction), 'pan-y pinch-zoom', 'Up and down still scroll the page, and 2 fingers still make it larger');
         await done();
@@ -657,7 +666,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('a phone without a connection plays what it has, and gets the rest when the connection is back', async () => {
         let lost = false;
-        const { page, data, words, stands, pass, rest, done } = await open(TITANIC, { phone: true, still: false, dpr: 3, broken: () => lost });
+        const { page, file, words, stands, pass, rest, done } = await open(TITANIC, { phone: true, still: false, dpr: 3, broken: () => lost });
         /** The pictures in the race of the nomination on the stage: how many a visitor sees, and how many of them are there. */
         const race = () => page.evaluate(() => { const all = Array.from(document.querySelectorAll('[data-llv-nom]:not([hidden]) .llv-nom__race img')).filter(img => img.getClientRects().length); return [all.length, all.filter(img => img.naturalWidth).length]; });
         const complete = index => page.waitForFunction(index => Array.from(document.querySelectorAll(`[data-llv-nom="${index}"] .llv-nom__race img`)).every(img => img.naturalWidth), index);
@@ -688,13 +697,12 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-llv-nom="7"] .llv-band__picture')).every(box => !box.getClientRects().length || box.querySelector('img').naturalWidth));
         assert.ok((await race())[0] < 2, 'Only the scene of Titanic is in the strip already');
         assert.equal(await page.locator('[data-llv-nom="7"] .llv-band__name:visible').count(), 5, 'The names stay, without an empty frame');
-        const file = () => page.evaluate(() => document.querySelector('.llv-show__scene:last-child img:last-child').src);
-        assert.ok(/\/w(300|500)\//.test(await file()), 'The small scene of the slice stands in');
+        assert.ok(/\/w(300|500)\//.test(await page.evaluate(() => document.querySelector('.llv-show__scene:last-child img:last-child').src)), 'The small scene of the slice stands in');
         assert.equal(await page.evaluate(() => window.empty), 0, 'No empty frame comes for a moment when it asks again');
         lost = false;
         await page.evaluate(() => window.dispatchEvent(new Event('online')));
         await complete(7);
-        await page.waitForFunction(key => { const img = document.querySelector('.llv-show__scene:last-child img:last-child'); return img.src.includes(key) && !/\/w(300|500)\//.test(img.src); }, data.scenes[7]);
+        await page.waitForFunction(key => { const img = document.querySelector('.llv-show__scene:last-child img:last-child'); return img.src.includes(key) && !/\/w(300|500)\//.test(img.src); }, file(7));
         assert.deepEqual(await race(), [5, 5]);
         await complete(8);
         await done();
@@ -703,7 +711,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     test('a page whose pictures all failed gets every one of them when the connection is back', async () => {
         for (const [id, sign] of [[STREEP, 'online'], [TITANIC, 'visibilitychange']]) { // Or the visitor comes back to the page.
             let lost = true;
-            const { page, data, words, rest, done } = await open(id, { phone: true, still: false, broken: () => lost });
+            const { page, file, words, rest, done } = await open(id, { phone: true, still: false, broken: () => lost });
             const pictures = '.llv-show__face img, .llv-reel img, [data-llv-nom]:not([hidden]) .llv-nom__race img, .is-people img';
             const seen = () => page.evaluate(pictures => { const all = Array.from(document.querySelectorAll(pictures)).filter(img => img.getAttribute('src') && img.getClientRects().length); return [all.length, all.filter(img => img.naturalWidth).length]; }, pictures);
             await page.locator('.llv-way').scrollIntoViewIfNeeded(); // The pictures of the lower parts wait for this look.
@@ -716,7 +724,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             const all = await page.locator(pictures).count();
             await until(async () => (await seen())[1] === all);
             assert.deepEqual(await seen(), [all, all], `${id}: every picture is there`);
-            await page.waitForFunction(key => { const img = document.querySelector('.llv-show__scene:last-child img:last-child'); return img && img.naturalWidth && img.src.includes(key); }, data.scenes[await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => !nom.hidden))]);
+            await page.waitForFunction(key => { const img = document.querySelector('.llv-show__scene:last-child img:last-child'); return img && img.naturalWidth && img.src.includes(key); }, file(await page.evaluate(() => Array.from(document.querySelectorAll('[data-llv-nom]')).findIndex(nom => !nom.hidden))));
             await rest();
             assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-reel img')).filter(img => getComputedStyle(img).clipPath.includes('100%')).length), 0, 'The strip shows them');
             assert.equal(await words(), name, 'The page waited');
@@ -725,7 +733,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('while a scene is on its way the small one of its slice stands in, and a quick visitor gets the last one', async () => {
-        const { page, data, stands, hold, pass, done } = await open(STREEP, { still: false });
+        const { page, file, stands, hold, pass, done } = await open(STREEP, { still: false });
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.complete));
         const release = hold();
         await page.locator('[data-llv-go]').nth(8).click();
@@ -736,14 +744,18 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await page.locator('[data-llv-go]').nth(15).click();
         release();
         await stands(15);
-        await page.waitForFunction(key => document.querySelector('.llv-show__scene:last-child img:last-child').src.includes(key), data.scenes[15]);
+        await page.waitForFunction(key => document.querySelector('.llv-show__scene:last-child img:last-child').src.includes(key), file(15));
         await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()));
         await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
         await done();
     });
 
     test('while nothing of a scene is there its own colors stand under the words, and never the scene of another film', async () => {
-        const { page, data, words, stands, pass, rest, arrive, done } = await open(STREEP, { phone: true, still: false, held: true });
+        const { page, data, file, words, stands, pass, rest, arrive, done } = await open(STREEP, { phone: true, still: false, held: true });
+        // The nominations whose colors the page knows, and one whose still is newer than the list of colors.
+        const colored = Array.from(data.scenes.keys()).filter(i => i && data.colors[data.scenes[i]]), plain = data.scenes.findIndex(key => data.stills[key] && !data.colors[key]);
+        const one = colored[0], far = colored[colored.length - 1], last = colored.find(i => i > one && i + 1 < far && colored.includes(i + 1) && data.scenes[i] !== data.scenes[i + 1]), after = last + 1;
+        assert.ok(plain > 0 && last, 'This person has too few scenes for this test now: take another one');
         /** How far the picture on the stage is from the color of a slice, and how many scenes stand there. */
         const stage = index => page.evaluate(index => {
             const all = document.querySelectorAll('.llv-show__scene'), canvas = all[all.length - 1].querySelector('canvas');
@@ -753,40 +765,39 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             return [Math.max(...sum.map((value, at) => Math.abs(value * 4 / pixels.length - color[at]))) < 16, all.length];
         }, index);
         const alone = async number => { await rest(); await page.waitForFunction(number => document.querySelectorAll('.llv-show__scene').length === number, number); };
-        await page.locator('[data-llv-go]').nth(14).tap();
+        await page.locator('[data-llv-go]').nth(far).tap();
         await pass(950);
-        await stands(14);
+        await stands(far);
         await alone(1);
-        assert.deepEqual(await stage(14), [true, 1], await words());
-        assert.ok(data.scenes[8] && !data.colors[data.scenes[8]], 'A film with a still that is too new for the list of colors: change this test');
-        await page.locator('[data-llv-go]').nth(8).tap();
+        assert.deepEqual(await stage(far), [true, 1], await words());
+        await page.locator('[data-llv-go]').nth(plain).tap();
         await pass(950);
         await alone(0); // Its words stand alone.
         const strip = await place(page, '.llv-reel'), screen = await place(page, '.llv-show__screen');
         const touch = (type, x, box) => page.evaluate(([type, x, y]) => (type === 'pointerdown' ? document.elementFromPoint(x, y) : window).dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 5, pointerType: 'touch', clientX: x, clientY: y })), [type, x, box.top + box.height / 2]);
         await touch('pointerdown', strip.left + 4, strip);
-        for (const index of [3, 12, 4]) {
+        for (const index of [one, far, last]) {
             await touch('pointermove', strip.left + strip.width * (index + .5) / data.scenes.length, strip);
             assert.deepEqual(await stage(index), [true, 1], `a finger on ${await words()}`);
         }
         await touch('pointerup', strip.left, strip);
         const send = (type, x) => page.evaluate(([type, x, y]) => document.querySelector('[data-llv-screen]').dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y })), [type, x, screen.top + screen.height / 2]);
         for (const [type, x] of [['pointerdown', 300], ['pointermove', 200], ['pointermove', 90]]) await send(type, x);
-        assert.deepEqual(await stage(5), [true, 2], 'The next scene comes with the finger, in its colors');
+        assert.deepEqual(await stage(after), [true, 2], 'The next scene comes with the finger, in its colors');
         await send('pointerup', 90);
-        await stands(5);
+        await stands(after);
         await rest();
         arrive();
-        await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene'), last = all[0].lastElementChild; return all.length === 1 && last.src && last.src.includes(key); }, data.scenes[5]);
+        await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene'), last = all[0].lastElementChild; return all.length === 1 && last.src && last.src.includes(key); }, file(after));
         await rest();
         await page.waitForFunction(() => !document.querySelector('.llv-show__screen canvas'));
         await done();
     });
 
     test('a visitor who leaves while the pictures are on their way, and comes back, gets all of them', async () => {
-        const first = url => url.includes('/sCzcYW9h55WcesOqA12cgEr9Exw.jpg');
+        const first = url => url.includes(file_of(pictures_of(TITANIC), 0));
         for (const [held, index] of [[true, 0], [url => !first(url), 0], [url => !first(url), 5]]) {
-            const { page, data, pass, rest, stands, arrive, done } = await open(TITANIC, { phone: true, still: false, held });
+            const { page, file, pass, rest, stands, arrive, done } = await open(TITANIC, { phone: true, still: false, held });
             if (held !== true) await page.waitForFunction(() => document.querySelector('.llv-show.is-playing'));
             if (index) {
                 await page.locator('[data-llv-go]').nth(index).tap();
@@ -797,7 +808,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             await page.evaluate(() => window.stop());
             arrive();
             await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-            await page.waitForFunction(key => { const last = document.querySelector('.llv-show__scene:last-child').lastElementChild; return last.naturalWidth && last.src.includes(key); }, data.scenes[index]);
+            await page.waitForFunction(key => { const last = document.querySelector('.llv-show__scene:last-child').lastElementChild; return last.naturalWidth && last.src.includes(key); }, file(index));
             await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img, [data-llv-nom]:not([hidden]) img')).every(img => img.naturalWidth && !img.closest('[hidden]')));
             if (!index) { // It goes on by itself, as before.
                 await rest();
@@ -809,7 +820,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('a pull that goes back while the scene is still on its way does not keep it from coming', async () => {
-        const { page, data, words, stands, hold, pass, rest, done } = await open(STREEP, { phone: true, still: false, dpr: 3 });
+        const { page, file, words, stands, hold, pass, rest, done } = await open(STREEP, { phone: true, still: false, dpr: 3 });
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-reel img')).every(img => img.naturalWidth));
         const back = async () => {
             for (const [type, x] of [['pointerdown', 300], ['pointermove', 288], ['pointermove', 280], ['pointercancel', 280]]) await page.evaluate(([type, x]) => document.querySelector('[data-llv-screen]').dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: 330 })), [type, x]);
@@ -824,7 +835,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             await pass(950);
             await stands(index);
             release();
-            await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene'), last = all[all.length - 1].lastElementChild; return last.src.includes(key) && !/\/w(300|500)\//.test(last.src); }, data.scenes[index]);
+            await page.waitForFunction(key => { const all = document.querySelectorAll('.llv-show__scene'), last = all[all.length - 1].lastElementChild; return last.src.includes(key) && !/\/w(300|500)\//.test(last.src); }, file(index));
             await rest();
             await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1 && document.querySelectorAll('.llv-show__still').length === 1);
             assert.equal(await words(), await page.locator('.llv-nom__title').nth(index).textContent());
@@ -833,29 +844,29 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('a visitor who chooses before the first scene is there gets the right scene, and then the page stands still', async () => {
-        const first = url => url.includes('/sCzcYW9h55WcesOqA12cgEr9Exw.jpg');
+        const first = url => url.includes(file_of(pictures_of(TITANIC), 0));
         for (const [name, how] of Object.entries({
             'every picture is late': {}, 'an address names it': { hash: '#oscar-film-editing' },
             'only the first scene is late': { held: first }, 'the first scene never comes': { broken: first }
         })) {
-            const { page, data, words, loaded, arrive, pass, go, stands, done } = await open(TITANIC, { phone: true, still: false, held: true, ...how });
-            assert.ok(first(data.scenes[0]), 'The first scene of this film has another file now: change this test');
-            const file = () => page.evaluate(() => document.querySelector('.llv-show__scene:last-child img:last-child').src);
+            const { page, file, words, asked, arrive, pass, go, stands, done } = await open(TITANIC, { phone: true, still: false, held: true, ...how });
+            const scene = () => page.evaluate(() => document.querySelector('.llv-show__scene:last-child img:last-child').src);
             if (!how.hash) await page.locator('[data-llv-go]').nth(5).tap();
             assert.equal(await words(), 'Film Editing', `${name}: the words come at once`);
-            if (!how.held) assert.deepEqual([5, 6].map(index => loaded.some(url => url.includes(data.scenes[index]))), [true, false], `${name}: its scene loads, and the next one waits for it`);
+            const all = (await asked()).filter(url => isStill(url) && width_of(url) > 300); // A race shows its films in small pictures.
+            if (!how.held) assert.deepEqual([5, 6].map(index => all.some(url => url.includes(file(index)))), [true, false], `${name}: its scene loads, and the next one waits for it: ${all.join(' ')}`);
             if (!how.held) arrive();
             await stands(5);
             await page.evaluate(() => document.getAnimations().forEach(animation => animation.playState === 'running' && animation.finish()));
             await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
             arrive();
             await page.waitForFunction(() => document.querySelector('.llv-show.is-lit') && Array.from(document.querySelectorAll('.llv-reel img')).some(img => img.naturalWidth)); // The strip has its pictures.
-            assert.ok((await file()).includes(data.scenes[5]), `${name}: ${await file()}`);
+            assert.ok((await scene()).includes(file(5)), `${name}: ${await scene()}`);
             await pass(20000);
             assert.deepEqual([await words(), await page.getAttribute('[data-llv-play]', 'aria-label')], ['Film Editing', 'Play'], `${name}: it stays there`);
             if (how.broken) { await done(); continue; }
             await go(0);
-            assert.ok(first(await file()), `${name}: the first nomination keeps its own scene`);
+            assert.ok(first(await scene()), `${name}: the first nomination keeps its own scene`);
             await done();
         }
     });

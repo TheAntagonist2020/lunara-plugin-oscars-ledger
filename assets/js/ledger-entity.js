@@ -457,13 +457,28 @@
             }, STAY);
         }
 
-        /** To the next scene that comes. Without a connection these are the ones that are here already. */
+        /** Whether the faces and the race of a nomination come, or most of them. What is still on its way after a time counts as coming. */
+        function dressed(nom) {
+            ahead(nom);
+            const all = Array.from(nom.querySelectorAll('img[src]'), function (img) {
+                return img.complete ? img.naturalWidth > 0 : new Promise(function (resolve) {
+                    ['load', 'error'].forEach(function (end) { img.addEventListener(end, function () { resolve(img.naturalWidth > 0); }, { once: true, signal: controller.signal }); });
+                    window.setTimeout(resolve, PATIENCE, true);
+                });
+            });
+            return Promise.all(all).then(function (came) { return came.filter(Boolean).length * 2 >= came.length; });
+        }
+
+        /** To the next nomination that comes. Without a connection these are the ones that are here already, with the faces of their race. */
         function onward(step) {
-            const from = index, next = (from + step) % count, key = data.scenes[next];
+            const from = index, next = (from + step) % count, key = data.scenes[next], known = here.has(key);
             if (step === count) { wait(); return; }
             large(key).then(function (img) {
+                if (key && !img) return false;
+                return known ? dressed(noms[next]) : true; // 2 nominations can have the same scene. It is here, but the race of the second one may not come.
+            }).then(function (comes) {
                 if (!playing || index !== from) return;
-                if (key && !img) { onward(step + 1); return; }
+                if (!comes) { onward(step + 1); return; }
                 go(next);
                 wait();
             });
