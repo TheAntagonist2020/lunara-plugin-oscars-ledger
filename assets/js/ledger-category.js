@@ -2,7 +2,9 @@
  * The page of one race: the stage with one year, the row of all winners, and the wall of scenes.
  *
  * Every year stands once in the record of its decade (includes/class-aat-category-page.php).
- * The stage shows a copy of it. A visitor moves through the years in three ways:
+ * The stage shows a copy of it. Before an Oscar night the newest year has no winner. Then each
+ * nominee has a place of their own in the row, and a turn in front with a scene of their film.
+ * A visitor moves through the years in three ways:
  *  - a finger moves the row of winners, and the year, the winner and the scene follow it at once;
  *  - a tap or an arrow asks for one year: its nominees stand side by side, then the winner comes
  *    forward and the light goes on in the scene;
@@ -71,8 +73,8 @@
 
     /* ---- The stage ---------------------------------------------------- */
 
-    /** `left` is what the visitor left here before the way back, or an empty object. */
-    function stage(root, years, left) {
+    /** `years` are the places of the row, and the first `turns` of them are nominees before the night. `left` is what the visitor left here before the way back, or an empty object. */
+    function stage(root, years, turns, left) {
         const scene = root.querySelector('[data-llv-scene]');
         const frame = scene && scene.closest('.llv-stage__frame');
         const screen = root.querySelector('[data-llv-screen]');
@@ -99,6 +101,7 @@
         const year = function () { return scene.querySelector('.llv-year'); };
         const tiles = function () { return Array.from(scene.querySelectorAll('.llv-year__tile[data-llv-tile]')); };
         const picture = function (tile) { return tile.querySelector('.llv-year__picture'); };
+        const front = function (part) { return Boolean(part.closest('.llv-year__front')); };
         const nominees = function (part) { return part.querySelectorAll('[data-llv-tile]:not(.is-more)').length; }; // Two people can share one nomination.
         const said = function (index) { return steps[index] ? steps[index].title : ''; };
 
@@ -107,7 +110,7 @@
         /** How wide a picture of the stage is, in pixels of the screen. */
         function width(img) {
             const tall = parseFloat(window.getComputedStyle(probe()).height) || 340;
-            return (img.closest('.is-won') ? tall * 2 / 3 : tall * .55 * 2 / 3) * density();
+            return (front(img) ? tall * 2 / 3 : tall * .55 * 2 / 3) * density();
         }
         let ruler = null;
         function probe() {
@@ -254,7 +257,7 @@
             const seen = new Map();
             tiles().forEach(function (tile) {
                 const box = picture(tile);
-                if (box) seen.set(tile.dataset.llvTile, { tile: tile, rect: box.getBoundingClientRect(), won: tile.classList.contains('is-won') });
+                if (box) seen.set(tile.dataset.llvTile, { tile: tile, rect: box.getBoundingClientRect(), front: front(tile) });
             });
             const number = scene.querySelector('.llv-year__digits');
             if (number) seen.set('year', { tile: number, rect: number.getBoundingClientRect() });
@@ -272,13 +275,13 @@
                 const old = before.get(tile.dataset.llvTile);
                 if (!now.width) return;
                 if (old && old.rect.width) {
-                    tile.style.zIndex = tile.classList.contains('is-won') ? 3 : 2;
+                    tile.style.zIndex = front(tile) ? 3 : 2;
                     box.animate([
                         { transform: 'translate(' + (old.rect.left - now.left) + 'px,' + (old.rect.top - now.top) + 'px) scale(' + old.rect.width / now.width + ')' },
                         { transform: 'none' }
                     ], { duration: TRAVEL_MS, easing: EASE }).finished.then(function () { tile.style.zIndex = ''; }, function () {});
                 } else {
-                    const from = side ? 'translateX(' + side * (tile.classList.contains('is-won') ? 60 : 26) + 'px)' : 'translateY(28px) scale(.96)';
+                    const from = side ? 'translateX(' + side * (front(tile) ? 60 : 26) + 'px)' : 'translateY(28px) scale(.96)';
                     box.animate([{ opacity: 0.01, transform: from }, { opacity: 1, transform: 'none' }],
                         { duration: TRAVEL_MS * .8, delay: Math.min(45, 280 / all.length) * fresh++, easing: EASE, fill: 'backwards' });
                 }
@@ -314,7 +317,7 @@
             };
             before.forEach(function (old, key) {
                 if (key === 'year' || staying.has(key) || !old.rect.width) return;
-                out(old.tile.querySelector('.llv-plate'), old.rect, side ? 'translateX(' + -side * (old.won ? 44 : 20) + 'px)' : 'scale(.94)');
+                out(old.tile.querySelector('.llv-plate'), old.rect, side ? 'translateX(' + -side * (old.front ? 44 : 20) + 'px)' : 'scale(.94)');
             });
         }
 
@@ -380,7 +383,7 @@
             scene.classList.remove('is-quick');
             scene.style.height = '';
             scene.classList.toggle('is-moving', moves);
-            const open = how === 'cast' || next.part.classList.contains('is-open');
+            const open = how === 'cast';
             next.part.classList.toggle('is-open', open);
             // The nominees stand side by side in the height that the stage has now.
             scene.style.minHeight = open ? tall + 'px' : '';
@@ -412,7 +415,6 @@
         function reveal() {
             const part = year();
             if (!part.classList.contains('is-open')) return;
-            if (!part.querySelector('.llv-year__words .llv-year__winner a, .is-won')) { settled(); return; } // No winner yet: the nominees stay side by side.
             const before = places(), top = height();
             scene.style.minHeight = '';
             part.classList.remove('is-open', 'is-named');
@@ -496,8 +498,7 @@
             scene.classList.remove('is-moving');
             scene.classList.add('is-quick');
             const part = copy(index), colors = tint(index);
-            part.classList.remove('is-open');
-            dress(undressed(part, '.is-won'), address, function () { return 200; }, small(index));
+            dress(undressed(part, '.llv-year__front'), address, function () { return 200; }, small(index));
             old.replaceWith(part);
             at = index;
             shot++; // A scene that is still on its way comes too late.
@@ -518,7 +519,8 @@
                 scene.style.height = '';
                 part.replaceWith(next.part);
                 glide(top);
-                if (next.part.classList.contains('is-open')) { dark(true); lineUp(next.part); } else { dark(false); light(index, next.still, Atlas.reducedMotion() ? 0 : 320); }
+                dark(false);
+                light(index, next.still, Atlas.reducedMotion() ? 0 : 320);
                 if (!Atlas.reducedMotion()) {
                     Array.from(next.part.querySelectorAll('.llv-year__others .llv-year__tile')).forEach(function (tile, place) {
                         tile.animate([{ opacity: 0.01, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 40 * place, easing: EASE, fill: 'backwards' });
@@ -607,7 +609,8 @@
             want = index;
             mark();
             const mine = ++ticket;
-            const cast = !how && !Atlas.reducedMotion() && nominees(years[index]) > 1;
+            const here = index < turns && at < turns; // From one nominee to the next: their pictures change places.
+            const cast = !how && !here && !Atlas.reducedMotion() && nominees(years[index]) > 1;
             ready(index, ASK_MS).then(function () {
                 if (mine !== ticket) return;
                 show(index, cast ? 'cast' : how || 'flow');
@@ -631,6 +634,9 @@
             return hash ? steps.findIndex(function (step) { return step.dataset.llvHash === hash; }) : -1;
         };
 
+        /** A tap in the row changes what stands above it. When the winner is out of view, the stage comes back. */
+        const back = function () { Atlas.bring(root, 'end', scene.querySelector('.llv-year__front, .llv-year__words')); };
+
         /* ---- Events ------------------------------------------------------ */
 
         root.addEventListener('click', function (event) {
@@ -641,12 +647,14 @@
                 if (event.metaKey || event.ctrlKey) return;
                 event.preventDefault();
                 ask(Number(step.dataset.llvGo));
+                back();
             } else if (button === play && play) {
                 if (playing) { stop(); return; }
                 if (!inView) scene.scrollIntoView({ block: 'center', behavior: Atlas.reducedMotion() ? 'instant' : 'smooth' });
                 start(at === last || play.textContent === 'Play all years' ? 0 : 300, last);
             } else if (button && button.dataset.llvTurn) {
                 turn(Number(button.dataset.llvTurn));
+                back();
             } else if (playing && (scene.contains(event.target) || button === large)) {
                 event.preventDefault(); // The names are links again after stop(), and this tap asked for a pause only.
                 stop(); // The stage is a second Pause button.
@@ -740,8 +748,7 @@
 
         if (player) player.hidden = false;
         steps.forEach(function (step, index) { step.tabIndex = index ? -1 : 0; });
-        const first = set(year(), 0);
-        if (first.classList.contains('is-open')) { dark(true); lineUp(first); }
+        set(year(), 0);
         const asked = named();
         if (asked > 0) { started = true; ask(asked, 'cut'); }
         if (asked === 0 || left.rests) started = true;
@@ -751,7 +758,7 @@
                 inView = entries[entries.length - 1].isIntersecting;
                 // It starts by itself when most of the stage is there, and only once.
                 const saves = window.navigator.connection && window.navigator.connection.saveData;
-                if (inView && !started && last && !saves && !Atlas.reducedMotion()) start(FIRST_MS, BY_ITSELF);
+                if (inView && !started && last && !saves && !Atlas.reducedMotion()) start(FIRST_MS, Math.max(BY_ITSELF, turns + 2)); // Every nominee, and then the last winners.
             }, { threshold: 0.5 });
             watch.observe(scene);
         }
@@ -937,7 +944,7 @@
     function wall(root, show, screen, left) {
         const controller = new AbortController();
         const on = { signal: controller.signal };
-        const scenes = Array.from(root.querySelectorAll('.llv-decade [data-llv-scene]'));
+        const scenes = new Map(Array.from(root.querySelectorAll('.llv-decade [data-llv-scene]')).map(function (link) { return [Number(link.dataset.llvScene), link]; })); // Place in the row => scene.
         const decades = Array.from(root.querySelectorAll('.llv-decade'));
         const lights = root.querySelector('[data-llv-lights]');
         const said = root.querySelector('[data-llv-said]');
@@ -971,7 +978,7 @@
             root.classList.toggle('is-lit', wanted.length > 0);
             said.replaceChildren(words);
             lit.replaceChildren.apply(lit, own ? Array.from(own.children) : wanted.map(function (index) {
-                const one = scenes[index].parentNode.cloneNode(true);
+                const one = scenes.get(index).parentNode.cloneNode(true);
                 one.classList.remove('is-on');
                 return one;
             }));
@@ -1007,7 +1014,7 @@
                 const to = (img || card).getBoundingClientRect();
                 if (to.left > window.innerWidth) return false;
                 const delay = 45 * index;
-                const home = !img || link.hasAttribute('data-llv-lost') ? null : scenes[Number(link.dataset.llvScene)].getBoundingClientRect();
+                const home = !img || link.hasAttribute('data-llv-lost') ? null : scenes.get(Number(link.dataset.llvScene)).getBoundingClientRect();
                 if (!home) {
                     card.animate([{ opacity: 0.01, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: delay, easing: EASE, fill: 'backwards' });
                     return true;
@@ -1175,13 +1182,16 @@
     function create(page) {
         const race = page.querySelector('[data-ledger-race]');
         const scenes = page.querySelector('[data-ledger-scenes]');
+        const nominees = race && race.querySelector('[data-llv-turns]'); // Before the night each of them stands in front once.
+        const turns = nominees ? Array.from(nominees.content.children) : [];
         let years = Array.from(page.querySelectorAll('.llv-decade__record > .llv-year'));
+        if (turns.length) years = turns.concat(years.slice(1));
         if (!years.length) years = Array.from(page.querySelectorAll('.llv-stage__scene > .llv-year')).map(function (only) { return only.cloneNode(true); }); // A race with one year has no record.
         const left = memory.read();
         const controller = new AbortController();
         page.addEventListener('error', function (event) { if (event.target.tagName === 'IMG') lose(event.target); }, { capture: true, signal: controller.signal });
         page.querySelectorAll('img[src]').forEach(function (img) { if (img.complete && !img.naturalWidth) lose(img); }); // It failed before this script came.
-        const show = race && stage(race, years, left);
+        const show = race && stage(race, years, turns.length, left);
         if (show) show.film = function (index) { return years[index].dataset.llvStill || ''; };
         const screen = show && theater(show, scenes);
         if (screen && window.HTMLDialogElement) show.enlarge(function () { screen.open(null); });
