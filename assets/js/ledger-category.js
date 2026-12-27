@@ -1020,14 +1020,15 @@
                     return true;
                 }
                 const guest = el('img', 'llv-lit__guest');
-                const from = { top: Math.min(home.top, window.innerHeight + 60), left: home.left }; // One from far below comes from the lower edge of the screen.
+                const scale = Math.min(home.width / to.width, home.height / to.height); // A poster stands as a whole in its place on the wall.
+                const from = { top: Math.min(home.top, window.innerHeight + 60), left: home.left + (home.width - to.width * scale) / 2 }; // One from far below comes from the lower edge of the screen.
                 guest.alt = '';
                 guest.src = img.currentSrc || img.src;
                 guest.style.cssText = 'left:' + (to.left - frame.left) + 'px;top:' + (to.top - frame.top) + 'px;width:' + to.width + 'px;height:' + to.height + 'px';
                 root.appendChild(guest);
                 const gone = function () { guest.remove(); };
                 guest.animate([
-                    { transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + home.width / to.width + ')' },
+                    { transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + scale + ')' },
                     { transform: 'none' }
                 ], { duration: 620, delay: delay, easing: EASE, fill: 'backwards' }).finished.then(gone, gone);
                 card.animate([{ opacity: 0.01 }, { opacity: 0.01, offset: 0.92 }, { opacity: 1 }], { duration: 620 + delay, fill: 'backwards' });

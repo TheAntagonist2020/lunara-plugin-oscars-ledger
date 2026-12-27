@@ -327,7 +327,7 @@ class AAT_Ledger_Media {
         return method_exists($plugin, 'get_attachment_crop_srcset') ? $plugin->get_attachment_crop_srcset((int) $media['attachment'], 2, 3, self::SMALL_WIDTHS, 200) : array('src' => '', 'srcset' => '');
     }
 
-    /** The srcset for a frame that stays under 100 pixels: 2 sizes only, so a row of 100 pictures stays a short text. '' when the site holds one size. */
+    /** The srcset for a small frame, under 100 pixels on most screens: 2 sizes only, so a row of 100 pictures stays a short text. '' when the site holds one size. */
     public static function tiny($media) {
         $attachment = (int) ($media['attachment'] ?? 0);
         $plugin = Academy_Awards_Table::get_instance();

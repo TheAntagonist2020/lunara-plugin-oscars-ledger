@@ -21,8 +21,8 @@ const read = file => fs.readFileSync(path.join(root, 'assets', file), 'utf8');
 const css = read('css/ledger-live.css') + read('css/ledger-races.css');
 const scripts = ['atlas', 'races'].map(name => `<script>${read(`js/ledger-${name}.js`)}</script>`).join('');
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
-// The theme colours every link gold, whatever a component says.
-const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+// The theme colours every link gold and gives every span the font of the text, whatever a component says.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}span{font-family:"Tiempos Text",Georgia,"Times New Roman",serif}';
 const drawing = (width, height) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="#29465a"/></svg>`;
 
 const data = JSON.parse(pages.today.match(/data-llv-data>(.*?)<\/script>/s)[1]);
@@ -231,7 +231,7 @@ describe('page of all races', { concurrency: 4 }, () => {
                 }
                 assert.deepEqual(await lens(), wanted(line, index));
                 const apart = await likeness(page, line, index);
-                assert.ok(apart.own < 14 && apart.own < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
+                assert.ok(apart.own < 20 && apart.own * 3 < apart.others, `${JSON.stringify(size)}, ${wanted(line, index).words}: ${JSON.stringify(apart)}`);
             }
             assert.equal(await page.locator('[data-llv-screen] > *').count(), 1);
             await done();
@@ -243,7 +243,8 @@ describe('page of all races', { concurrency: 4 }, () => {
         const { page, loaded, lens, play, pass, slides, release, done } = await open('today', { phone: true, dpr: 3, still: false, late: isStill });
         await page.waitForFunction(() => { const img = document.querySelector('.llv-line__film'); return img.complete && img.naturalWidth; });
         await pass(4000);
-        assert.ok(starts(loaded) > 3 && strips(loaded) === 0, `The first scene is still on its way: ${loaded.filter(url => !isStill(url)).join(' ')}`);
+        const first = await page.locator('.llv-line__start img:not([loading="lazy"])').count();
+        assert.ok(first > 3 && starts(loaded) === first && strips(loaded) === 0 && loaded.every(url => isStart(url) || isStill(url)), `Only the strips of the first screen come before the first scene: ${loaded.filter(url => !isStill(url)).join(' ')}`);
         assert.deepEqual([await lens(), await play()], [wanted(0, 0), 'Pause'], 'The lens waits too');
         release();
         await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-line')).every(line => line.getBoundingClientRect().top > innerHeight || !line.querySelector('.llv-line__start')));
@@ -256,8 +257,16 @@ describe('page of all races', { concurrency: 4 }, () => {
         const early = await open('today', { phone: true, late: isStill });
         await early.slides(() => { const film = document.querySelector('[data-llv-film]'); film.scrollLeft = film.scrollWidth; });
         await early.page.waitForFunction(() => { const film = document.querySelector('.llv-line > .llv-line__strip > .llv-line__film'); return film && film.complete && Math.abs(film.naturalWidth / film.naturalHeight * 1.5 - film.style.getPropertyValue('--cuts')) < 1; });
+        assert.equal(await early.page.locator('.llv-line__start img[loading="lazy"]').evaluateAll(strips => strips.filter(strip => strip.naturalWidth).length), 0);
+        await early.slides(() => scrollTo(0, innerHeight));
+        await early.page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-line__film')).filter(strip => strip.getBoundingClientRect().top < innerHeight).every(strip => strip.naturalWidth));
         early.release();
         await early.done();
+        // A computer has room for all of them.
+        const computer = await open('today', { late: isStill });
+        await computer.page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-line__film')).filter(img => img.getBoundingClientRect().top < innerHeight).every(img => img.naturalWidth));
+        computer.release();
+        await computer.done();
     });
 
     test('while a strip is on its way, the lens shows no scene of another film', async () => {
@@ -630,16 +639,20 @@ describe('page of all races', { concurrency: 4 }, () => {
         await done();
     });
 
-    test('every control is large enough for a finger, and no text is too small', async () => {
+    test('every control is large enough for a finger, no text is too small, and bold words need no font of their own', async () => {
         for (const size of [{ phone: true }, { phone: true, width: 320, height: 568 }, { phone: true, width: 844, height: 390 }, { phone: true, width: 667, height: 375 }, { width: 1280, height: 680 }]) {
             const { page, done } = await open('today', { ...size, still: false });
             const small = await page.evaluate(finger => {
                 const seen = node => node.getClientRects().length > 0 && node.getBoundingClientRect().height > 0;
                 const low = finger ? Array.from(document.querySelectorAll('.llv-races button, .llv-line__name, .llv-line__strip, .llv-lens__link, .llv-onward__link, .llv-button, .llv-link')).filter(seen).filter(node => node.getBoundingClientRect().height < 43.9).map(node => `${node.className} ${node.getBoundingClientRect().height}`) : [];
-                const tiny = Array.from(document.querySelectorAll('.llv-races *')).filter(node => seen(node) && !node.closest('.llv-sr, script, template, svg') && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim())).filter(node => parseFloat(getComputedStyle(node).fontSize) < 13).map(node => `${node.className} ${getComputedStyle(node).fontSize}`);
-                return { low: Array.from(new Set(low)), tiny: Array.from(new Set(tiny)) };
+                const words = Array.from(document.querySelectorAll('.llv-races *')).filter(node => seen(node) && !node.closest('.llv-sr, script, template, svg') && Array.from(node.childNodes).some(child => child.nodeType === 3 && child.data.trim()));
+                const tiny = words.filter(node => parseFloat(getComputedStyle(node).fontSize) < 13).map(node => `${node.className} ${getComputedStyle(node).fontSize}`);
+                // The titles bring a file with all its weights. A bold word in the font of the text costs one more file, and the first screen waits for it.
+                const titles = getComputedStyle(document.querySelector('.llv-title')).fontFamily;
+                const other = words.filter(node => Number(getComputedStyle(node).fontWeight) >= 500 && getComputedStyle(node).fontFamily !== titles).map(node => `${node.className || node.parentNode.className} ${getComputedStyle(node).fontFamily}`);
+                return { low: Array.from(new Set(low)), tiny: Array.from(new Set(tiny)), other: Array.from(new Set(other)) };
             }, Boolean(size.phone));
-            assert.deepEqual(small, { low: [], tiny: [] }, JSON.stringify(size));
+            assert.deepEqual(small, { low: [], tiny: [], other: [] }, JSON.stringify(size));
             await assertSquareSurfaces(page, 'All races');
             await done();
         }

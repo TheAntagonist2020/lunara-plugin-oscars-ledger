@@ -389,18 +389,19 @@ final class AAT_Races_Page extends AAT_Record_Page {
     /**
      * What the lens needs, for the script.
      *
-     * @return array years => labels, the newest first; films => array(title, Oscars, still or poster ID, when a race needs it);
+     * @return array years => labels, the newest first; films => array(title, Oscars, still or poster ID, where a year shows it);
      *               lines => array(array(race, address, does a name lead), cells => array(column, race, film, who, scene of this race)); and the patterns of the pictures
      */
     private static function data($page) {
         $races = self::races();
         $places = array_flip(array_keys($page['films']));
-        $films = $asked = array();
-        foreach ($page['lines'] as $line) { // A film with a scene for each of its races needs no other still.
-            $asked += array_flip(array_column(array_filter($line['cells'], function ($cell) { return !$cell[4]; }), 2));
+        $plain = array(); // The films that a year shows with their own picture. In all other years stands a scene of the race.
+        foreach ($page['lines'] as $line) {
+            $plain += array_flip(array_column(array_filter($line['cells'], function ($cell) { return !$cell[4]; }), 2));
         }
+        $films = array();
         foreach ($page['films'] as $id => $film) {
-            $films[] = array($film['title'], $film['oscars'], isset($asked[$id]) ? ($film['still'] ? self::still_address($film['still']) : $film['poster']) : '');
+            $films[] = array($film['title'], $film['oscars'], !isset($plain[$id]) ? '' : ($film['still'] ? self::still_address($film['still']) : $film['poster']));
         }
         $lines = array();
         foreach ($page['lines'] as $line) {
@@ -419,7 +420,8 @@ final class AAT_Races_Page extends AAT_Record_Page {
         for ($column = 0; $column < $page['columns']; $column++) {
             $years[] = self::year($page['newest'] - $column);
         }
-        return array('years' => $years, 'films' => $films, 'lines' => $lines, 'tmdb' => self::TMDB, 'wide' => self::wide_pattern()) + self::addresses(array_column($page['films'], 'poster'));
+        $posters = array_filter(array_column($films, 2), function ($picture) { return is_string($picture) && $picture !== '' && $picture[0] !== '/'; });
+        return array('years' => $years, 'films' => $films, 'lines' => $lines, 'tmdb' => self::TMDB, 'wide' => self::wide_pattern()) + self::addresses($posters);
     }
 
     /* ------------------------------------------------------------------

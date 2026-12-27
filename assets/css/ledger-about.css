@@ -322,6 +322,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
 .llv-about__label b {
     flex: none;
     color: var(--llv-gold-light);
+    font-family: var(--llv-display); /* The bold file of the text would cost 46 KB, for one word. */
     font-weight: 600;
 }
 
@@ -540,6 +541,10 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
     align-items: center;
     min-height: 46px;
     text-decoration: none;
+}
+
+.llv-about-record__parts :is(a, span) {
+    font-family: inherit; /* The theme gives both the font of the text. */
 }
 
 .llv-about-record__parts span {

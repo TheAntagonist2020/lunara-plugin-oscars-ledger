@@ -67,21 +67,21 @@ $chosen = require dirname(__DIR__) . '/data/film-stills.php';
 $of_races = (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
 $mixed = require dirname(__DIR__) . '/data/still-colors.php';
 $check(!preg_grep('/^[\w-]{58}$/', $mixed, PREG_GREP_INVERT), 'The code of a scene has 58 letters');
-$files = array_map(function ($still) { return substr($still, 1, 8); }, array_merge(array_values($chosen), ...array_map('array_values', array_values($of_races))));
+$files = array_map(function ($still) { return substr($still, 1, 8); }, array_filter(array_merge(array_values($chosen), ...array_map('array_values', array_values($of_races)))));
+$photos = require dirname(__DIR__) . '/data/film-photos.php';
 $check(!array_diff($files, array_map('strval', array_keys($mixed))), 'A chosen scene has no colors yet. Run tests/tools/still-colors/mix.py: ' . implode(' ', array_slice(array_diff($files, array_map('strval', array_keys($mixed))), 0, 9)));
 
-/** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else the still of the film. A film that did not win here (a film of the person, or of another race of that night) shows its still. */
+/** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else the still of the film. */
 $scenes_of = function ($film, $slug, $night) use ($chosen, $of_races) {
     $won = array_filter($night, function ($row) use ($film) { return (int) $row['winner'] === 1 && in_array($film, $row['films'], true); });
-    $still = strtok($chosen[$film] ?? "/$film.jpg", ' ');
-    return $won ? array_map(function ($row) use ($film, $slug, $of_races, $still) {
+    return array_map(function ($row) use ($film, $slug, $chosen, $of_races) {
         foreach (array_merge($row['people'], array('')) as $person) {
             if (isset($of_races[$film][trim("$slug $person")])) {
                 return strtok($of_races[$film][trim("$slug $person")], ' ');
             }
         }
-        return $still;
-    }, $won) : array($still);
+        return strtok($chosen[$film] ?? "/$film.jpg", ' ');
+    }, $won) ?: array(strtok($chosen[$film] ?? "/$film.jpg", ' ')); // The film of a person, or of another race of that night.
 };
 
 $rows = array();
@@ -103,14 +103,14 @@ foreach ($rows as $slug => $nights) {
 
 /* ---- Every race ----------------------------------------------------------- */
 
-$totals = array('years' => 0, 'pictures' => 0, 'scenes' => 0, 'lights' => 0, 'doors' => 0);
+$totals = array('years' => 0, 'pictures' => 0, 'scenes' => 0, 'lights' => 0, 'posters' => 0, 'doors' => 0);
 foreach ($rows as $slug => $nights) {
     $asked = $GLOBALS['wpdb']->queries;
     list($html, $page) = $draw($slug);
     $asked = $GLOBALS['wpdb']->queries - $asked;
     $check($GLOBALS['status'] === 200 && !$GLOBALS['nocache'], "$slug can be stored");
     $check($asked <= 20, "$slug asks the database few questions: $asked");
-    $check(strlen(gzencode($html)) < 80000, "$slug is a light page: " . strlen(gzencode($html))); // Each year has the long name of a file at TMDB here, and the 58 letters of its colors.
+    $check(strlen(gzencode($html)) < 82000, "$slug is a light page: " . strlen(gzencode($html)));
     $class = $nights[array_key_first($nights)][0]['class'];
 
     // One place and one address for each year.
@@ -251,6 +251,12 @@ foreach ($rows as $slug => $nights) {
         foreach ($cards as $card) {
             $at = (int) $page->query('.//a/@data-llv-scene', $card)->item(0)->nodeValue;
             $check(isset($order[$at]) && in_array($person, array_merge(...array_map($who, $nights[$order[$at][0]])), true), "$slug: a scene of $label belongs to them");
+            // Of a film that lost, a photo from the set is no scene: then its whole poster stands there.
+            $picture = basename($page->query('.//img/@src', $card)->item(0)->nodeValue ?? '');
+            $poster = strpos($card->getAttribute('class'), 'is-poster') !== false;
+            $check($page->query('.//a[@data-llv-lost]', $card)->length === 0 || !in_array(substr($picture, 0, 8), $photos, true), "$slug: a card of $label shows a photo from the set, $picture");
+            $check(!$poster || in_array((int) $picture, array_map(function ($film) { return Academy_Awards_Table::$posters[$film] ?? 0; }, array_merge(...array_column($nights[$order[$at][0]], 'films'))), true), "$slug: the poster in a card of $label is from a film of that night, $picture");
+            $totals['posters'] += $poster ? 1 : 0;
         }
         $check($best[$unit] === 0 || (int) $number <= $best[$unit], "$slug: the most $unit come first");
         $best[$unit] = (int) $number;

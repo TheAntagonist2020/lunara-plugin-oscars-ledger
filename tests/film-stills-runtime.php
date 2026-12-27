@@ -84,7 +84,12 @@ same(AAT_Film_Stills::of('tt0000001'), array(), 'A film without a still says so'
 list($path, $width, $height) = explode(' ', $chosen[$picked]);
 $by_eye = array('film' => $picked, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height);
 same(AAT_Film_Stills::of($picked), $by_eye, 'A still that was chosen by eye comes before the file of the library');
-foreach ($chosen as $film => $choice) {
+$bare = array_search('', $chosen, true);
+$wpdb->insert('wp_postmeta', array('post_id' => 606, 'meta_key' => '_wp_attached_file', 'meta_value' => "2026/03/$bare-backdrop.jpg"));
+same(AAT_Film_Stills::of($bare), array(), 'Where nobody has a picture that is from the film, the file of the library does not come back');
+$photo = current(require $root . '/data/film-photos.php');
+same(array(AAT_Film_Stills::is_photo($at_tmdb('tt0000001', "/{$photo}ZZZ.jpg", 1920)), AAT_Film_Stills::is_photo($by_eye), AAT_Film_Stills::is_photo($file('tt0000007', 602))), array(true, false, false), 'A picture in the list of photos is no frame, all others are');
+foreach (array_filter($chosen) as $film => $choice) {
     $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)$~', $choice, $size) ? array_map('intval', array_slice($size, 1)) : array(0, 0);
     if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
         same($film . ' ' . $choice, 'an IMDb ID, a path and the size of a wide still', 'Each chosen still can stand at the top of a page');

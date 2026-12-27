@@ -95,7 +95,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-duel__row > .lle-media{width:100%;height:auto;aspect-ratio:2 / 3}
 .lle .lle-duel__row > .lle-media img,.lle .lle-duel__strip img{display:block;width:100%;height:100%;object-fit:cover}
 .lle .lle-duel__name{margin:0;font-family:var(--lle-display);font-size:1.5rem;font-weight:700;line-height:1.15}
-.lle .lle-duel__name a{display:inline-block;padding:8px 0 2px;text-decoration:none}
+.lle .lle-duel__name a{display:inline-block;padding:8px 0 2px;font-family:inherit;text-decoration:none}
 .lle .lle-duel__words p{margin:0;color:var(--lle-muted);font-size:1rem;line-height:1.4}
 .lle .lle-duel .lle-duel__strip{display:flex;flex-wrap:wrap;grid-column:1 / -1;align-items:flex-end;gap:4px 3px}
 .lle .lle-duel .lle-duel__strip > li{width:44px;aspect-ratio:2 / 3}
@@ -202,7 +202,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle-ceremony{margin:22px 0 0}
 .lle-ceremony + .lle-ceremony{margin-top:46px}
 .lle .lle-ceremony__title{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0 0 4px;padding:12px 0 0;border-top:1px solid var(--lle-line);font-family:var(--lle-display);font-size:1.6rem;font-weight:700;line-height:1.15;text-align:left;text-transform:none}
-.lle-ceremony__title a,.lle-category a{text-decoration:none}
+.lle-ceremony__title a,.lle-category a{font-family:inherit;text-decoration:none}
 .lle-ceremony__title span,.lle-category span{color:var(--lle-muted);font-family:var(--lle-body);font-size:1rem;font-weight:400}
 .lle .lle-category{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;margin:22px 0 10px;font-family:var(--lle-display);font-size:1.3rem;font-weight:700;line-height:1.2;text-align:left;text-transform:none}
 .lle-ceremony.lle-shelf > .lle-cards{margin-top:12px}
@@ -224,16 +224,17 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-row .lle-row__result:has(a) + .lle-row__lead{margin-top:6px}
 .lle .lle-row p:has(.lle-name ~ .lle-name){line-height:1.5}
 .lle .lle-row .lle-row__result{color:var(--lle-muted)}
-.lle-row__result strong{color:var(--lle-gold)}
+.lle-row__result strong{color:var(--lle-gold);font-family:var(--lle-display)}
 .lle .lle-row .lle-row__lead{font-size:1.05rem;line-height:1.25}
 .lle .has-winner > .is-won .lle-row__lead{font-family:var(--lle-display);font-size:1.3rem;font-weight:700}
+.lle .has-winner > .is-won .lle-row__lead :is(a,span){font-family:inherit}
 .lle .lle-row .lle-row__sub{padding-block:4px;color:var(--lle-muted)}
 .lle-row:not(:has(.lle-record[open]),:focus-within) .lle-row__sub{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .lle-film{font-style:italic}
 .lle .lle-row__races{margin:6px 0 0;padding:0;list-style:none}
 .lle .lle-row__races li{margin:0;padding:3px 0;font-size:0.95rem;line-height:1.28}
 .lle .lle-row__races a:not(#lle-never){color:var(--lle-muted) !important;text-decoration:none}
-.lle-row__races strong{color:var(--lle-gold)}
+.lle-row__races strong{color:var(--lle-gold);font-family:var(--lle-display)}
 .lle-record summary{display:inline-flex;align-items:center;min-height:44px;margin:0 0 -5px;color:var(--lle-muted);font-size:0.9rem;list-style:none;cursor:pointer}
 .lle-record summary::-webkit-details-marker{display:none}
 .lle-record summary::after{margin-left:6px;content:"+"}
@@ -299,7 +300,7 @@ a.lle-media:hover{outline:3px solid var(--lle-gold);outline-offset:-3px}
 .lle .lle-look__races li{margin:0;border-top:1px solid var(--lle-line-soft)}
 .lle .lle-look__races a:not(#lle-never){display:flex;gap:16px;align-items:center;justify-content:space-between;min-height:46px;color:var(--lle-text) !important;text-decoration:none}
 .lle-look__races strong{font-weight:400;white-space:nowrap}
-.lle-look__races .is-won strong{color:var(--lle-gold-light);font-weight:700}
+.lle-look__races .is-won strong{color:var(--lle-gold-light);font-family:var(--lle-display);font-weight:700}
 .lle .lle-look__row h3{margin:26px 0 10px;padding:0 20px;font-family:var(--lle-display);font-size:1.3rem;font-weight:700;line-height:1.2;text-align:left;text-transform:none}
 .lle .lle-look__row ul{display:flex;gap:10px;margin:0;padding:0 20px;overflow:auto hidden;overscroll-behavior-x:contain;list-style:none;scrollbar-width:none}
 .lle-look__row ul::-webkit-scrollbar{display:none}

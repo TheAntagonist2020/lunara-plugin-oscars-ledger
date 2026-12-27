@@ -270,6 +270,14 @@
     }
 }
 
+/* There the pictures below the first screen wait for the rest of it, as in ledger-live.css. A slow line brings about 30 of them at once. */
+@media (scripting: enabled) and (max-width: 1099.98px), (scripting: enabled) and (hover: none) {
+    .llv-weave:not(.is-complete) img[loading="lazy"],
+    .llv-weave:not(.is-complete) ~ * img[loading="lazy"] {
+        animation: llv-wait 1ms 12s backwards !important;
+    }
+}
+
 /* A winner that came after its strip. */
 .llv-line__cut {
     top: calc(var(--part) / var(--parts) * 100%);

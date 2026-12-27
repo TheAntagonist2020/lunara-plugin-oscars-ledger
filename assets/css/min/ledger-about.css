@@ -33,7 +33,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about :is(.llv-about__tab,.llv-about__play):focus-visible{outline:2px solid var(--llv-gold-light);outline-offset:-3px}
 .llv-about .llv-about__label{position:absolute;z-index:4;top:0;left:0;display:flex;align-items:baseline;max-width:calc(100% - 16px);min-height:30px;margin:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));padding:7px 12px 6px;gap:8px;border:1px solid rgba(201,169,97,0.55);background:rgba(5,11,18,0.94);font-family:var(--llv-text);font-size:0.95rem;line-height:1.25;text-decoration:none;white-space:nowrap}
 .llv-about .llv-about__label[hidden]{display:none}
-.llv-about__label b{flex:none;color:var(--llv-gold-light);font-weight:600}
+.llv-about__label b{flex:none;color:var(--llv-gold-light);font-family:var(--llv-display);font-weight:600}
 .llv-about__label span{overflow:hidden;color:var(--llv-ink);text-overflow:ellipsis}
 @media (hover: none){.llv-about .llv-about__label{align-items:center;min-height:44px;box-sizing:border-box}
 }
@@ -71,6 +71,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page){padding-block-start:0 !imp
 .llv-about-record__parts dt{color:var(--llv-muted);font-size:0.92rem}
 .llv-about-record__parts dd{margin:0;color:var(--llv-ink);font-family:var(--llv-display);font-size:1.12rem;line-height:1.2}
 .llv-about-record__parts a{display:flex;align-items:center;min-height:46px;text-decoration:none}
+.llv-about-record__parts :is(a,span){font-family:inherit}
 .llv-about-record__parts span{color:var(--llv-ink)}
 .llv-about-record__parts .is-won dd{color:var(--llv-gold-light);font-weight:600}
 .llv-about-record .llv-about-record__face{position:absolute;right:var(--side-right);bottom:24px;display:block;width:62px;height:auto;margin:0}

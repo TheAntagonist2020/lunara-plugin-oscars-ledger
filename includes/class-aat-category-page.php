@@ -26,6 +26,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
     const SCENE_SIZES = '(min-resolution: 2.5dppx) and (min-width: 760px) 6vw, (min-resolution: 2.5dppx) 15vw, (min-width: 2400px) 215px, (min-width: 1025px) 9vw, (min-width: 760px) and (orientation: landscape) 9vw, 23vw';
     const HIGH_HEADS = array('nm0122344', 'nm1033952'); // Charles Burnett and Joseph I. Breen stand at the upper edge of their portraits.
     const FACE_SIZES = '(min-resolution: 2.5dppx) 40px, (min-width: 3334px) 140px, (min-width: 1381px) 3.9vw, 58px';
+    const OTHER_SIZES = '(min-resolution: 2.5dppx) 40px, (orientation: portrait) 12vw, 8.4vh'; // The nominees beside the winner.
     const LIGHTS_MAX = 5; // Names with the most wins, and as many that never won.
 
     /** The races of these crafts stand first in the row of other races. */
@@ -581,10 +582,11 @@ final class AAT_Category_Page extends AAT_Record_Page {
     private static function large($id, $won, $live) {
         $html = '<img class="llv-plate__img" data-llv-picture="' . esc_attr($id) . '" alt="" width="400" height="600"';
         if ($live) {
-            $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($id));
-            $html .= $large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . ($won ? '(max-width: 759px) 30vw, 24vh' : '(max-width: 759px) 17vw, 12vh') . '"';
-            $html .= $won ? ' fetchpriority="high"' : ' fetchpriority="low"'; // The scene and the winner come first.
-            $html .= ' src="' . esc_url($large['src']) . '"';
+            $media = AAT_Ledger_Media::for_id($id);
+            $file = $won ? AAT_Ledger_Media::large($media) : array('src' => AAT_Ledger_Media::url($media), 'srcset' => AAT_Ledger_Media::tiny($media));
+            $html .= $file['srcset'] === '' ? '' : ' srcset="' . esc_attr($file['srcset']) . '" sizes="' . ($won ? '(max-width: 759px) 30vw, 24vh' : self::OTHER_SIZES) . '"';
+            $html .= $won ? ' fetchpriority="high"' : ' loading="lazy"'; // The scene and the winner come first.
+            $html .= ' src="' . esc_url($file['src']) . '"';
         }
         return $html . '>';
     }
@@ -912,19 +914,30 @@ final class AAT_Category_Page extends AAT_Record_Page {
         if ($still) {
             $img = self::thumb('llv-scene__img', self::still_set($still), $large ? array(780) : array(185, 300), self::SCENE_SIZES);
         } elseif ($picture !== '') {
-            $class = ' is-upright' . (in_array($picture, self::HIGH_HEADS, true) ? ' is-high' : '');
+            $poster = !$race['posters'] && self::has_poster($nominee);
+            $class = ' is-upright' . ($poster ? ' is-poster' : '') . (in_array($picture, self::HIGH_HEADS, true) ? ' is-high' : '');
             $img = self::thumb('llv-scene__img', self::crops($picture), array(240, 400), self::SCENE_SIZES);
+            $img .= $poster && !$large ? str_replace('llv-scene__img', 'llv-scene__ground', $img) : ''; // On the wall a whole poster stands on its own colors.
         } else {
             $class = ' is-plain';
         }
         return '<li class="llv-scene' . $class . '"><a class="llv-scene__link" href="' . esc_url(self::night_url($race, $night)) . '" data-llv-scene="' . $index . '"' . ($lost ? ' data-llv-lost' : '') . '>' . $img . $words . '</a></li>';
     }
 
-    /** The films of one person in this race. One that lost has its own scene, not the scene of the film that won. */
+    /**
+     * The films of one person in this race. One that lost has its own scene, not the scene of the film that won. Where TMDB
+     * has no frame of it, its poster stands there: the face of this person is on the button already.
+     */
     private static function cards($race, $nominees) {
         $html = '';
         foreach ($nominees as list($index, $nominee)) {
-            $still = AAT_Film_Stills::for_race($nominee['films'][0]['id'] ?? '', $race['slug'], array_column($nominee['people'], 'id'));
+            $film = $nominee['films'][0]['id'] ?? '';
+            $night = self::night_at($race, $index);
+            // An award without a film: the wall has a scene for its year already, from another film of this studio.
+            $borrows = $film === '' && $nominee['won'] && count($night['winners']) === 1 && self::has_poster($nominee);
+            $still = $borrows ? $night['still'] : AAT_Film_Stills::for_race($film, $race['slug'], array_column($nominee['people'], 'id'));
+            $still = $still && !$nominee['won'] && AAT_Film_Stills::is_photo($still) ? array() : $still;
+            $nominee['picture'] = $still || $film === '' ? $nominee['picture'] : (self::pictured(array($film)) ?: $nominee['picture']);
             $html .= self::scene($race, $index, self::listed(array_column($race['face'] ? $nominee['films'] : $nominee['lead'], 'name')), $still, $nominee, true, !$nominee['won']);
         }
         return '<ol>' . $html . '</ol>';
