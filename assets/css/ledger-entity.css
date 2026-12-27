@@ -91,6 +91,7 @@
 
 .llv-show__scene {
     overflow: hidden;
+    transition: background-color 0.4s;
 }
 
 .llv-show__screen {
@@ -164,6 +165,11 @@
     height: 100%;
     aspect-ratio: 2 / 3;
     object-fit: cover;
+}
+
+.llv .llv-show__scene .llv-show__still.is-upright {
+    left: 35.14%; /* The same place: a scene begins at 26% of the screen. */
+    animation: none;
 }
 
 .has-poster .llv-show__screen {
@@ -688,8 +694,13 @@
 .llv-band__item {
     position: relative;
     flex: 1 0 clamp(78px, 12vw, 190px);
-    min-width: 0;
+    min-width: min-content; /* No name is ever divided: the column is as wide as its longest word. */
     max-width: calc(var(--tall) * 1.9);
+}
+
+/* 5 nominees fit a phone, so they share its width. */
+.llv-nom__race .llv-band:not(.is-many) .llv-band__item {
+    flex-shrink: 1;
 }
 
 .llv-band__item.is-upright {
@@ -750,9 +761,6 @@
     -webkit-line-clamp: 2;
     font-size: clamp(0.8125rem, 0.76rem + 0.28vw, 1.0625rem);
     line-height: 1.28;
-    overflow-wrap: break-word;
-    -webkit-hyphens: auto;
-    hyphens: auto;
 }
 
 .llv-band__name {
@@ -761,7 +769,15 @@
 }
 
 .llv-band__more {
+    width: 0; /* This line takes the width that the name gives it. */
+    min-width: 100%;
     color: var(--llv-muted);
+    overflow-wrap: break-word;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    -webkit-hyphenate-limit-before: 5;
+    -webkit-hyphenate-limit-after: 4;
+    hyphenate-limit-chars: 10 5 4;
 }
 
 .llv-band__item:first-child .llv-band__name,
@@ -901,10 +917,11 @@
         width: 100%;
     }
 
-    .llv .llv-show__screen > .llv-show__still.is-upright {
-        left: 50%;
+    .llv .llv-show__screen .llv-show__still.is-upright {
+        right: 0;
+        left: 0;
         width: auto;
-        transform: translateX(-50%);
+        margin-inline: auto;
     }
 
     .llv-show__way {
@@ -992,6 +1009,7 @@
 
     .llv-band__name {
         margin-top: 7px;
+        -webkit-line-clamp: 3; /* "The Girl with the Dragon Tattoo" */
     }
 
     .llv-band__name,

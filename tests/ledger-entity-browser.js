@@ -428,6 +428,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await page.waitForFunction(() => !document.querySelector('[data-llv-nom]:not([hidden]) .llv-nom__race img'));
         assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-band__picture').count(), 0);
         assert.equal(await page.locator('[data-llv-nom]:not([hidden]) .llv-nom__race .llv-band__name').count(), 5, 'The names stay');
+        assert.equal(await page.locator('.llv-show__face').count(), 0, 'Also the portrait beside the name, which failed before the script came');
         await done();
         const dark = await open(TITANIC, { broken: isStill });
         await dark.page.locator('[data-llv-go]').nth(4).click();
@@ -464,6 +465,53 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.deepEqual(await faults(bare.page), []);
             assert.ok((await place(bare.page, '.llv-nom__title')).bottom < 664, 'The words begin at the top');
             await bare.done();
+        }
+    });
+
+    test('a film of which only the poster is known shows it, and never the scene of the film before', async () => {
+        for (const still of [true, false]) {
+            const { page, data, go, rest, done } = await open(WILLIAMS, { phone: true, still });
+            const index = data.scenes.findIndex((key, i) => i && key && !data.stills[key] && data.stills[data.scenes[i - 1]]);
+            assert.ok(index > 0, 'A film with a poster after one with a scene');
+            const stage = () => page.locator('.llv-show__scene').evaluateAll(all => all.map(scene => ({ key: scene.dataset.key, poster: !!scene.querySelector('.llv-show__still.is-upright') })));
+            await go(index - 1);
+            await rest();
+            await go(index);
+            await rest();
+            await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
+            assert.deepEqual(await stage(), [{ key: data.scenes[index], poster: true }]);
+            const poster = await place(page, '.llv-show__scene .llv-show__still'), screen = await place(page, '.llv-show__screen');
+            assert.ok(Math.abs((poster.left + poster.right) / 2 - 195) < 1 && Math.abs(poster.bottom - poster.top - screen.bottom + screen.top) < 1 && Math.abs((poster.right - poster.left) * 1.5 - poster.bottom + poster.top) < 2, `The whole poster in the middle: ${JSON.stringify(poster)}`);
+            await go(index - 1);
+            await rest();
+            await page.waitForFunction(() => document.querySelectorAll('.llv-show__scene').length === 1);
+            assert.deepEqual(await stage(), [{ key: data.scenes[index - 1], poster: false }]);
+            await done();
+        }
+    });
+
+    test('no name is divided, and 5 faces fit a phone', async () => {
+        for (const id of [TITANIC, STREEP, STUDIO]) {
+            const { page, count, go, done } = await open(id, { phone: true });
+            for (let index = 0; index < count; index += Math.ceil(count / 21)) {
+                await go(index);
+                const wrong = await page.evaluate(() => {
+                    const wrong = [];
+                    document.querySelectorAll('[data-llv-nom]:not([hidden]) .llv-band__name, .llv-part .llv-band__name').forEach(name => {
+                        const text = name.firstChild, range = document.createRange();
+                        for (const word of text.data.matchAll(/[^\s\u2013\u2014/-]+/g)) {
+                            range.setStart(text, word.index);
+                            range.setEnd(text, word.index + word[0].length);
+                            if (new Set(Array.from(range.getClientRects()).map(line => Math.round(line.top))).size > 1) wrong.push(word[0]);
+                        }
+                    });
+                    const band = document.querySelector('[data-llv-nom]:not([hidden]) .llv-band:not(.is-many)');
+                    if (band && band.scrollWidth > band.clientWidth + 1) wrong.push(`the race is ${band.scrollWidth}px wide: ${band.innerText.replace(/\s+/g, ' ')}`);
+                    return wrong;
+                });
+                assert.deepEqual(wrong, [], `${id}, nomination ${index + 1}`);
+            }
+            await done();
         }
     });
 

@@ -93,8 +93,9 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - The server prints every nomination, with the race it stood in. Without the script all of them stand on the page, and the strip leads to them. `#oscar-{race}` (a person or a company: `#oscar-{film}`) opens one.
 - Below the stage: the other people of the film, "Face to face" (2 people who met in more than one race), the people of the same films, a fact or an Oscar pick that names this page, the reviews of Lunara Film, and a chain of nominations to somebody far away (`/oscars/connect/`). A part without content is not there.
 - A fact belongs to a page only when its text names the film or the person as whole words. A title of 1 word, or one that 2 films share, needs its year behind it. An Oscar pick belongs to the film of its field and its ceremony. Until 2.20.0 a search for the letters put facts on 78 pages of films they do not name.
-- A picture is a real one of this film or person, or there is none: the words stand alone then.
-- `AAT_Read_API::entity_records()` and `race_records()` give the rows. The posters and faces of all of them come in one step (`AAT_Record_Page::prime()`). `tests/ledger-entity-runtime.php` compares the pages with the ledger (every 40th page; `4 0` to `4 3` draw all 13,730 in 4 parts), and `tests/ledger-entity-browser.js` checks the stage in Chrome and WebKit.
+- A picture is a real one of this film or person, or there is none: the words stand alone then. A film without a still shows its own poster, whole and upright. When the film of a nomination has no picture at all, the scene of the film before it goes away.
+- A name is never divided, because the engine of Safari would write "Alexan-der". The column of a nominee gets as wide as the longest word of the name.
+- `AAT_Read_API::entity_records()` and `race_records()` give the rows. The posters and faces of all of them come in one step (`AAT_Record_Page::prime()`). `tests/ledger-entity-runtime.php` compares the pages with the ledger (every 40th page; `4 0` to `4 3` draw all 13,760 in 4 parts), and `tests/ledger-entity-browser.js` checks the stage in Chrome and WebKit.
 
 ## Current Public Surface
 

@@ -78,15 +78,16 @@
 
         /** A picture that does not arrive leaves no empty frame: the words beside it stand alone. */
         function lose(img) {
-            const item = img.closest('.llv-nom__faces li'), frame = img.closest('.llv-band__picture');
+            const box = img.closest('.llv-nom__faces li, .llv-band__picture, .llv-show__face');
             img.remove();
-            if (item) item.remove();
-            else if (frame) frame.remove();
+            if (box) box.remove();
         }
 
         root.addEventListener('error', function (event) {
             if (event.target.matches('img:not(.llv-show__still, .llv-band__film)')) lose(event.target);
         }, { capture: true, passive: true, signal: controller.signal });
+        // One that failed before this script came is asked for again. Safari also calls a lazy picture complete that it did not ask for yet.
+        root.querySelectorAll('img[src]:not(.llv-show__still)').forEach(function (img) { if (img.complete && !img.naturalWidth) img.src = img.src; });
 
         /** The pictures of one nomination: the faces beside its words, and its race. */
         function dress(nom) {
@@ -103,10 +104,11 @@
         }
 
         const phone = window.matchMedia('(max-width: 860px)');
+        const isPoster = function (key) { return !!key && !data.stills[key]; }; // Of some films only the poster is known.
         const loaded = new Map(); // key => promise
         const here = new Map();   // key => picture
 
-        /** The large picture of a scene, asked for one time. */
+        /** The large picture of a nomination, asked for one time. */
         function large(key) {
             if (!key) return Promise.resolve(null);
             if (!loaded.has(key)) {
@@ -117,7 +119,7 @@
                     const done = function () { here.set(key, img); resolve(img); };
                     img.onload = function () { (img.decode ? img.decode() : Promise.resolve()).then(done, done); };
                     img.onerror = function () { resolve(null); };
-                    img.src = at.still(key, Math.max(width, box.height * 16 / 9));
+                    img.src = isPoster(key) ? at.face(key, box.height / 1.5) : at.still(key, Math.max(width, box.height * 16 / 9));
                 }));
             }
             return loaded.get(key);
@@ -172,7 +174,7 @@
 
         function layer(img, key) {
             const box = make('div', 'llv-show__scene');
-            const still = make('img', 'llv-show__still');
+            const still = make('img', 'llv-show__still' + (isPoster(key) ? ' is-upright' : ''));
             still.alt = '';
             still.src = img.currentSrc || img.src;
             box.appendChild(still);
@@ -182,13 +184,13 @@
 
         /** The picture of a slice, when it is loaded. */
         function small(i) {
-            const img = slices[i] && slices[i].querySelector('img:not(.is-upright)');
+            const img = slices[i] && slices[i].querySelector(isPoster(data.scenes[i]) ? 'img.is-upright' : 'img:not(.is-upright)');
             return img && img.complete && img.naturalWidth ? img : null;
         }
 
         /** The camera of a film with one still goes to the next part of it. */
         function look(i, quick) {
-            const still = scene && scene.querySelector('.llv-show__still');
+            const still = scene && scene.querySelector('.llv-show__still:not(.is-upright)');
             if (!still) return;
             const view = CAMERA[i % CAMERA.length];
             scene.classList.add('is-camera');
@@ -197,10 +199,24 @@
             still.style.transform = 'scale(' + view[0] + ') translate(' + ((50 - view[1]) * (view[0] - 1) / view[0]).toFixed(2) + '%, ' + ((50 - view[2]) * (view[0] - 1) / view[0]).toFixed(2) + '%)';
         }
 
+        /** The scene of another film must not stand beside a poster, or beside a film of which no picture exists. */
+        function leave(old, quick) {
+            if (!old) return;
+            if (quick || !old.animate || Atlas.reducedMotion()) { old.remove(); return; }
+            old.animate([{ opacity: 1 }, { opacity: 0.01 }], { duration: OPENING / 2, fill: 'forwards' }).finished.then(function () { old.remove(); }, function () {});
+        }
+
         /** Puts the scene of a nomination on the screen: out of its slice, or at once while a finger moves. */
         function put(i, quick) {
             const key = data.scenes[i];
-            if (!key) return;
+            if (!key) {
+                ticket++;
+                window.clearTimeout(resting);
+                leave(scene, quick);
+                scene = null;
+                shown = '';
+                return;
+            }
             if (key === shown) { look(i, quick); return; }
             const ready = small(i);
             const mine = ++ticket;
@@ -215,7 +231,8 @@
                     Array.from(screen.children).forEach(function (child) { if (child !== scene && child.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING) child.remove(); });
                 };
                 if (!moves || !next.animate || Atlas.reducedMotion()) { done(); if (old && !moves) return; next.classList.add('is-live'); return; }
-                const from = gate(i);
+                const from = isPoster(key) ? [0, 0] : gate(i); // A poster stands in the middle, so it comes up there.
+                if (isPoster(key)) leave(old);
                 next.classList.add('is-live');
                 next.animate([
                     { clipPath: 'inset(100% ' + from[1] + '% 0% ' + from[0] + '%)', easing: 'cubic-bezier(.3, 0, .2, 1)' },
@@ -542,6 +559,7 @@
         const begin = function () {
             const ready = first && first.naturalWidth > 0;
             if (first && !ready) first.remove();
+            if (ready && !data.scenes[index]) shine(first, false); // The poster of a film that has no scene at all.
             if (ready && data.scenes[index]) {
                 const key = data.scenes[index];
                 loaded.set(key, Promise.resolve(first));
