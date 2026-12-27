@@ -1164,7 +1164,7 @@
 .llv-duel__half {
     display: block;
     position: relative;
-    height: clamp(190px, 30vw, 560px);
+    height: min(clamp(190px, 30vw, 560px), max(150px, 51svh)); /* On a low screen the years stand below it on the same view. */
     color: var(--llv-ink);
     text-decoration: none;
 }

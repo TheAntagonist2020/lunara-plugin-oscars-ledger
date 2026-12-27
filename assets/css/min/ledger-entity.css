@@ -195,7 +195,7 @@ to{transform:scale(1.07)}
 .is-stories .llv-band__more{color:var(--llv-gold-light);font-size:clamp(1rem,0.9rem + 0.4vw,1.375rem)}
 .llv-duel__field{position:relative;margin-top:14px}
 .llv-duel__meet{display:grid;position:relative;grid-template-columns:1fr 1fr}
-.llv-duel__half{display:block;position:relative;height:clamp(190px,30vw,560px);color:var(--llv-ink);text-decoration:none}
+.llv-duel__half{display:block;position:relative;height:min(clamp(190px,30vw,560px),max(150px,51svh));color:var(--llv-ink);text-decoration:none}
 .llv-duel__half.is-mine{margin-right:-5vw}
 .llv-duel__half.is-theirs{margin-left:-5vw}
 .llv-duel__picture{display:block;position:absolute;inset:0;overflow:hidden;background:rgba(19,36,56,0.55)}

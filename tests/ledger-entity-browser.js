@@ -532,23 +532,29 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
     });
 
     test('face to face: a rival, and each year in which the two met', async () => {
-        for (const size of [{ phone: true }, {}]) {
+        for (const size of [{ phone: true }, {}, { phone: true, width: 874, height: 292 }]) {
             const { page, done } = await open(STREEP, size);
             const told = () => page.locator('.llv-duel__meet:not([hidden]) .llv-duel__told').innerText();
             await page.locator('[data-ledger-duel]').scrollIntoViewIfNeeded();
             await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-duel__meet:not([hidden]) img')).every(img => img.naturalWidth));
             const first = await told();
+            await page.locator('[data-llv-years]').evaluate(row => row.scrollIntoView({ block: 'center', behavior: 'instant' }));
             await page.locator('[data-llv-years] button').nth(1).click();
             assert.notEqual(await told(), first, 'Another year');
+            const scenes = await place(page, '.llv-duel__meet:not([hidden]) .is-mine');
+            assert.ok(scenes.bottom > scenes.height / 2, `The tap brings the two scenes into view: ${JSON.stringify(scenes)}`);
             assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true', 'The focus stays on the year');
             await page.locator('[data-llv-rival]').nth(1).click();
             assert.equal(await page.locator('[data-llv-rival][aria-pressed="true"]').getAttribute('data-llv-rival'), '1');
             assert.equal(await page.locator('.llv-duel__meet:not([hidden])').count(), 1);
+            const meet = await place(page, '.llv-duel__meet:not([hidden])'), years = await place(page, '[data-llv-years]'), high = size.height || (size.phone ? 664 : 800);
+            assert.ok(meet.top > -meet.height / 2 && meet.top < high / 2, `The tap brings the two into view: ${JSON.stringify(meet)}`);
+            if (high < 400) assert.ok(meet.top > -1 && years.bottom <= high + 1, `A phone on its side shows the scenes, the race and the years together: ${JSON.stringify([meet, years])}`);
             await page.locator('[data-llv-rival]').nth(2).focus();
             await page.keyboard.press('Space');
             assert.equal(await page.locator('[data-llv-rival][aria-pressed="true"]').getAttribute('data-llv-rival'), '2', 'The space key picks one too');
             const halves = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-duel__meet:not([hidden]) .llv-duel__half')).map(half => { const box = half.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.right), Math.round(box.top)]; }));
-            assert.ok(halves[0][1] - halves[1][0] < (size.phone ? 390 : 1280) * .12 && halves[0][2] === halves[1][2], `The two stand side by side, with a slanted cut: ${JSON.stringify(halves)}`);
+            assert.ok(halves[0][1] - halves[1][0] < (size.width || (size.phone ? 390 : 1280)) * .12 && halves[0][2] === halves[1][2], `The two stand side by side, with a slanted cut: ${JSON.stringify(halves)}`);
             await done();
         }
     });

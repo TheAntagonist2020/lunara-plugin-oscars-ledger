@@ -630,10 +630,12 @@
         let shown = meets[0];
 
         const show = function (meet) {
-            if (meet === shown) return;
-            shown.hidden = true;
+            const old = shown;
+            old.hidden = true;
             meet.hidden = false;
             shown = meet;
+            Atlas.bring(meet.querySelector('.is-mine'), 'nearest'); // The years and the faces stand below the two scenes.
+            if (meet === old) return;
             dress(meet);
             mark();
             if (Atlas.reducedMotion() || !meet.animate) return;
