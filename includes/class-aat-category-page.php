@@ -589,16 +589,29 @@ final class AAT_Category_Page extends AAT_Record_Page {
 
     /** The words of another nominee. The name is a link; what stands below it is a page away. */
     private static function other($race, $tile) {
-        $names = function ($list) { return esc_html(self::listed(array_column($list, 'name'))); };
-        $html = '<p class="llv-year__name">' . self::linked($tile['lead']) . '</p>';
+        $names = function ($list) { return str_replace('/', '/<wbr>', esc_html(self::listed(array_column($list, 'name')))); }; // Victor/Victoria
+        $long = function ($list) {
+            $wide = self::widest(implode(' ', array_column($list, 'name')));
+            return $wide > 4.9 ? ' style="--word:' . $wide . '"' : '';
+        };
+        $html = '<p class="llv-year__name"' . $long($tile['lead']) . '>' . self::linked($tile['lead']) . '</p>';
         // The people who wrote a song stand only in the record.
         $people = $tile['for'] && $tile['second'] ? '<span class="llv-year__more">' . $names($tile['second']) . ', for </span>' : '';
         $below = $tile['for'] ?: $tile['second'];
-        $html .= $below ? '<p class="llv-year__film">' . $people . $names($below) . '</p>' : '';
+        $html .= $below ? '<p class="llv-year__film"' . $long($below) . '>' . $people . $names($below) . '</p>' : '';
         foreach (array('detail', 'citation', 'note') as $key) {
             $html .= $tile[$key] === '' ? '' : '<p class="llv-year__note">' . esc_html($tile[$key]) . '</p>';
         }
         return $html;
+    }
+
+    /** How wide the longest word is, for letters of 1 pixel. In the record of a phone its letters get smaller, or its end would go to the next line. */
+    private static function widest($text) {
+        $wide = 0;
+        foreach (preg_split('#[\s/-]+#u', $text) as $word) {
+            $wide = max($wide, 0.59 * mb_strlen($word) + 0.36 * preg_match_all('/[mwMW]/', $word) + 0.11 * preg_match_all('/[A-LN-VX-Z]/', $word) - 0.26 * preg_match_all("/[iljftrI'’.,:!]/u", $word));
+        }
+        return round($wide * 1.02, 1);
     }
 
     /* ------------------------------------------------------------------

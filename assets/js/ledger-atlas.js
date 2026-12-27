@@ -87,11 +87,14 @@
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function reducedMotion() { return !!still.matches; }
 
-    /** Goes to a part of the page that a tap has changed, unless half of the screen shows it already. */
-    function bring(node) {
+    /**
+     * Goes to a part of the page that a tap has changed, unless half of the screen shows it already.
+     * With `block` 'nearest' it goes no farther than necessary, so the button stays in view too.
+     */
+    function bring(node, block) {
         const box = node.getBoundingClientRect(), high = window.innerHeight;
         if (Math.min(box.bottom, high) - Math.max(box.top, 0) >= Math.min(box.height, high) / 2) return;
-        node.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+        node.scrollIntoView({ block: block || 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
     }
 
     const finger = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
