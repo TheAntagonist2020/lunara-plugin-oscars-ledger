@@ -234,18 +234,18 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         foreach ($page['noms'] as $nom) {
             $films = array_merge($films, array_column($nom['mine']['films'], 'id'), ...array_map(function ($rival) { return array_column($rival['films'], 'id'); }, $nom['rivals']));
         }
-        $page['stills'] = AAT_Film_Stills::of_films(array_values(array_filter($films)));
+        $page['stills'] = AAT_Film_Stills::frames(array_values(array_filter($films)));
         $nights = null;
         foreach ($page['noms'] as &$nom) {
             $people = array_column($nom['mine']['people'], 'id');
             if ($page['kind'] !== 'film' && count($nom['mine']['films']) > 1) { // The film with a chosen scene stands for all of them, else one with a still.
                 $best = -1;
                 foreach (array_filter(array_column($nom['mine']['films'], 'id')) as $film) {
-                    $rank = AAT_Film_Stills::of_race($film, $nom['slug'], $people) ? 2 : (isset($page['stills'][$film]) ? 1 : 0);
+                    $rank = AAT_Film_Stills::frame_of_race($film, $nom['slug'], $people) ? 2 : (isset($page['stills'][$film]) ? 1 : 0);
                     list($best, $nom['film']) = $rank > $best ? array($rank, $film) : array($best, $nom['film']);
                 }
             }
-            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], $people);
+            $own = AAT_Film_Stills::frame_of_race($nom['film'], $nom['slug'], $people);
             if ($own) {
                 $nom['scene'] = strrchr($own['url'], '/'); // The name of the picture, so 2 races with one scene are one.
                 $page['stills'][$nom['scene']] = $own;
@@ -260,7 +260,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 foreach ($page['noms'] as $other) {
                     $own = isset($page['stills'][$other['film']]) && ($own === '' || $other['ceremony'] <= $nom['ceremony']) ? $other['film'] : $own;
                 }
-                $still = $own !== '' ? $page['stills'][$own] : AAT_Film_Stills::of($page['id']);
+                $still = $own !== '' ? $page['stills'][$own] : (current(AAT_Film_Stills::frames(AAT_Ledger_Media::films_of(array($page['id']))[$page['id']] ?? array())) ?: array());
                 if ($still) {
                     $page['stills'][$still['film']] = $still;
                     $nom['scene'] = $still['film'];
@@ -272,7 +272,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 }
                 $nights = $nights ?? self::scenes_of_nights();
                 foreach ($nights[$nom['ceremony']] ?? array() as $race => $film) {
-                    $still = $nom['scene'] === '' ? AAT_Film_Stills::of($film) : array();
+                    $still = $nom['scene'] === '' ? AAT_Film_Stills::frame($film) : array();
                     if ($still) {
                         $page['stills'][$film] = $still;
                         $nom['scene'] = $film;
@@ -864,7 +864,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         foreach ($page['kind'] === 'film' && method_exists($plugin, 'get_debrief_appearances_for_title_id') ? $plugin->get_debrief_appearances_for_title_id($page['id'], $most) : array() as $debrief) {
             if (!empty($debrief['url']) && !empty($debrief['title']) && count($items) < $most) {
                 $film = strtolower((string) get_post_meta((int) $debrief['review_id'], $plugin->get_review_imdb_meta_key(), true));
-                $still = AAT_Film_Stills::of($film);
+                $still = AAT_Film_Stills::frame($film);
                 $items[] = self::item($still ? self::scene_of($still) : self::face($film), $debrief['title'], ($debrief['role_label'] ?? '') === '' ? 'Debrief' : 'Debrief, ' . $debrief['role_label'], $debrief['url']);
             }
         }
@@ -967,7 +967,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     private static function facts($page) {
         $html = '';
         foreach (array_slice($page['notes']['facts'], 0, self::FACTS_MAX) as $index => $fact) {
-            $stills = AAT_Film_Stills::of_films(array_keys($fact['named']));
+            $stills = AAT_Film_Stills::frames(array_keys($fact['named']));
             $items = array();
             foreach ($fact['named'] as $id => $name) {
                 $img = isset($stills[$id]) ? self::scene_of($stills[$id]) : self::face($id);

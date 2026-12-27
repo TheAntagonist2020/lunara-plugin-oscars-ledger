@@ -52,13 +52,14 @@ $ids = function ($text) { return preg_split('/\s*[|,]\s*/', strtolower(trim((str
 
 /* ---- What the site has ---------------------------------------------------- */
 
-// 1 film in 9 has no poster, 1 in 11 no still, and 1 person in 6 no portrait.
+// 1 film in 9 has no poster, 1 in 11 no still, 1 in 13 only a photo that somebody took on the set, and 1 person in 6 no portrait.
+$photos = array_flip((array) require AAT_PLUGIN_DIR . 'data/film-photos.php'); // The start of the name of each photo.
 $entities = $GLOBALS['wpdb']->get_results('SELECT entity_id, entity_type, label FROM wp_aat_entities ORDER BY entity_id');
 foreach ($entities as $index => $entity) {
     $id = $entity['entity_id'];
     if ($entity['entity_type'] === 'title') {
         Academy_Awards_Table::$posters += $index % 9 ? array($id => $index) : array();
-        $GLOBALS['options'][AAT_Film_Stills::STILLS][$id] = $index % 11 ? "/$id.jpg 3840 2160" : '';
+        $GLOBALS['options'][AAT_Film_Stills::STILLS][$id] = $index % 11 ? '/' . ($index % 13 ? '' : key($photos)) . "$id.jpg 3840 2160" : '';
     } elseif ($entity['entity_type'] === 'name' && $index % 6) {
         Academy_Awards_Table::$portraits[$id] = $index;
     }
@@ -217,26 +218,27 @@ foreach ($sample as $id) {
 
     // The scene is from the film of the nomination, or the page names its film.
     $check(count($data['scenes']) === count($mine), "$id: every nomination has its scene");
+    $check(!array_filter($data['stills'], function ($still) use ($photos) { return isset($photos[substr(basename($still), 0, 8)]); }), "$id: only frames of the films, and no photo that somebody took on the set");
     $rank = array(); // 2: a scene of its own film, 1: the poster of that film, 0: the scene of another film, or none.
     foreach ($data['scenes'] as $index => $scene) {
         $row = $places[$index];
         $from = $film ? array($id) : $row['films']; // One of the first nominations names 3 films, and the page of each film shows that film.
         $rank[$index] = 0;
         if ($scene === '') {
-            $known = array_filter($from, function ($one) { return AAT_Film_Stills::of($one) || isset(Academy_Awards_Table::$posters[$one]); });
+            $known = array_filter($from, function ($one) { return AAT_Film_Stills::frames(array($one)) || isset(Academy_Awards_Table::$posters[$one]); });
             $check($film || !$known, "$id, part $index: a picture of " . implode(', ', $known) . ' exists');
             continue;
         }
         if (isset($posters[$index])) {
             $rank[$index] = 1;
             $totals['posters']++;
-            $check(!$film && in_array($scene, $from, true) && !AAT_Film_Stills::of($scene), "$id, part $index: the poster of $scene stands for a film without a scene");
+            $check(!$film && in_array($scene, $from, true) && !AAT_Film_Stills::frames(array($scene)), "$id, part $index: the poster of $scene stands for a film without a scene");
             continue;
         }
         $totals['scenes']++;
-        $own = array_merge(array(), ...array_map(function ($one) use ($scenes, $row) {
+        $own = array_merge(array(), ...array_map(function ($one) use ($scenes, $row, $photos) { // The race of a winner without a frame has a photo.
             $of = array_intersect_key($scenes[$one] ?? array(), array_flip(array_merge(array($row['slug']), array_map(function ($person) use ($row) { return $row['slug'] . ' ' . $person; }, $row['people']))));
-            return array_map(function ($path) { return strtok($path, ' '); }, array_values($of));
+            return array_filter(array_map(function ($path) { return strtok($path, ' '); }, array_values($of)), function ($path) use ($photos) { return !isset($photos[substr($path, 1, 8)]); });
         }, $from));
         $lent = $texts($page, ".//p[{$has('llv-nom__note')}][starts-with(., 'The scene is from')]/a/@href", $noms[$index]);
         $check(in_array($scene, $from, true) || in_array($scene, $own, true) || $lent === array("https://example.test/oscars/title/$scene/"), "$id, part $index: the scene $scene belongs to " . implode(', ', $from));
@@ -273,7 +275,7 @@ foreach ($sample as $id) {
     $check($page->query("//a[contains(@href, '/oscars/connect/?from=$id&to=') or contains(@href, '/oscars/connect/?from=$id&amp;to=')]")->length === 1, "$id: a chain leads from this page");
     $check($page->query("//a[@href='https://www.imdb.com/" . $kinds[substr($id, 0, 2)] . "/$id/']")->length === 1, "$id: the page of IMDb");
 }
-$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 900 && $totals['posters'] > 20 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300, 'The pages hold what the ledger holds: ' . json_encode($totals));
+$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 800 && $totals['posters'] > 40 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300, 'The pages hold what the ledger holds: ' . json_encode($totals));
 
 // The color of a slice is the middle of the whole scene: the mean of its picture out of focus.
 foreach (array_slice(array_keys($colors), 0, 60) as $name) {
@@ -383,6 +385,7 @@ $write = function ($id, $type, $title, $text = '', $fields = array(), $status = 
         $wpdb->exec($wpdb->prepare('INSERT INTO wp_postmeta VALUES (%d, %s, %s)', $id, $name, $value));
     }
 };
+$shown = function ($film) { return "img[contains(@src, '" . basename(AAT_Film_Stills::frames(array($film))[$film]['url']) . "')]"; };
 $band = function ($page, $slug, $what = 'name') use ($texts, $has) { return $texts($page, "//section[{$has("is-$slug")}]//span[{$has("llv-band__$what")}]"); };
 list($html, $page) = $draw('tt0120338');
 $check($page->query("//section[{$has('is-stories')} or {$has('is-fact')}]")->length === 0, 'Without a review and a fact there is no such part');
@@ -393,14 +396,14 @@ $write(4712, 'review', 'Sophie', '', array('_lunara_imdb_title_id' => 'tt0084707
 $write(4713, 'review', 'Kramer', '', array('_lunara_imdb_title_id' => 'tt0079417'), 'draft');
 Academy_Awards_Table::$scores = array(4711 => '4.5 / 5', 4712 => '5 / 5');
 list(, $page) = $draw('tt0120338');
-$check($band($page, 'stories') === array('The review') && $band($page, 'stories', 'more') === array('4.5 / 5') && $page->query("//section[{$has('is-stories')}]//a[@href='https://example.test/reviews/4711/']//img[contains(@src, '/tt0120338.jpg')]")->length === 1, 'The review with its score and a scene: ' . json_encode($band($page, 'stories')));
+$check($band($page, 'stories') === array('The review') && $band($page, 'stories', 'more') === array('4.5 / 5') && $page->query("//section[{$has('is-stories')}]//a[@href='https://example.test/reviews/4711/']//" . $shown('tt0120338'))->length === 1, 'The review with its score and a scene: ' . json_encode($band($page, 'stories')));
 list(, $page) = $draw('nm0000658');
 $check($band($page, 'stories') === array("Sophie's Choice") && $band($page, 'stories', 'more') === array('5 / 5'), 'The reviews of the films of a person: ' . json_encode($band($page, 'stories')));
 
 // A Debrief that names this film shows a scene of the film that it is about.
 Academy_Awards_Table::$debriefs['tt0120338'] = array(array('review_id' => 4712, 'title' => 'The last dance', 'url' => 'https://example.test/reviews/4712/', 'role' => 'theme_echo', 'role_label' => 'Theme Echo', 'reason' => 'Two memories', 'date' => ''));
 list(, $page) = $draw('tt0120338');
-$check($band($page, 'stories') === array('The review', 'The last dance') && $band($page, 'stories', 'more')[1] === 'Debrief, Theme Echo' && $page->query("//section[{$has('is-stories')}]//a[@href='https://example.test/reviews/4712/']//img[contains(@src, '/tt0084707.jpg')]")->length === 1, 'A Debrief: ' . json_encode($band($page, 'stories')));
+$check($band($page, 'stories') === array('The review', 'The last dance') && $band($page, 'stories', 'more')[1] === 'Debrief, Theme Echo' && $page->query("//section[{$has('is-stories')}]//a[@href='https://example.test/reviews/4712/']//" . $shown('tt0084707'))->length === 1, 'A Debrief: ' . json_encode($band($page, 'stories')));
 
 // Facts: the whole sentence, and a picture of every film and person that it names, in its order.
 $record = 'Ben-Hur (1959), Titanic (1997), and The Lord of the Rings: The Return of the King (2003) share the record for most wins by a single film with 11 Oscars each.';
@@ -474,7 +477,12 @@ Academy_Awards_Table::$posters = Academy_Awards_Table::$portraits = array();
 $GLOBALS['options'][AAT_Film_Stills::STILLS] = array();
 $GLOBALS['options']['aat_dataset_stamp'] = 'no pictures';
 array_map(array('AAT_Ledger_Media', 'forget'), array_column($entities, 'entity_id'));
-$plain = array_values(array_filter(array_keys($rows), function ($id) use ($scenes) { return $id[0] === 't' && !isset($scenes[$id]) && !isset(((array) require AAT_PLUGIN_DIR . 'data/film-stills.php')[$id]); }))[5];
+$chosen = $scenes + (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
+$bare = function ($row) use ($races, $chosen) { // A race of 3 or more, and nobody chose a scene for one of its films.
+    $films = array_merge(...array_column($races[$row['ceremony'] . '/' . $row['slug']], 'films'));
+    return count($films) > 2 && !array_intersect_key($chosen, array_flip($films));
+};
+$plain = key(array_filter($rows, function ($mine, $id) use ($bare) { return $id[0] === 't' && array_filter($mine, $bare) === $mine; }, ARRAY_FILTER_USE_BOTH));
 list(, $page) = $draw($plain);
 $check($page->query('//img')->length === 0 && $page->query("//section[@data-ledger-show and {$has('is-bare')}]")->length === 1 && $page->query("//*[{$has('llv-band__picture')}]")->length === 0, "Without a picture $plain has words alone, and no empty frame");
 $check($page->query("//ul[{$has('llv-band-also')}]/li")->length > 1, 'The nominees of the race stand there as words');

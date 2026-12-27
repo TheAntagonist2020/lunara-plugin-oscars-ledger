@@ -42,7 +42,7 @@ to{transform:scale(1.07)}
 .llv .llv-nom__result.is-won{color:var(--llv-gold-light)}
 .llv .llv-nom__title{margin:0;color:var(--llv-ink);font-family:var(--llv-display);font-size:clamp(1.5rem,min(1.15rem + 1.6vw,5.4vh),3.1rem);font-weight:400;letter-spacing:normal;line-height:1.1;text-align:left;text-transform:none;text-wrap:balance}
 .llv .llv-nom__title.is-long{font-size:clamp(1.4rem,1.1rem + 0.9vw,2.1rem);line-height:1.16}
-.llv .llv-nom__title a{text-decoration:none}
+.llv .llv-nom__title a{font-family:inherit;text-decoration:none}
 .llv-nom__plain{color:var(--llv-ink)}
 .llv-nom__words p{margin:6px 0 0;line-height:1.38}
 .llv .llv-nom__who,.llv .llv-nom__song{color:var(--llv-gold-light);font-size:clamp(1.0625rem,0.98rem + 0.4vw,1.4rem)}
@@ -187,7 +187,7 @@ to{transform:scale(1.07)}
 .llv-part .llv-band__item{flex-basis:clamp(104px,12vw,190px)}
 .is-stories .llv-band__item,.is-fact .llv-band__item:not(.is-upright){flex-basis:min(62vw,420px)}
 .llv.is-fact .llv-band__heading{max-width:27em;font-size:clamp(1.375rem,1.05rem + 1.5vw,2.75rem);line-height:1.24;text-wrap:pretty}
-.llv.is-fact .llv-band__heading a{color:var(--llv-gold-light);text-decoration:none}
+.llv.is-fact .llv-band__heading a{font-family:inherit;color:var(--llv-gold-light);text-decoration:none}
 @media (min-width: 861px){.llv.is-fact.is-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
 .is-pair .llv-band{margin:0}
 }

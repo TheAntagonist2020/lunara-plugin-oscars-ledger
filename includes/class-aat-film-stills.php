@@ -98,6 +98,22 @@ final class AAT_Film_Stills {
         return array();
     }
 
+    /** The stills of these films that are a frame, for a page that promises scenes. A film without one shows its poster there. */
+    public static function frames(array $films): array {
+        return array_filter(self::of_films($films), function ($still) { return !self::is_photo($still); });
+    }
+
+    /** The same for one film: its still, or array(). */
+    public static function frame($film): array {
+        return self::frames(array($film))[$film] ?? array();
+    }
+
+    /** The scene of a film for one of its races, when it is a frame. The page of the race shows a winner on a photo too: for_race(). */
+    public static function frame_of_race($film, $race, $people = array()): array {
+        $still = self::of_race($film, $race, $people);
+        return $still && self::is_photo($still) ? array() : $still;
+    }
+
     /** The light and the colors of a still, for the moment before it is there. Empty for one that is newer than data/still-colors.php. */
     public static function colors(array $still): string {
         static $colors = null;

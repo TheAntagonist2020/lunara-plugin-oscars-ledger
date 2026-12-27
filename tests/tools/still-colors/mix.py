@@ -9,8 +9,9 @@ Writes data/still-colors.php: the light and the colors of every scene of the Osc
 The first line adds the scenes that somebody chose by eye (data/film-stills.php and data/film-scenes.php). The
 second one also reads the list of all races, and the page of each race that the list links to. A folder with saved
 pages (directing.html, best-picture.html and so on) does as well. The third one also reads the stills that the site
-took for all other films: the page of a film or a person shows them. It needs pillow and numpy, and it keeps the
-codes of the scenes that it knows. With both lists in one call, a scene that no page shows any more goes.
+took for all other films: the page of a film or a person shows those that are a frame (data/film-photos.php names the
+others). A scene that no page shows any more goes then. It needs pillow and numpy, and it keeps the codes of the
+scenes that it knows.
 
 A code is a scene as a camera sees it that is out of focus: its light in 10 x 6 waves, and its 2 colors (yellow
 against blue, red against green) in 4 x 3. Each letter is a number from 0 to 63. First the 3 means, then the 3
@@ -27,6 +28,7 @@ WIDE, HIGH = 64, 36
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DATA = ROOT / 'data/still-colors.php'
 CHOSEN = [ROOT / 'data/film-stills.php', ROOT / 'data/film-scenes.php']
+PHOTOS = ROOT / 'data/film-photos.php'
 TMDB = 'https://image.tmdb.org/t/p/w300'
 
 
@@ -84,10 +86,14 @@ def main():
             else:
                 wanted[film] = still.get('300') or list(still.values())[0]
     if options.stills:
-        for still in json.loads(read(options.stills))['stills'].values():
+        own = set(re.findall(r"^    '(tt\d+)' => '", CHOSEN[0].read_text(), re.M))  # These films show the still of their row, or none.
+        photos = set(re.findall(r"^    '([^']+)',", PHOTOS.read_text(), re.M))  # Only the race of a film that won shows one of these.
+        for film, still in json.loads(read(options.stills))['stills'].items():
             path = still.rsplit(' ', 2)[0]
-            wanted.setdefault(path[1:9], TMDB + path)
-    codes, lost = {} if options.source and options.stills else dict(known), []
+            if film not in own and path[1:9] not in photos:
+                wanted.setdefault(path[1:9], TMDB + path)
+        stay = {name: letters for name, letters in known.items() if name in photos or re.fullmatch(r'tt\d+', name) and name not in own}
+    codes, lost = stay if options.stills else dict(known), []
     for name, address in sorted(wanted.items()):
         if name in known and not options.again:
             codes[name] = known[name]

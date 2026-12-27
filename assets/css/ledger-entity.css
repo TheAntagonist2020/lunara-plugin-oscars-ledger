@@ -302,6 +302,7 @@
 }
 
 .llv .llv-nom__title a {
+    font-family: inherit; /* The Theme gives each link the font of the text. */
     text-decoration: none;
 }
 
@@ -1124,6 +1125,7 @@
 }
 
 .llv.is-fact .llv-band__heading a {
+    font-family: inherit;
     color: var(--llv-gold-light);
     text-decoration: none;
 }
