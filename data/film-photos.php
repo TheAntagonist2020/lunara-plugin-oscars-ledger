@@ -1533,7 +1533,6 @@ return array(
     'wlP3Sjw5', // Wild
     'vCOD2t2r', // Wild in the Streets
     'piHt4Ut3', // Wild Is the Wind
-    'kMHWmMRi', // Wings
     'jNJLSXOW', // The Wings of the Dove
     'sO2R3spd', // The Wings of the Dove
     'qqpPV8rG', // Wilson
