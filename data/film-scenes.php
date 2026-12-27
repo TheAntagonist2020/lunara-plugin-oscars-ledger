@@ -2034,7 +2034,6 @@ return array(
     ),
     'tt9603212' => array( // Mission: Impossible - Dead Reckoning Part One
         'sound-mixing' => '/31mEUgCt3mHjrc0PWTHiIdhLHPi.jpg 1429',
-        'visual-effects' => '/dGu4WJDANvvI5XtZhcq7E5CPjwy.jpg 1848',
     ),
     'tt0120780' => array( // Out of Sight
         'writing-adapted-screenplay' => '/nUgKSOpK6xKwvqiOR9bp8NZzWc1.jpg 1849',
@@ -6089,9 +6088,6 @@ return array(
     'tt3674140' => array( // The Salt of the Earth
         'documentary-feature' => '/tzfH75CUiAkpsB5XtbzfDC2svmy.jpg 1920',
     ),
-    'tt1440266' => array( // Pina
-        'documentary-feature' => '/3hHXxeSBQKQlXpPEoI06wV7KDpj.jpg 3840',
-    ),
     'tt0186508' => array( // Buena Vista Social Club
         'documentary-feature' => '/4BQkDmQYMxMeePH6cFLbuUSTweF.jpg 1280',
     ),
@@ -6508,9 +6504,6 @@ return array(
     ),
     'tt0050986' => array( // Wild Strawberries
         'writing-original-screenplay' => '/nM2j18YFScHX5zDFHTqov8vURY9.jpg 1600',
-    ),
-    'tt1045670' => array( // Happy-Go-Lucky
-        'writing-original-screenplay' => '/c5qouUWeOyC5MiCQR6hgGFBiRiq.jpg 1280',
     ),
     'tt0383694' => array( // Vera Drake
         'writing-original-screenplay' => '/dvRpgojAgzNSwD0QRZDAYwLIT2x.jpg 3840',

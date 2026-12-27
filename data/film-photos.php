@@ -98,6 +98,7 @@ return array(
     'svxDWCRG', // August: Osage County
     'lwaItfvr', // Avalon
     'tt4419794', // Ave Maria
+    'zA9G3qYE', // Away from Her
     'o16eQLDj', // Ayn Rand: A Sense of Life
     'meRGwlMn', // B. F.'s Daughter
     'aBid3Ug0', // Babes in Arms
@@ -569,6 +570,7 @@ return array(
     'aYm06AmX', // Hallelujah
     '8Yol8Kis', // Hanussen
     'rSaF6qMy', // Happy New Year
+    'nrKkpJ4q', // Happy-Go-Lucky
     'yRYWQolS', // Harry and the Butler
     'fsSjDBll', // Harvest
     '5zEbHRQ2', // The Hateful Eight
@@ -679,6 +681,7 @@ return array(
     'qF938YRj', // Into the Woods
     'nvuaUT8k', // The Invaders
     'vHwrJiFc', // Invictus
+    'zKBY36XN', // The Invisible War
     '3CXIH1cc', // The Invisible Woman
     'bU3dXiQ1', // Io Sì (Seen)
     'yrSeylkS', // Irene
@@ -837,6 +840,7 @@ return array(
     'fGSYPxh8', // Madame Curie
     '999uuv2P', // Madame Rosa
     'qC23Pvwj', // Madame Rosa
+    'whTHWiO7', // Madame X
     '2Rf6jQMH', // The Madness of King George
     'pKD1VhHj', // Madron
     '4FDGuTuk', // The Magic Fluke
@@ -888,6 +892,7 @@ return array(
     'ukHjJHZ4', // Minstrel Man
     '2dQPQ6MX', // Miracle of Fatima
     '29f4MK68', // The Mirror Has Two Faces
+    '5OMMPh1W', // Miss Sadie Thompson
     'bRU32apz', // Mission to Moscow
     'z1AUkCkJ', // The Mississippi Gambler
     'drVlJhT4', // Mister 880
@@ -1028,6 +1033,7 @@ return array(
     'CXJIMoT7', // The Pig
     'nlzaQD7k', // The Pigeon That Took Rome
     'xkKZqjsE', // Pigskin Parade
+    'p6GI3J6C', // Pina
     'tt2256646', // Pitääkö Mun Kaikki Hoitaa? (Do I Have to Take Care of Everything?)
     'txL0KJhl', // Placido
     's7GadWV8', // The Pleasure Seekers
@@ -1349,6 +1355,7 @@ return array(
     '40z3PhEH', // Transamerica
     'dbc6CfOQ', // Transatlantic
     'x0XsB1gK', // Transatlantic
+    'lGviXxaR', // Trees and Jamaica Daddy
     'qoNihbuF', // The Trespasser
     'pfQZAKF2', // Trial
     'qUPafvv4', // Triangle
