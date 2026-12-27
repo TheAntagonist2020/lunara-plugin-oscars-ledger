@@ -69,15 +69,21 @@ const paint = page => page.evaluate(() => {
     for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 40) { if (pixels[i] > pixels[i + 2] + 40) gold++; else other++; }
     return { gold, other };
 });
-/** Where a picture does not come: how many such places there are, and how many show a box or letters. */
-const bare = page => page.evaluate(() => {
-    const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
-    const seen = places.filter(place => {
-        const look = getComputedStyle(place);
-        return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
-    });
-    return { places: places.length, seen: seen.length };
-});
+/** Where a picture does not come: how many such places there are, and how many show a box or letters after all answers. */
+async function bare(page) {
+    for (const end = Date.now() + 10000;;) { // A place keeps its box until the answer about its picture is here.
+        const found = await page.evaluate(() => {
+            const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
+            const seen = places.filter(place => {
+                const look = getComputedStyle(place);
+                return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
+            });
+            return { places: places.length, seen: seen.length };
+        });
+        if (!found.seen || Date.now() > end) return found;
+        await new Promise(go => setTimeout(go, 50));
+    }
+}
 const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
 const inWords = n => n.toLocaleString('en-US');
 const nominations = data.atlas.race.length - data.atlas.unofficial.length;

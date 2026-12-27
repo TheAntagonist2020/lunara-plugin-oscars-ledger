@@ -136,8 +136,8 @@ describe('the wall', () => {
         const one = piece(page).first(), film = await one.locator('img').getAttribute('alt');
         await one.tap();
         await page.getByRole('link', { name: 'See its people' }).tap();
+        await page.waitForFunction(() => /^\?entity=tt\d+$/.test(location.search)); // The open picture gave the wall this name already, so only the address tells that the answer is here.
         await says(page, film);
-        assert.match(query(page), /^\?entity=tt\d+$/);
         await page.waitForSelector('[data-wall-pieces] a[href*="/oscars/name/"]');
         assert.deepEqual(await flaws(page), []);
         await piece(page).filter({ has: page.locator('a[href*="/oscars/name/"]') }).first().tap();
