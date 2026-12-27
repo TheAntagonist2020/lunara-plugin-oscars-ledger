@@ -120,7 +120,7 @@ return array(
     'special-award 17 nm0001362' => 'tt0035262 /rwlKfGeMq9D4IaksPQUFQmL2Hc4.jpg 1293', // Bob Hope, 1944: Road to Morocco
     'special-award 17 nm0639684' => 'tt0037059 /94PGwriBsykxlaRuxC1VnC4r4mQ.jpg 2804', // Margaret O'Brien, 1944: Meet Me in St. Louis
     'special-award 18 nm0089253' => 'tt0034742 /umaPLEW4js4ADDvuSdjATdJNuKx.jpg 2048', // Daniel J. Bloomberg, 1945: Flying Tigers
-    'special-award 18 nm0307750' => 'tt0038190 /yCDSn2dO0YLK2wk0CWFgfvQo1V2.jpg 1438', // Peggy Ann Garner, 1945: A Tree Grows in Brooklyn
+    'special-award 18 nm0307750' => 'tt0038190 /fwBNUWzjeEHUJuUW2y1sLan8BN6.jpg 1920', // Peggy Ann Garner, 1945: A Tree Grows in Brooklyn
     'special-award 18 nm0911137' => 'tt0032484 /gqKfuSxRHORQCYOPsdxv1Ii9rlr.jpg 1462', // Walter Wanger, 1945: Foreign Correspondent
     'special-award 19 nm0418741' => 'tt0039111 /tUATh3GYkQFU8wNeqNgoBYaVKoL.jpg 3840', // Claude Jarman, 1946: The Yearling
     'special-award 22 nm0000001' => 'tt0027125 /oQniEutoh2cpXgvaEI9iekb8WD3.jpg 1440', // Fred Astaire, 1949: Top Hat

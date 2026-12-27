@@ -40,10 +40,10 @@ if (($argv[1] ?? '') === 'examples') {
     foreach ($GLOBALS['wpdb']->get_results("SELECT LOWER(a.film_id) AS film, MAX(s.nominations) AS nominations FROM wp_aat_award_facts f INNER JOIN wp_academy_awards a ON a.id = f.source_award_id
         INNER JOIN wp_aat_entity_stats s ON s.entity_id = LOWER(a.film_id) WHERE f.category_slug LIKE 'act%' GROUP BY LOWER(a.film_id) ORDER BY COUNT(*) DESC, film") as $row) {
         $film = $row['film'];
-        if (!preg_match('/^tt\d+$/', $film) || isset($scenes[$film]) || ($frames[$film] ?? null) === '') {
+        if (!preg_match('/^tt\d+$/', $film) || isset($scenes[$film])) {
             continue;
         }
-        if (!empty($frames[$film]) || $GLOBALS['options'][AAT_Film_Stills::STILLS][$film]) {
+        if ($frames[$film] ?? $GLOBALS['options'][AAT_Film_Stills::STILLS][$film]) {
             $examples += $row['nominations'] > 3 ? array('still' => $film) : array();
         } else {
             $examples += array(isset(Academy_Awards_Table::$posters[$film]) ? 'poster' : 'bare' => $film);

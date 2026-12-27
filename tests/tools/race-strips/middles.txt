@@ -12,6 +12,7 @@ brYujqSBuefAyHBL42nyM0GJtFw.jpg .62 A Thousand Clowns
 qalhRb2fpZ5jvDxoAmJAODJcrFN.jpg .56 Affliction
 nHcjTUCFObDQgzGviq066VVDw8j.jpg .82 Airport
 wc2V0LLI616rLzA3wJtJuhhlmEQ.jpg .42 Alice in Wonderland
+kQvm2OICJn0dDWcwT0vgaJDmuuG.jpg .72 All about Eve
 j66ru9b3r449ftoZFhVNX8KzJow.jpg .43 All the President's Men
 uJSIDJy92oDDqZJftrGRhWXHoow.jpg .37 American Fiction
 g6Vl06NqyxeRv6LTpczCNh6zovS.jpg .74 Anastasia
@@ -35,6 +36,7 @@ v7fcEKmtcV98Nj6sq4IA7OLCxc9.jpg .44 Boys Don't Cry
 aLPoFIvBBn66KDvs8cXL2Orcv5r.jpg .21 Bram Stoker's Dracula
 eCbXpP4oloB05yR3UuXgWcosmZS.jpg .52 Bram Stoker's Dracula
 xlL4aqTl3ZPpzPnltAdYRGya47l.jpg .46 Braveheart
+gXl2V3NwDyUhVWAErYWY2mdIsDx.jpg .14 Breakfast at Tiffany's
 771YDBAL9dGl9uuPvgYaOLq7aeN.jpg .36 Bridge of Spies
 gzSAERp8pfV4Z8krY3NDsHgpFxt.jpg .15 Bridge of Spies
 slXFyQ3Qi3cSag06zUYa5oGBD2X.jpg .40 Brokeback Mountain
@@ -85,6 +87,7 @@ bDm257qhqu4KVQBEzmxSTtsPgd.jpg .50 Gravity
 n1RM8gIt74BrecTgL4GpS9kdYJI.jpg .36 Guess Who's Coming to Dinner
 dQRupt4IfQUdGOTwiySqglA1GzF.jpg .61 Guillermo del Toro's Pinocchio
 o8HPjQyAynCaOj2D115TpUlylGG.jpg .50 Harry and Tonto
+3fVz5fzcR30ZS40J6nlGmrdGl9f.jpg .40 Henry V
 bDcJALuH5fDS7W1goOBl0YysQxL.jpg .50 High Noon
 xT0kvGitYqWYBUGbftJkS0zQMr1.jpg .42 High Noon
 zwG0xRwpAd42FmpAELc6CjMYfOE.jpg .36 Hud
@@ -106,10 +109,13 @@ mlkrwZpDUqSdOYWKXNoEmcQX0Oj.jpg .50 Leave Her to Heaven
 AeIfUfcKOc09WnSfPS5ic7T6Pny.jpg .35 Letters from Iwo Jima
 4SuJHEZ7tjnOvbcfKoUPX7KXRXW.jpg .48 Lincoln
 yWUQqtJpoIqKvLCpskxcJbzPo6w.jpg .42 Little Miss Sunshine
+7NaDxxV7qWWAIexBp8LfriGJZmA.jpg .50 Little Women
 wOZnq087HitFKPjsRTprJvaOX5u.jpg .53 Little Women
 1MCpjIGbXOZEB7LeOun1Zq8Z5p0.jpg .30 Mad Max: Fury Road
 7gbhUsXLfq46K6Kdeor2m1hazZQ.jpg .18 Mad Max: Fury Road
 amvHyE6S2IAunjmyUuO2ydcE5BL.jpg .42 Mad Max: Fury Road
+lgyJJOmzqIVehLtjh6KFYcnlaqN.jpg .33 Manchester by the Sea
+3SjgL1Bo11rofqU20Rfkv8fYjuJ.jpg .78 Mank
 rkNfaa9MSH05SnthP6MUBEjM7V7.jpg .45 Marooned
 icdvPHjvOdjn1Ev5K2wbXkSRk7z.jpg .68 Men in Black
 7Ok4CAfJlrakXeOvtqmZHC2guvb.jpg .29 Mighty Aphrodite
@@ -221,7 +227,9 @@ p1bpnk6w9RFeNrffG6AtY5E8MoK.jpg .82 The Poseidon Adventure
 oQMoXlJetO87u1Nrd3hUZv2jvrH.jpg .62 The Red Shoes
 y9YMcGeL8ImdcAGCFZ0I8nLwseB.jpg .54 The Red Shoes
 7xI70UCNimXhLi3YWMDNBy1rieA.jpg .36 The Revenant
+2VsvvJS06a5stJ5WTJaXnAhQr4N.jpg .66 The Shape of Water
 vWzZwHIqxFM7u0rZbkfDFJGYrlB.jpg .66 The Singers
+nN55JfdpydegxIUzDS4VuEjgRei.jpg .72 The Sound of Music
 pdAiGxDY3ZCbvwueQ1AGQHtRcV9.jpg .62 The Sound of Music
 6gSYFE2wp3wQjcIs3aS0caWnHGo.jpg .19 The Treasure of the Sierra Madre
 ywgUXqFng2z3kWXZMOjGUGaGTd2.jpg .46 The Treasure of the Sierra Madre
@@ -235,6 +243,7 @@ lw8GddcSsv9Yl5qc1KP5XvIIa38.jpg .40 Topkapi
 30XtJdtoI290oo5H9Zt9hG9dYoD.jpg .55 Toy Story 3
 zz1mS1itLl43k6CCf9SQOU0a1Z0.jpg .50 Toy Story 3
 KZYPIbm4MpPTpdXg73V2MJ0E1y.jpg .74 Unforgiven
+oa1QzEZ7CphzLbTguaJrgTsAlqF.jpg .57 Unforgiven
 sy9jcDQX3bPSqHDk2dlZwOkixY3.jpg .76 Unforgiven
 f0YbVttBySZdDigrKdZ3Q1I7uPQ.jpg .30 Viva Zapata!
 uNPLwaxQTsDDI5rFMpkXC7ufuuM.jpg .53 West Side Story
