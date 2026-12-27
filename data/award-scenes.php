@@ -70,7 +70,7 @@ return array(
     'irving-g-thalberg-memorial-award 10 nm0953123' => 'tt0029047 /5BtoHXAKtjDGwAR7l9Ca7hl7Q47.jpg 1440', // Darryl F. Zanuck, 1937: In Old Chicago
     'irving-g-thalberg-memorial-award 11 nm0909259' => 'tt0029843 /4giUjK51kdoTsVhLhj9N2wDvMF.jpg 1470', // Hal B. Wallis, 1938: The Adventures of Robin Hood
     'irving-g-thalberg-memorial-award 12 nm0006388' => 'tt0031381 /cf5jJSTFhS0vw7EBKf1tZ4xOwa3.jpg 1469', // David O. Selznick, 1939: Gone with the Wind
-    'irving-g-thalberg-memorial-award 14 nm0000370' => 'tt0033563 /aRVQ1EgTx3vbhK6qls2O834bPQc.jpg 3840', // Walt Disney, 1941: Dumbo
+    'irving-g-thalberg-memorial-award 14 nm0000370' => 'tt0033563 /8z8KLzV25HAXuxxwyJ4QlHdzM1r.jpg 2560', // Walt Disney, 1941: Dumbo
     'irving-g-thalberg-memorial-award 16 nm0909259' => 'tt0034583 /oZnRe5ptFCM0LYhW2KghuNlh9qY.jpg 3840', // Hal B. Wallis, 1943: Casablanca
     'irving-g-thalberg-memorial-award 17 nm0953123' => 'tt0037465 /dPIjsXxwOeePqyC0EemyjuY37ez.jpg 3840', // Darryl F. Zanuck, 1944: Wilson
     'irving-g-thalberg-memorial-award 19 nm0326418' => 'tt0036868 /lxzaxQaJI8Z55nxGNvhX5h0UAKF.jpg 1920', // Samuel Goldwyn, 1946: The Best Years of Our Lives
