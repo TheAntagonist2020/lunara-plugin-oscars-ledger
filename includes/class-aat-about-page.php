@@ -18,11 +18,11 @@ final class AAT_About_Page {
     /** The record that the page opens: the film, the category, and a scene that has room for words. */
     const RECORD = array('film' => 'tt1856101', 'category' => 'cinematography', 'scene' => '/ilRyazdMJwN05exqhwK4tMKBYZs.jpg', 'width' => 1920);
 
-    /** How the ledger was made: each statement stands on a scene of a nominated film that shows it. Chosen by eye. `at` is the middle of a narrow cut, in percent. */
+    /** How the ledger was made: each statement stands on a frame of a nominated film that shows it. Chosen by eye, no photo from a set and no art of a poster. `at` is the middle of a narrow cut, in percent. */
     const MADE = array(
-        array('film' => 'tt14208870', 'scene' => '/xQyGkQ8ICa4lgifGr3oZjkm3AJ2.jpg', 'width' => 3840, 'at' => 64, 'title' => 'Made by hand'),
-        array('film' => 'tt1895587', 'scene' => '/8FbbcmwmpGd7brfiC7f7lWFNGdi.jpg', 'width' => 3148, 'at' => 66, 'title' => 'From the official records'),
-        array('film' => 'tt3783958', 'scene' => '/nlPCdZlHtRNcF6C9hzUH4ebmV1w.jpg', 'width' => 3840, 'at' => 57, 'title' => 'True to each night'),
+        array('film' => 'tt14208870', 'scene' => '/AspabkneKKMVi7garoT6xKi0oaD.jpg', 'width' => 3840, 'at' => 52, 'title' => 'Made by hand'),
+        array('film' => 'tt0074119', 'scene' => '/s70pHfFOhRVdhuFc5fSSglUfGTx.jpg', 'width' => 1920, 'at' => 50, 'title' => 'From the official records'),
+        array('film' => 'tt3783958', 'scene' => '/mZ45KlbRME9Vmav3P6ZjQWHBEpG.jpg', 'width' => 1403, 'at' => 50, 'title' => 'True to each night'),
     );
 
     public static function init() {
