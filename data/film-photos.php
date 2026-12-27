@@ -63,6 +63,7 @@ return array(
     'aBQp4jfy', // An American Dream
     'tt9351980', // American Factory
     '5UlQDjIu', // American Symphony
+    'qtZpbGcy', // The Amityville Horror
     '6wHeuBOv', // Amy
     '8YiAnbmo', // Amy
     'qAy58F4Z', // Anchors Aweigh
@@ -219,6 +220,7 @@ return array(
     'xRooZvuQ', // Braveheart
     'a5SA9Yih', // Brazil
     'kvL58xz7', // Bread, Love and Dreams
+    'aPAvueFb', // The Breadwinner
     'lxL54PAw', // Breaking Away
     'svMmE70n', // Breaking the Ice
     'ycw1LTBi', // Breaking the Sound Barrier
@@ -292,6 +294,7 @@ return array(
     '7k6VuqGQ', // Charlie Wilson's War
     'tt1579361', // Chasing Ice
     '5pmh6lxg', // Cheers for Miss Bishop
+    'f6Ol2Mpm', // Chernobyl Heart
     'iNAOupG7', // Cheyenne Autumn
     'wvDCtCCT', // Cheyenne Autumn
     'aH4MsMqt', // The Childeater
@@ -369,6 +372,7 @@ return array(
     'aDHXSz4U', // Daens
     'jITuPW8z', // Damage
     'ug4E4V0g', // A Damsel in Distress
+    '3X6L1bSH', // Dancer in the Dark
     'kAMjxXlq', // Dances With Wolves
     'oKPRXsPG', // Dancing Pirate
     '77GbPClv', // Dangerous
@@ -458,6 +462,7 @@ return array(
     'nwfi0mjX', // Elizabeth: The Golden Age
     'sRx1eyBP', // Elizabeth: The Golden Age
     'mGTTk3v3', // Elling
+    'dJms3v0j', // Elton John: Never Too Late
     '53jBHbD3', // Elvis
     'u7BmW70A', // Elvis
     '86dggq0T', // Emilia Pérez
@@ -483,6 +488,7 @@ return array(
     'yfmnrdhI', // Every Day's a Holiday
     't6tLfIFU', // Everybody Famous!
     'lI8L36rp', // Everything Everywhere All at Once
+    '47viQLxV', // Evil
     '3Ui7yOeX', // Ex Machina
     'jELl6ADL', // The Exorcist
     'yXY6lMKg', // Experiment Perilous
@@ -499,9 +505,12 @@ return array(
     'vGI66VU5', // Facing Your Danger
     'tJo3mbPc', // The Fallen Idol
     't2PauqiX', // The Fallen Sparrow
+    '5UlUXIhf', // Fame
+    'aFfKEkLA', // Fame
     'qPpuLaEg', // The Family
     'hJAHLPap', // Famous Fred
     'gW6RObeI', // Fanny & Alexander
+    'nmoGme5R', // Fantastic Beasts and Where to Find Them
     '7Q3PVhNq', // Fantastic Voyage
     'eEv3Xddv', // Fantastic Voyage
     '1ygkMVHF', // A Farewell to Arms
@@ -520,6 +529,7 @@ return array(
     'clboqTjn', // The Fight for Life
     'vLrzrGu1', // The Fighter
     'yxi4mD31', // The Fighting Seabees
+    'jpnwNUmp', // Finding Nemo
     'eBUe5NDT', // Finding Neverland
     'ogI1UoTQ', // Fires of Kuwait
     'n7E8Q6fP', // First Love
@@ -662,6 +672,7 @@ return array(
     '5InW3Pq4', // The Guardsman
     'iFnXJ2i9', // Guest in the House
     'e782pDRA', // Guillermo del Toro's Pinocchio
+    '7z8WfFjQ', // Gunga Din
     'e2bbVKWv', // Gunga Din
     'cez9he2z', // A Guy Named Joe
     'wKCVht8V', // Guys and Dolls
@@ -744,6 +755,7 @@ return array(
     'rwloZ4Z2', // The Human Comedy
     'qtlPyIKP', // Hunky and Spunky
     'aTIWSdGo', // The Hurricane
+    '2JyZ4B3c', // The Hurt Locker
     'zSc6RbaR', // Hustle & Flow
     '1uecj8iz', // I Am Not Your Negro
     'uVH56PFR', // I Am Not Your Negro
@@ -762,6 +774,7 @@ return array(
     'jsoJNVwZ', // I'll Cry Tomorrow
     'pitFX4pn', // I'll Get By
     'aiZsmyKo', // I'm Standing With You
+    '2TFw8WOi', // I, Robot
     '2yKNgeUj', // Ice-Capades
     '1tcHHrn0', // If a Tree Falls: A Story of the Earth Liberation Front
     'gR977TmP', // If I Had Legs I'd Kick You
@@ -775,6 +788,7 @@ return array(
     'tt1340107', // In a Better World
     'uJHm54Z8', // In America
     'xNsUJNkS', // In Beaver Valley
+    '50dwvi4h', // In Cold Blood
     'nHEfc1uk', // In Darkness
     'VRjzMGnG', // In Old Arizona
     'fsXruuVt', // In Old Arizona
@@ -785,6 +799,7 @@ return array(
     '2HmLvOvu', // Inception
     '4Nx3XAGP', // An Inconvenient Truth
     'jS2qUTxo', // The Incredible Sarah
+    '9RYYGdKX', // Indiana Jones and the Temple of Doom
     'pFIKYogV', // Indiscretion of an American Wife
     '3almKxci', // The Informer
     'a9KoSHzo', // The Informer
@@ -813,6 +828,7 @@ return array(
     'nQw6GzHj', // It Happens Every Spring
     '5tEI9qnu', // It Should Happen to You
     'oUO62lsK', // It Started with Eve
+    'c3CBqj5w', // Ivanhoe
     'pZbM6pwf', // Jack Johnson
     'yau8DLdQ', // Jack London
     '1rNQG7LO', // Jackass Presents: Bad Grandpa
@@ -828,6 +844,7 @@ return array(
     'jGCZC7iX', // Joan of Paris
     '9Z1NnXEG', // Job's Revolt
     'qiT34Brx', // Johnny Doughboy
+    'xNXG5rnh', // Johnny Eager
     'cjT9FDSh', // The Joker Is Wild
     '6UyKfxOK', // Journey of Hope
     'qKiLJqYo', // Journey of Hope
@@ -857,6 +874,7 @@ return array(
     's9C9dEhP', // The King and I
     'xQOIS7su', // The King and I
     'tTz4LwqW', // King Gimp
+    'jlKgdOMS', // King Kong
     'to2rtJAg', // King of Burlesque
     '3x551P54', // King Richard
     'ekSJi5Mp', // King Richard
@@ -881,6 +899,7 @@ return array(
     'ksJxZXQ6', // La Cucaracha
     'a9LiutuS', // La Grande Olimpiade (Olympic Games 1960)
     '5j5heSSR', // La La Land
+    'tiOy4tAl', // La La Land
     'dWZjM9PX', // La Strada
     'uXyGtN3X', // La Strada
     'zvzmr0qt', // La Strada
@@ -933,8 +952,10 @@ return array(
     '3eWyOWBd', // Life, Animated
     '9sb3ZuRM', // Lili
     'n2GD2vrc', // Lillian Russell
+    'xv6ALcLM', // Lincoln
     'dYWJKQeu', // Lion
     'uD5aGHNV', // Lion
+    '4G7SzRAa', // The Lion King
     'kAZ0AtzF', // The Lion King
     'lHKMzZ61', // Listen to Britain
     'fG5sKoSa', // Little Caesar
@@ -966,6 +987,7 @@ return array(
     'kAGU1QEm', // Love Me Forever
     'iu55XOBL', // The Love Parade
     'uqvwqkWK', // A Love Song for Latasha
+    '5uzDKAz4', // Love with the Proper Stranger
     'j7Gf4gLZ', // Lovely To Look At
     'nywUPHC1', // Lovers and Other Strangers
     'hRCyfCtA', // The Loves of Carmen
@@ -1080,6 +1102,7 @@ return array(
     'uJ5jqdqN', // Mrs. Henderson Presents
     'ne1sYWOy', // Mrs. Parkington
     '5D1anSrN', // The Mudlark
+    'hCm6k2Ya', // The Muppets
     '7EIKcWtS', // Murder, Inc.
     'doqhyJkd', // Murderball
     '2tojbEvH', // The Music Box
@@ -1098,6 +1121,7 @@ return array(
     '1dBqETKI', // My Son, My Son!
     'gS8mK4DT', // My Wild Irish Rose
     'eiwr1p3O', // Mysteries of the Deep
+    '1nDkLdNG', // Nashville
     'ed0vnOay', // Naughty Marietta
     'oRHIZDsF', // Naughty Marietta
     'gQq2TCey', // The Navy Comes Through
@@ -1468,6 +1492,7 @@ return array(
     'ePyZVtn6', // The Star Maker
     '538ZkkDc', // Star Spangled Rhythm
     'hqzIuGbw', // Star Trek
+    'aSOn0NQe', // Star Trek Beyond
     '6C31SclB', // Star Wars: The Force Awakens
     'gmX5lE2l', // Star Wars: The Force Awakens
     'y7rcGFJd', // Star Wars: The Force Awakens
@@ -1509,6 +1534,7 @@ return array(
     'z9ecqYeB', // Sunny
     '8zDFsri7', // Sunrise over Tiananmen Square
     'i5CKsYWx', // The Sunshine Boys
+    'daYBVpiD', // Super Size Me
     'xFAly2sW', // Sure Cures
     'jXffEDS4', // Swanee River
     'jmNIU8l3', // Sweet and Low-Down
@@ -1541,6 +1567,7 @@ return array(
     'auehOHYn', // That Hamilton Woman
     'aJaWmyx0', // That Touch of Mink
     'tt3170902', // Theeb
+    'vXiJCMpA', // Them!
     'dh2QT3TP', // The Theory of Everything
     'kq2MHrRf', // The Theory of Everything
     'mXIysKHo', // The Theory of Everything
@@ -1727,6 +1754,7 @@ return array(
     'ucad2tz0', // When Willie Comes Marching Home
     'ws8eX1pa', // When Worlds Collide
     'xasfaugC', // Whiffs
+    'vhD2Ybr6', // Whiplash
     'uuSzQ3pT', // White Banners
     'lMq94SKS', // White Bim Black Ear
     'cpC76nY1', // The White Cliffs of Dover

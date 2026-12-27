@@ -1471,7 +1471,7 @@ return array(
     ),
     'tt0435761' => array( // Toy Story 3
         'animated-feature-film' => '/30XtJdtoI290oo5H9Zt9hG9dYoD.jpg 3840',
-        'music-original-song' => '/zz1mS1itLl43k6CCf9SQOU0a1Z0.jpg 3840',
+        'music-original-song' => '/xoiGPyISUUYYpJmxQZki9qBuzp6.jpg 1920',
         'best-picture' => '/ufv62umvpseAPGBvByz0gPbUObj.jpg 2144',
         'sound-editing' => '/csDxOOSjfcJNNRo4ma8ltVynELV.jpg 3440',
         'writing-adapted-screenplay' => '/pKIdyoFhD7IRjdA4X881fEuo4uK.jpg 1920',
@@ -2598,7 +2598,6 @@ return array(
     'tt3783958' => array( // La La Land
         'directing' => '/tkBx8aYZ0DVRWSXeEzyVDP6oUBA.jpg 1328',
         'actress-in-a-leading-role' => '/frM7tvt49DjYJx5TW7GSDyRogEw.jpg 1600',
-        'cinematography' => '/tiOy4tAl9DEXqkPesnfUUBRYRO9.jpg 2046',
         'art-direction' => '/fkC5qEUydiHHOgFINsXGWFqeoLl.jpg 1280',
         'music-original-score' => '/mZ45KlbRME9Vmav3P6ZjQWHBEpG.jpg 1403',
         'music-original-song' => '/yNkvZD7aMz8xaPvvNRJ2bX8DQsK.jpg 1337',
@@ -2695,7 +2694,7 @@ return array(
         'film-editing' => '/eIFzdcJKvQ5h4igYiVIIZyl67pP.jpg 1422',
         'sound-mixing' => '/1rPqyGxKGOFCsVX7E3dW6007zsA.jpg 1422',
         'best-picture' => '/xZGQmyZv7Tt7QFQOiAt1R1jxa41.jpg 1920',
-        'writing-adapted-screenplay' => '/vhD2Ybr6U2wfCvWdfNok6j3G7bC.jpg 3840',
+        'writing-adapted-screenplay' => '/rraT92ST5g4tcQm9icGOHVQcvBL.jpg 2130',
     ),
     'tt2024544' => array( // 12 Years a Slave
         'best-picture' => '/1HCo0A5HcPoc25higFwqUzQX3En.jpg 1422',
@@ -2723,9 +2722,7 @@ return array(
         'best-picture' => '/8ppoqfTNmgoGIBOewSUSt8TOMVJ.jpg 2341',
     ),
     'tt0443272' => array( // Lincoln
-        'actor-in-a-leading-role' => '/xv6ALcLM2HXaVI0AttdXoli1WHP.jpg 1920',
         'art-direction' => '/4SuJHEZ7tjnOvbcfKoUPX7KXRXW.jpg 3840',
-        'best-picture' => '/xv6ALcLM2HXaVI0AttdXoli1WHP.jpg 1920',
         'cinematography' => '/ulEhLuMhaYfZKvqnoHtkDBM3AW3.jpg 2400',
         'film-editing' => '/4SuJHEZ7tjnOvbcfKoUPX7KXRXW.jpg 3840',
         'music-original-score' => '/ia0PVlxCBVEDnRqKgJaLEgWqYB5.jpg 3840',
@@ -2772,7 +2769,6 @@ return array(
         'writing-original-screenplay' => '/abH9uPRFJkruqjxR0vZSfs8mbj6.jpg 1920',
         'film-editing' => '/9Ef3YuQLa2hAOGVN9Q7dGwGPsIJ.jpg 1920',
         'sound-mixing' => '/vfAc9pwHhAeyxq60oqSGuMSSxX8.jpg 1920',
-        'sound-editing' => '/2JyZ4B3chQbHw94qbukCMNOaTSw.jpg 1920',
         'actor-in-a-leading-role' => '/r2emW7pQkgi0zyvX9gbpqsXgcM3.jpg 1920',
         'cinematography' => '/tUd3I5hdBQIfkYtbbIJgTG6EZLX.jpg 1920',
         'music-original-score' => '/sqZf2i4e0hEsc1MpHc890SI5QVb.jpg 1920',
@@ -2924,7 +2920,7 @@ return array(
         'short-film-live-action' => '/qQ6svXtsHrNyHyuza5dgvN4RGjX.jpg 1920',
     ),
     'tt0266543' => array( // Finding Nemo
-        'animated-feature-film' => '/jpnwNUmph2nFzLYXhD91Xe8DYhd.jpg 1920',
+        'animated-feature-film' => '/hp9xwBjFOEndoM2QBfr3kmeQuS4.jpg 1920',
         'music-original-score' => '/bvpI11RJbE6lHSWCrhvNC1S1MtO.jpg 1920',
         'sound-editing' => '/agJYvZgHcsLzIdP44fgARAD0AF6.jpg 1600',
         'writing-original-screenplay' => '/4uHOW8LOF23CdmGjdl5Fx4DK9j3.jpg 1920',
@@ -3583,10 +3579,6 @@ return array(
         'writing-original-screenplay' => '/yGApNKh1j3c6OtSDgcNqJtU8z6S.jpg 1909',
     ),
     'tt0080716' => array( // Fame
-        'music-original-score' => '/aFfKEkLA3K3izYtheS6A42udyYa.jpg 1280',
-        'music-original-song' => '/5UlUXIhfwQs8HVrTgBikVGTb9fZ.jpg 1280',
-        'sound-mixing' => '/aFfKEkLA3K3izYtheS6A42udyYa.jpg 1280',
-        'film-editing' => '/aFfKEkLA3K3izYtheS6A42udyYa.jpg 1280',
         'writing-original-screenplay' => '/ltQ2oH7alzH8GkaDtBhJXUhw5qk.jpg 1366',
     ),
     'tt0081150' => array( // Melvin and Howard
@@ -3686,6 +3678,7 @@ return array(
     'tt0074751' => array( // King Kong
         'special-achievement-award-visual-effects' => '/9D8t0ClMb9YlvzU7Vl5dpxKZGvj.jpg 1455',
         'sound-mixing' => '/dnsVA9y2RuJZqrAGQsp7b3sHDDV.jpg 1455',
+        'cinematography' => '/ghut3JxOuqMZydEEPk10EqiXg1O.jpg 1455',
     ),
     'tt0074812' => array( // Logan's Run
         'special-achievement-award-visual-effects' => '/qGpR2M61WkoVk9weFjjq3v8iXM2.jpg 3840',
@@ -4794,9 +4787,6 @@ return array(
         'music-original-song' => '/9QdIt97ihkHsAHajP5c4TL99Yua.jpg 1821',
         'music-original-song-score-or-adaptation-score' => '/icdc3Ca85QCaA5Y0QXcrdEvKxjx.jpg 1460',
         'writing-original-story' => '/lrMZjzQIPpmfGSItQyvqX2lSRVY.jpg 1820',
-    ),
-    'tt0033774' => array( // Johnny Eager
-        'actor-in-a-supporting-role' => '/xNXG5rnhf7NevzNMB2lRDQAvgXT.jpg 1300',
     ),
     'tt0035093' => array( // Mrs. Miniver
         'best-picture' => '/jhgdeX0jUX03ptvuW7OMHkfzRwo.jpg 2080',
@@ -6453,7 +6443,7 @@ return array(
         'animated-feature-film' => '/lRoKJRmPx6SAVKhxR3LLWteENP9.jpg 2507',
     ),
     'tt1204342' => array( // The Muppets
-        'music-original-song' => '/hCm6k2YaKeznaLNsmAlNvnL1Uc3.jpg 3840',
+        'music-original-song' => '/dZXuBrTjnAoHGK7oC7X25gvRalc.jpg 1920',
     ),
     'tt0120855' => array( // Tarzan
         'music-original-song' => '/7zFetidzxHaRxwDWc0QpwbFeswL.jpg 1920',
