@@ -20,8 +20,8 @@ const css = fs.readFileSync(path.join(root, 'assets/css/ledger-live.css'), 'utf8
 const script = name => fs.readFileSync(path.join(root, `assets/js/ledger-${name}.js`), 'utf8');
 const modules = { wall: ['atlas', 'wall'], connect: ['atlas', 'engine', 'connect'], race: ['atlas', 'engine', 'race'], play: ['atlas', 'engine', 'play'], front: ['atlas', 'engine', 'race', 'doors', 'wall'] };
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
-// The theme colours every link gold, whatever a component says.
-const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+// The theme colours every link gold, whatever a component says, and lighter below a mouse or a finger.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn):hover{color:#f4e1a3!important}';
 const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#29465a"/></svg>';
 
 let browser;
@@ -414,6 +414,8 @@ describe('live ledger', { concurrency: 4 }, () => {
         }).reduce((most, one) => ({ larger: Math.max(most.larger, one.larger), empty: Math.max(most.empty, one.empty) })))))));
         const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
         const way = [];
+        // The mouse rests on the wall, as a finger does. Safari stops the scene of a link whose color changes, if the scene takes that color.
+        await page.mouse.move(200, 400);
         for (let top = end - 500; top <= end; top += 100) {
             await page.evaluate(to => window.scrollTo({ top: to, behavior: 'instant' }), top);
             way.push(await scenes());
@@ -422,11 +424,6 @@ describe('live ledger', { concurrency: 4 }, () => {
         assert.ok(way.every(one => one.empty < 0.6), 'A scene that glides leaves no part of its place empty ' + JSON.stringify(way));
         assert.ok(way[0].larger > 10 && way.at(-1).larger < 1, 'The scenes glide while the wall comes, and at the end of the page each one fits its place ' + JSON.stringify(way));
         assert.deepEqual([...new Set(await page.locator('.llv-years__row').evaluateAll(rows => rows.map(row => Math.round(row.firstElementChild.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft))))], [0], 'The places of a row stand still');
-        // Safari on an iPhone stops a moving picture that a finger touches. So a finger finds the link, also at the upper edge of a scene.
-        assert.equal(await page.locator('.llv-years__row').last().locator('.llv-years__item').first().evaluate(link => {
-            const box = link.getBoundingClientRect();
-            return document.elementFromPoint(box.left + 20, box.top + 8) === link;
-        }), true, 'A finger on a scene finds its link');
         const seen = await page.locator('.llv-years__item[aria-current="page"]').evaluate(link => {
             const box = link.getBoundingClientRect(), row = link.closest('ul');
             return { left: box.left, right: innerWidth - box.right, slides: row.scrollWidth > row.clientWidth * 2, film: link.querySelector('.llv-years__film').offsetHeight };

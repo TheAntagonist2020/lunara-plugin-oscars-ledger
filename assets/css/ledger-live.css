@@ -1774,12 +1774,13 @@ a.llv-bar__name::after {
  * The wall moves while it comes into view: each scene is larger than its place at first and glides into it, in one
  * row from the right and in the next from the left. The places stand still, so no row has an empty edge.
  * A scene rests 120px after its row came. The foot of the page is higher, so the last row gets there too.
- * In Safari on an iPhone a picture that a finger touches stops there. So the finger finds the link below the picture.
+ * Safari stops the movement of a scene when its style changes, and a link gets another color below a finger or a mouse.
+ * So a scene has a color of its own.
  */
 @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
         .llv .llv-years__item img {
-            pointer-events: none;
+            color: var(--llv-ink);
             animation: llv-scene linear both;
             animation-timeline: --llv-row;
             animation-range: entry 0% entry calc(100% + 120px);
