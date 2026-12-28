@@ -138,6 +138,7 @@ foreach ($parts as $part => $of) {
     update_option(AAT_Picture_Choices::ANSWERS . '_' . $part, array_diff_key(part($part)['pictures'], array_flip($added)));
 }
 update_option(AAT_Picture_Choices::RUNS, 320); // As its last run left it.
+update_option(AAT_Picture_Choices::FULL, (int) ceil((count($lines) - count($added)) / AAT_Picture_Choices::ROW));
 $asked = array();
 same(next_run(), count($parts), 'One run');
 same($asked, array_map('questions', $added), 'It asks for the new films, and for no other film again');
