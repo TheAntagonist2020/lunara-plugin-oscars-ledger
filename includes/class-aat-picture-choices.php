@@ -7,8 +7,9 @@
  * (2.15.1), 297 films whose own page needs a better still (2.15.4), the films that Lunara reviewed
  * and 710 films of the Oscars (2.16.0), and every other film of the Oscars (2.16.1: a scene on this
  * site has to be a frame of the film, and TMDB keeps the frames behind posters and photos from the
- * set, so an editor needs the whole list). A new line goes to the end of the file, because the place
- * of a line says where its answer is stored.
+ * set, so an editor needs the whole list), and 4 films whose Journal article still opens on a poster
+ * (2.21.4). A new line goes to the end of the file, because the place of a line says where its answer
+ * is stored.
  *
  * A scheduled event works for 25 seconds in each minute until all answers are there. They stand at
  * /wp-json/lunara-ledger/v1/pictures?part=0 and so on, with what came of the import of 2.15.0. This
@@ -26,7 +27,7 @@ final class AAT_Picture_Choices {
     const ROW = 100;
     const FULL = 'aat_picture_choices_full'; // How many of these rows are complete, from the first one.
     const RUNS = 'aat_picture_choices_runs'; // How many runs there were. The last one sets it to MOST_RUNS.
-    const MOST_RUNS = 320;                   // A release with a new list raises it. Then the work ends, also when TMDB never answers.
+    const MOST_RUNS = 330;                   // A release with a new list raises it. Then the work ends, also when TMDB never answers.
     const SECONDS = 25;                      // Of work in each run.
     const TOGETHER = 10;                     // Questions at the same time.
     const STILLS = 120;                      // Of one film. The first 2 lists ended after 24 and the third after 60.

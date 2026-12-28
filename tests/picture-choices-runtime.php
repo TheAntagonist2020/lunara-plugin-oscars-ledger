@@ -133,11 +133,11 @@ same(array(count(answer('movie/? Heat (1995)')['wide']), count(answer($newest[0]
 same(next_run(), false, 'Then that work ends too');
 
 /* A release adds films to the last row, and that row was complete. */
-$added = array_slice($lines, array_search('movie/tt9000224 The Assistant (2019)', $lines, true));
+$added = array_slice($lines, array_search('movie/tt27419420 Street Fighter (2026)', $lines, true));
 foreach ($parts as $part => $of) {
     update_option(AAT_Picture_Choices::ANSWERS . '_' . $part, array_diff_key(part($part)['pictures'], array_flip($added)));
 }
-update_option(AAT_Picture_Choices::RUNS, 300); // As its last run left it.
+update_option(AAT_Picture_Choices::RUNS, 320); // As its last run left it.
 $asked = array();
 same(next_run(), count($parts), 'One run');
 same($asked, array_map('questions', $added), 'It asks for the new films, and for no other film again');
