@@ -175,7 +175,7 @@ ssr5cQM3YiaEYePZeORhmqhskfe.jpg .40 Spartacus
 rM3C9s0b9oiOQDdrfLSOoE0sjWl.jpg .86 Stalag 17
 lEdi0G19AX4tTRZhx1JYRzgOJeD.jpg .60 Star Wars
 pKGFgAHVb5Ixhjhyh41YCZmQUlf.jpg .76 Sunrise
-tkyl4jznLHbjhL1uHjg6GPOgQnf.jpg .66 Sunset Blvd.
+tkyl4jznLHbjhL1uHjg6GPOgQnf.jpg .45 Sunset Blvd.
 9zUwTiaFjX45qZVG4OvRcePI4Dv.jpg .50 Tango
 A9LZewcLw1QwXKftU5XKa7IsAfo.jpg .56 Terminator 2: Judgment Day
 5Z3t04KPbbuKw0eeaVHf5HxujJS.jpg .66 Tess
@@ -198,7 +198,7 @@ mtheVqiJNYapwI1vnibhLVL5RX9.jpg .31 The Danish Girl
 zuiqmBjmrt5YZoiV6oCT0sNynle.jpg .22 The Deer Hunter
 f9d2VU5nV8v8biXxU0CbsoSG7u3.jpg .56 The Exorcist
 hZ1gXAMQ59MMadvZKQoaH7XAOwe.jpg .80 The Fisher King
-3FJP7NiJTpjSNhd9OdsonqOwohV.jpg .60 The French Connection
+3FJP7NiJTpjSNhd9OdsonqOwohV.jpg .62 The French Connection
 l9gbgppADfT7pK8mtEznFCikVo.jpg .36 The Godfather
 yTEzxGgyI7s65Zfv7x7o8Zbiojr.jpg .42 The Godfather
 iLxvr6vKez0ltrPWyTKacNOh6P2.jpg .76 The Godfather Part II
@@ -232,7 +232,7 @@ y9YMcGeL8ImdcAGCFZ0I8nLwseB.jpg .54 The Red Shoes
 2VsvvJS06a5stJ5WTJaXnAhQr4N.jpg .70 The Shape of Water
 tF0HG1837C8OFhAZiGQgIKXb17Z.jpg .60 The Shape of Water
 vWzZwHIqxFM7u0rZbkfDFJGYrlB.jpg .66 The Singers
-siLkv6FLUKEruZtkA4I7YcZGD5C.jpg .42 The Social Network
+siLkv6FLUKEruZtkA4I7YcZGD5C.jpg .33 The Social Network
 nN55JfdpydegxIUzDS4VuEjgRei.jpg .70 The Sound of Music
 pdAiGxDY3ZCbvwueQ1AGQHtRcV9.jpg .62 The Sound of Music
 6gSYFE2wp3wQjcIs3aS0caWnHGo.jpg .19 The Treasure of the Sierra Madre
@@ -257,3 +257,13 @@ qPdZ14hHZLV2vOyGEUKWz9j2H9T.jpg .72 Women in Love
 oEjUmhmTk6VzzVXe0FeaQJi8xy0.jpg .70 Wonder Boys
 quDj37wTPHNaXkCmC23PEmaLMSY.jpg .31 Working Girl
 lDdgPNLZa8FYDVen8Nc0oM7sxDg.jpg .60 Zero Dark Thirty
+7yTNY6BOLma9cU3M3iTjFAoZ37W.jpg .36 Another Round
+eMAHXzZXoNzximFSYm2hn0LiPB0.jpg .56 Schindler's List
+8a1gekGzsSeEtCWDnC6mwWW1iTD.jpg .73 Schindler's List
+71xSqfTkNHb1rKqbM2d7MXMjtWv.jpg .43 Inglourious Basterds
+lN48aBA2jRijxFlPRm3ot1xYjaj.jpg .51 Jojo Rabbit
+piVTajKPGKVla43a1H41vDwnG4g.jpg .42 The Enemy Below
+sMjh7xNxL8lJ8vrvAIL0ZziC8oa.jpg .63 Sweeney Todd
+1G9v6QqsqlXpyv1PVolG20zQJ6i.jpg .72 Forrest Gump
+uArKvo0TKJzCbhh6KjDJSygKdPm.jpg .56 Mississippi Burning
+gXXgsB1ywBjHMnVDKjuT6ujYIC5.jpg .80 Lawrence of Arabia
