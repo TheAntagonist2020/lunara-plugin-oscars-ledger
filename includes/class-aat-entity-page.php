@@ -423,8 +423,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         return $style ? ' style="' . esc_attr(implode(';', $style)) . '"' : '';
     }
 
-    /** A scene in a band below the stage. */
-    private static function scene_of($still) {
+    /** A scene in a band below the stage, and how wide it stands on a phone and on a wide screen. */
+    private static function scene_of($still, $phone = '62vw', $wide = '34vw') {
         $set = self::still_set($still);
         $src = array();
         foreach ($set as $width => $url) {
@@ -432,7 +432,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 $src[] = esc_url($url) . ' ' . $width . 'w';
             }
         }
-        return '<img src="' . esc_url($set[780] ?? end($set)) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="' . self::sizes('62vw', '34vw') . '"' : '') . ' alt="" width="780" height="439" loading="lazy" decoding="async"' . self::at($still) . '>';
+        return '<img src="' . esc_url($set[780] ?? end($set)) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="' . self::sizes($phone, $wide) . '"' : '') . ' alt="" width="780" height="439" loading="lazy" decoding="async"' . self::at($still) . '>';
     }
 
     /** The race of a nomination on the page of its night. */
@@ -1085,7 +1085,36 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         return '<div class="llv-page llv-entity">' . implode('', $sections) . AAT_Ledger_Live::links() . '</div>';
     }
 
-    /** A film or person the ledger does not hold is a real 404. */
+    /**
+     * The winners of the last nights, 12 cards: Best Picture with its scenes, or for a person the 4 acting races with their
+     * faces. They lead on from an address that the ledger does not hold.
+     */
+    private static function winners($acting) {
+        $races = $acting ? array('actress-in-a-leading-role', 'actor-in-a-leading-role', 'actress-in-a-supporting-role', 'actor-in-a-supporting-role') : array('best-picture');
+        $last = AAT_Atlas::last_night();
+        $asks = array();
+        for ($night = $last; $night > max(0, $last - 12 / count($races)); $night--) {
+            foreach ($races as $race) {
+                $asks[] = array($night, $race);
+            }
+        }
+        $found = AAT_Read_API::race_records($asks);
+        $won = array();
+        foreach ($asks as list($night, $race)) {
+            foreach ($found[$night . '/' . $race] ?? array() as $record) {
+                $winner = $record['winner'] ? ($record[$acting ? 'nominees' : 'films'][0]['links'][0] ?? null) : null;
+                if ($winner) {
+                    $won[$winner['id']] = $winner + array('more' => ($acting ? self::short(self::called($record['category']['name'])) . ', ' : '') . $record['year_label']);
+                }
+            }
+        }
+        $stills = $acting ? array() : AAT_Film_Stills::frames(array_keys($won));
+        return $won ? self::band('winners', $acting ? 'Acting winners' : 'Best Picture winners', array_map(function ($winner) use ($stills) {
+            return self::item(isset($stills[$winner['id']]) ? self::scene_of($stills[$winner['id']], '50vw', '25vw') : self::face($winner['id']), $winner['name'], $winner['more'], $winner['url'], true);
+        }, array_values($won)), '', $acting ? ' is-faces' : '') : '';
+    }
+
+    /** A film or person the ledger does not hold is a real 404. Its page leads on to the last winners. */
     private static function missing() {
         global $wp_query;
         if (is_object($wp_query)) {
@@ -1095,6 +1124,6 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         nocache_headers();
         return '<div class="llv-page llv-entity"><section class="llv"><div class="llv-head"><h1 class="llv-title">This page is not in the ledger</h1>'
             . '<p class="llv-dek">The ledger holds every film and person with an Oscar nomination so far.</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_database_url()) . '"><span>Search the ledger</span></a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_database_url()) . '"><span>Search the ledger</span></a></div></div></section>' . self::winners(self::asked()[0] === 'person') . AAT_Ledger_Live::links() . '</div>';
     }
 }

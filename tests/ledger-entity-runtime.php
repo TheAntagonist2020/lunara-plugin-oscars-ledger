@@ -458,8 +458,12 @@ $ask('nm0000036');
 $check(strpos($head(), 'content="Buster Keaton at the Oscars: 1 award at the 32nd Academy Awards. Won: Honorary Award."') !== false, $head());
 
 foreach (array(array('tt9999999999', 'title'), array('nm0000658', 'title'), array('tt0120338', 'name'), array('', 'title'), array('titanic', 'title'), array('co0007143', 'name')) as list($id, $kind)) {
-    list($html) = $draw($id, $kind);
+    list($html, $page) = $draw($id, $kind);
     $check($GLOBALS['status'] === 404 && $GLOBALS['nocache'] && strpos($html, 'This page is not in the ledger') !== false && strpos($html, 'data-llv-nom') === false, "/$kind/$id/ is a 404 that nothing stores");
+    $winners = $page->query("//section[{$has('is-winners')}]//li[{$has('is-won')}]/a");
+    $names = array_map(function ($link) { return $link->getAttribute('href'); }, iterator_to_array($winners));
+    $pictured = $page->query("//section[{$has('is-winners')}]//li[{$has('is-won')}]/a//img")->length;
+    $check(count(array_unique($names)) === 12 && count(preg_grep('~^https://example\.test/oscars/' . ($kind === 'name' ? 'name/nm' : 'title/tt') . '~', $names)) === 12 && $pictured > 8, "/$kind/$id/ leads on to the last 12 winners, with their pictures: $pictured of " . count($names));
     $check($head() === '' && AAT_Entity_Page::share_tags($tags) === $tags && AAT_Entity_Page::document_title('As before') === 'As before', "/$kind/$id/ has no words of a page");
 }
 $check($draw('TT0120338')[1]->query('//div[@data-llv-nom]')->length === 14, 'An address in capitals is the same page');

@@ -1063,6 +1063,20 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
     });
 
+    test('an address that is not in the ledger shows the last winners as a wall: scenes for a film, faces for a person', async () => {
+        for (const id of ['tt0000000', 'nm0000000']) {
+            const html = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-entity.php'), id], { encoding: 'utf8' }))[id];
+            for (const [width, height, columns] of id.startsWith('tt') ? [[390, 664, 2], [844, 340, 3], [1280, 800, 4]] : [[390, 664, 3], [844, 340, 6], [1280, 800, 6]]) {
+                const page = await browser.newPage({ viewport: { width, height } });
+                await page.setContent(`<!doctype html><html lang="en"><head><style>${base}${css}${themeLinks}</style></head><body><main>${html}</main></body></html>`);
+                const [places, wide] = await page.evaluate(() => [Array.from(document.querySelectorAll('.is-winners .llv-band__picture'), node => { const box = node.getBoundingClientRect(); return [Math.round(box.left), Math.round(box.top), box.width, box.height]; }), document.documentElement.scrollWidth - innerWidth]);
+                assert.ok(places.length > 8 && places[0][1] < height && wide <= 0, `${id}, ${width}x${height}: ${places.length} pictures, the first at ${places[0]}`);
+                assert.ok(places.every(([left, top, w, h], i) => left === places[i % columns][0] && top === places[i - i % columns][1] && w > width / columns - 3 && h > 60), `${id}, ${width}x${height}: ${JSON.stringify(places)}`);
+                await page.close();
+            }
+        }
+    });
+
     test('when the page goes away everything stops', async () => {
         const { page, pass, words, done } = await open(TITANIC, { still: false });
         await page.waitForFunction(() => document.querySelector('.llv-show.is-playing'));

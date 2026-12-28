@@ -198,6 +198,18 @@ to{transform:none}
 .llv.llv-part{max-width:none;padding:clamp(20px,2.4vw,40px) 0 0}
 .llv-part .llv-band__item{flex-basis:clamp(104px,12vw,190px)}
 .is-stories .llv-band__item,.is-fact .llv-band__item:not(.is-upright){flex-basis:min(62vw,420px)}
+.llv.is-winners{--columns:2;padding-bottom:clamp(20px,2.4vw,40px)}
+.llv.is-winners.is-faces{--columns:3}
+.is-winners .llv-band{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:14px 2px}
+.is-winners .llv-band__item{min-width:0;max-width:none}
+.is-winners .llv-band__picture{height:auto;aspect-ratio:16 / 9}
+.is-faces .llv-band__picture{aspect-ratio:4 / 5}
+.is-winners .llv-band__item .llv-band__name,.is-winners .llv-band__item .llv-band__more{padding-left:8px}
+@media (min-width: 600px){.llv.is-winners{--columns:3}
+.llv.is-winners.is-faces{--columns:6}
+}
+@media (min-width: 1024px){.llv.is-winners:not(.is-faces){--columns:4}
+}
 .llv.is-fact .llv-band__heading{max-width:27em;font-size:clamp(1.375rem,1.05rem + 1.5vw,2.75rem);line-height:1.24;text-wrap:pretty}
 .llv.is-fact .llv-band__heading a{font-family:inherit;color:var(--llv-gold-light);text-decoration:none}
 @media (min-width: 861px),(min-width: 600px) and (max-height: 460px){.llv.is-fact.is-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}

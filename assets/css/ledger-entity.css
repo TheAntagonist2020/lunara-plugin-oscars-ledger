@@ -1172,6 +1172,58 @@
     flex-basis: min(62vw, 420px);
 }
 
+/* A page without a film of its own shows the last 12 winners, as a wall: 12 fills each of its rows with 2, 3, 4 or 6 columns. */
+.llv.is-winners {
+    --columns: 2;
+    padding-bottom: clamp(20px, 2.4vw, 40px);
+}
+
+.llv.is-winners.is-faces {
+    --columns: 3;
+}
+
+.is-winners .llv-band {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 14px 2px;
+}
+
+.is-winners .llv-band__item {
+    min-width: 0;
+    max-width: none;
+}
+
+.is-winners .llv-band__picture {
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
+
+.is-faces .llv-band__picture {
+    aspect-ratio: 4 / 5;
+}
+
+/* Each row begins at the edge of the screen, not only the first one. */
+.is-winners .llv-band__item .llv-band__name,
+.is-winners .llv-band__item .llv-band__more {
+    padding-left: 8px;
+}
+
+@media (min-width: 600px) {
+    .llv.is-winners {
+        --columns: 3;
+    }
+
+    .llv.is-winners.is-faces {
+        --columns: 6;
+    }
+}
+
+@media (min-width: 1024px) {
+    .llv.is-winners:not(.is-faces) {
+        --columns: 4;
+    }
+}
+
 /* A fact in large letters, with a picture of every film and person that it names. */
 .llv.is-fact .llv-band__heading {
     max-width: 27em;
