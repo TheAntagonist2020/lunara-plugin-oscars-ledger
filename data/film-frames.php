@@ -1888,7 +1888,7 @@ return array(
     'tt0071155' => '/naDCWZItE34AHiTAwEkfstu0x8O.jpg 1845 1038', // The Apprenticeship of Duddy Kravitz (1974)
     'tt0071360' => '/a35QCr4ajEOjxd57KZybNzDP7L2.jpg 1920 1080', // The Conversation (1974)
     'tt0072021' => '/zkbFB93pXsCNRkmy07iFU0tq9Oo.jpg 3840 2160', // The Deluge (1974)
-    'tt0071562' => '/oqXLOAafLHvyWvOchoqv31cJwEo.jpg 3616 2034', // The Godfather Part II (1974)
+    'tt0071562' => '/3zC1zaBXaxPXBDJQ9rO9a8KnIFI.jpg 3840 2160', // The Godfather Part II (1974)
     'tt0071577' => '/4CK7zM2ezKh9tU1hGkjScxGjYqi.jpg 3840 2160', // The Great Gatsby (1974)
     'tt0071671' => '', // The Island at the Top of the World (1974)
     'tt0071762' => '/8pFnis5YofwMUdvSmZPLG27MF4x.jpg 2279 1282', // The Little Prince (1974)

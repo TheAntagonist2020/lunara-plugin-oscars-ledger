@@ -564,7 +564,7 @@ return array(
         'actress-in-a-supporting-role' => '/pQ043DrvfM2FzwXfK1gqgowLxGA.jpg 2180',
     ),
     'tt0093010' => array( // Fatal Attraction
-        'best-picture' => '/llSPqAVRBLn4RDLcB9cYyexbuQX.jpg 2900',
+        'best-picture' => '/gVMDSDQwAjjYyxi7ULMq1SKZEew.jpg 2881',
         'directing' => '/nIZR5TStRmJSjHWwoxxAvR4Epwu.jpg 1920',
         'actress-in-a-leading-role' => '/cpTHaaGA7HuueA1Wjaor7sBr30p.jpg 2916',
         'actress-in-a-supporting-role' => '/gOHb37zlai1muOhiTeOiNlzzJWG.jpg 1280',
@@ -1911,7 +1911,7 @@ return array(
         'writing-original-screenplay' => '/12j2zVqYnd1Lw08CGnMqexLZU0e.jpg 1920',
     ),
     'tt0087332' => array( // Ghostbusters
-        'music-original-song' => '/5buV0DOvzGzc4WEC9k7BxLuiomH.jpg 1920',
+        'music-original-song' => '/lIQKmTXxBM0SjdA4lJyV8aFZ6tg.jpg 1920',
         'visual-effects' => '/1WqqbEW8hU5zFklJhZbZ1mnAvM7.jpg 1920',
     ),
     'tt2718492' => array( // Ida
