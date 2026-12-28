@@ -830,7 +830,7 @@ return array(
         'music-original-score' => '/7JB2maLLY5SuW3wPVik3OHMlzla.jpg 1920',
         'sound-mixing' => '/2mSt30COwqZxiZF7whmWmWBuIsU.jpg 3840',
         'visual-effects' => '/9Gdb0xwAAxHQleaShTpfz3tJ5sY.jpg 3840',
-        'special-achievement-award-sound-effects-editing' => '/lgOGgFeSnvAixhlblG7FVo8vDYY.jpg 1920',
+        'special-achievement-award-sound-effects-editing' => '/zYxwUiIMoxaNMP9oOvoCRZM1GAz.jpg 1420',
     ),
     'tt0119488' => array( // L.A. Confidential
         'actress-in-a-supporting-role nm0000107' => '/49hnSwSGnLWyZdMs57KcTF93oD4.jpg 2193',
@@ -1077,9 +1077,9 @@ return array(
         'visual-effects' => '/fsIFVLNxQrUKoZL9l0dsbjAmdL4.jpg 1294',
     ),
     'tt0044706' => array( // High Noon
-        'actor-in-a-leading-role nm0000011' => '/1CCwNPxndN1Oz6tmEyl101dO9A3.jpg 1457',
+        'actor-in-a-leading-role nm0000011' => '/keyICocrAYLQrCJllaBWvxRRuWM.jpg 1454',
         'directing' => '/75tAJRvvnKoR3haj7s9l7G0nuJ2.jpg 1457',
-        'film-editing' => '/xT0kvGitYqWYBUGbftJkS0zQMr1.jpg 1280',
+        'film-editing' => '/rJLjOUNIqb9NTjOf6L64zei6CYF.jpg 1457',
         'music-original-score' => '/tZW0kluNZtPyjapIlxeJhyftc6w.jpg 1474',
         'music-original-song' => '/bDcJALuH5fDS7W1goOBl0YysQxL.jpg 1597',
         'best-picture' => '/2UzNWWgazTq0M88AxeG3zlyfAx3.jpg 1280',
@@ -2283,9 +2283,9 @@ return array(
         'writing-original-screenplay' => '/1RTn8Ln7noDqB7UuNIjo5b5HCXT.jpg 3840',
     ),
     'tt10366460' => array( // CODA
-        'best-picture' => '/z5DE27UJpVQgZanEkJV9e0iFGrF.jpg 3680',
+        'best-picture' => '/5Cnh3yiBHEjtaK5iCi6NowtYJ3c.jpg 3200',
         'actor-in-a-supporting-role' => '/eC6kZL98zhikSuobbqNj83FtCgJ.jpg 3664',
-        'writing-adapted-screenplay' => '/z5DE27UJpVQgZanEkJV9e0iFGrF.jpg 3680',
+        'writing-adapted-screenplay' => '/eC6kZL98zhikSuobbqNj83FtCgJ.jpg 3664',
     ),
     'tt3228774' => array( // Cruella
         'costume-design' => '/dXxeh0v8M7oYhusWbQz2Sgq6WQ1.jpg 1280',
@@ -2415,7 +2415,7 @@ return array(
     'tt1663202' => array( // The Revenant
         'directing' => '/z0T8A3fkAQlx4mWZ1eTiFSZwOMX.jpg 1920',
         'actor-in-a-leading-role' => '/vrjur3cUuTaFMLGbA4i3SGd0lDF.jpg 1920',
-        'cinematography' => '/lIMcopu8JLMNUx9FUeeUHFozMqr.jpg 1438',
+        'cinematography' => '/hYVwMIUXuHSC4u7m2n1ayLzdqX1.jpg 1920',
         'sound-mixing' => '/uRQAsj7kkphR0m3gz3LWyXtUmem.jpg 1920',
         'costume-design' => '/hEQYZq2CDB2LSJVxxlazdBOKeyW.jpg 1920',
     ),
@@ -3916,7 +3916,7 @@ return array(
         'cinematography-black-and-white' => '/usT4BBkAxnJzwgwKIQel9ek2p9u.jpg 2080',
     ),
     'tt0035140' => array( // Now, Voyager
-        'music-original-score' => '/pHnAbIwHoRXFvib0KU4hZxQcXPA.jpg 1457',
+        'music-original-score' => '/vbtUUKv6o3tAAR0CuC9n6Mo6JuL.jpg 1457',
     ),
     'tt0034522' => array( // The Black Swan
         'cinematography-color' => '/5AQjZSVq4fidYjAJNSStsBCXGBs.jpg 1298',
