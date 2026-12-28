@@ -67,13 +67,23 @@ function media_handle_sideload($file, $post, $title) {
     update_post_meta($id, '_wp_attached_file', '2026/12/' . $file['name']);
     // As in WordPress: the smaller files, unless a filter says that none are necessary.
     $small = in_array('__return_empty_array', $GLOBALS['hooks']['intermediate_image_sizes_advanced'] ?? array(), true) ? array() : array('medium' => array('file' => 'small.jpg', 'width' => 200, 'height' => 300));
-    wp_update_attachment_metadata($id, array('file' => '2026/12/' . $file['name'], 'width' => 780, 'height' => 1170, 'sizes' => $small));
+    wp_update_attachment_metadata($id, array('width' => 780, 'height' => 1170, 'file' => '2026/12/' . $file['name'], 'sizes' => $small));
     return $id;
 }
 function wp_get_attachment_metadata($id, $raw = false) { return $GLOBALS['metadata'][$id] ?? false; }
-function wp_update_attachment_metadata($id, $data) { $GLOBALS['metadata'][$id] = $data; return true; }
+function wp_update_attachment_metadata($id, $data) {
+    $GLOBALS['metadata'][$id] = $data;
+    delete_post_meta($id, '_wp_attachment_metadata');
+    update_post_meta($id, '_wp_attachment_metadata', serialize($data));
+    return true;
+}
 function get_post_mime_type($id) { return 'image/jpeg'; }
 function get_post_thumbnail_id($id) { return $GLOBALS['thumbnails'][$id] ?? 0; }
+function delete_post_thumbnail($id) { delete_post_meta($id, '_thumbnail_id'); }
+function set_post_thumbnail($id, $picture) {
+    delete_post_thumbnail($id);
+    update_post_meta($id, '_thumbnail_id', $picture);
+}
 function delete_post_meta($id, $key) { $GLOBALS['wpdb']->query("DELETE FROM wp_postmeta WHERE post_id = $id AND meta_key = '$key'"); }
 function wp_update_post($post) { $GLOBALS['wpdb']->query("UPDATE wp_posts SET post_title = '" . str_replace("'", "''", $post['post_title']) . "' WHERE ID = " . $post['ID']); }
 function update_post_meta($id, $key, $value) {
@@ -247,7 +257,6 @@ same(next_run(), false, 'Nothing is planned after it');
 $small = function ($file, $width, $source = '') use ($plugin, $wpdb) {
     $picture = media_handle_sideload(array('name' => $file), 0, 'An older picture');
     wp_update_attachment_metadata($picture, array('width' => $width) + $GLOBALS['metadata'][$picture]);
-    update_post_meta($picture, '_wp_attachment_metadata', serialize($GLOBALS['metadata'][$picture]));
     $id = strtok($file, '-');
     if ($id[0] === 't') {
         $plugin->set_poster_attachment_id($id, $picture, 'older');
@@ -300,6 +309,18 @@ foreach (array('tt0000014' => 780, 'tt0000015' => 300, 'tt0035493' => 780, 'tt00
 $GLOBALS['thumbnails'][9016] = 503;
 set_transient('aat_review_ids_tt0000016_1', array(9016));
 
+$film_page = function ($id, $film, $picture) use ($wpdb) {
+    $wpdb->insert('wp_posts', array('ID' => $id, 'post_type' => 'movie', 'post_status' => 'publish', 'post_title' => $film));
+    update_post_meta($id, '_lunara_entity_id', $film);
+    set_post_thumbnail($id, $picture);
+};
+$film_page(911, 'tt0000011', $had['tt0000011']);
+$film_page(912, 'tt0000012', $results['tt0000002']); // An editor chose another picture, and it is large.
+$film_page(913, 'tt0000013', $had['tt0000013']);
+$own = media_handle_sideload(array('name' => 'own.jpg'), 0, 'The picture of this page');
+wp_update_attachment_metadata($own, array('width' => 400) + $GLOBALS['metadata'][$own]);
+$film_page(914, 'tt0000015', $own); // Soft, but the one of the ledger is smaller.
+
 update_option(AAT_Picture_Import::STATE, array('round' => 2, 'done' => 1));
 next_run();
 sort($GLOBALS['asked']);
@@ -317,6 +338,35 @@ same(array_keys(array_diff_assoc($now, $had)), array('tt0000011', 'tt0000012', '
 same($now['tt0000016'], 503, 'The picture of a review stays first');
 same($now['tt0040813'], 0, 'A wrong picture goes, also when nothing comes in its place');
 same(array_intersect_key(get_option(AAT_Picture_Import::RESULTS), $had), array('tt0000011' => $now['tt0000011'], 'tt0000012' => $now['tt0000012'], 'tt0000013' => 'none larger', 'tt0000014' => $now['tt0000014'], 'tt0000015' => 'none larger', 'tt0000016' => 'has one', 'tt0035493' => $now['tt0035493'], 'tt0040813' => 'none', 'nm0000011' => $now['nm0000011'], 'nm0000013' => 'none larger'), 'The report says what came');
+same(array_map(function ($id) { return (int) get_post_meta($id, '_thumbnail_id', true); }, array(911, 912, 913, 914)), array($now['tt0000011'], $results['tt0000002'], $had['tt0000013'], $own), 'The page of a film gets the larger poster too. It keeps a large one of its own, and a soft one when nothing is larger');
+same(next_run(), false, 'Nothing is planned after it');
+
+/* ---- A poster that somebody chose ----------------------------------------------- */
+
+$chosen = AAT_Picture_Import::by_eye();
+$posters = array_filter($chosen);
+same(array_values(preg_grep('~^/\w+\.(jpg|png)$~', $posters, PREG_GREP_INVERT)), array(), 'Each row of the list is the path of a poster at TMDB, or empty');
+same(array_values(preg_grep('/^tt\d{7,9}$/', array_keys($chosen), PREG_GREP_INVERT)), array(), 'Each row begins with an IMDb ID');
+same(array_keys(array_filter(array_count_values($posters), function ($films) { return $films > 1; })), array(), 'No poster stands for 2 films');
+list($wrong, $framed, $twice) = array_keys($posters);
+$made_up = array_search('', $chosen, true);
+$earlier = media_handle_sideload(array('name' => "$twice-poster.jpg"), 0, 'The picture of an earlier import');
+$before = array();
+foreach (array($wrong, $framed, $twice, $made_up) as $number => $id) {
+    $row('Chosen ' . $number, $id, 'The Person', 'nm0000011');
+    $before[$id] = $small("$id-a-film-poster.jpg", 780);
+    $film_page(921 + $number, $id, array($framed => 77, $twice => $earlier)[$id] ?? $before[$id]);
+}
+$build->invoke($plugin);
+update_option(AAT_Picture_Import::RESULTS, array($wrong => 'none larger', $made_up => $before[$made_up]) + get_option(AAT_Picture_Import::RESULTS));
+update_option(AAT_Picture_Import::STATE, array('round' => AAT_Picture_Import::ROUND - 1, 'done' => 1));
+next_run();
+same($GLOBALS['downloads'], array_map(function ($id) use ($posters) { return AAT_Picture_Import::PICTURES . $posters[$id]; }, array($wrong, $framed, $twice)), 'A chosen poster comes, also where a large one is in its place and an earlier round had an answer');
+same(array_intersect($GLOBALS['asked'], array_keys($before)), array(), 'Nobody asks TMDB which poster it has for them');
+$came = array_map(function ($id) { return AAT_Ledger_Media::for_id($id)['attachment'] ?? 0; }, array_combine(array_keys($before), array_keys($before)));
+same(array($came[$wrong] > $before[$made_up], $came[$framed] > $before[$made_up], $came[$twice] > $before[$made_up], $came[$made_up]), array(true, true, true, 0), 'It shows at once, and a poster that somebody made up goes');
+same(array_map(function ($id) { return (int) get_post_meta($id, '_thumbnail_id', true); }, array(921, 922, 923, 924)), array($came[$wrong], 77, $came[$twice], 0), 'The film page changes with it, also when it shows an earlier import, but not a picture that an editor chose there');
+same(array_intersect_key(get_option(AAT_Picture_Import::RESULTS), $before), array($wrong => $came[$wrong], $framed => $came[$framed], $twice => $came[$twice], $made_up => 'none'), 'The report says what came for them');
 same(next_run(), false, 'Nothing is planned after it');
 
 /* ---- What the pages show ------------------------------------------------------ */
