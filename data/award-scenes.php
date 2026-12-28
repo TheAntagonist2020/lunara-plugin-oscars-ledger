@@ -126,7 +126,7 @@ return array(
     'special-award 18 nm0307750' => 'tt0038190 /fwBNUWzjeEHUJuUW2y1sLan8BN6.jpg 1920', // Peggy Ann Garner, 1945: A Tree Grows in Brooklyn
     'special-award 18 nm0911137' => 'tt0032484 /gqKfuSxRHORQCYOPsdxv1Ii9rlr.jpg 1462', // Walter Wanger, 1945: Foreign Correspondent
     'special-award 19 nm0418741' => 'tt0039111 /tUATh3GYkQFU8wNeqNgoBYaVKoL.jpg 3840', // Claude Jarman, 1946: The Yearling
-    'special-award 22 nm0000001' => 'tt0027125 /oQniEutoh2cpXgvaEI9iekb8WD3.jpg 1440', // Fred Astaire, 1949: Top Hat
+    'special-award 22 nm0000001' => 'tt0027125 /x0GzImMVPNACnMxut9DAThH6xo4.jpg 1440', // Fred Astaire, 1949: Top Hat
     'special-award 22 nm0001124' => 'tt0024991 /eKjkPVg45IxeSYgxr73vYjFpjR0.jpg 1456', // Cecil B. DeMille, 1949: Cleopatra
     'special-award 22 nm0237985' => 'tt0042046 /7cVQJWjlyUw7Gl2h2walQGytmXg.jpg 1480', // Bobby Driscoll, 1949: The Window
 );

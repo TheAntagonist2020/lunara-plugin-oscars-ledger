@@ -143,6 +143,7 @@ return array(
     'edWQ1qgh', // Barton Fink
     'bMnAaHVq', // Batman Forever
     '7lJdszyW', // Battle of Berlin
+    'nu1fARVd', // The Batman
     'bBDhW87l', // The Battle of Gettysburg
     'texw0dgm', // The Battle of Russia
     '18ck3Ncu', // The Battle over Citizen Kane
