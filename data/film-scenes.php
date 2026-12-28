@@ -1681,9 +1681,9 @@ return array(
     ),
     'tt5726616' => array( // Call Me by Your Name
         'actor-in-a-leading-role nm3154303' => '/1zkQKk6HOdlZmCHDxjuD6XqS9Fc.jpg 1922',
-        'music-original-song' => '/CPGhKEf3jB1qFGOteAcePcM3wl.jpg 3840',
+        'music-original-song' => '/pdX6FQ6ihHeI4j5Z7W0sfeQ2tQi.jpg 1845',
         'best-picture' => '/smreUtr4bN246TXWyMLafAnPAwt.jpg 1846',
-        'writing-adapted-screenplay' => '/unQeUvA5iDNAC8vFzBLO2yLhPoS.jpg 1846',
+        'writing-adapted-screenplay' => '/CPGhKEf3jB1qFGOteAcePcM3wl.jpg 3840',
     ),
     'tt0317248' => array( // City of God
         'cinematography' => '/8ghL3aAGLzcFitCXGornEcpn3K5.jpg 1920',
@@ -3180,7 +3180,7 @@ return array(
     'tt0116695' => array( // Jerry Maguire
         'actor-in-a-supporting-role' => '/rBqPhZNywnRFPDPZNRMyPdOhwA6.jpg 1920',
         'actor-in-a-leading-role' => '/dT7rU69uYAiPWqJwLHbuSaGO1ca.jpg 1841',
-        'film-editing' => '/UxzLsLVLBlOjEeEDCrogbQxjG6.jpg 1920',
+        'film-editing' => '/3I79BI9qfXJAblVcdMm8tOZufNX.jpg 1920',
         'best-picture' => '/75NFKa4v7f9CxTBuE3YBo5OiXt1.jpg 1920',
         'writing-original-screenplay' => '/sqb1SZNF9dkWMlmL8W4Ydr1XurA.jpg 2908',
     ),
