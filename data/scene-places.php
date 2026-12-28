@@ -360,6 +360,7 @@ return array(
     'wLPmodMF' => 35,
     'wQWezjsW' => 35,
     'wT53tmFC' => 10,
+    'wTkqLa7X' => 65,
     'wZBqjLwr' => 35,
     'wbUcXRdj' => 35,
     'wc2V0LLI' => 25,

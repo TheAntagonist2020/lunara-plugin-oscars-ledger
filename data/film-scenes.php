@@ -173,12 +173,12 @@ return array(
         'cinematography' => '/kCJSxZBJoqDJTApLWOOsxH5aMrj.jpg 1423',
         'directing' => '/nxeNTXkVegD96zVajH9ov5ReKon.jpg 1422',
         'film-editing' => '/9lKDyylVr6sCzWsjYrAfx4HHvz9.jpg 2360',
-        'best-picture' => '/nkddSGbXXre3YyCQJCDAaDm17UF.jpg 1422',
+        'best-picture' => '/zzBJFu7RZjcpdNKGppLPOszIftt.jpg 2360',
     ),
     'tt4975722' => array( // Moonlight
         'actor-in-a-supporting-role' => '/vdHfwJ6OE9GRbC4kWQamjwm9K22.jpg 1316',
         'actress-in-a-supporting-role' => '/v0qkC1c06zg2XsBmOb1S90JNiLg.jpg 2866',
-        'cinematography' => '/kTKsG3Wl1ddA3eclw9HH7LS2h3v.jpg 3840',
+        'cinematography' => '/uFgyOA2UDPfn9v2HnITXC8crxdH.jpg 3840',
         'directing' => '/mWun6eQkFq5AdhXRExBeaTQiCLa.jpg 1280',
         'film-editing' => '/5BW5Y3frXWfSosFZaMuyVT6aEIL.jpg 1280',
         'music-original-score' => '/l3TBpTTM13gafeZI6cefpvn2Vmc.jpg 2048',
@@ -192,9 +192,9 @@ return array(
     ),
     'tt1160419' => array( // Dune
         'cinematography' => '/8rNc0WvivqLXirTLJFGw9QYuvYf.jpg 3840',
-        'costume-design' => '/iTqeh536D9p7dtKbP4QQ2OYlIp.jpg 1451',
+        'costume-design' => '/tb6YmbkC0BeYt1q1N5AtF1mct47.jpg 1422',
         'film-editing' => '/qqNF63p3EWZhVy22aWNMW7ux6SP.jpg 1422',
-        'makeup-and-hairstyling' => '/iLrSIegbILXehiE4dOTJtWXFF8j.jpg 1430',
+        'makeup-and-hairstyling' => '/tOV8Kv24owhbvXg4JgEI5kArycZ.jpg 3840',
         'music-original-score' => '/lXsJn5wUAMJj2I2OwA8F0VlJFfv.jpg 2857',
         'best-picture' => '/iAt5Ok9EfhTkDl1LKEWYhOoEu5P.jpg 1451',
         'art-direction' => '/xS0g3s4blsiPmtpjjb7chFjI1ip.jpg 3840',
@@ -258,7 +258,7 @@ return array(
         'art-direction' => '/qMMFVtvV0ESEZUxHpnoZgDERAI5.jpg 3840',
         'cinematography' => '/1HBXEG2aEy7mRJ1Wd5SdRlSK9ZY.jpg 3840',
         'film-editing' => '/8Ub0CBzl1p0FuVaJH3whUurWi52.jpg 1920',
-        'makeup-and-hairstyling' => '/MrcrBJVmjledZEDkagLTFcG0tR.jpg 1423',
+        'makeup-and-hairstyling' => '/8Ub0CBzl1p0FuVaJH3whUurWi52.jpg 1920',
         'sound-editing' => '/n649BxWeaCr5TDum1XJZ3CGPwk7.jpg 1920',
         'sound-mixing' => '/qIrz8ISzzMIeeJ712XSsX6jtUBM.jpg 1920',
         'visual-effects' => '/hRnd4guLRRac1LZrP0FkRXXYRRb.jpg 1406',
@@ -564,7 +564,7 @@ return array(
         'actress-in-a-supporting-role' => '/pQ043DrvfM2FzwXfK1gqgowLxGA.jpg 2180',
     ),
     'tt0093010' => array( // Fatal Attraction
-        'best-picture' => '/pX9m4X3fCmpqlZJ1PGKWkepZWFV.jpg 2914',
+        'best-picture' => '/llSPqAVRBLn4RDLcB9cYyexbuQX.jpg 2900',
         'directing' => '/nIZR5TStRmJSjHWwoxxAvR4Epwu.jpg 1920',
         'actress-in-a-leading-role' => '/cpTHaaGA7HuueA1Wjaor7sBr30p.jpg 2916',
         'actress-in-a-supporting-role' => '/gOHb37zlai1muOhiTeOiNlzzJWG.jpg 1280',
@@ -960,7 +960,7 @@ return array(
     ),
     'tt0095953' => array( // Rain Man
         'actor-in-a-leading-role nm0000163' => '/giKVEggktTNk3vL2pGR9FZ7vJcB.jpg 1920',
-        'art-direction' => '/7WxEEUTJgfaezvHPPXFucWnTdud.jpg 2955',
+        'art-direction' => '/gBq5efFS5dngUrreiCYhJ4PfPCZ.jpg 3840',
         'cinematography' => '/zfiCTGcAFYCBQVtzOesDGutNbTG.jpg 3840',
         'directing' => '/8MKmF8CJ3uDeP43eryQtX0dsybb.jpg 1920',
         'film-editing' => '/giKVEggktTNk3vL2pGR9FZ7vJcB.jpg 1920',
@@ -970,7 +970,7 @@ return array(
     'tt0086197' => array( // The Right Stuff
         'actor-in-a-supporting-role nm0001731' => '/pNtFl8lmlE6C9rKTCDkpw1DK4jU.jpg 1600',
         'art-direction' => '/oJgVv1a7IoFn0nLAX33eIPtnqAR.jpg 1600',
-        'cinematography' => '/iuu3ocnBp71L3zyl1fecpT6ISej.jpg 1920',
+        'cinematography' => '/pdftZ9hc4gp942k8yxaW5aJyZ4G.jpg 1872',
         'film-editing' => '/iuu3ocnBp71L3zyl1fecpT6ISej.jpg 1920',
         'music-original-score' => '/4lyMBZulKBCbTmcFjFZzH8REym7.jpg 1920',
         'best-picture' => '/unh88UOkwdtZR6O1EHgIiJRCfGS.jpg 1920',
@@ -1312,7 +1312,7 @@ return array(
         'actor-in-a-supporting-role nm0000369' => '/3VoMC9AKHFv0tYyPTxlD3yKZfCg.jpg 2560',
         'directing' => '/fJ3gAkLcnRZ1Hu0HE5O55WLsaTE.jpg 1920',
         'film-editing' => '/fJ3gAkLcnRZ1Hu0HE5O55WLsaTE.jpg 1920',
-        'music-original-song' => '/z7XwuSQ1sAnBcG1mjyryIwXSlL5.jpg 1920',
+        'music-original-song' => '/3VoMC9AKHFv0tYyPTxlD3yKZfCg.jpg 2560',
         'best-picture' => '/3VoMC9AKHFv0tYyPTxlD3yKZfCg.jpg 2560',
         'writing-original-screenplay' => '/3VoMC9AKHFv0tYyPTxlD3yKZfCg.jpg 2560',
     ),
@@ -1399,8 +1399,8 @@ return array(
         'actress-in-a-leading-role nm1913734' => '/oVlIQZRpQ0AFsEAjqFylpEuqTo5.jpg 1280',
         'cinematography' => '/3M1qKpTBSxABMMddmexgXyK9NEm.jpg 1420',
         'film-editing' => '/cU73Iuf00G5WIrEFiBwjBTYW8lR.jpg 1422',
-        'sound-editing' => '/dbpxTUApZOzdmGzuOTbP3KezVTa.jpg 1677',
-        'sound-mixing' => '/dbpxTUApZOzdmGzuOTbP3KezVTa.jpg 1677',
+        'sound-editing' => '/l31uvy1dwTftiRkRHvN4omE7N9Y.jpg 1422',
+        'sound-mixing' => '/mee7QmJ1SR2Ei0ORBZ1Ab4zDdMG.jpg 1920',
     ),
     'tt15239678' => array( // Dune: Part Two
         'cinematography' => '/WZCfWFlKnGKZy9Bdf1rdEQDGkc.jpg 3840',
@@ -1444,8 +1444,8 @@ return array(
         'writing-original-screenplay' => '/3rytSjzwuWS0ZUn6xwUHUAL1gbP.jpg 1849',
     ),
     'tt1074638' => array( // Skyfall
-        'cinematography' => '/A5WOrWu0L6GhFLpf8zmwa8aZCN3.jpg 1426',
-        'music-original-score' => '/pR4DD2Jjh5uXjzMJQMquJXhVmAk.jpg 1423',
+        'cinematography' => '/70r0ZrEu7UahqjSEZt3XZsAGcpB.jpg 1422',
+        'music-original-score' => '/l796M0h970gL8pTnYSGPauLnKkk.jpg 3778',
         'music-original-song' => '/6Vpb3J2OtAsHd7iAbfcRZanKHqG.jpg 2247',
         'sound-editing' => '/70r0ZrEu7UahqjSEZt3XZsAGcpB.jpg 1422',
         'sound-mixing' => '/oQWcS1NnjdnPOvS6tpohjYZX3vQ.jpg 1420',
@@ -1514,7 +1514,7 @@ return array(
     ),
     'tt0407304' => array( // War of the Worlds
         'sound-editing' => '/6awrY87cKKskh1LItf9UYJ20h21.jpg 2096',
-        'sound-mixing' => '/nL5CGKS9EgW61ncNij64HP3Bwbp.jpg 2096',
+        'sound-mixing' => '/u7t4seeD8p6RIEyWdxaaFGupYJo.jpg 1849',
         'visual-effects' => '/pp3f9aEWjgsdP0uY2Al7yEhmRN8.jpg 1280',
     ),
     'tt0369339' => array( // Collateral
@@ -1772,7 +1772,7 @@ return array(
     ),
     'tt1877830' => array( // The Batman
         'makeup-and-hairstyling' => '/3yaplY3i6rwwUQquOFHvxCmkawk.jpg 3840',
-        'sound-mixing' => '/nu1fARVd5xx8PKSdUeQTz0wtjyo.jpg 1920',
+        'sound-mixing' => '/1K7jIv3vy6dIXwo0CQNwokLeJc5.jpg 2560',
         'visual-effects' => '/9JVTQNCN4zUF0IfShUvsOFsmo1Q.jpg 2560',
     ),
     'tt0440963' => array( // The Bourne Ultimatum
@@ -2383,7 +2383,7 @@ return array(
         'art-direction' => '/fkC5qEUydiHHOgFINsXGWFqeoLl.jpg 1280',
         'music-original-score' => '/mZ45KlbRME9Vmav3P6ZjQWHBEpG.jpg 1403',
         'music-original-song' => '/yNkvZD7aMz8xaPvvNRJ2bX8DQsK.jpg 1337',
-        'costume-design' => '/yNkvZD7aMz8xaPvvNRJ2bX8DQsK.jpg 1337',
+        'costume-design' => '/cQeZxTo73B2Dn1Va3vZDOozkSnb.jpg 1340',
     ),
     'tt1386697' => array( // Suicide Squad
         'makeup-and-hairstyling' => '/9aoVh5nkQ93TSU3kF02rI4zm0J1.jpg 1838',
@@ -3140,7 +3140,7 @@ return array(
         'actress-in-a-leading-role' => '/73YHIf4ugvjmB4CWUg926FlzoM1.jpg 1600',
         'actress-in-a-supporting-role' => '/e0pVOxiQYY1QpMBizfTF82JMGm8.jpg 1600',
         'writing-original-screenplay' => '/41FwdpNnKzLUYFyEEB4tEiBkOlI.jpg 1920',
-        'cinematography' => '/kLLMeGCTfxhq7ijuWUgt6zTO9kg.jpg 1873',
+        'cinematography' => '/zToSS3EJ3b2HadhxCyJOpYGnOAM.jpg 2759',
     ),
     'tt0071411' => array( // Dersu Uzala
         'international-feature-film' => '/96dCoyA6lF6p9ZjsEOmHaY2vr3f.jpg 2172',
@@ -3404,7 +3404,7 @@ return array(
         'costume-design-black-and-white' => '/e9li8GBmDkWEjgJtg2FOgcfTvxY.jpg 1440',
         'actor-in-a-leading-role' => '/mUi0CoUNyGqtqXuE0kLOaX8prGY.jpg 1920',
         'music-original-score' => '/kTAxQzG7Qr4EkLsuKd7oHmA6zEI.jpg 1905',
-        'writing-adapted-screenplay' => '/8SAr6xhoRgAuPnO9iYrAqIvryzk.jpg 1920',
+        'writing-adapted-screenplay' => '/2RG4tZMsNdNiDenedTj65leq7t.jpg 1920',
     ),
     'tt0059573' => array( // A Patch of Blue
         'actress-in-a-supporting-role' => '/pBW1s390zgP28yInqvhAR6jyDXb.jpg 1454',
@@ -3599,7 +3599,7 @@ return array(
         'writing-original-screenplay' => '/aKh9LxuU2wCtSAfRiVgQNwevU6B.jpg 1457',
         'cinematography-black-and-white' => '/Ap8iGXjRSco10DSyhFvXDKl7FgO.jpg 1457',
         'film-editing' => '/Ap8iGXjRSco10DSyhFvXDKl7FgO.jpg 1457',
-        'best-picture' => '/Ap8iGXjRSco10DSyhFvXDKl7FgO.jpg 1457',
+        'best-picture' => '/tRDLvRZeaVhJjualBn3DlWLJVHd.jpg 1457',
     ),
     'tt0050306' => array( // Designing Woman
         'writing-original-screenplay' => '/cpkiGD0NcRPMBewjG4YIKZsKF3U.jpg 1497',
@@ -4493,7 +4493,7 @@ return array(
         'art-direction' => '/exndXifsdDluPRoqRWe8o60LbjK.jpg 1280',
     ),
     'tt0094715' => array( // Beaches
-        'art-direction' => '/3c5gie2xtfOs5ZD33otDLpXnpxG.jpg 3687',
+        'art-direction' => '/yOBzEHYBooOpJv4PEkDIeyBE9qF.jpg 1290',
     ),
     'tt0076843' => array( // The Turning Point
         'art-direction' => '/4B7oO0FMRRywbUFMjL6GV3j31xi.jpg 1280',
@@ -5195,5 +5195,8 @@ return array(
     'tt0080716' => array( // Fame
         'music-original-song' => '/ltQ2oH7alzH8GkaDtBhJXUhw5qk.jpg 1366',
         'music-original-score' => '/ltQ2oH7alzH8GkaDtBhJXUhw5qk.jpg 1366',
+    ),
+    'tt0076348' => array( // Madame Rosa
+        'international-feature-film' => '/wTkqLa7XBknypIAQ54WJ7Snn19u.jpg 2700',
     ),
 );
