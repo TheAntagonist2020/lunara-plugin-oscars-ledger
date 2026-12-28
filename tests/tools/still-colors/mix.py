@@ -77,7 +77,7 @@ def main():
     options = options.parse_args()
     known = dict(re.findall(r"'([\w-]+)' => '([\w-]+)'", DATA.read_text())) if DATA.exists() else {}
     wanted = {path[1:9]: TMDB + path for path in re.findall(r"[' ](/\w+\.jpg) \d+", ''.join(chosen.read_text() for chosen in CHOSEN))}
-    photos = set(re.findall(r"^    '([^']+)',", PHOTOS.read_text(), re.M))  # Only the race of a film that won shows one of these.
+    photos = set(re.findall(r"^    '([^']+)',", PHOTOS.read_text(), re.M))  # No page shows one of these.
     own = set(re.findall(r"^    '(tt\d+)' => '", CHOSEN[0].read_text(), re.M))  # These films show the still of their row, or their poster.
     for film, path, photo in re.findall(r"^    '(tt\d+)' => '(/\w+\.jpg) \d+ \d+( photo)?'", STILLS.read_text(), re.M):
         if film not in own and not photo and path[1:9] not in photos:
@@ -97,7 +97,7 @@ def main():
             path = still.rsplit(' ', 2)[0]
             if film not in own and path[1:9] not in photos:
                 wanted.setdefault(path[1:9], TMDB + path)
-        stay = {name: letters for name, letters in known.items() if name in photos or re.fullmatch(r'tt\d+', name) and name not in own}
+        stay = {name: letters for name, letters in known.items() if re.fullmatch(r'tt\d+', name) and name not in own}
     codes, lost = stay if options.stills else dict(known), []
     for name, address in sorted(wanted.items()):
         if name in known and not options.again:
