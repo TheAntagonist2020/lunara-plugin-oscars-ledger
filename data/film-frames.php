@@ -996,6 +996,7 @@ return array(
     'tt0043116' => '/nE0Xw7TBQ0z1K9v8xZUCRklybPD.jpg 2260 1271', // Wabash Avenue (1950)
     'tt0043129' => '', // When Willie Comes Marching Home (1950)
     'tt0043148' => '', // Wrong Way Butch (1950)
+    'tt0042646' => '/mZOrVI6HyFLpVVxAj6brA3LDEw.jpg 1920 1080', // King Solomon's Mines (1950)
     'tt0043924' => '/tDFf8d14SnhRo2y4UkDTi3X9lvr.jpg 1442 811', // A Place in the Sun (1951)
     'tt0044081' => '/4GWlkSvX8zbYlHBc149dY2KFakW.jpg 1680 945', // A Streetcar Named Desire (1951)
     'tt0043274' => '/3z7x7GkcPWenMmVb4hPbwibzPt6.jpg 1920 1080', // Alice in Wonderland (1951)

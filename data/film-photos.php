@@ -891,7 +891,6 @@ return array(
     'to2rtJAg', // King of Burlesque
     '3x551P54', // King Richard
     'ekSJi5Mp', // King Richard
-    'mZOrVI6H', // King Solomon's Mines
     '5eb7l7AE', // The King's Speech
     '5fLWnkJZ', // The King's Speech
     'oUtuAFm9', // The King's Speech
