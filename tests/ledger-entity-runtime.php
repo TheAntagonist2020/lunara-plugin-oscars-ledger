@@ -89,12 +89,13 @@ $head = function () { ob_start(); AAT_Entity_Page::head(); return ob_get_clean()
 $known = array(
     'tt0120338' => 'Titanic', 'tt0063227' => 'The Lion in Winter', 'tt0018578' => 'Wings', 'tt0018455' => 'Sunrise', 'tt0019429' => 'Street Angel', 'tt0025586' => 'Of Human Bondage', 'tt0114709' => 'Toy Story', 'tt0068646' => 'The Godfather',
     'nm0000658' => 'Meryl Streep', 'nm0002354' => 'John Williams', 'nm0000370' => 'Walt Disney', 'nm0000031' => 'Katharine Hepburn', 'nm0000012' => 'Bette Davis', 'nm0000040' => 'Stanley Kubrick', 'nm0000358' => 'Daniel Day-Lewis',
+    'tt0042192' => 'All about Eve', 'tt0057877' => 'Becket', 'tt10293406' => 'The Power of the Dog', // More nominations than scenes.
     'co0007143' => 'Metro-Goldwyn-Mayer', 'nm0533371' => 'Michael MacKenzie', 'co0066582' => 'Bausch & Lomb Optical Company', // The Academy printed these 2 in capitals.
 );
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);
 $sample = array_values(array_unique(array_merge(array_keys($known), array_column(array_filter($entities, function ($index) use ($step, $start) { return $index % $step === $start; }, ARRAY_FILTER_USE_KEY), 'entity_id'))));
-$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'awards' => 0);
+$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'awards' => 0, 'mixed' => 0);
 $together = array(); // The posters that the pages so far read in one step.
 foreach ($sample as $id) {
     $mine = $rows[$id] ?? array();
@@ -223,6 +224,7 @@ foreach ($sample as $id) {
     // The scene is from the film of the nomination, or the page names its film.
     $check(count($data['scenes']) === count($mine), "$id: every nomination has its scene");
     $check(!array_filter($data['stills'], function ($still) use ($photos) { return isset($photos[substr(basename($still), 0, 8)]); }), "$id: only frames of the films, and no photo that somebody took on the set");
+    $free = array(); // The races of a film without a scene of their own, but not Best Picture and not the ones for acting.
     $rank = array(); // 2: a scene of its own film, 1: the poster of that film, 0: the scene of another film, or none.
     foreach ($data['scenes'] as $index => $scene) {
         $row = $places[$index];
@@ -240,10 +242,14 @@ foreach ($sample as $id) {
             continue;
         }
         $totals['scenes']++;
-        $own = array_merge(array(), ...array_map(function ($one) use ($scenes, $row, $photos) { // The race of a winner without a frame has a photo.
-            $of = array_intersect_key($scenes[$one] ?? array(), array_flip(array_merge(array($row['slug']), array_map(function ($name) use ($row) { return $row['slug'] . ' ' . $name; }, array_merge($row['people'], array(AAT_Film_Stills::song($row['detail'])))))));
-            return array_filter(array_map(function ($path) { return strtok($path, ' '); }, array_values($of)), function ($path) use ($photos) { return !isset($photos[substr($path, 1, 8)]); });
-        }, $from));
+        $own = array(); // The scenes that were chosen for this race. The page of a film can have another one than the race page.
+        foreach ($from as $one) {
+            foreach (array_merge(array(''), $row['people'], array(AAT_Film_Stills::song($row['detail']))) as $name) {
+                $path = strtok(($film ? $scenes[$one][trim("{$row['slug']} own-page $name")] ?? '' : '') ?: ($scenes[$one][trim("{$row['slug']} $name")] ?? ''), ' ');
+                $own += $path && !isset($photos[substr($path, 1, 8)]) ? array($path => $path) : array(); // The race of a winner without a frame has a photo.
+            }
+        }
+        $free[$index] = $film && !$own && $row['slug'] !== 'best-picture' && strpos($row['slug'], 'act') !== 0;
         $lent = $texts($page, ".//p[{$has('llv-nom__note')}][starts-with(., 'The scene is from')]/a/@href", $noms[$index]);
         $chosen = array(); // The scene of an award that names no film. The page of this person shows the one of this person first.
         foreach ($row['films'] ? array() : array_unique(array_merge(array($id), $row['people'])) as $person) {
@@ -251,10 +257,17 @@ foreach ($sample as $id) {
         }
         $chosen = explode(' ', current(array_filter($chosen)) ?: ' ');
         $lender = count($lent) === 1 ? basename($lent[0]) : '';
-        $check(in_array($scene, $from, true) || in_array($scene, $own, true) || ($chosen[0] === '' ? $has_scene($lender, $scene) : $lender === $chosen[0] && strtok($data['stills'][$scene], ' ') === $chosen[1]), "$id, part $index: the scene $scene belongs to " . implode(', ', $from) . ", the page names $lender");
+        $check(in_array($scene, $from, true) || in_array($scene, $own, true) || ($free[$index] && $has_scene($id, $scene)) || ($chosen[0] === '' ? $has_scene($lender, $scene) : $lender === $chosen[0] && strtok($data['stills'][$scene], ' ') === $chosen[1]), "$id, part $index: the scene $scene belongs to " . implode(', ', $from) . ", the page names $lender");
         $totals['awards'] += $chosen[0] !== '' ? 1 : 0;
         $check($own === array() || in_array($scene, $own, true), "$id, part $index: a scene that was chosen for the race comes first");
         $rank[$index] = $lent ? 0 : 2;
+    }
+    // A race without a scene of its own never repeats the scene beside it, when the page has another one. The frame of the film and the scene of a race can be one file.
+    $file = array_map(function ($scene) use ($data) { return strtok($data['stills'][$scene] ?? '', ' '); }, $data['scenes']);
+    foreach (array_keys(array_filter($free)) as $index) {
+        $beside = array($file[$index - 1] ?? '', $file[$index + 1] ?? '');
+        $check(!in_array($file[$index], $beside, true) || !array_diff($file, $beside), "$id, part $index: {$file[$index]} stands beside itself");
+        $totals['mixed'] += $data['scenes'][$index] !== $id ? 1 : 0;
     }
     $screen = $page->query("//div[@data-llv-screen]/*")->length;
     $check(($screen === 0) === (strpos($page->query('//section[@data-ledger-show]')->item(0)->getAttribute('class'), 'is-bare') !== false), "$id: without a picture the stage says so");
@@ -339,6 +352,23 @@ foreach (array('costume-design', 'visual-effects', 'best-picture') as $race) {
 }
 $check(count(array_unique($data['scenes'])) > 10 && strpos($html, 'class="llv-show__still"') !== false && strpos($page->query("//img[{$has('llv-show__still')}]")->item(0)->getAttribute('src'), strtok($scenes['tt0120338']['best-picture'], ' ')) !== false, 'Titanic opens with its own scene, and nearly every race has another one');
 
+// The race page has the best scene of the film. On the page of the film it can stand for another race, so a second one was chosen for some races.
+$here = 0;
+foreach ($scenes as $film => $list) {
+    $second = preg_grep('~ own-page~', array_keys($list));
+    if ($second && ($here += count($second)) < 40) {
+        list(, $page) = $draw($film);
+        $data = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true);
+        foreach ($second as $key) {
+            $check(in_array(strtok($list[$key], ' '), $data['scenes'], true), "$film: $key stands on its page");
+        }
+    }
+}
+$check($here > 20, "$here races have a second scene for the page of the film");
+$song = $scenes['tt0120338']['music-original-song'];
+list(, $page) = $draw('nm0000035');
+$check(in_array(strtok($song, ' '), json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true)['scenes'], true) && $song !== $scenes['tt0120338']['music-original-song own-page'], 'The page of James Horner shows the song of Titanic as its race page does');
+
 // Each song has the scene that was chosen for it, and each one in the list was nominated.
 $songs = array();
 foreach ($races as $race) {
@@ -350,7 +380,7 @@ foreach ($races as $race) {
 }
 $sung = 0;
 foreach ($scenes as $film => $list) {
-    foreach (preg_grep('~^music-original-song (?!nm\d)~', array_keys($list)) as $key) {
+    foreach (preg_grep('~^music-original-song (?!nm\d|own-page)~', array_keys($list)) as $key) {
         $sung++;
         $check(in_array(substr($key, 20), $songs[$film] ?? array(), true) && count($songs[$film]) > 1, "$film: $key was nominated beside another song of the film");
     }

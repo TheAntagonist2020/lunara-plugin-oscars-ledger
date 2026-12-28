@@ -125,6 +125,9 @@ $film = array_key_first($scenes);
 $race = array_key_first($scenes[$film]);
 list($path, $width) = explode(' ', $scenes[$film][$race]);
 same(AAT_Film_Stills::for_race($film, $race), $at_tmdb($film, $path, (int) $width), 'The scene that was chosen for this race');
+$film = key(array_filter($scenes, function ($of) { return isset($of['directing'], $of['directing own-page']); }));
+same(array_map(function ($own_page) use ($film) { return parse_url(AAT_Film_Stills::of_race($film, 'directing', array('nm0000001'), $own_page)['url'], PHP_URL_PATH); }, array(false, true)),
+    array('/t/p/original' . strtok($scenes[$film]['directing'], ' '), '/t/p/original' . strtok($scenes[$film]['directing own-page'], ' ')), 'The page of the film can have another scene than the race page');
 same(array(AAT_Film_Stills::of_race($framed, 'a-race'), AAT_Film_Stills::for_race($framed, 'a-race')), array(array(), AAT_Film_Stills::frame($framed)), 'A race without a scene of its own shows the frame of the film');
 same(array(AAT_Film_Stills::of_race($bare, 'a-race'), AAT_Film_Stills::for_race($bare, 'a-race')), array(array(), array()), 'And nothing for a film without a frame');
 $awards = require $root . '/data/award-scenes.php';
@@ -187,8 +190,12 @@ same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$no_frames[0]}ZZ
 same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $bare)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show it');
 foreach ($scenes as $film => $races) {
     foreach ($races as $race => $scene) {
-        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^([a-z-]+( nm\d{7,9})?|music-original-song [a-z0-9-]+)$~', $race) || !preg_match('~^/\w+\.jpg \d{4}$~', $scene)) {
+        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^([a-z-]+( own-page)?( nm\d{7,9})?|music-original-song( own-page)? [a-z0-9-]+)$~', $race) || !preg_match('~^/\w+\.jpg \d{4}$~', $scene)) {
             same("$film $race $scene", 'an IMDb ID, a race with or without a person or a song, a path and its width', 'Each scene has its race');
+        }
+        $first = str_replace(' own-page', '', $race);
+        if ($first !== $race && ($races[$first] ?? $scene) === $scene) {
+            same("$film $race", 'a scene that differs from the one of the race page', 'A second scene stands beside the first one');
         }
     }
 }

@@ -246,7 +246,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                     list($best, $nom['film']) = $rank > $best ? array($rank, $film) : array($best, $nom['film']);
                 }
             }
-            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], array_merge($people, array(AAT_Film_Stills::song(self::song($nom)))));
+            $own = AAT_Film_Stills::of_race($nom['film'], $nom['slug'], array_merge($people, array(AAT_Film_Stills::song(self::song($nom)))), $page['kind'] === 'film');
             if ($own) {
                 $nom['scene'] = strrchr($own['url'], '/'); // The name of the picture, so 2 races with one scene are one.
                 $page['stills'][$nom['scene']] = $own;
@@ -283,6 +283,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
         }
         unset($nom);
+        self::spread($page);
         $page['one'] = count(array_unique(array_column($page['noms'], 'scene'))) === 1;
         $lent = array_filter(array_column($page['noms'], 'of'));
         $labels = $lent ? self::labels(array_column($lent, 'film')) : array();
@@ -292,6 +293,34 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
         }
         unset($nom);
+    }
+
+    /**
+     * A film with 12 nominations and 3 scenes would show the frame of the film 10 times side by side. So a race without a
+     * scene of its own takes the scene of this page that stands farthest away. Best Picture keeps the frame of the film, and
+     * so does a race for acting: a reader looks for the nominee in it, and the scene of another race can show somebody else.
+     */
+    private static function spread(&$page) {
+        $noms = array_column($page['noms'], null);
+        $free = array();
+        foreach ($page['kind'] === 'film' ? $noms : array() as $at => $nom) {
+            if ($nom['scene'] === $page['id'] && $nom['slug'] !== 'best-picture' && strpos($nom['slug'], 'act') !== 0) {
+                $free[$at] = true;
+            }
+        }
+        $files = array(); // The scenes of this page. The frame of the film can be the scene of a race too: that is one picture.
+        foreach ($free ? array_merge(array($page['id']), array_filter(array_column($noms, 'scene'))) : array() as $scene) {
+            $files[$scene] = $page['stills'][$scene]['url'] ?: $scene;
+        }
+        $there = array_map(function ($nom) use ($files) { return $files[$nom['scene']] ?? ''; }, array_diff_key($noms, $free));
+        foreach (array_keys($free) as $at) {
+            $away = array();
+            foreach (array_unique($files) as $scene => $file) {
+                $away[$scene] = min(array_map(function ($place) use ($at) { return abs($place - $at); }, array_keys($there, $file, true)) ?: array(count($noms)));
+            }
+            $page['noms'][$at]['scene'] = array_search(max($away), $away, true);
+            $there[$at] = $files[$page['noms'][$at]['scene']];
+        }
     }
 
     /** The title of the song that was nominated, or ''. */

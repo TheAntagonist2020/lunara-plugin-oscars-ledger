@@ -42,6 +42,7 @@ return array(
     'honorary-award 78 nm0000265' => 'tt0066026 /5VV0zdqeLnrVmRWZt7Tk2XdD6PI.jpg 1463', // Robert Altman, 2005: M*A*S*H
     'honorary-award 79 nm0001553' => 'tt0091530 /w9peQasghh6DFWmWelLWOUdqsQA.jpg 1936', // Ennio Morricone, 2006: The Mission
     'honorary-award 82 nm0000002' => 'tt0049966 /25mq5sUreCbirAT11tsgIhBDUlA.jpg 1920', // Lauren Bacall, 2009: Written on the Wind
+    'honorary-award 82 nm0932336' => 'tt0079522 /ozVCpUo1e4D0HB042sWbJ0b3hnV.jpg 2080', // Gordon Willis, 2009: Manhattan
     'honorary-award 83 nm0908919' => 'tt0048973 /8Qcf206SuzDB2q1oDEYUYRpxTqI.jpg 1280', // Eli Wallach, 2010: Baby Doll
     'honorary-award 84 nm0000469' => 'tt0065797 /4KoUYfpMEz3GIYzAqp29e04ytNA.jpg 2399', // James Earl Jones, 2011: The Great White Hope
     'honorary-award 85 nm0624102' => 'tt0076729 /6W27QtVWloCqXpShc0UEYRPeqd6.jpg 3840', // Hal Needham, 2012: Smokey and the Bandit
@@ -65,6 +66,7 @@ return array(
     'honorary-award 95 nm0001837' => 'tt0311113 /h9jOgR4v7wkmHxywQbv7ldIdmew.jpg 1920', // Peter Weir, 2022: Master and Commander: The Far Side of the World
     'honorary-award 96 nm0000291' => 'tt0108551 /ow5u27LapD6xMe24o2ITnZDoz7z.jpg 1280', // Angela Bassett, 2023: What's Love Got to Do with It
     'honorary-award 97 nm0852681' => 'tt0075314 /8YXkEvSkVPInuTgQdmSOMsnZexW.jpg 1725', // Juliet Taylor, 2024: Taxi Driver
+    'honorary-award 97 nm0005065' => 'tt0088939 /2Iv6EDfEsf0fvmskfjvxbBJ8GdG.jpg 2891', // Quincy Jones, 2024: The Color Purple
     'honorary-award 98 nm0000739' => 'tt0118607 /wIiwbywRbtSou1JDEijUgh3H7ud.jpg 1920', // Debbie Allen, 2025: Amistad
     'honorary-award 98 nm0859661' => 'tt0104797 /lV5iOWprIT7E0QMQ6yt6rvgZ7al.jpg 1600', // Wynn Thomas, 2025: Malcolm X
     'honorary-award 98 nm0000129' => 'tt0096969 /6Y2jfRvNjfVRquZcinXL02R5Wwn.jpg 1440', // Tom Cruise, 2025: Born on the Fourth of July
@@ -88,6 +90,7 @@ return array(
     'irving-g-thalberg-memorial-award 64 nm0000184' => 'tt0076759 /2cHNcPhgsDfVFn9qaoflUa8MSvp.jpg 2844', // George Lucas, 1991: Star Wars
     'irving-g-thalberg-memorial-award 67 nm0000142' => 'tt0105695 /9wQ2Cdo36M2QhZbJQ81pdF3mnn9.jpg 3840', // Clint Eastwood, 1994: Unforgiven
     'irving-g-thalberg-memorial-award 72 nm0000886' => 'tt0082979 /dXDiMKbX70UjX6Scd8vizJiCJzd.jpg 1909', // Warren Beatty, 1999: Reds
+    'irving-g-thalberg-memorial-award 82 nm0130492' => 'tt0107943 /6JY44cF37FzZg04GI1YRLYiUma7.jpg 1431', // John Calley, 2009: The Remains of the Day
     'irving-g-thalberg-memorial-award 97 nm0933865' => 'tt1074638 /wg9P4dW5oQXUYD3nitLG5rvM0jh.jpg 1920', // Michael G. Wilson, 2024: Skyfall
     'jean-hersholt-humanitarian-award 30 nm0326418' => 'tt0032145 /9Zl0PD7GlGm5Kq0NBGEZtVthUhN.jpg 1426', // Samuel Goldwyn, 1957: Wuthering Heights
     'jean-hersholt-humanitarian-award 32 nm0001362' => 'tt0040679 /ilTREeI3k7q7RI6DuCJ1VMdqc8e.jpg 1422', // Bob Hope, 1959: The Paleface

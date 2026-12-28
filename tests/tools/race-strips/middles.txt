@@ -7,7 +7,6 @@ lJV0Ph9pkxmUYTrdzsSAewrFTHL.jpg .32 A Place to Stand
 FGoVcYI88VqtbqMw6RA6FYZJ2T.jpg .80 A Room with a View
 quRut1l18U5txLC8F3ryFUdAL79.jpg .60 A Streetcar Named Desire
 wKoifVJTiS86EwEaiWMTCF9Pm2L.jpg .34 A Streetcar Named Desire
-brYujqSBuefAyHBL42nyM0GJtFw.jpg .62 A Thousand Clowns
 16GNOnTm9UMUndI5trHQXhBNrS9.jpg .83 A Touch of Class
 fwBNUWzjeEHUJuUW2y1sLan8BN6.jpg .60 A Tree Grows in Brooklyn
 qalhRb2fpZ5jvDxoAmJAODJcrFN.jpg .56 Affliction
@@ -24,7 +23,6 @@ cOHkvvJLAINL9JCBkYyzVn7Qvpw.jpg .68 Anora
 hRBwSIydFdINqkHshH2yldj6lVJ.jpg .33 Arthur
 5DrMFs58CM4OepAxIof0f0psEmQ.jpg .42 Babel
 qAhyyHIxgNX6cb9iJlVw7SkqICN.jpg .50 Back to the Future
-wVPh9Oxv8e1IzgTYohlPlWqSWlu.jpg .50 Bear Story
 xKPzUymvXWdJXupneAEk0f3NWRv.jpg .70 Being There
 naKh1ck58VOfAct33G35bQH80h4.jpg .47 Ben-Hur
 pDS7TlqIsJn4pvFcD3b8gmRvaSs.jpg .53 Ben-Hur
@@ -45,14 +43,13 @@ gzSAERp8pfV4Z8krY3NDsHgpFxt.jpg .15 Bridge of Spies
 slXFyQ3Qi3cSag06zUYa5oGBD2X.jpg .40 Brokeback Mountain
 ubeJDBeaAE4nF5OkuY5BKGRESbD.jpg .55 Butch Cassidy and the Sundance Kid
 ykH9jmcwvKkDOxvMaP9O4vXOiQ3.jpg .62 Butterfield 8
-4NpC57WpJclsbWtpnlFvE0D6P43.jpg .54 Casablanca
+4NpC57WpJclsbWtpnlFvE0D6P43.jpg .84 Casablanca
 rWQpvfOgSmVUxrvFmH4QmtDaJOH.jpg .60 City Slickers
 lgOGgFeSnvAixhlblG7FVo8vDYY.jpg .50 Close Encounters of the Third Kind
 ekEK9tRvpZVYPl5rjUA5cSWKsER.jpg .30 Cocoon
 takaDNBlF8kaBge7Dqg8bSktfzb.jpg .74 Cocoon
 eC6kZL98zhikSuobbqNj83FtCgJ.jpg .40 CODA
 zWWy3iFAHyIEmvEDTQeQitu4DfB.jpg .72 Crouching Tiger, Hidden Dragon
-ra9L3lX1pmhgwwkmEGNLBoa4y8U.jpg .50 Dallas Buyers Club
 5TXbFJ5KDzqSNI6Qd0BFaX8DE6N.jpg .27 Dances With Wolves
 iUdaHwZfKRkZrbHUZXhhMRMsjuC.jpg .80 Dangerous Liaisons
 hpvy3CbTv02kC923R7MWCexqkji.jpg .50 Darling
@@ -82,7 +79,6 @@ zNWYIhhbfgwyScdYXG84fq010KT.jpg .36 From Here to Eternity
 dDIagOmG3mbQAEM6w5daCwTkrRE.jpg .42 Gigi
 2oftBOKdWEmcWI9u8l0KqiiMtDA.jpg .75 Gladiator
 onUnPIqSDVLqpOIfJ6KiaSWfN9v.jpg .75 Gladiator
-eW8c4u3WhOVkPMnfe294lXggO3i.jpg .69 Glory
 kweebK4uPGxduCHbKTn3YdK8uJH.jpg .52 Gone with the Wind
 2fAsf3kwUYnt63avN0zQAz6sP8F.jpg .40 Gravity
 3e4BwblCGMFMZCxObFLEsF8xGen.jpg .55 Gravity
@@ -125,12 +121,10 @@ icdvPHjvOdjn1Ev5K2wbXkSRk7z.jpg .68 Men in Black
 3T6xtAcb60SmyVAja6aoZAccSR6.jpg .33 Million Dollar Baby
 mqthjNTF0AYf2cMVX6nwVPqL8Ce.jpg .52 Million Dollar Baby
 7F4eHQUGRUvtPp0kNOIfn5VuBJi.jpg .58 Monsters, Inc.
-l3c4TegIfEaH9PM1kaLQjxdv6aE.jpg .76 Moonstruck
 4l0dVNrJGD2DjRgfimr3CoIU3rg.jpg .50 Moulin Rouge
 tp43YjqmzBu8MBOphL64v1cJQPt.jpg .24 Murder on the Orient Express
 pCrev0pbt4ZqWwDDNNKZWcDNz96.jpg .74 My Uncle
 mls9x1B7VTLvg1EB0hP5NLU3Npj.jpg .50 Mystic River
-rGMyjQm1c8M2tBnTCiAMyhezI7k.jpg .52 Mystic River
 bQvnoLJlfYbNTqSjZFBLAGFlnI5.jpg .68 National Velvet
 41FwdpNnKzLUYFyEEB4tEiBkOlI.jpg .78 Network
 e0pVOxiQYY1QpMBizfTF82JMGm8.jpg .38 Network
@@ -219,7 +213,6 @@ q8hdA1LiO8dAVSvMqphPH7DUf8D.jpg .52 The Lion King
 o4ga2PIlLN8jbXjiCpcoqKM2OQX.jpg .34 The Lord of the Rings: The Fellowship of the Ring
 uoNvZsmJYm1s3KdMxjOXKhU2Jta.jpg .36 The Lord of the Rings: The Fellowship of the Ring
 c1zcZDruzyUSuh22h8U5EiYBwyQ.jpg .22 The Lord of the Rings: The Return of the King
-nOeqN7g8bVBRDRrvHTnWndRCkc.jpg .42 The Lord of the Rings: The Return of the King
 3Lld2pbowCbW2H5PN3uKqXTejDi.jpg .70 The Man Who Planted Trees
 8DEizpRVoLedgLDEJ9ajHC5n89P.jpg .46 The Milky Way
 4IMXrFujngObRrdmSy1BERVFWXN.jpg .25 The More the Merrier
@@ -259,11 +252,24 @@ quDj37wTPHNaXkCmC23PEmaLMSY.jpg .31 Working Girl
 lDdgPNLZa8FYDVen8Nc0oM7sxDg.jpg .60 Zero Dark Thirty
 7yTNY6BOLma9cU3M3iTjFAoZ37W.jpg .36 Another Round
 eMAHXzZXoNzximFSYm2hn0LiPB0.jpg .56 Schindler's List
-8a1gekGzsSeEtCWDnC6mwWW1iTD.jpg .73 Schindler's List
+8a1gekGzsSeEtCWDnC6mwWW1iTD.jpg .70 Schindler's List
 71xSqfTkNHb1rKqbM2d7MXMjtWv.jpg .43 Inglourious Basterds
 lN48aBA2jRijxFlPRm3ot1xYjaj.jpg .51 Jojo Rabbit
-piVTajKPGKVla43a1H41vDwnG4g.jpg .42 The Enemy Below
+piVTajKPGKVla43a1H41vDwnG4g.jpg .40 The Enemy Below
 sMjh7xNxL8lJ8vrvAIL0ZziC8oa.jpg .63 Sweeney Todd
 1G9v6QqsqlXpyv1PVolG20zQJ6i.jpg .72 Forrest Gump
 uArKvo0TKJzCbhh6KjDJSygKdPm.jpg .56 Mississippi Burning
 gXXgsB1ywBjHMnVDKjuT6ujYIC5.jpg .80 Lawrence of Arabia
+vbietWcFLKPNeHk778ocjrTLRdp.jpg .37 The Usual Suspects
+vpYlHbelaC9ECukiDz6tYjFx30L.jpg .47 Midnight Cowboy
+ttckKqxzFRtHcHQbR1H07T5PvN4.jpg .50 The Way We Were
+4SL9oepUk3RazE6gu8AoEhreKfc.jpg .50 Drive My Car
+uerY7rHy1LxkacLbVShqJLIeDp0.jpg .53 Casablanca
+7j06iyV2mIIzRJWu70RJir55MVM.jpg .38 The Apartment
+ds1PfoZhJemqbZpSMH0L7lQEesd.jpg .28 Schindler's List
+eWZ8xU7CTnmF3KnEs0vBnA5swQs.jpg .50 The Dirty Dozen
+nuVztVAOfsWpfGoVo7zz5trVjYd.jpg .67 Silver Linings Playbook
+gJ3cmORUSM7hOyQ6a5fdwqq8pCk.jpg .57 Who Framed Roger Rabbit
+8ttKpnGrfYIJz5gyRrRShOUPoPx.jpg .50 Who Framed Roger Rabbit
+u4Yl9xGueIhBSXyoELZ3nPo0phB.jpg .80 Pollyanna
+w0Ep4swMvPeQB7kCNMDAgOEIhi0.jpg .47 Way Out West

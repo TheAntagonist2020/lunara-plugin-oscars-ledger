@@ -107,16 +107,18 @@ final class AAT_Film_Stills {
      * The scene of a film for one of its races: the dress for Costume Design, the ship for Visual
      * Effects. All of them were chosen by eye (data/film-scenes.php).
      *
-     * @param string   $film   IMDb ID.
-     * @param string   $race   Slug of the race.
-     * @param string[] $people IMDb IDs of the nominees, and song(). A race with several nominees of one film has a scene for each.
+     * @param string   $film     IMDb ID.
+     * @param string   $race     Slug of the race.
+     * @param string[] $people   IMDb IDs of the nominees, and song(). A race with several nominees of one film has a scene for each.
+     * @param bool     $own_page For the page of the film itself: "directing own-page" comes before "directing".
      * @return array As of() gives it, or array() when nobody chose one. Never a photo from the set, or the art of a poster.
      */
-    public static function of_race($film, $race, $people = array()): array {
+    public static function of_race($film, $race, $people = array(), $own_page = false): array {
         static $scenes = null;
         $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
         foreach (isset($scenes[$film]) ? array_merge($people, array('')) : array() as $person) {
-            $still = self::scene($film, $scenes[$film][trim($race . ' ' . $person)] ?? '');
+            $chosen = $own_page ? ($scenes[$film][trim("$race own-page $person")] ?? '') : '';
+            $still = self::scene($film, $chosen ?: ($scenes[$film][trim("$race $person")] ?? ''));
             if ($still && !self::is_photo($still)) {
                 return $still;
             }
