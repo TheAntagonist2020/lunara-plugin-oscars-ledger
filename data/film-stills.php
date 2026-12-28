@@ -3317,7 +3317,7 @@ return array(
     'tt1142977' => '/nbt5a6IZGcHRmklSnaLiH6OYgHW.jpg 1849 1040', // Frankenweenie (2012)
     'tt2309977' => '/jOwj5UULxFyXrSEYjnhheUbNH2T.jpg 1920 1080', // Fresh Guacamole (2012)
     'tt2309788' => '', // The Gatekeepers (2012)
-    'tt1601913' => '/u9CHq18AgSYdRS5S1zWD5bAKbO7.jpg 1422 800', // The Grey (2012)
+    'tt1601913' => '/30D0rwRP0MeF7YrzF0IWkCITJxQ.jpg 1280 720', // The Grey (2012)
     'tt2391009' => '/oL1YEALJT3GOXjgorl0nMh5p3kX.jpg 1920 1080', // Head over Heels (2012)
     'tt0903624' => '/hxLw9dDiEekW5mKQBTZQblbNsi9.jpg 3840 2160', // The Hobbit: An Unexpected Journey (2012)
     'tt2076220' => '/pS6zWG1DMqxomDIzqBpd73gKhKB.jpg 1280 720', // Holy Motors (2012)
