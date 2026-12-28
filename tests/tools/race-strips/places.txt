@@ -24,9 +24,7 @@ wT53tmFCdEb217rmkpaZeflob0W.jpg 10 Everything Everywhere All at Once
 nlgP4HvNJE24DOxPu2vEy3XLDpo.jpg 60 F1
 vQASSoRc1j7uPmYPKGPEDuqO52d.jpg 50 Fantasia
 shOMISBtaEKukZTfUVTCFOL8085.jpg 35 Ghost
-xlyhzexjmtPHdCDGFgYeUeQ7IlZ.jpg 30 Glass
 AkiTwWMLdCv6yFLkfpwMH3csrdB.jpg 10 Good Fellas
-lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 50 Hawaii
 gqLAgdAEU8D5rhUiSz9Mfahw687.jpg 50 How Green Was My Valley
 zwG0xRwpAd42FmpAELc6CjMYfOE.jpg 20 Hud
 fzlzKzxLEAkWoxfmN7qC2rjgMdz.jpg 0 If Beale Street Could Talk
@@ -44,7 +42,6 @@ h9jOgR4v7wkmHxywQbv7ldIdmew.jpg 60 Master and Commander: The Far Side of the Wor
 7Ok4CAfJlrakXeOvtqmZHC2guvb.jpg 10 Mighty Aphrodite
 e1VGQeq982Ry6NAwBPzWDAf6b14.jpg 50 Mighty Joe Young
 3T6xtAcb60SmyVAja6aoZAccSR6.jpg 15 Million Dollar Baby
-l3c4TegIfEaH9PM1kaLQjxdv6aE.jpg 70 Moonstruck
 uIfACfZfmp3Z7vHhd4iGOWCNntA.jpg 75 Mulholland Drive
 tp43YjqmzBu8MBOphL64v1cJQPt.jpg 0 Murder on the Orient Express
 mls9x1B7VTLvg1EB0hP5NLU3Npj.jpg 20 Mystic River
@@ -62,7 +59,6 @@ kWByFhXVW7GBIGRKSIGF4ilzUKG.jpg 35 Restoration
 6A3I9UzGQzsaMK3KMoBFk41R61v.jpg 0 Roman Holiday
 zA6YXJ6DndyQyk16WinpgSy5CK8.jpg 80 Roman Holiday
 zbAhzPz6C9vIYLBPuPHCUiWl7Ht.jpg 0 Rosemary's Baby
-5VMZB6SeQ1K0dqlLuOpnvhni1PY.jpg 40 Ryan
 tIzVZtRYCGsxSefEWCERJZf8Ieg.jpg 60 Shakespeare in Love
 m6Sre6n4c2Onk5ql7CVTsl369yx.jpg 20 Shine
 4Vx8zbWMlbXwnOIL9TeVtfgSHwY.jpg 50 Singin' in the Rain
@@ -93,8 +89,6 @@ qJbMgG2ZkWOk7zdMfC4JVfEk10N.jpg 10 The Untouchables
 gQUD25IN4rmOieQRGDXWjuJneX6.jpg 50 Three Billboards outside Ebbing, Missouri
 4q8WUQkCu5YIqPlwygqUGsSB2LF.jpg 0 Three Billboards outside Ebbing, Missouri
 mF2nZkkzsPRgow836ukgHiG4cHL.jpg 25 Travels with My Aunt
-40vVG2bNOLQzmCYBDZQh9rpnE51.jpg 35 Tweetie Pie
-bm9VJlUAgCIAQYS3Hn9DBTKer6l.jpg 0 Unforgiven
 8WD5GdCNZRs5LfhPpM9S1BvzlYN.jpg 35 When Tomorrow Comes
 dqxcrnaDQy1xGlJdo6fsu6q41V.jpg 25 Who Framed Roger Rabbit
 Aah5TbBbew0FHonuyqfA9vd3ke8.jpg 50 With a Song in My Heart
@@ -106,3 +100,10 @@ siLkv6FLUKEruZtkA4I7YcZGD5C.jpg 0 The Social Network
 7yTNY6BOLma9cU3M3iTjFAoZ37W.jpg 0 Another Round
 tkyl4jznLHbjhL1uHjg6GPOgQnf.jpg 0 Sunset Blvd.
 tlYkK43Yr6xOFzx5ZHm4Tn6jTzA.jpg 25 The Miracle Worker
+sqZf2i4e0hEsc1MpHc890SI5QVb.jpg 0 The Hurt Locker
+vbietWcFLKPNeHk778ocjrTLRdp.jpg 0 The Usual Suspects
+AX5ub1Afv3ITIzrgKHnHQRI3Sr.jpg 10 Moonstruck
+7j06iyV2mIIzRJWu70RJir55MVM.jpg 0 The Apartment
+vpYlHbelaC9ECukiDz6tYjFx30L.jpg 35 Midnight Cowboy
+mZVNJXEmkmHUet9riG5ohI4APqQ.jpg 85 Lawrence of Arabia
+4NpC57WpJclsbWtpnlFvE0D6P43.jpg 90 Casablanca
