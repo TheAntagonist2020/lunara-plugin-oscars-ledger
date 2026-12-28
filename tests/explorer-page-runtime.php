@@ -140,6 +140,17 @@ $check(strpos($scene->getAttribute('src'), strtok($frames[$framed], ' ')) !== fa
 $check($style($scene, 'main') === $points[substr($frames[$framed], 1, 8)], "$framed: the wall knows the main thing of the scene");
 $check(min($points) > 0 && max($points) < 100 && array_filter(array_keys($points), function ($name) { return strlen($name) !== 8; }) === array(), 'Each point has the first 8 letters of a picture and a place inside it');
 
+// A scene that hangs alone is wider than its picture and loses a quarter of its height. The wall says which part of this one stays.
+$heights = require dirname(__DIR__) . '/data/scene-heights.php';
+$part = function ($film) use ($has) {
+    preg_match('/object-position:\d+% (\d+)%/', aat_test_dom(aat_test_explorer("entity=$film")['regions']['wall'])->query("//ol/li[{$has('is-scene')}]//img")->item(0)->getAttribute('style'), $found);
+    return (int) $found[1];
+};
+$low = array_key_first(array_filter($frames, function ($row) use ($heights) { return ($heights[substr($row, 1, 8)] ?? 0) > 60; }));
+$plain = array_key_first(array_filter($frames, function ($row) use ($heights) { return $row !== '' && !isset($heights[substr($row, 1, 8)]); }));
+$check($part($low) === $heights[substr($frames[$low], 1, 8)] && $part($plain) === 30, "$low hangs at its own height, $plain at the usual one");
+$check(min($heights) >= 0 && max($heights) <= 100 && array_filter(array_keys($heights), function ($name) { return strlen((string) $name) !== 8; }) === array(), 'Each height has the first 8 letters of a picture and lies between its edges');
+
 // The words and numbers of the wall.
 $wall = aat_test_dom(aat_test_explorer('')['regions']['wall']);
 $check($texts($wall, '//*[@data-wall-title]') === array('All 98 years'), json_encode($texts($wall, '//*[@data-wall-title]')));
