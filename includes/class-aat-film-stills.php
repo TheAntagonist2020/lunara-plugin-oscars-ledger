@@ -34,6 +34,9 @@ final class AAT_Film_Stills {
     }
 
     /**
+     * 2.21.4: beside a person or a company stands a real frame when one of their films has one. A photo of the set
+     * counts only when none has.
+     *
      * @param string $id IMDb ID of a film, or of a person or a company: then the first of their films that has a still, one that won for them before the others.
      * @return array array('film' => string, 'attachment' => int, 'url' => string, 'width' => int, 'height' => int), or array() when nobody has one.
      */
@@ -42,9 +45,16 @@ final class AAT_Film_Stills {
         if (!preg_match('/^(tt|nm|co)\d{6,10}$/', $id)) {
             return array();
         }
+        $films = strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array());
+        foreach ($films as $film) {
+            $frame = self::chosen($film);
+            if ($frame) {
+                return $frame;
+            }
+        }
         $stills = (array) get_option(self::STILLS, array());
         $library = self::library();
-        foreach (strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id))[$id] ?? array()) as $film) {
+        foreach ($films as $film) {
             if (self::none($film)) {
                 continue;
             }
