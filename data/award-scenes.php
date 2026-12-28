@@ -118,7 +118,7 @@ return array(
     'special-award 11 nm0050341' => 'tt0029843 /gF5PedNJc27V8fQeoZCn1FEogK1.jpg 1472', // J. Arthur Ball, 1938: The Adventures of Robin Hood
     'special-award 11 nm0912481' => 'tt0029843 /plQSzJSOz2sCIsTr5U1rrKYDZrs.jpg 1471', // Harry M. Warner, 1938: The Adventures of Robin Hood
     'special-award 12 nm0000023' => 'tt0032138 /e4Hqjd2u2QtxFCYQplffcQRNy6O.jpg 1920', // Judy Garland, 1939: The Wizard of Oz
-    'special-award 13 nm0506080' => 'tt0024069 /kz0kkeno1SNyMDfI2YKD7bx3MfL.jpg 2887', // Nathan Levinson, 1940: Gold Diggers of 1933
+    'special-award 13 nm0506080' => 'tt0024069 /jIkWC3hDwk9sRUrvSl2Teda534q.jpg 1480', // Nathan Levinson, 1940: Gold Diggers of 1933
     'special-award 15 co0007143' => 'tt0035093 /jhgdeX0jUX03ptvuW7OMHkfzRwo.jpg 2080', // Metro-Goldwyn-Mayer, 1942: Mrs. Miniver
     'special-award 15 nm0000964' => 'tt0033722 /qrzSCJg6hOkQ5HRySPPSv1Ay9t8.jpg 1920', // Charles Boyer, 1942: Hold Back the Dawn
     'special-award 17 nm0001362' => 'tt0035262 /rwlKfGeMq9D4IaksPQUFQmL2Hc4.jpg 1293', // Bob Hope, 1944: Road to Morocco
