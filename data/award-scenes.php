@@ -70,7 +70,7 @@ return array(
     'honorary-award 98 nm0000739' => 'tt0118607 /wIiwbywRbtSou1JDEijUgh3H7ud.jpg 1920', // Debbie Allen, 2025: Amistad
     'honorary-award 98 nm0859661' => 'tt0104797 /lV5iOWprIT7E0QMQ6yt6rvgZ7al.jpg 1600', // Wynn Thomas, 2025: Malcolm X
     'honorary-award 98 nm0000129' => 'tt0096969 /6Y2jfRvNjfVRquZcinXL02R5Wwn.jpg 1440', // Tom Cruise, 2025: Born on the Fourth of July
-    'irving-g-thalberg-memorial-award 10 nm0953123' => 'tt0029047 /5BtoHXAKtjDGwAR7l9Ca7hl7Q47.jpg 1440', // Darryl F. Zanuck, 1937: In Old Chicago
+    'irving-g-thalberg-memorial-award 10 nm0953123' => 'tt0029047 /jhurfZeoJFUN1SHzyNIvbygjlfb.jpg 1440', // Darryl F. Zanuck, 1937: In Old Chicago
     'irving-g-thalberg-memorial-award 11 nm0909259' => 'tt0029843 /4giUjK51kdoTsVhLhj9N2wDvMF.jpg 1470', // Hal B. Wallis, 1938: The Adventures of Robin Hood
     'irving-g-thalberg-memorial-award 12 nm0006388' => 'tt0031381 /cf5jJSTFhS0vw7EBKf1tZ4xOwa3.jpg 1469', // David O. Selznick, 1939: Gone with the Wind
     'irving-g-thalberg-memorial-award 14 nm0000370' => 'tt0033563 /h43sZr9IqRi5e90a4fITfIcAujw.jpg 1440', // Walt Disney, 1941: Dumbo

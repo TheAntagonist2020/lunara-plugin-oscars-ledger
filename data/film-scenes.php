@@ -1652,7 +1652,7 @@ return array(
     'tt0133093' => array( // The Matrix
         'film-editing' => '/Avuo1MX1Rh1YLJNNuyMSXFoo36w.jpg 2844',
         'sound-mixing' => '/4qOXI73IeA227XS2blFNraLjVYf.jpg 1920',
-        'sound-editing' => '/8oXrReDV3lGAXPf8VkJ5SBaf7Bw.jpg 1408',
+        'sound-editing' => '/zaPzgyxua4ieJUKYR1WSX6f5VMQ.jpg 3840',
         'visual-effects' => '/oCkOhekO65sH5o3UnnWPStYHEnv.jpg 2362',
     ),
     'tt0094226' => array( // The Untouchables
@@ -3087,7 +3087,7 @@ return array(
         'film-editing' => '/cavOdHREPLGERPH26yC7tCxXWAz.jpg 1845',
         'art-direction' => '/qENZBzoqe7YVH2nYkluMfK0gpVT.jpg 1848',
         'costume-design' => '/5eFq8ogwEFQuzTZ8w8jZee46N8y.jpg 1845',
-        'music-original-song-score-or-adaptation-score' => '/9fbkTTID1uHGfz64mvTDnFcu3xu.jpg 1845',
+        'music-original-song-score-or-adaptation-score' => '/zc8Bl3wQhbBjb2ZdHgRR0g0lQTQ.jpg 1845',
     ),
     'tt0078875' => array( // The Tin Drum
         'international-feature-film' => '/fxiqObYtVrMN3sObipunFQG0wDB.jpg 1802',
@@ -4400,7 +4400,7 @@ return array(
         'actress-in-a-supporting-role' => '/2dJyusaMWzFoEodHgGThQpypoxp.jpg 1600',
     ),
     'tt0061209' => array( // You're a Big Boy Now
-        'actress-in-a-supporting-role' => '/6XMkADQ0Yau0rSIEyXJsGcb4w2a.jpg 2918',
+        'actress-in-a-supporting-role' => '/vHYZFfCMSabnu7rsZAuqGjeLiiU.jpg 1280',
     ),
     'tt0045883' => array( // Hondo
         'actress-in-a-supporting-role' => '/nkxvBhQih8VmAula858MsHf2B2B.jpg 1920',
@@ -4623,9 +4623,6 @@ return array(
     ),
     'tt0051496' => array( // Cowboy
         'film-editing' => '/bi1vHDEQMR4LXtVFg2dUFaxwgNr.jpg 1920',
-    ),
-    'tt0043459' => array( // Decision before Dawn
-        'film-editing' => '/hk8jTniWQ4umChM6rMzzAazoV1b.jpg 1920',
     ),
     'tt0071771' => array( // The Longest Yard
         'film-editing' => '/ncFUBkzMJh4CxQ09DwhHxZYYm5L.jpg 2900',
@@ -5193,5 +5190,8 @@ return array(
     ),
     'tt0076348' => array( // Madame Rosa
         'international-feature-film' => '/wTkqLa7XBknypIAQ54WJ7Snn19u.jpg 2700',
+    ),
+    'tt0029047' => array( // In Old Chicago
+        'assistant-director' => '/l7xdlyLV0jiF5LuUCy5qXyvsfeK.jpg 1440',
     ),
 );
