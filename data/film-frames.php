@@ -388,6 +388,7 @@ return array(
     'tt0032124' => '/8WD5GdCNZRs5LfhPpM9S1BvzlYN.jpg 1485 835', // When Tomorrow Comes (1939)
     'tt0032145' => '/9Zl0PD7GlGm5Kq0NBGEZtVthUhN.jpg 1426 803', // Wuthering Heights (1939)
     'tt0032155' => '/xLRIKBPMBys68e66eT8PNxXP1KT.jpg 1474 829', // Young Mr. Lincoln (1939)
+    'tt0031227' => '', // Detouring America (1939)
     'tt0033260' => '/5cDDC9GXtqvKi1p1W2sIDtAHA2f.jpg 1280 720', // A Wild Hare (1940)
     'tt0032181' => '', // Abe Lincoln in Illinois (1940)
     'tt0032194' => '', // All This, and Heaven Too (1940)
