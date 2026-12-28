@@ -201,9 +201,10 @@
             return box;
         }
 
-        /** The picture of a slice, when it is loaded. */
+        /** The picture of a slice, when it is loaded. A film that has only its poster shows its people there. */
         function small(i) {
-            const img = slices[i] && slices[i].querySelector(isPoster(data.scenes[i]) ? 'img.is-upright' : 'img:not(.is-upright)');
+            const poster = isPoster(data.scenes[i]);
+            const img = slices[i] && !(poster && show.matches('.has-poster')) && slices[i].querySelector(poster ? 'img.is-upright' : 'img:not(.is-upright)');
             return img && img.complete && img.naturalWidth ? img : null;
         }
 

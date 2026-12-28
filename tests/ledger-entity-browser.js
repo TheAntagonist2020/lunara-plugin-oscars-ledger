@@ -293,7 +293,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('the words are clear, also beside a scene that is completely white', async () => {
         for (const id of [TITANIC, STREEP]) {
-            for (const [width, height] of [[1280, 800], [874, 292], [667, 331]]) {
+            for (const [width, height] of [[1280, 800], [874, 292], [844, 340], [667, 331]]) {
                 const { page, count, go, done } = await open(id, { phone: height < 400, width, height, camera: height < 400 ? CAMERA : 0, scenes: '#ffffff' }), ends = [];
                 // The lines that go farthest into the scene are the test.
                 for (let index = 0; index < count; index++) {
@@ -924,6 +924,25 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.deepEqual(await faults(bare.page), []);
             assert.ok((await place(bare.page, '.llv-nom__title')).bottom < 664, 'The words begin at the top');
             await bare.done();
+        }
+    });
+
+    test('the poster of a film without a scene stays on the stage while the nominations change', async () => {
+        for (const options of [{ phone: true }, {}, { phone: true, still: false }]) {
+            const { page, count, go, rest, done } = await open(POSTER, options);
+            const poster = () => page.locator('.llv-show__screen .llv-show__still').evaluateAll(all => all.filter(img => img.getClientRects().length).map(img => {
+                const box = img.getBoundingClientRect();
+                return [img.classList.contains('is-upright'), img.currentSrc, Math.round(box.left), Math.round(box.width), Math.round(box.height)];
+            }));
+            await rest();
+            const [first, ...more] = await poster();
+            assert.ok(count > 1 && first[0] && !more.length, `${POSTER} has ${count} nominations and 1 poster`);
+            for (let index = 0; index < count; index++) {
+                await go(index);
+                await rest();
+                assert.deepEqual(await poster(), [first], `Nomination ${index}, ${JSON.stringify(options)}`);
+            }
+            await done();
         }
     });
 

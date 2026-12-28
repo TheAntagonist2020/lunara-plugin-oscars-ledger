@@ -233,13 +233,13 @@ foreach ($sample as $id) {
         $rank[$index] = 0;
         if ($scene === '') {
             $known = array_filter($from, function ($one) { return AAT_Film_Stills::frames(array($one)) || isset(Academy_Awards_Table::$posters[$one]); });
-            $check($film || !$known, "$id, part $index: a picture of " . implode(', ', $known) . ' exists');
+            $check(!$known, "$id, part $index: a picture of " . implode(', ', $known) . ' exists');
             continue;
         }
         if (isset($posters[$index])) {
             $rank[$index] = 1;
             $totals['posters']++;
-            $check(!$film && in_array($scene, $from, true) && !AAT_Film_Stills::frames(array($scene)), "$id, part $index: the poster of $scene stands for a film without a scene");
+            $check(in_array($scene, $from, true) && !AAT_Film_Stills::frames(array($scene)), "$id, part $index: the poster of $scene stands for a film without a scene");
             continue;
         }
         $totals['scenes']++;
@@ -299,7 +299,8 @@ foreach ($sample as $id) {
 
     // It opens with Best Picture for a film, and with the first win for a person.
     $first = $places[$open[0]];
-    if ($film && in_array('best-picture', array_column($mine, 'slug'), true) && $data['scenes'][array_search('best-picture', array_column($places, 'slug'), true)] !== '') {
+    $main = $film ? array_search('best-picture', array_column($places, 'slug'), true) : false;
+    if ($main !== false && $rank[$main] === max($rank)) {
         $check($first['slug'] === 'best-picture', "$id opens with Best Picture: {$first['slug']}");
     }
     if (!$film) {

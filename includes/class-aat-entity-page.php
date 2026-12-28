@@ -170,7 +170,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         // A film opens with Best Picture and a person with the first win, but a race that is still open comes before them. An award that borrows its scene comes last.
         $best = 0;
         foreach ($page['noms'] as $index => $nom) {
-            $rank = ($nom['scene'] !== '' && !$nom['of'] ? 8 : 0) + ($nom['poster'] !== '' ? 4 : 0) + ($kind === 'film' && $nom['slug'] === 'best-picture' ? 4 : 0) + ($nom['open'] ? 4 : 0) + ($nom['won'] ? 3 : ($nom['mine']['official'] ? 1 : 0));
+            $rank = ($nom['scene'] !== '' && !$nom['of'] ? 32 : 0) + ($nom['poster'] !== '' ? 16 : 0) + ($kind === 'film' && $nom['slug'] === 'best-picture' ? 4 : 0) + ($nom['open'] ? 4 : 0) + ($nom['won'] ? 3 : ($nom['mine']['official'] ? 1 : 0));
             if ($rank > $best) {
                 $page['first'] = $index;
                 $best = $rank;
@@ -252,10 +252,10 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 $page['stills'][$nom['scene']] = $own;
             } elseif (isset($page['stills'][$nom['film']])) {
                 $nom['scene'] = $nom['film'];
-            } elseif ($page['kind'] === 'film') {
-                continue; // Its own poster stands there for all races: upright().
             } elseif (self::pictured(array($nom['film'])) !== '') {
-                $nom['poster'] = $nom['film'];
+                $nom['poster'] = $nom['film']; // The whole poster stands there: upright(). On the page of a film it stays for all races without a scene.
+            } elseif ($page['kind'] === 'film') {
+                continue; // The words stand alone.
             } else {
                 $still = array();
                 foreach ($nom['film'] === '' ? array_unique(array_merge(array($page['id']), $people)) : array() as $id) {
@@ -704,8 +704,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
 
     /** The poster of the film stands on the stage, whole, when no scene of it is known. */
     private static function upright($page) {
-        $film = $page['kind'] !== 'film' ? $page['noms'][$page['first']]['poster'] : (array_filter(array_column($page['noms'], 'scene')) ? '' : $page['id']);
-        $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($film));
+        $large = AAT_Ledger_Media::large(AAT_Ledger_Media::for_id($page['noms'][$page['first']]['poster']));
         return $large['src'] === '' ? '' : '<img class="llv-show__still is-upright" src="' . esc_url($large['src']) . '"' . ($large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . self::sizes('60vw', '42vh') . '"') . ' width="400" height="600" alt="" fetchpriority="high" decoding="async">';
     }
 
@@ -733,7 +732,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 . '<div class="llv-nom__words">' . $words[$index] . '</div>' . self::race($page, $nom) . '</div>';
         }
         $screen = self::screen($page) ?: self::upright($page);
-        $class = 'llv llv-show is-' . $page['kind'] . ($screen === '' ? ' is-bare' : '') . (count($page['noms']) === 1 ? ' is-single' : '') . (strpos($screen, 'is-upright') && $page['kind'] === 'film' ? ' has-poster' : '');
+        $class = 'llv llv-show is-' . $page['kind'] . ($screen === '' ? ' is-bare' : '') . (count($page['noms']) === 1 ? ' is-single' : '') . (strpos($screen, 'is-upright') && $page['kind'] === 'film' && $page['one'] ? ' has-poster' : '');
         return '<section class="' . $class . '" data-ledger-show aria-label="' . esc_attr($page['name']) . ' at the Oscars">'
             . '<div class="llv-show__screen" data-llv-screen aria-hidden="true">' . $screen . '</div>'
             . self::heading($page) . self::reel($page) . $noms

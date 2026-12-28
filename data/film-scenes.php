@@ -3725,7 +3725,7 @@ return array(
         'music-original-song-score-or-adaptation-score' => '/zc8Bl3wQhbBjb2ZdHgRR0g0lQTQ.jpg 1845',
         'actor-in-a-leading-role' => '/saCKNwTZqu86S0LCb3alPFiFVeu.jpg 2048',
         'cinematography' => '/k2QhE4jeVvackfoPap24PitaEla.jpg 1845',
-        'directing' => '/xoLz334wpETrlEIWL3EjDYrHBod.jpg 1920',
+        'directing' => '/24JCmydMJZdm8HzbLtOBcaKBXEa.jpg 1845',
         'best-picture' => '/fxrsrIHMkcFhar67hYHnfaJU3xT.jpg 1920',
         'writing-original-screenplay' => '/81gb1UDSUnylpmOrHnHMJ7YrsZY.jpg 1920',
     ),
