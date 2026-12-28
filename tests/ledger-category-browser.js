@@ -354,7 +354,12 @@ describe('page of a race', { concurrency: 4 }, () => {
         const film = pages.directing.match(/data-llv-year="22" data-llv-still="([^"]+)"/)[1]; // This scene is newer than data/still-colors.php.
         const { page, years, scene, first, due, stands, pass, hold, loaded, done } = await open('directing', { phone: true, still: false, change: html => html.replace(new RegExp(`"${film}":"[\\w-]{58}",`), '') });
         await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('.llv-reel img'), img => { img.loading = 'eager'; return img.decode(); })));
-        const push = to => page.evaluate(to => { const row = document.querySelector('.llv-reel'); row.scrollLeft = (row.scrollWidth - row.clientWidth) * to; }, to / (years - 1));
+        // A finger touches the row before it moves it. Without the touch, the page can take the first push for its own movement.
+        const push = to => page.evaluate(to => {
+            const row = document.querySelector('.llv-reel');
+            row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerId: 5, pointerType: 'touch' }));
+            row.scrollLeft = (row.scrollWidth - row.clientWidth) * to;
+        }, to / (years - 1));
         const at = index => page.waitForFunction(index => Number(document.querySelector('.llv-stage__scene > .llv-year').dataset.llvYear) === index, index);
         const empty = () => page.evaluate(() => Array.from(document.querySelectorAll('.llv-stage__scene > .llv-year .llv-year__picture .llv-plate')).filter(plate => { const style = getComputedStyle(plate); return !plate.querySelector('img').naturalWidth && style.visibility !== 'hidden' && style.backgroundImage === 'none' && style.opacity > .02; }).length);
         const standing = await page.evaluateHandle(() => document.querySelector('.llv-stage__scene > .llv-year'));

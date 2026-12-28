@@ -1109,9 +1109,10 @@ final class AAT_Category_Page extends AAT_Record_Page {
     /**
      * Ways to other races, each with a scene of a film that won it. One film often wins many races of
      * a year, so a race shows its newest winner that has no place on this page yet: no scene comes
-     * twice. The nearest crafts come first, and the races that the Academy ended come last.
+     * twice. The nearest crafts come first, and the races that the Academy ended come last. A page
+     * without a race has the races of today, and its scenes are the first thing to see.
      */
-    private static function doors($race) {
+    private static function doors($race = array('slug' => '', 'group' => '', 'nights' => array())) {
         global $wpdb;
         $prefix = $wpdb->prefix;
         $rows = $wpdb->get_results($wpdb->prepare(
@@ -1159,10 +1160,10 @@ final class AAT_Category_Page extends AAT_Record_Page {
             $html .= '<li class="llv-onward__item"><a class="llv-onward__link" href="' . esc_url(self::plugin()->get_category_url($film['canonical'])) . '">' . self::thumb('llv-onward__img', self::still_set($still), array(300, 500, 780), self::DOOR_SIZES)
                 . '<span class="llv-onward__race">' . esc_html(AAT_Read_API::category_name($film['canonical'])) . '</span><span class="llv-onward__film">' . esc_html(self::plain($film['title']) . ', ' . $film['year']) . '</span></a></li>';
         }
-        $table = add_query_arg('view', 'table', $race['url']) . '#category-table';
-        return '<nav class="llv llv-onward llv-later" aria-label="Other races">' . ($html === '' ? '' : '<h2 class="llv-subtitle is-answer">Other races</h2><ul class="llv-onward__row">' . $html . '</ul>')
+        $table = $race['slug'] === '' ? '' : '<a class="llv-link" href="' . esc_url(add_query_arg('view', 'table', $race['url']) . '#category-table') . '">Open as a table</a>';
+        return '<nav class="llv llv-onward' . ($table === '' ? '' : ' llv-later') . '" aria-label="Other races">' . ($html === '' ? '' : '<h2 class="llv-subtitle is-answer">Other races</h2><ul class="llv-onward__row">' . $html . '</ul>')
             . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_categories_index_url()) . '"><span>All races</span></a>'
-            . '<a class="llv-link" href="' . esc_url($table) . '">Open as a table</a><a class="llv-link" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '">All ceremonies</a></div></nav>';
+            . $table . '<a class="llv-link" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '">All ceremonies</a></div></nav>';
     }
 
     private static function table($canonical) {
@@ -1194,7 +1195,7 @@ final class AAT_Category_Page extends AAT_Record_Page {
         return '<div class="llv-page llv-category">' . implode('', $sections) . AAT_Ledger_Live::links() . '</div>';
     }
 
-    /** A race the ledger does not hold is a real 404. A known one without rows waits for its import. */
+    /** A race the ledger does not hold is a real 404. A known one without rows waits for its import. Both show the way to the other races. */
     private static function missing($canonical) {
         if ($canonical === '') {
             global $wp_query;
@@ -1206,6 +1207,6 @@ final class AAT_Category_Page extends AAT_Record_Page {
         nocache_headers();
         return '<div class="llv-page llv-category"><section class="llv"><div class="llv-head"><h1 class="llv-title">' . esc_html($canonical === '' ? 'This race is not in the ledger' : AAT_Read_API::category_name($canonical)) . '</h1>'
             . '<p class="llv-dek">' . esc_html($canonical === '' ? 'The ledger holds every race of the Academy Awards so far.' : 'The ledger is being updated. Please try again in a few minutes.') . '</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_categories_index_url()) . '">All races</a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '</div></section>' . self::doors() . AAT_Ledger_Live::links() . '</div>';
     }
 }

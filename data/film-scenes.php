@@ -43,7 +43,7 @@ return array(
     'tt0068646' => array( // The Godfather
         'actor-in-a-leading-role' => '/8kN5Hv6tpGZGmEgbWUcBQ1rjsCU.jpg 1920',
         'writing-adapted-screenplay' => '/l9gbgppADfT7pK8mtEznFCikVo.jpg 3202',
-        'sound-mixing' => '/c4y3FQ0cCVuhJCvJrV9a8KeBuvq.jpg 3840',
+        'sound-mixing' => '/l5ba6NeoxYXV0qw0X4FSOX4GQet.jpg 1834',
         'actor-in-a-supporting-role nm0000199' => '/qMQ9Eh5KUnl2WMJ0ddckz8ZaJUs.jpg 2334',
         'costume-design' => '/fuLX6xr7Mb4VLr5UkKVHRJbO6bn.jpg 1280',
         'directing' => '/sjkbhJbbcmsTiNXcJscteTS9fsh.jpg 3840',

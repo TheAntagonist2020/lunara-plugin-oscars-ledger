@@ -413,8 +413,10 @@ $check(AAT_Category_Page::share_tags($tags) === array('og:title' => 'Best Direct
 $draw('production-design');
 $check($GLOBALS['status'] === 200 && strpos($head(), '/oscars/category/art-direction/"') !== false, 'Another name of a race leads to it, and the page names its one address');
 foreach (array('no-such-race', '', '98') as $unknown) {
-    list($html) = $draw($unknown);
+    list($html, $page) = $draw($unknown);
     $check($GLOBALS['status'] === 404 && $GLOBALS['nocache'] && strpos($html, 'This race is not in the ledger') !== false && strpos($html, 'llv-year') === false && $head() === '', "\"$unknown\" is a 404 that nothing stores");
+    $check($page->query("//li[{$has('llv-onward__item')}]/a[starts-with(@href, 'https://example.test/oscars/category/')]//img")->length > 9 && strpos($html, 'llv-later') === false && strpos($html, 'Open as a table') === false, "\"$unknown\" shows a scene from each of the other races");
+    $check($page->query("//a[{$has('llv-button')} and not(span)]")->length === 0, 'The words of a gold button stand in a span: the theme makes the text of a link gold');
 }
 $check(AAT_Category_Page::share_tags($tags) === $tags, 'Another page keeps its own words');
 

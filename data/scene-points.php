@@ -1001,7 +1001,7 @@ return array(
     'm4YLlED2' => 29, // The Doonesbury Special (1977)
     'ePa5YLz4' => 74, // The Goodbye Girl (1977)
     'he3EammT' => 58, // The Other Side of Midnight (1977)
-    '87F4k8S5' => 46, // The Rescuers (1977)
+    'pynFu8ju' => 42, // The Rescuers (1977)
     '2gUgOq1k' => 69, // The Sand Castle (1977)
     'vdLNZN2i' => 44, // The Spy Who Loved Me (1977)
     'qekgln1P' => 58, // The Turning Point (1977)
