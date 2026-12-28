@@ -79,6 +79,7 @@ return array(
     'jxmP5duk' => 100, // Harlan County, U.S.A. (1976)
     '9D8t0ClM' => 0, // King Kong (1976)
     'NfDFi10Z' => 80, // The Late Show (1977)
+    'pynFu8ju' => 45, // The Rescuers (1977)
     'qrK9MHFV' => 50, // Coming Home (1978)
     'AljZbREt' => 45, // A Little Romance (1979)
     'lzB7ehFA' => 80, // Being There (1979)

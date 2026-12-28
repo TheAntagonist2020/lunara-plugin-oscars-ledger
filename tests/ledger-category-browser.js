@@ -17,7 +17,7 @@ const site = 'https://example.test';
 const SCIENCE = 'scientific-and-technical-award-technical-achievement-award';
 const draw = (...what) => JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'fixtures/ledger-category.php'), ...what], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 // A person, a film, a song, 20 nominees in one night, 25 of them with 4 winners, an honor, an award for a machine, 7 winners, a race that was given once, and 2 races that open with a poster: short films without a scene, and a director beside the poster of the film.
-const pages = draw(['directing', 'best-picture', 'music-original-song', 'music-original-score', 'documentary-feature', 'honorary-award', SCIENCE, 'assistant-director', 'casting', 'short-subject-novelty', 'directing-comedy-picture'].join(','));
+const pages = draw(['directing', 'best-picture', 'music-original-song', 'music-original-score', 'documentary-feature', 'honorary-award', SCIENCE, 'assistant-director', 'casting', 'short-subject-novelty', 'directing-comedy-picture', 'no-such-race'].join(','));
 pages.next = draw('best-picture', 'next')['best-picture']; // The weeks before the night: 10 nominees and no winner.
 /** The colors of a picture that is black at the left, and red, green and blue from the top to the bottom at the right. tests/tools/still-colors/mix.py wrote them. */
 const CODE = 'KggeuuCfpfafkgcgfgggggggfggggggggggggggggfggg4AfTvgggwLf4A';
@@ -1276,6 +1276,22 @@ describe('page of a race', { concurrency: 4 }, () => {
                 }
                 assert.deepEqual(places[1], places[0], `${slug}, ${JSON.stringify(size)}`);
             }
+        }
+    });
+
+    test('the page of an unknown race shows scenes from other races, and each word is easy to read', async () => {
+        for (const phone of [true, false]) {
+            const { page, done } = await open('no-such-race', { phone });
+            const seen = await page.evaluate(async () => {
+                const first = document.querySelector('.llv-onward__img');
+                await first.decode();
+                const light = color => color.match(/[\d.]+/g).slice(0, 3).map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4).reduce((sum, value, i) => sum + value * [.2126, .7152, .0722][i], 0);
+                const button = document.querySelector('.llv-onward .llv-button'), [low, high] = [getComputedStyle(button.firstElementChild).color, getComputedStyle(button).backgroundColor].map(light).sort((a, b) => a - b);
+                const box = first.getBoundingClientRect();
+                return { scenes: document.querySelectorAll('.llv-onward__img').length, inView: box.top > 0 && box.bottom < innerHeight, contrast: (high + .05) / (low + .05), wide: document.documentElement.scrollWidth - innerWidth };
+            });
+            assert.ok(seen.scenes > 9 && seen.inView && seen.contrast > 4.5 && seen.wide <= 0, JSON.stringify(seen));
+            await done();
         }
     });
 

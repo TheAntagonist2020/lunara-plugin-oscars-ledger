@@ -262,8 +262,9 @@ $check(strpos($head, '<link rel="canonical" href="https://example.test/oscars/ce
 $check(strpos($draw(98)[0], 'data-ceremony=') === false && strpos($draw(98, array('view' => 'table'))[0], '<table data-ceremony="98">') !== false, '?view=table adds the sortable table');
 $check(preg_match('~href="[^"]*/oscars/ceremony/98/\?view=table#ceremony-table">Open as a table<~', $draw(98)[0]) === 1, 'The page has a link to its sortable table');
 foreach (array('0', (string) ($last + 1), '999', 'abc') as $unknown) {
-    $html = $draw($unknown)[0];
+    list($html, $page) = $draw($unknown);
     $check($GLOBALS['status'] === 404 && $GLOBALS['nocache'] && strpos($html, 'This ceremony is not in the ledger') !== false && strpos($html, 'llv-night') === false, "Ceremony $unknown is a 404 that nothing stores");
+    $check($page->query("//a[{$has('llv-button')} and not(span)]")->length === 0, 'The words of a gold button stand in a span: the theme makes the text of a link gold');
 }
 ob_start();
 AAT_Ceremony_Page::head();
