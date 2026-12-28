@@ -63,7 +63,7 @@ return array(
     '5hRvPi8z' => 100,
     '5jO8a4LF' => 70,
     '5l58tPlY' => 20,
-    '5nn5riOv' => 65,
+    '5o2U6Daw' => 15,
     '5oXJSUCx' => 65,
     '5pOBQuT3' => 5,
     '5qQVtijR' => 60,
