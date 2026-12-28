@@ -353,7 +353,8 @@ $made_up = array_search('', $chosen, true);
 $earlier = media_handle_sideload(array('name' => "$twice-poster.jpg"), 0, 'The picture of an earlier import');
 $before = array();
 foreach (array($wrong, $framed, $twice, $made_up) as $number => $id) {
-    $row('Chosen ' . $number, $id, 'The Person', 'nm0000011');
+    // The third one stands second in the row of a nomination for 2 films, as Garbo's Romance does. Such a film has no entity.
+    $id === $twice ? $row('The First|Chosen 2', "tt0000001|$id", 'The Person', 'nm0000011') : $row('Chosen ' . $number, $id, 'The Person', 'nm0000011');
     $before[$id] = $small("$id-a-film-poster.jpg", 780);
     $film_page(921 + $number, $id, array($framed => 77, $twice => $earlier)[$id] ?? $before[$id]);
 }
@@ -366,7 +367,7 @@ same(array_intersect($GLOBALS['asked'], array_keys($before)), array(), 'Nobody a
 $came = array_map(function ($id) { return AAT_Ledger_Media::for_id($id)['attachment'] ?? 0; }, array_combine(array_keys($before), array_keys($before)));
 same(array($came[$wrong] > $before[$made_up], $came[$framed] > $before[$made_up], $came[$twice] > $before[$made_up], $came[$made_up]), array(true, true, true, 0), 'It shows at once, and a poster that somebody made up goes');
 same(array_map(function ($id) { return (int) get_post_meta($id, '_thumbnail_id', true); }, array(921, 922, 923, 924)), array($came[$wrong], 77, $came[$twice], 0), 'The film page changes with it, also when it shows an earlier import, but not a picture that an editor chose there');
-same(array_intersect_key(get_option(AAT_Picture_Import::RESULTS), $before), array($wrong => $came[$wrong], $framed => $came[$framed], $twice => $came[$twice], $made_up => 'none'), 'The report says what came for them');
+same(array_intersect_key(get_option(AAT_Picture_Import::RESULTS), $before), array($wrong => $came[$wrong], $framed => $came[$framed], $made_up => 'none', $twice => $came[$twice]), 'The report says what came for them');
 same(next_run(), false, 'Nothing is planned after it');
 
 /* ---- What the pages show ------------------------------------------------------ */

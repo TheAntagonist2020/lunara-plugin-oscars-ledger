@@ -374,7 +374,9 @@ final class AAT_Picture_Import {
             array_keys(AAT_Ledger_Media::portraits())
         );
         $ids = array_map('strtolower', $ids);
-        return array_values(array_filter(array_unique(array_merge(array_intersect($ids, array_keys(self::by_eye())), array_diff($ids, $have), array_keys($soft))), function ($id) {
+        // A film that only stands second in a row ("Anna Christie|Romance") has a poster, but no entity.
+        $chosen = array_intersect(array_merge($ids, $have), array_keys(self::by_eye()));
+        return array_values(array_filter(array_unique(array_merge($chosen, array_diff($ids, $have), array_keys($soft))), function ($id) {
             return (bool) preg_match('/^(tt|nm)\d{7,9}$/', $id);
         }));
     }
