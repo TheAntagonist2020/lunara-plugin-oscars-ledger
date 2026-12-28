@@ -37,7 +37,7 @@ Four public pages that run in the browser over one file with the whole record (`
 - The day's answers and the streak stay in the visitor's browser. No answer is sent to the site.
 - Safari on an iPhone gives up a tap when a link or a picture comes into view during that tap. So nothing does that by itself: the names in The Race are links only while it rests, and a spotlight or a pair from "Surprise me" waits until the finger has left the glass (`touched()` in `ledger-atlas.js`). What arrives starts at 1% opacity, because for Safari a step up from 0 is what "comes into view" means. The browsers in CI do not do this; the iPhone check of the theme does (`tests/tools/lunara-iphone.cjs` there).
 
-## Scenes and walls on the other Oscars pages (2.18.0)
+## Scenes and walls on the other Oscars pages (2.23.0)
 
 | Page | First view | Code |
 | --- | --- | --- |
@@ -87,28 +87,28 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - The rows come from `AAT_Read_API::ceremony_records()`, with the names that the Academy printed in that year. A write-in candidate, or a nomination that was taken back, is named as not official, and no count holds it. A Special Achievement Award counts as an Oscar of its film, and not as a nomination.
 - `tests/ledger-ceremony-runtime.php` checks all ceremonies against the ledger, and `tests/ledger-ceremony-browser.js` checks the stage in Chrome and WebKit.
 
-## The pages of the races (2.19.0)
+## The pages of the races (2.24.0)
 
-`/oscars/category/{slug}/` (`includes/class-aat-category-page.php`, `templates/category-page.php`, `assets/css/ledger-category.css`, `assets/js/ledger-category.js`) goes through one race year by year.
+`/oscars/category/{slug}/` (`includes/class-aat-category-page.php`, `templates/hub-page.php`, `assets/css/ledger-category.css`, `assets/js/ledger-category.js`) goes through one race year by year.
 
 - The stage shows one year at a time: a scene of the film that won, the winner, and the other nominees. A row with a picture of every winner leads to each year. The page plays 7 years by itself, and stops at the first use.
 - Below it a wall shows the scene of every winner, one block for each decade. "All nominees" opens the full record of a decade in place. `?history=full` opens all of them, `?view=table` adds the sortable table.
 - A year has one renderer, `AAT_Category_Page::year()`. It stands in the record of its decade, and the script puts a copy of it on the stage.
 - The rows come from `AAT_Read_API::category_records()`. A page counts official nominations only.
-- A scene is a frame of the film, never its poster and never a photo from the set. `data/film-scenes.php` has the frame for one race of a film, or for one person in it. For every other film `data/film-frames.php` has a frame, or an empty line for a film without one, and `data/film-stills.php` has the still of its own page. `data/film-photos.php` names the stills that are no frames: no race shows them. Look at a picture in full size before you add it.
+- A scene is a frame of the film, never its poster and never a photo from the set. `data/film-scenes.php` has the frame for one race of a film, or for one person in it. For every other film `data/film-frames.php` has a frame, or an empty line for a film without one, and `data/film-stills.php` has the still of its own page. `data/film-photos.php` names the stills that are no frames, and so does the word `photo` in `data/film-stills.php`: no race shows them. Look at a picture in full size before you add it.
 - An award that names no film shows a film that the person made before it. `data/award-scenes.php` has the ones that somebody chose. The page names the film of such a scene.
 - A year without a frame shows a whole poster on its own colors: the poster of the film beside the face of the winner, or in the other races the picture of the winner itself (`is-bare`). On the wall the same picture stands as a whole too, never cut to the shape of a scene.
 - `data/still-colors.php` holds the light and the colors of each scene, 58 letters for each. The page draws them in place of a scene that is still on its way, like a camera that is out of focus. After a new scene run `python3 tests/tools/still-colors/mix.py` (it needs pillow and numpy). With `--stills https://lunarafilm.com/wp-json/lunara-ledger/v1/stills` it adds the stills that the site took for all other films, for the pages of films and people. A scene without colors comes out of the dark.
 - `data/scene-places.php` holds the main point of a scene, in percent from the left. A stage that is narrower than the scene stands there. `cut.py` (below) writes it with `--races` and a folder with the saved pages of the races, and `tests/tools/race-strips/places.txt` holds the places that somebody chose by eye.
 
-`/oscars/categories/` (`includes/class-aat-races-page.php`, `templates/races-page.php`, `assets/css/ledger-races.css`, `assets/js/ledger-races.js`) shows each race as a strip of film, with one cut from a scene of every winner.
+`/oscars/categories/` (`includes/class-aat-races-page.php`, `templates/hub-page.php`, `assets/css/ledger-races.css`, `assets/js/ledger-races.js`) shows each race as a strip of film, with one cut from a scene of every winner.
 
 - The strips are files (`assets/races/`, listed in `data/race-strips.php`). A winner that came later, or whose still changed, gets a small picture of its own over its place, so a strip never shows a wrong scene.
 - `python3 tests/tools/race-strips/cut.py https://lunarafilm.com/oscars/categories/ --sheet new.jpg` cuts the strips again (it needs pillow, numpy and mediapipe). Run it after new Oscars, or when many stills changed. It reads the winners and their pictures from the live page. So the new stills go live first, with small pictures over the strips, and the new strips come with the next release. Look at the sheets before you commit. `tests/tools/race-strips/middles.txt` holds the cuts that somebody chose by eye.
 
 `tests/ledger-category-runtime.php` and `tests/ledger-races-runtime.php` check every race against the ledger. `tests/ledger-category-browser.js` and `tests/ledger-races-browser.js` check the pages in Chrome and WebKit.
 
-## The page of one film, person or company (2.20.0)
+## The page of one film, person or company (2.25.0)
 
 `/oscars/title/{tt}/`, `/oscars/name/{nm}/` and `/oscars/company/{co}/` (`includes/class-aat-entity-page.php`, `templates/entity-page.php`, `assets/css/ledger-entity.css`, `assets/js/ledger-entity.js`) show one large scene, and below it a strip with one slice for each nomination.
 
@@ -117,7 +117,7 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 - Between the nominations and the night nobody has won or lost. So these nominations and their rivals keep their colors, the page opens with one of them, and it says that the winner is not known yet (`open` in `nomination()`). No setting turns this on: a race without a winner is open.
 - The server prints every nomination, with the race it stood in. Without the script all of them stand on the page, and the strip leads to them. `#oscar-{race}` (a person or a company: `#oscar-{film}`) opens one.
 - Below the stage: the other people of the film, "Face to face" (2 people who met in more than one race), the people of the same films, a fact or an Oscar pick that names this page, the reviews of Lunara Film, and a chain of nominations to somebody far away (`/oscars/connect/`). A part without content is not there.
-- A fact belongs to a page only when its text names the film or the person as whole words. A title of 1 word, or one that 2 films share, needs its year behind it. An Oscar pick belongs to the film of its field and its ceremony. Until 2.20.0 a search for the letters put facts on 78 pages of films they do not name.
+- A fact belongs to a page only when its text names the film or the person as whole words. A title of 1 word, or one that 2 films share, needs its year behind it. An Oscar pick belongs to the film of its field and its ceremony. Until 2.25.0 a search for the letters put facts on 78 pages of films they do not name.
 - A picture is a real one of this film or person, or there is none: the words stand alone then. A film without a still shows its own poster, whole and upright. When the film of a nomination has no picture at all, the scene of the film before it goes away.
 - A text of the Academy with up to 200 letters stands beside the scene. Of a longer citation only the start stands there, and "Read the full citation" opens all of it. No words stand on a nomination two times.
 - A name is never divided, because the engine of Safari would write "Alexan-der". The column of a nominee gets as wide as the longest word of the name.

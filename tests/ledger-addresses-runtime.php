@@ -41,7 +41,8 @@ function visit($query) {
 }
 
 $hub = array('aat-shell-page', 'aat-shell-hub');
-$pages = array('ceremony' => 'ceremony-page.php', 'ceremonies' => 'ceremonies-page.php', 'category' => 'category-page.php', 'categories' => 'races-page.php', 'about' => 'about-page.php');
+// The Theme finds the small stylesheets of a page by the name of its template. It knows these 2.
+$pages = array('ceremony' => 'ceremony-page.php', 'ceremonies' => 'hub-page.php', 'category' => 'hub-page.php', 'categories' => 'hub-page.php', 'about' => 'hub-page.php');
 same(array_keys(Academy_Awards_Table::HUB_PAGES), array_keys($pages), 'The pages of the ledger');
 foreach ($pages as $name => $template) {
     same(visit(array('aat_hub' => $name, 'aat_hub_id' => '98')), array(200, true, true, $template, $hub), "The address of $name");

@@ -224,11 +224,18 @@
             still.style.transform = 'scale(' + view[0] + ') translate(' + ((50 - view[1]) * (view[0] - 1) / view[0]).toFixed(2) + '%, ' + ((50 - view[2]) * (view[0] - 1) / view[0]).toFixed(2) + '%)';
         }
 
-        /** The scene of another film must not stand beside a poster, or beside a film of which no picture exists. */
-        function leave(old, quick) {
-            if (!old) return;
-            if (quick || !old.animate || Atlas.reducedMotion()) { old.remove(); return; }
-            old.animate([{ opacity: 1 }, { opacity: 0.01 }], { duration: OPENING / 2, fill: 'forwards' }).finished.then(function () { old.remove(); }, function () {});
+        /** Takes away what stands below a scene, as soon as that scene covers it. A newer one can stand above it already. */
+        function clear(top) {
+            if (top.isConnected) Array.from(screen.children).forEach(function (child) { if (child.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING) child.remove(); });
+        }
+
+        /** The scene of another film must not stand beside a poster, or beside a film of which no picture exists. In the middle of a change there are 2 of them, so all go. */
+        function leave(quick, next) {
+            Array.from(screen.children).forEach(function (old) {
+                if (old === next || old.matches('.is-beside')) return;
+                if (quick || !old.animate || Atlas.reducedMotion()) { old.remove(); return; }
+                old.animate([{ opacity: 1 }, { opacity: 0.01 }], { duration: OPENING / 2, fill: 'forwards' }).finished.then(function () { old.remove(); }, function () {});
+            });
         }
 
         /** Puts the scene of a nomination on the screen: out of its slice, or at once while a finger moves. */
@@ -237,7 +244,7 @@
             if (!key) {
                 ticket++;
                 window.clearTimeout(resting);
-                leave(scene, quick);
+                leave(quick);
                 scene = null;
                 shown = '';
                 return;
@@ -251,24 +258,21 @@
                 scene = next;
                 shown = key;
                 shine(img, moves);
-                const done = function () {
-                    Array.from(screen.children).forEach(function (child) { if (child !== scene && child.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING) child.remove(); });
-                };
-                if (!moves || !next.animate || Atlas.reducedMotion()) { done(); if (old && !moves) return; next.classList.add('is-live'); return; }
+                if (!moves || !next.animate || Atlas.reducedMotion()) { clear(next); if (old && !moves) return; next.classList.add('is-live'); return; }
                 const from = isPoster(key) ? [0, 0] : gate(i); // A poster stands in the middle, so it comes up there.
-                if (isPoster(key)) leave(old);
+                if (isPoster(key)) leave(false, next);
                 next.classList.add('is-live');
                 next.animate([
                     { clipPath: 'inset(100% ' + from[1] + '% 0% ' + from[0] + '%)', easing: 'cubic-bezier(.3, 0, .2, 1)' },
                     { clipPath: 'inset(0% ' + from[1] + '% 0% ' + from[0] + '%)', offset: 0.42, easing: 'cubic-bezier(.6, 0, .1, 1)' },
                     { clipPath: 'inset(0% 0% 0% 0%)' }
-                ], { duration: OPENING }).finished.then(done, function () {});
+                ], { duration: OPENING }).finished.then(function () { clear(next); }, function () {});
             };
             /** What is here goes on the stage: the scene of another film may not stand under these words. */
             const now = function (img, moves) {
                 const ready = img || stand(i);
                 if (ready) { place(ready, moves); return; }
-                leave(scene, quick);
+                leave(quick);
                 scene = null;
                 shown = '';
             };
@@ -595,7 +599,7 @@
                     if (!on) { next.box.remove(); restore(); return; }
                     next.box.classList.remove('is-beside');
                     next.box.classList.add('is-live');
-                    old.remove();
+                    clear(next.box);
                 }, function () {});
                 if (!on) return;
                 scene = next.box;

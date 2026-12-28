@@ -23,6 +23,8 @@ function selected($actual, $expected, $echo = true) { return (string) $actual ==
 function checked($actual, $expected = true, $echo = true) { return $actual == $expected ? ' checked="checked"' : ''; }
 function _n($one, $many, $number) { return (int) $number === 1 ? $one : $many; }
 function wp_list_pluck($list, $field) { return array_column((array) $list, $field); }
+function get_header() {}
+function get_footer() {}
 
 $stills = array();
 foreach ($wpdb->get_results('SELECT entity_id, entity_type FROM wp_aat_entities ORDER BY entity_id') as $index => $entity) {
@@ -82,12 +84,12 @@ function aat_test_answer($name) {
         return rest_do_request($request)->get_data();
     }
     $GLOBALS['files'] = array();
-    if ($page === 'ceremonies') {
-        AAT_Ceremonies_Page::enqueue();
-        $html = AAT_Ceremonies_Page::render();
-    } elseif ($page === 'about') {
-        AAT_About_Page::enqueue();
-        $html = AAT_About_Page::render();
+    if ($page === 'ceremonies' || $page === 'about') {
+        $GLOBALS['query_vars'] = array('aat_hub' => $page);
+        $page === 'about' ? AAT_About_Page::enqueue() : AAT_Ceremonies_Page::enqueue();
+        ob_start();
+        include dirname(__DIR__, 2) . '/templates/hub-page.php';
+        $html = ob_get_clean();
     } else {
         aat_test_explorer($query);
         if ($page === 'fragment') {

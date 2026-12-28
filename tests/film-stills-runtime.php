@@ -20,11 +20,15 @@ function same($actual, $wanted, $message) {
     }
 }
 
-/* ---- TMDB ------------------------------------------------------------------ */
+/* ---- The choices ----------------------------------------------------------- */
 
 $chosen = require $root . '/data/film-stills.php';
-$photos = require $root . '/data/film-photos.php'; // The first 8 letters of pictures that are no frame of their film.
-$picked = array_key_first(array_filter($chosen, function ($still) use ($photos) { return !in_array(substr($still, 1, 8), $photos, true); })); // A film whose still was chosen by eye, and it is a frame.
+$photos = preg_grep('/ photo$/', $chosen);
+$no_frames = require $root . '/data/film-photos.php'; // The first 8 letters of other pictures that are no frame of their film.
+$picked = array_key_first(array_filter(array_diff_key($chosen, $photos), function ($still) use ($no_frames) { return !in_array(substr($still, 1, 8), $no_frames, true); })); // A film whose frame was chosen by eye.
+
+/* ---- TMDB ------------------------------------------------------------------ */
+
 $still = function ($path, $width) { return array('file_path' => $path, 'width' => $width, 'height' => (int) round($width * 9 / 16)); };
 $tmdb = array(
     'movie/tt0000001' => array('backdrop_path' => '/main.jpg', 'images' => array('backdrops' => array($still('/most-votes.jpg', 1920), $still('/main.jpg', 3840)))),
@@ -89,9 +93,14 @@ same(AAT_Film_Stills::of('tt0000001'), array(), 'A film without a still says so'
 list($path, $width, $height) = explode(' ', $chosen[$picked]);
 $by_eye = array('film' => $picked, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height);
 same(AAT_Film_Stills::of($picked), $by_eye, 'A still that was chosen by eye comes before the file of the library');
-foreach (array($chosen, array_filter($frames)) as $list) {
+same(AAT_Film_Stills::chosen($picked), $by_eye, 'Core asks for it alone, for the review of the film');
+foreach (array_slice($photos, 0, 1) as $film => $choice) {
+    same(AAT_Film_Stills::chosen($film), array(), 'A photo of the set is no scene of the film');
+    same(AAT_Film_Stills::of($film)['url'], 'https://image.tmdb.org/t/p/original' . strtok($choice, ' '), 'But the page of that film shows it');
+}
+foreach (array('( photo)?' => $chosen, '' => array_filter($frames)) as $mark => $list) {
     foreach ($list as $film => $choice) {
-        $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)$~', $choice, $size) ? array_map('intval', array_slice($size, 1)) : array(0, 0);
+        $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)' . $mark . '$~', $choice, $size) ? array_map('intval', array_slice($size, 1, 2)) : array(0, 0);
         if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
             same($film . ' ' . $choice, 'an IMDb ID, a path and the size of a wide still', 'Each chosen still can stand at the top of a page');
         }
@@ -102,10 +111,15 @@ same(array(AAT_Film_Stills::of($bare), AAT_Film_Stills::frame($bare)), array($fi
 list($path, $width, $height) = explode(' ', $frames[$framed]);
 same(AAT_Film_Stills::frame($framed), array('film' => $framed, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height), 'The frame of the list');
 same(AAT_Film_Stills::frame('tt0000007'), $file('tt0000007', 602), 'A film that is not in this list keeps its still');
+foreach (array_slice(array_diff_key($photos, $frames), 0, 1) as $film => $choice) {
+    same(AAT_Film_Stills::frame($film), array(), 'A photo of the set is no frame either, also when this list does not name the film');
+}
 
 /* ---- The scenes of the races ------------------------------------------------- */
 
-same(array(AAT_Film_Stills::is_photo($at_tmdb('tt0000001', "/{$photos[0]}ZZZ.jpg", 1920)), AAT_Film_Stills::is_photo($by_eye), AAT_Film_Stills::is_photo($file('tt0000007', 602))), array(true, false, false), 'A picture in the list of photos is no frame, all others are');
+same(array(AAT_Film_Stills::is_photo($at_tmdb('tt0000001', "/{$no_frames[0]}ZZZ.jpg", 1920)), AAT_Film_Stills::is_photo($by_eye), AAT_Film_Stills::is_photo($file('tt0000007', 602))), array(true, false, false), 'A picture in the list of photos is no frame, all others are');
+list($path, $width) = explode(' ', reset($photos));
+same(array_map(function ($path) use ($at_tmdb, $photos, $width) { return AAT_Film_Stills::is_photo($at_tmdb(key($photos), $path, (int) $width)); }, array($path, '/another.jpg')), array(true, false), 'The word "photo" beside a film means that picture, not every picture of the film');
 $scenes = require $root . '/data/film-scenes.php';
 $film = array_key_first($scenes);
 $race = array_key_first($scenes[$film]);
@@ -124,7 +138,8 @@ foreach ($awards as $award => $scene) {
     }
     $all[] = explode(' ', $scene, 2)[1];
 }
-same(array_values(array_filter($all, function ($scene) use ($photos) { return in_array(substr($scene, 1, 8), $photos, true); })), array(), 'None of these lists names a photo');
+$no_scene = array_merge($no_frames, array_map(function ($still) { return substr($still, 1, 8); }, array_values($photos)));
+same(array_values(array_filter($all, function ($scene) use ($no_scene) { return in_array(substr($scene, 1, 8), $no_scene, true); })), array(), 'None of these lists names a photo');
 
 /* ---- One question for each film -------------------------------------------- */
 
@@ -150,6 +165,7 @@ same(array($often['movie/tt0000001'], $often['movie/tt0000009']), array(1, 2), '
 same(next_run(), false, 'Then nothing is planned');
 
 same(AAT_Film_Stills::of('tt0000001'), $at_tmdb('tt0000001', '/main.jpg', 3840), 'The main still of the film');
+same(AAT_Film_Stills::chosen('tt0000001'), array(), 'A still that a program found is nobody\'s choice');
 same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', '/no-words.jpg', 1920), 'It has words on it, so the first large one without words takes its place');
 same(AAT_Film_Stills::of('tt0000003'), $at_tmdb('tt0000003', '/with-its-title.jpg', 1280), 'With nothing else the still with the title is better than none');
 same(array(AAT_Film_Stills::of('tt0000004'), AAT_Film_Stills::of('tt0000006'), AAT_Film_Stills::of('tt0000009')), array(array(), array(), array()), 'No still, and 2 films that TMDB does not know');
@@ -166,8 +182,8 @@ same(count(AAT_Film_Stills::route()->get_data()['stills']), 7, 'The route names 
 
 /* ---- Only frames of the film ----------------------------------------------- */
 
-update_option('aat_film_stills', array('tt0000002' => "/{$photos[0]}ZZZ.jpg 1920 1080") + (array) get_option('aat_film_stills'));
-same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$photos[0]}ZZZ.jpg", 1920), 'The page of a film keeps the photo that it has');
+update_option('aat_film_stills', array('tt0000002' => "/{$no_frames[0]}ZZZ.jpg 1920 1080") + (array) get_option('aat_film_stills'));
+same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$no_frames[0]}ZZZ.jpg", 1920), 'The page of a film keeps the photo that it has');
 same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $bare)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show it');
 foreach ($scenes as $film => $races) {
     foreach ($races as $race => $scene) {
@@ -178,6 +194,6 @@ foreach ($scenes as $film => $races) {
 }
 same(array_map(array('AAT_Film_Stills', 'song'), array("Let's Hear It For The Boy", 'Audition (The Fools Who Dream)', 'Belle', '')), array('let-s-hear-it-for-the-boy', 'audition-the-fools-who-dream', 'belle', ''), 'The name of a song in the list');
 
-same(array(count($photos), preg_grep('~^(\w{8}|tt\d{7,9})$~', $photos, PREG_GREP_INVERT)), array(count(array_unique($photos)), array()), 'Each photo stands in the list one time, by the start of its name or by its film');
+same(array(count($no_frames), preg_grep('~^(\w{8}|tt\d{7,9})$~', $no_frames, PREG_GREP_INVERT)), array(count(array_unique($no_frames)), array()), 'Each photo stands in the list one time, by the start of its name or by its film');
 
 echo "Film stills: $checks checks passed.\n";

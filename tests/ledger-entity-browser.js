@@ -925,6 +925,18 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('no scene of another film stays beside a poster that does not arrive, also in the middle of a change', async () => {
+        const { page, data, pass, rest, stands, done } = await open(MIXED, { phone: true, still: false, broken: url => !isStill(url) });
+        const index = data.scenes.findIndex((key, i) => i > 1 && key && !data.stills[key] && data.stills[data.scenes[i - 1]]);
+        await page.locator('[data-llv-go]').nth(index - 1).tap();
+        await stands(index - 1); // Now it opens over the first scene, and both stand there.
+        await page.locator('[data-llv-go]').nth(index).tap();
+        await pass(950);
+        await rest();
+        await page.waitForFunction(() => !document.querySelector('.llv-show__scene'));
+        await done();
+    });
+
     test('no name is divided, and 5 faces fit a phone', async () => {
         for (const id of [TITANIC, STREEP, STUDIO]) {
             const { page, count, go, done } = await open(id, { phone: true });

@@ -46,6 +46,7 @@ class Academy_Awards_Table {
     public static function get_instance() { static $instance; return $instance ??= new self(); }
     public function get_dataset_stamp() { return get_option('aat_dataset_stamp', 'fixture00000'); }
     public function get_label_rules_state() { return 'l2'; }
+    public function get_hub_page_note($hub) { return ''; }
     public function get_entity_base_slug() { return 'oscars'; }
     public function get_entity_base_url() { return defined('AAT_TEST_BASE') ? AAT_TEST_BASE : 'https://example.test/oscars/'; }
     public function get_ceremony_url($n) { return $this->get_entity_base_url() . 'ceremony/' . (int) $n . '/'; }

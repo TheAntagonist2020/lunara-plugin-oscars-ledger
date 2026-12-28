@@ -109,7 +109,7 @@ run_route('unrelated query', '', array(), array('view'=>'table'), array());
 run_route('portal landing', '', array('post_name'=>'oscars'), array(), $base);
 run_route('portal explorer', '', array('post_name'=>'oscars'), array('view'=>'table'), $table);
 run_route('assigned portal', '', array('template'=>'page-oscars.php'), array('view'=>'table'), $table);
-// The page of a film, a person or a company has a sheet of its own (2.20.0), and no table.
+// The page of a film, a person or a company has a sheet of its own (2.25.0), and no table.
 foreach (array('title', 'name', 'company') as $entity) {
     foreach (array(array(), array('view'=>'table')) as $query) run_route("$entity " . json_encode($query), '', array('aat_entity'=>$entity,'aat_entity_id'=>'record'), $query, array('aat-ledger-entity'));
 }

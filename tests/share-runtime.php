@@ -103,6 +103,27 @@ same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000
 same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000001')), 2), array($cdn . '201' . $whole, 'Anna One'), 'A portrait comes before the still of a film');
 same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '97')), 2), $latest, 'A film without a still keeps its poster');
 
+/* ---- A film with chosen scenes, and one of which there are only photos -------------- */
+
+$scenes = require $root . '/data/film-scenes.php';
+$frames = require $root . '/data/film-frames.php';
+$frame = function ($film) use ($frames) { return strtok($frames[$film] ?? '', ' '); };
+$chosen = array_filter($scenes, function ($of) use ($frame) { return isset($of['best-picture'], $of['cinematography']); });
+$chosen = key(array_filter($chosen, function ($of, $film) use ($frame) { return count(array_unique(array(strtok($of['best-picture'], ' '), strtok($of['cinematography'], ' '), $frame($film), ''))) === 4; }, ARRAY_FILTER_USE_BOTH));
+$bare = key(array_filter(preg_grep('/ photo$/', require $root . '/data/film-stills.php'), function ($still, $film) use ($frames) { return ($frames[$film] ?? '') === ''; }, ARRAY_FILTER_USE_BOTH));
+$row(99, 'BEST PICTURE', 'The Chosen', $chosen, 'A Studio', 'co0000001', 1);
+$row(99, 'CINEMATOGRAPHY', 'The Chosen', $chosen, 'Ben Two', 'nm0000002', 1);
+$row(100, 'BEST PICTURE', 'The Bare', $bare, 'A Studio', 'co0000001', 1);
+$build->invoke($plugin);
+$plugin->set_poster_attachment_id($bare, 105, 'test');
+$still_of = function ($path) { return array('https://image.tmdb.org/t/p/w1280' . $path . '?resize=1200,630', 'Still from The Chosen'); };
+same(array_slice(shared(array('aat_hub' => 'category', 'aat_hub_id' => 'cinematography')), 2), $still_of(strtok($scenes[$chosen]['cinematography'], ' ')), 'A race has the scene that its page opens with');
+same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '99')), 2), $still_of(strtok($scenes[$chosen]['best-picture'], ' ')), 'A ceremony has the scene of its Best Picture');
+same(array_slice(shared(array('aat_entity' => 'title', 'aat_entity_id' => $chosen)), 2), $still_of($frame($chosen)), 'A film has the frame that stands for all of it');
+$poster = array($cdn . '105' . $whole, 'Poster of The Bare');
+same(array_slice(shared(array('aat_entity' => 'title', 'aat_entity_id' => $bare)), 2), $poster, 'A photo from the set is no scene, so the whole poster stands there');
+same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '100')), 2), $poster, 'On the page of its ceremony, too');
+
 /* ---- The rest of the site ------------------------------------------------------- */
 
 same(shared(array()), array('Lunara Film', 'https://example.test/', 'logo.png', ''), 'Another page of the site keeps what it has');

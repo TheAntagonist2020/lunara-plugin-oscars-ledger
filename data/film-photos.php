@@ -83,6 +83,7 @@ return array(
     '7WwFqPaI', // The Apartment
     'u1wPpgb0', // Ape and Super-Ape
     '32zua2oK', // Apollo 13
+    'azQ8QiXN', // Apollo 13
     'jNxdiC31', // Apollo 13
     '3LbJ68Ku', // Appointment for Love
     'hHfJbM4W', // April Love
@@ -290,6 +291,8 @@ return array(
     '12QRT9hz', // Chances Are
     'tg4zelLw', // Chang
     'bIbUQUJG', // A Change Of Heart
+    'gcMJ8Bqx', // Changeling
+    't3juhhXz', // Chaplin
     'vi24cJ9T', // Chapter Two
     '7k6VuqGQ', // Charlie Wilson's War
     'tt1579361', // Chasing Ice
@@ -322,6 +325,7 @@ return array(
     'saESlYST', // Close
     'u9ZLyLvq', // Close Encounters of the Third Kind
     'a19BZX1H', // Close to Eden
+    '1mrAJ2iP', // Closer
     'Aa4UDJWV', // Coal Miner's Daughter
     'kZkk6iLv', // Coco before Chanel
     'gSYtHsQF', // Cold Mountain
@@ -368,6 +372,7 @@ return array(
     'm3zGXY61', // Curse of the Golden Flower
     '4pDQwWqf', // Cutie and the Boxer
     'cfDQh8ST', // Cyrano
+    '2FLIYz6D', // Cyrano de Bergerac
     'bM1LjObz', // Daddy Long Legs
     'aDHXSz4U', // Daens
     'jITuPW8z', // Damage
@@ -425,6 +430,8 @@ return array(
     '8v9UL4hL', // The Diving Bell and the Butterfly
     'xYlUSMha', // Divorce American Style
     'mqpkBRJD', // Divorce--Italian Style
+    'kaBBpn8h', // Doctor Dolittle
+    'buhW5eBD', // Dog Day Afternoon
     'hiSC94dJ', // Dogtooth
     'n0myhaTa', // The Dolly Sisters
     'wzKoLtJj', // Dolphins
@@ -463,6 +470,7 @@ return array(
     'sRx1eyBP', // Elizabeth: The Golden Age
     'mGTTk3v3', // Elling
     'dJms3v0j', // Elton John: Never Too Late
+    '14yIcQXZ', // Elvis
     '53jBHbD3', // Elvis
     'u7BmW70A', // Elvis
     '86dggq0T', // Emilia Pérez
@@ -487,6 +495,7 @@ return array(
     'jMO1iczt', // Eurovision Song Contest: The Story of Fire Saga
     'yfmnrdhI', // Every Day's a Holiday
     't6tLfIFU', // Everybody Famous!
+    '8cF3YlPk', // Everything Everywhere All at Once
     'lI8L36rp', // Everything Everywhere All at Once
     '47viQLxV', // Evil
     '3Ui7yOeX', // Ex Machina
@@ -610,6 +619,7 @@ return array(
     'pk1y03CN', // A Girl in the River: The Price of Forgiveness
     'tuiupUeJ', // Girl with a Pearl Earring
     'hND7xAax', // Gladiator
+    'xN7fdfis', // Gladiator
     'qzmf50Pf', // The Glass Cell
     'tt2049586', // Glen Campbell...I'll Be Me
     'duFTkzvs', // The Glenn Miller Story
@@ -785,6 +795,7 @@ return array(
     'vGq5ruar', // The Imitation Game
     'stIYs3ak', // Imitation of Life
     '93HAE9MA', // Immortal Love
+    'iDPSnb0v', // In & Out
     'tt1340107', // In a Better World
     'uJHm54Z8', // In America
     'xNsUJNkS', // In Beaver Valley
@@ -874,6 +885,7 @@ return array(
     's9C9dEhP', // The King and I
     'xQOIS7su', // The King and I
     'tTz4LwqW', // King Gimp
+    'h20NPpYT', // King Kong
     'jlKgdOMS', // King Kong
     'to2rtJAg', // King of Burlesque
     '3x551P54', // King Richard
@@ -899,7 +911,9 @@ return array(
     'ksJxZXQ6', // La Cucaracha
     'a9LiutuS', // La Grande Olimpiade (Olympic Games 1960)
     '5j5heSSR', // La La Land
+    'h2dwFHdN', // La La Land
     'tiOy4tAl', // La La Land
+    'zFJ9zFTQ', // La La Land
     'dWZjM9PX', // La Strada
     'uXyGtN3X', // La Strada
     'zvzmr0qt', // La Strada
@@ -977,6 +991,7 @@ return array(
     'k14FKUpg', // The Lord of the Rings: The Fellowship of the Ring
     'pJab3RFS', // Los Tarantos
     'n12ebYU8', // The Lost Daughter
+    'SHK6Vqqa', // Lost in Translation
     'rt4wkaBe', // The Lost Patrol
     '7gvyhU0E', // The Loud Mouth
     '9At2IWjp', // Louisa
@@ -1015,6 +1030,7 @@ return array(
     'kVzP2Hju', // Mahogany
     'xwB52YAB', // A Majority of One
     'nozbqUjV', // Make a Wish
+    '2kcem95W', // Malcolm X
     'oDpOmx8t', // Malcolm X
     'nXGwMxT0', // The Maltese Falcon
     'fpnGP9d0', // The Mambo Kings
@@ -1065,8 +1081,11 @@ return array(
     '1wAWFn55', // Milk
     'oBKwqLGI', // Milk
     'tffrbnKl', // Min and Bill
+    'sthDtZfs', // Minari
+    'xYUAgerC', // Minari
     'ukHjJHZ4', // Minstrel Man
     '2dQPQ6MX', // Miracle of Fatima
+    '5bvQEihH', // The Miracle Worker
     '29f4MK68', // The Mirror Has Two Faces
     '5OMMPh1W', // Miss Sadie Thompson
     'bRU32apz', // Mission to Moscow
@@ -1081,6 +1100,7 @@ return array(
     '4gaCw0l9', // Moneyball
     'm50btvve', // Mongol
     'qjsFuAlp', // Monsieur Vincent
+    'e0hJEios', // Monsters, Inc.
     'ze8BvkZ9', // The Moon and Sixpence
     '6o6hr98v', // The Moon Is Blue
     'oPgVoqxf', // Moonlight
@@ -1378,6 +1398,7 @@ return array(
     '7jyGyVB7', // Saving Mr. Banks
     '4Ffzjf00', // Say A Pray'r For The Boys Over There
     'glgJ6XcT', // Say One for Me
+    'iZxZeUOZ', // Sayonara
     'rJePnjeU', // Scared Straight!
     'k0b3YNvv', // Scent of a Woman
     'rOcGMtqh', // Schindler's List
@@ -1404,6 +1425,7 @@ return array(
     'f9SoRyh5', // Sentimental Value
     '1hyfCogE', // Serengeti Shall Not Die
     '6P6YdvJs', // The Sessions
+    '5txjczbN', // Seven Brides for Seven Brothers
     '2Y6cQJRD', // Seven Days to Noon
     'As0dCIen', // The Seven Little Foys
     'g6iZoAvf', // The Seventh Cross
@@ -1474,8 +1496,10 @@ return array(
     'ybIWxsom', // The Sound of Music
     'xWcLHR41', // Sounder
     'qVgP6MDP', // The Southerner
+    'vUPyF8bH', // Space Cowboys
     'xBYX7aJf', // Speaking in Strings
     '6NfwgI1e', // Speedy
+    'coDwaiWQ', // Spider-Man
     'iKqvN3xy', // Spielzeugland (Toyland)
     'rw8TvshD', // Spielzeugland (Toyland)
     'nvz6Bu17', // Splash
@@ -1576,6 +1600,7 @@ return array(
     '34drX01P', // There Will Be Blood
     '3syvlYWP', // There Will Be Blood
     '50x22eJk', // There Will Be Blood
+    'pdVjObLw', // There Will Be Blood
     'vftCvkrJ', // There Will Be Blood
     'aI1ah2uV', // There's No Business Like Show Business
     'g4AuPfmR', // They Knew What They Wanted
@@ -1636,6 +1661,7 @@ return array(
     'exUWvuSY', // Transamerica
     'dbc6CfOQ', // Transatlantic
     'x0XsB1gK', // Transatlantic
+    'eCoQVARw', // A Tree Grows in Brooklyn
     'yCDSn2dO', // A Tree Grows in Brooklyn
     'lGviXxaR', // Trees and Jamaica Daddy
     'qoNihbuF', // The Trespasser
@@ -1720,12 +1746,14 @@ return array(
     'eete5ZAa', // WALL-E
     'iEvoEubF', // WALL-E
     'x7O7oJO7', // WALL-E
+    'a6MImmLQ', // Wallace & Gromit in The Curse of the Were-Rabbit
     '9v4FFiDL', // Walls of Fire
     'f7jFQuq0', // Walter Wanger's Vogues of 1938
     'cMoiIk3t', // Waltz with Bashir
     'dBkJwhX1', // A War
     'z6s3xbUr', // The War against Mrs. Hadley
     '5Vnbut9T', // The War at Home
+    'rGPa3Xw3', // War of the Worlds
     'hnkdrpKq', // War Witch
     'tt6195494', // Watani: My Homeland
     'vR6sKvMl', // Watch on the Rhine
@@ -1765,6 +1793,7 @@ return array(
     'twa5pQHu', // White Shadows in the South Seas
     'dE4eduoQ', // White Wilderness
     'z1XAbjjN', // White Wilderness
+    'gSToqLil', // Who Framed Roger Rabbit
     'pK01OD00', // Who Framed Roger Rabbit
     'va2vlu2T', // Who Framed Roger Rabbit
     'yZmPcOpE', // Why Girls Leave Home
@@ -1812,6 +1841,7 @@ return array(
     'i2QBsaHb', // The Young Victoria
     'iKTeIaZg', // Young Winston
     '8x6zXxcd', // Youth on Parade
+    'dyvH4aM9', // Z
     '8QFuCy9f', // Zelary
     'oCC3rScc', // Zelig
     '3aKs5sru', // Zus & Zo

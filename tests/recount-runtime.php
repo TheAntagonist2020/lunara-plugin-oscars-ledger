@@ -6,10 +6,13 @@
  *
  * The live site stores a database version ahead of the plugin's, so the rest of the
  * update never runs there. In 2.14.1 the new counts stayed away for that reason.
+ * On a site without such a number the first request after an update does all of it.
  */
 
 $root = dirname(__DIR__);
 require __DIR__ . '/fixtures/ledger-plugin.php';
+function load_plugin_textdomain($domain, $old = false, $folder = '') { return true; }
+function get_page_by_path($path) { return null; }
 
 $checks = 0;
 function same($actual, $wanted, $message) {
@@ -164,6 +167,16 @@ same((int) $wpdb->get_var('SELECT COUNT(*) FROM wp_aat_award_facts'), $rows - 1,
 $wpdb->refuses = 0;
 $build->invoke($plugin);
 same(array(tables() === $right, get_option('aat_reporting_insert_failures')), array(true, false), 'The next rebuild writes it and clears the report');
+
+/* ---- A database version behind the plugin's, as on a site without that number --- */
+
+list($GLOBALS['rewrites'], $GLOBALS['flushes'], $GLOBALS['options']['aat_rewrite_version']) = array(array(), 0, '2.0.0');
+update_option('aat_db_version', '2.0.0');
+do_action('plugins_loaded');
+same(array(get_option('aat_db_version'), $GLOBALS['rewrites'], $GLOBALS['flushes']), array(AAT_VERSION, array(), 0), 'The first request brings the tables up to date, and no address: WordPress has no list of addresses yet, so a rule would end the request');
+same(tables(), $right, 'The tables are right');
+$plugin->init();
+same(array(count($GLOBALS['rewrites']) > 0, $GLOBALS['flushes'], get_option('aat_rewrite_version')), array(true, 1, AAT_VERSION), 'The addresses are new as soon as WordPress can take them');
 
 $pdo->exec('DELETE FROM wp_academy_awards');
 $build->invoke($plugin);

@@ -73,7 +73,7 @@ $mixed = require dirname(__DIR__) . '/data/still-colors.php';
 $check(!preg_grep('/^[\w-]{58}$/', $mixed, PREG_GREP_INVERT), 'The code of a scene has 58 letters');
 $held = require dirname(__DIR__) . '/data/scene-places.php'; // The first 8 letters of a scene => where a narrow box holds it, in percent from the left.
 $check($held && !array_filter($held, function ($place) { return !is_int($place) || $place < 0 || $place > 100 || $place === 50; }), 'The place of a scene is a percent, and one in the middle needs no line');
-$files = array_map(function ($still) { return substr($still, 1, 8); }, array_filter(array_merge(array_values($chosen), array_map(function ($row) { return explode(' ', $row)[1]; }, array_values($of_awards)), ...array_map('array_values', array_values($of_races)))));
+$files = array_map(function ($still) { return substr($still, 1, 8); }, array_merge(array_map(function ($row) { return explode(' ', $row)[1]; }, array_values($of_awards)), ...array_map('array_values', array_values($of_races))));
 $photos = require dirname(__DIR__) . '/data/film-photos.php';
 $is_photo = array_fill_keys($photos, true);
 $file_of = function ($id) { return Academy_Awards_Table::$posters[$id] ?? Academy_Awards_Table::$portraits[$id] ?? 0; }; // The poster of a film or the portrait of a person.
@@ -81,7 +81,7 @@ $check(!array_diff($files, array_map('strval', array_keys($mixed))), 'A chosen s
 
 /** Where the scene of a film is at TMDB, for each of its winners that night: the one chosen for that person or for the race, else a frame of the film. A film can have none, and a photo from the set is none. */
 $scenes_of = function ($film, $slug, $night) use ($chosen, $frames, $of_races, $is_photo) {
-    $scene = function ($still) use ($is_photo) { return $still === '' || isset($is_photo[substr($still, 1, 8)]) ? '' : explode(' ', $still)[0]; };
+    $scene = function ($still) use ($is_photo) { return $still === '' || substr($still, -6) === ' photo' || isset($is_photo[substr($still, 1, 8)]) ? '' : explode(' ', $still)[0]; };
     $frame = $scene($frames[$film] ?? $chosen[$film] ?? $GLOBALS['options'][AAT_Film_Stills::STILLS][$film] ?? '');
     $won = array_filter($night, function ($row) use ($film) { return (int) $row['winner'] === 1 && in_array($film, $row['films'], true); });
     return array_filter(array_map(function ($row) use ($film, $slug, $frame, $of_races, $scene) {
@@ -237,6 +237,7 @@ foreach ($rows as $slug => $nights) {
                 $check(isset($data['stills'][$key]), "$slug, ceremony $ceremony: the scene has an address");
                 $file = strtok((string) (is_string($data['stills'][$key]) ? $data['stills'][$key] : ''), ' ');
                 $check(($data['colors'][$key] ?? '') === ($mixed[substr($file, 1, 8)] ?? ''), "$slug, ceremony $ceremony: until the scene is there, its own colors stand in its place");
+                $check(isset($mixed[substr($file, 1, 8)]) || !in_array($file, array(strtok($frames[$still] ?? '', ' '), strtok($chosen[$still] ?? '', ' ')), true), "$slug, ceremony $ceremony: the scene $file has no colors yet. Run tests/tools/still-colors/mix.py");
                 $check(($data['places'][$key] ?? 50) === ($held[substr($file, 1, 8)] ?? 50), "$slug, ceremony $ceremony: the stage holds the scene at its main point");
                 $credit = $texts($page, ".//p[{$has('llv-year__scene')}]", $year);
                 $check($credit || in_array($file, $scenes_of($still, $slug, $nights[$ceremony]), true), "$slug, ceremony $ceremony: the stage shows $file, not the scene of this winner");

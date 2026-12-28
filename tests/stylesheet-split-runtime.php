@@ -3,7 +3,7 @@
  * The 2.8.29 stylesheet split, measured on the real files and the production route map.
  *
  * Two sheets hold the rules of the older pages: ledger-base.css (every one of them) and ledger-table.css (the
- * sortable ledger and the trackers). A page of the ledger itself has a sheet of its own (2.18.0 to 2.20.0).
+ * sortable ledger and the trackers). A page of the ledger itself has a sheet of its own (2.18.0 to 2.25.0).
  * This test proves the properties the split depends on:
  *   - every rule lives in exactly one sheet, and the base sheet carries the variables and keyframes;
  *   - every selector in a kind sheet is anchored: it carries a class that only that kind's templates
