@@ -242,7 +242,7 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('nothing stands behind the camera of a phone that lies on its side', async () => {
         for (const id of slow ? [TITANIC, STREEP] : [TITANIC, STREEP, WILLIAMS, ONE_STILL, ONE_NOMINATION, POSTER, BARE, HONOR, STUDIO, REMARK, FACT]) {
-            for (const [width, height] of slow ? [[874, 292]] : [[874, 292], [956, 320]]) {
+            for (const [width, height] of slow ? [[874, 292], [844, 340]] : [[874, 292], [956, 320], [844, 340]]) {
                 const { page, count, go, done } = await open(id, { phone: true, width, height, camera: CAMERA });
                 for (const index of count > 1 ? [0, 1] : [0]) {
                     if (index) await go(index);
@@ -253,9 +253,47 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
     });
 
+    test('a phone on its side shows nearly the whole scene, with the words beside it', async () => {
+        for (const id of [TITANIC, STREEP, ONE_NOMINATION]) {
+            for (const [width, height] of [[667, 331], [740, 320], [844, 340], [956, 320]]) {
+                const { page, done } = await open(id, { phone: true, width, height });
+                const [scene, words, shows, above] = await page.evaluate(() => {
+                    const img = document.querySelector('.llv-show__scene .llv-show__still'), box = img.closest('.llv-show__scene').getBoundingClientRect(), own = img.getBoundingClientRect(), high = own.width * 9 / 16;
+                    const top = (own.height - high) * parseFloat(getComputedStyle(img).objectPosition.split(' ')[1]) / 100; // The upper edge of the whole picture, from the box of its image.
+                    return [box, document.querySelector('.llv-nom:not([hidden]) .llv-nom__words').getBoundingClientRect(), Math.min(box.height, high) / high, (box.top - own.top - top) / high];
+                });
+                assert.ok(shows > .55 && above < .1, `${id}, ${width}x${height}: ${Math.round(shows * 100)} % of the height shows, and ${Math.round(above * 100)} % is cut above it`);
+                assert.ok(words.top < scene.bottom && words.right < scene.left + scene.width * .4, `${id}, ${width}x${height}: the words stand beside the scene, not below it`);
+                await done();
+            }
+        }
+    });
+
+    test('a small card shows the main thing of its scene: a face, or the ship', async () => {
+        const points = Object.fromEntries(Array.from(fs.readFileSync(path.join(root, 'data/scene-points.php'), 'utf8').matchAll(/^ {4}'(\w{8})' => (\d+),/gm), line => [line[1], Number(line[2]) / 100]));
+        for (const size of [{ phone: true }, {}]) {
+            const { page, count, go, done } = await open(TITANIC, size), far = [];
+            for (let index = 0; index < count; index++) {
+                await go(index);
+                const cards = await page.evaluate(() => Array.from(document.querySelectorAll('.llv-reel__slice img, .llv-nom:not([hidden]) .llv-band__picture img:not(.is-upright)')).map(img => {
+                    const box = img.getBoundingClientRect(), shows = Math.min(1, box.width / (box.height * 16 / 9));
+                    return [(img.currentSrc || img.src).split('/').pop().slice(0, 8), shows, (1 - shows) * parseFloat(getComputedStyle(img).objectPosition) / 100];
+                }));
+                assert.ok(cards.length >= count);
+                for (const [file, shows, from] of cards) {
+                    const main = points[file] || .5;
+                    assert.ok(main > from && main < from + shows, `${file}: the main thing stands at ${main}, and the card shows ${from.toFixed(2)} to ${(from + shows).toFixed(2)}`);
+                    if (main < (1 - shows) / 2 || main > (1 + shows) / 2) far.push(file);
+                }
+            }
+            assert.ok(far.length > 5, `The middle of a scene does not hold them all: ${far.length}`);
+            await done();
+        }
+    });
+
     test('the words are clear, also beside a scene that is completely white', async () => {
         for (const id of [TITANIC, STREEP]) {
-            for (const [width, height] of [[1280, 800], [874, 292]]) {
+            for (const [width, height] of [[1280, 800], [874, 292], [667, 331]]) {
                 const { page, count, go, done } = await open(id, { phone: height < 400, width, height, camera: height < 400 ? CAMERA : 0, scenes: '#ffffff' }), ends = [];
                 // The lines that go farthest into the scene are the test.
                 for (let index = 0; index < count; index++) {
@@ -377,8 +415,8 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
 
     test('every nomination has room for its words, on a phone and on a computer', async () => {
         for (const id of [TITANIC, STREEP, ONE_STILL, REMARK, HONOR, FACELESS]) {
-            for (const [width, height] of slow ? [[390, 664]] : [[320, 568], [390, 664], [874, 292], [1024, 700], [1366, 620]]) {
-                const { page, count, done } = await open(id, { phone: width < 760, width, height });
+            for (const [width, height] of slow ? [[390, 664], [667, 331]] : [[320, 568], [390, 664], [667, 331], [844, 340], [874, 292], [1024, 700], [1366, 620]]) {
+                const { page, count, done } = await open(id, { phone: width < 760 || height < 400, width, height });
                 for (let index = 0; index < count; index++) {
                     await page.evaluate(index => document.querySelectorAll('[data-llv-nom]').forEach((nom, i) => { nom.hidden = i !== index; }), index);
                     assert.deepEqual(await faults(page), [], `${id}, ${width}x${height}, nomination ${index}`);
@@ -993,6 +1031,16 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
                 assert.deepEqual(small, [], `${id}, ${JSON.stringify(size)}`);
                 await done();
             }
+        }
+    });
+
+    test('an address that is not in the ledger leads on, with a button that is easy to read', async () => {
+        for (const [fixture, id] of [['entity', 'tt0000000'], ['category', 'no-such-race'], ['ceremony', '999']]) {
+            const html = JSON.parse(execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, `fixtures/ledger-${fixture}.php`), id], { encoding: 'utf8' }))[id];
+            const page = await browser.newPage();
+            await page.setContent(`<!doctype html><html lang="en"><head><style>${base}${css}${themeLinks}</style></head><body><main>${html}</main></body></html>`);
+            assert.deepEqual(await faint(page, '.llv-actions .llv-button:not(:has(*)), .llv-actions .llv-button *'), [], fixture);
+            await page.close();
         }
     });
 

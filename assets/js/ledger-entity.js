@@ -118,7 +118,7 @@
             });
         }
 
-        const phone = window.matchMedia('(max-width: 860px)');
+        const phone = window.matchMedia('(max-width: 599px), (max-width: 860px) and (min-height: 461px)'); // On its side a phone has the wide stage.
         const isPoster = function (key) { return !!key && !data.stills[key]; }; // Of some films only the poster is known.
         const loaded = new Map(); // key => promise
         const here = new Map();   // key => picture

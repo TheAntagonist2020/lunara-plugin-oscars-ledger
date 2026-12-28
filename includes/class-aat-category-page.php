@@ -1206,6 +1206,6 @@ final class AAT_Category_Page extends AAT_Record_Page {
         nocache_headers();
         return '<div class="llv-page llv-category"><section class="llv"><div class="llv-head"><h1 class="llv-title">' . esc_html($canonical === '' ? 'This race is not in the ledger' : AAT_Read_API::category_name($canonical)) . '</h1>'
             . '<p class="llv-dek">' . esc_html($canonical === '' ? 'The ledger holds every race of the Academy Awards so far.' : 'The ledger is being updated. Please try again in a few minutes.') . '</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_categories_index_url()) . '">All races</a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_categories_index_url()) . '"><span>All races</span></a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
     }
 }

@@ -402,7 +402,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
      * nobody sees the difference, and the file has half of the weight. `density` in ledger-entity.js does the same.
      */
     private static function sizes($phone, $wide) {
-        return "(max-width: 860px) and (min-resolution: 2.5dppx) calc($phone / 1.5), (max-width: 860px) $phone, (min-resolution: 2.5dppx) calc($wide / 1.5), $wide";
+        $line = '(max-width: 860px) and (min-height: 461px)'; // A phone on its side has the wide stage.
+        return "$line and (min-resolution: 2.5dppx) calc($phone / 1.5), $line $phone, (max-width: 599px) and (min-resolution: 2.5dppx) calc($phone / 1.5), (max-width: 599px) $phone, (min-resolution: 2.5dppx) calc($wide / 1.5), $wide";
     }
 
     /** The portrait of a person or the poster of a film. The one at the head of the page does not wait. */
@@ -696,7 +697,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                     $sources[] = esc_url($url) . ' ' . $width . 'w';
                 }
             }
-            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::sizes('108vw', 'max(74vw, 104vh)') . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 28%') . '>';
+            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::sizes('108vw', 'max(74vw, 104vh)') . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 20%') . '>';
         }
         return '';
     }
@@ -1095,6 +1096,6 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         nocache_headers();
         return '<div class="llv-page llv-entity"><section class="llv"><div class="llv-head"><h1 class="llv-title">This page is not in the ledger</h1>'
             . '<p class="llv-dek">The ledger holds every film and person with an Oscar nomination so far.</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_database_url()) . '">Search the ledger</a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_database_url()) . '"><span>Search the ledger</span></a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
     }
 }

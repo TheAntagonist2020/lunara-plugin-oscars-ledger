@@ -115,7 +115,7 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 28%;
+    object-position: 50% 20%; /* A low screen cuts the height. Measured with 2,848 faces: here it cuts the fewest. */
 }
 
 /* A little larger than its screen: many frames of a film have a thin edge that is black or light. */
@@ -883,9 +883,9 @@
     font-size: 0.9375rem;
 }
 
-/* The phone: the scene over the full width, the strip below it, and then the words. */
+/* The phone: the scene over the full width, the strip below it, and then the words. ledger-entity.js knows the same line. */
 
-@media (max-width: 860px) {
+@media (max-width: 599px), (max-width: 860px) and (min-height: 461px) {
     .llv.llv-show,
     .llv.llv-show.is-single {
         --header: 67px;
@@ -1062,7 +1062,7 @@
 }
 
 /* A phone on its side: the scene and the strip fill the screen when the header is gone. */
-@media (min-width: 861px) and (max-height: 460px) {
+@media (min-width: 600px) and (max-height: 460px) {
     .llv.llv-show,
     .llv.llv-show.is-single {
         --strip: 62px;
@@ -1075,6 +1075,10 @@
         padding-top: 2px;
     }
 
+    .llv-entity .llv-trail a {
+        font-size: clamp(0.82rem, 0.2rem + 1.5vw, 1rem); /* The night of a film ends before a light scene begins. */
+    }
+
     .llv-show__face {
         width: 68px;
         margin-top: 8px;
@@ -1082,6 +1086,15 @@
 
     .llv .llv-show__head .llv-title {
         font-size: 1.9rem;
+    }
+
+    .llv .llv-show__head .llv-title.is-long {
+        font-size: 1.6rem;
+    }
+
+    .llv .llv-show__head .llv-title.is-endless {
+        font-size: 1.25rem;
+        line-height: 1.16;
     }
 
     .llv .llv-show__tally {
@@ -1093,13 +1106,40 @@
     }
 
     .llv-nom__words {
-        padding-top: 4px;
+        padding-top: 10px;
         padding-bottom: 10px;
     }
 
     .llv-nom__words .llv-nom__faces,
     .llv-reel__label {
         display: none;
+    }
+}
+
+@media (min-width: 600px) and (max-width: 760px) and (max-height: 460px) {
+    .llv.llv-show,
+    .llv.llv-show.is-single {
+        --words: 46%;
+    }
+
+    .llv-entity .llv-trail {
+        gap: 0 20px;
+    }
+
+    .llv-show__face {
+        width: 56px;
+    }
+
+    .llv .llv-show__head .llv-title {
+        font-size: 1.6rem;
+    }
+
+    .llv .llv-show__head .llv-title.is-long:not(.is-endless) {
+        font-size: 1.45rem;
+    }
+
+    .llv .llv-nom__title {
+        font-size: 1.35rem;
     }
 }
 
@@ -1147,7 +1187,7 @@
 }
 
 /* Two pictures stand beside the words, as on the stage. */
-@media (min-width: 861px) {
+@media (min-width: 861px), (min-width: 600px) and (max-height: 460px) {
     .llv.is-fact.is-pair {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1225,7 +1265,7 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: var(--at, 50%) 28%;
+    object-position: var(--at, 50%) 20%;
 }
 
 .llv-duel__picture::after {

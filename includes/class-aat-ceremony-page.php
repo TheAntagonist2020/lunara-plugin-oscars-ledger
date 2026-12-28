@@ -689,6 +689,6 @@ final class AAT_Ceremony_Page extends AAT_Record_Page {
         nocache_headers();
         return '<div class="llv-page llv-ceremony"><section class="llv"><div class="llv-head"><h1 class="llv-title">' . esc_html($number < 1 ? 'This ceremony is not in the ledger' : self::plugin()->ordinal($number) . ' Academy Awards') . '</h1>'
             . '<p class="llv-dek">' . esc_html($number < 1 ? 'The ledger holds every Academy Awards ceremony so far.' : 'The ledger is being updated. Please try again in a few minutes.') . '</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '">All ceremonies</a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '"><span>All ceremonies</span></a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
     }
 }
