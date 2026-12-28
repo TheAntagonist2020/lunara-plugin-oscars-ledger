@@ -48,6 +48,17 @@ class AAT_Ledger_Media {
         'Samuel Goldwyn - United Artists' => 'tt0021549', // Whoopee!, nominated that same year (Wikipedia)
     );
 
+    /**
+     * TMDB has the photo of somebody else for these people, and the import took it: the one of Richard
+     * Hageman for John Leipold, and the one of Sammy Cahn for Saul Chaplin. The same photo stood on 2
+     * pages, and a wrong face is worse than none. Person => the picture that does not count. Another
+     * picture of the person does.
+     */
+    const NOT_THEM = array(
+        'nm0006000' => 104376, // Saul Chaplin
+        'nm0500506' => 104569, // John Leipold
+    );
+
     /** @var array Request-local answers, keyed by entity ID. */
     private static $memo = array();
     private static $portraits = null;
@@ -98,6 +109,9 @@ class AAT_Ledger_Media {
         $marked = $by_file = $by_words = array(); // The first one that knows a person counts, and in each the newest picture.
         foreach ((array) $rows as $row) {
             $id = (int) $row['id'];
+            if (in_array($id, self::NOT_THEM, true)) {
+                continue;
+            }
             $file = strtolower(basename((string) $row['file']));
             if ((string) $row['person'] !== '') {
                 $marked[strtolower($row['person'])] = $id;

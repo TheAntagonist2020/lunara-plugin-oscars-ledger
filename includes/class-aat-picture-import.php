@@ -66,6 +66,10 @@ final class AAT_Picture_Import {
             });
             $results = array_diff_key($results, self::by_eye());
             update_option(self::RESULTS, $results, false);
+            foreach (array_keys(AAT_Ledger_Media::NOT_THEM) as $person) { // 2.21.4: their page forgets the wrong face at once.
+                delete_transient('aat_person_profile_attachment_v2_' . $person);
+                AAT_Ledger_Media::forget($person);
+            }
         }
         // What came stays in the state until a run ends well.
         $state += array('round' => self::ROUND, 'tries' => array(), 'came' => array(), 'new' => 0);
@@ -371,7 +375,7 @@ final class AAT_Picture_Import {
             ORDER BY COALESCE(s.wins, 0) DESC, COALESCE(s.nominations, 0) DESC, COALESCE(s.last_ceremony, 0) DESC, e.entity_id ASC");
         $have = array_merge(
             (array) $wpdb->get_col("SELECT p.imdb_id FROM $posters p INNER JOIN {$wpdb->posts} a ON a.ID = p.attachment_id AND a.post_mime_type LIKE 'image/%'"),
-            array_keys(AAT_Ledger_Media::portraits())
+            array_keys(AAT_Ledger_Media::portraits() + AAT_Ledger_Media::NOT_THEM) // TMDB still offers the wrong face.
         );
         $ids = array_map('strtolower', $ids);
         // A film that only stands second in a row ("Anna Christie|Romance") has a poster, but no entity.

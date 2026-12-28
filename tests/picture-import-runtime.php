@@ -358,6 +358,18 @@ foreach (array($wrong, $framed, $twice, $made_up) as $number => $id) {
     $before[$id] = $small("$id-a-film-poster.jpg", 780);
     $film_page(921 + $number, $id, array($framed => 77, $twice => $earlier)[$id] ?? $before[$id]);
 }
+// 2 people have the photo of somebody else. For the second one an editor added the right photo.
+list($stranger, $corrected) = array_keys(AAT_Ledger_Media::NOT_THEM);
+foreach (AAT_Ledger_Media::NOT_THEM as $id => $picture) {
+    $row('Has One', 'tt0000001', 'The Person', $id);
+    $wpdb->insert('wp_posts', array('ID' => $picture, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image/jpeg', 'post_title' => 'The Person portrait', 'post_date' => '2026-12-26 19:00:00'));
+    foreach (array('_wp_attached_file' => "2026/12/$id-profile.jpg", '_aat_person_imdb_id' => $id, '_aat_person_portrait_source' => 'tmdb-person-profile') as $key => $value) {
+        update_post_meta($picture, $key, $value);
+    }
+    set_transient('aat_person_profile_attachment_v2_' . $id, array('attachment_id' => $picture));
+    $offer($id, 'person', $picture, "/$id.jpg", array("/$id.jpg" => 780)); // TMDB would send the same photo again.
+}
+$right = $small("$corrected-manual-profile.jpg", 780, 'manual-batch-upload');
 $build->invoke($plugin);
 update_option(AAT_Picture_Import::RESULTS, array($wrong => 'none larger', $made_up => $before[$made_up]) + get_option(AAT_Picture_Import::RESULTS));
 update_option(AAT_Picture_Import::STATE, array('round' => AAT_Picture_Import::ROUND - 1, 'done' => 1));
@@ -369,6 +381,14 @@ same(array($came[$wrong] > $before[$made_up], $came[$framed] > $before[$made_up]
 same(array_map(function ($id) { return (int) get_post_meta($id, '_thumbnail_id', true); }, array(921, 922, 923, 924)), array($came[$wrong], 77, $came[$twice], 0), 'The film page changes with it, also when it shows an earlier import, but not a picture that an editor chose there');
 same(array_intersect_key(get_option(AAT_Picture_Import::RESULTS), $before), array($wrong => $came[$wrong], $framed => $came[$framed], $made_up => 'none', $twice => $came[$twice]), 'The report says what came for them');
 same(next_run(), false, 'Nothing is planned after it');
+
+/* ---- The photo of somebody else ----------------------------------------------- */
+
+$profile = new ReflectionMethod($plugin, 'resolve_profile_attachment_for_person');
+$profile->setAccessible(true);
+same(array($profile->invoke($plugin, $stranger)['attachment_id'], AAT_Ledger_Media::for_id($stranger)), array(0, array()), 'The photo of somebody else does not count, and the page forgets it at once');
+same(AAT_Ledger_Media::shown($stranger)['film'], 'tt0000001', 'So a film of the person stands there');
+same(array($profile->invoke($plugin, $corrected)['attachment_id'], AAT_Ledger_Media::for_id($corrected)['attachment']), array($right, $right), 'The right photo of an editor counts');
 
 /* ---- What the pages show ------------------------------------------------------ */
 
