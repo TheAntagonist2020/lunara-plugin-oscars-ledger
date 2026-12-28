@@ -3238,6 +3238,7 @@ return array(
     'tt0435761' => '/dxQoQNNjMjR2joLg4sGtngGF3ms.jpg 3840 2160', // Toy Story 3 (2010)
     'tt1104001' => '/5AoaArQFDod9KtZ5PusCdVWu08b.jpg 1920 1080', // Tron: Legacy (2010)
     'tt1403865' => '/fuz1ISynmrfZZGNjzPN5b9w4D82.jpg 1450 816', // True Grit (2010)
+    'tt1465522' => '/kQwQhVreo91hsm45zGlESOiygak.jpg 1280 720', // Tucker and Dale vs. Evil (2010)
     'tt0477080' => '/tkR5PVD7VPU4s33cjpn5yoLf7SK.jpg 1920 1080 photo', // Unstoppable (2010)
     'tt1744887' => '/wb67BqAspIv0vZOaqaxbeVcOWtT.jpg 1508 848', // The Warriors of Qiugang (2010)
     'tt1268204' => '/trPmeJW25TFrejTNSXnLVpu64Fa.jpg 2048 1152', // Waste Land (2010)
