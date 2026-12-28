@@ -71,7 +71,8 @@ foreach (range(1, 9) as $number) {
 $row($picked, 'nm0000004');
 $row(key($photos), 'nm0000006', 0, 98); // Their newest film has only a photo of the set, and an older one has a frame.
 $row($picked, 'nm0000006', 0, 80);
-$row(key($photos), 'nm0000007');
+$row(key($photos), 'nm0000007', 1, 80); // It won for this person, and a newer film did not.
+$row($picked, 'nm0000007');
 $row($bare, 'nm0000005');
 $row('tt0000008', 'nm0000005', 0, 90);
 $row('tt0000006', 'nm0000001', 1, 98); // The newest win is a film without a still.
@@ -102,7 +103,8 @@ foreach (array_slice($photos, 0, 1) as $film => $choice) {
 same(array(AAT_Film_Stills::none($bare), AAT_Film_Stills::of($bare), AAT_Film_Stills::chosen($bare)), array(true, array(), array()), 'An empty row: the file of the library is only the art of the poster, so the film has no still');
 same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), AAT_Film_Stills::none('nm0000005')), array(false, false, false), 'All others can have one');
 same(AAT_Film_Stills::of('nm0000005'), $file('tt0000008', 603), 'A person stands beside the next film of theirs');
-same(array(AAT_Film_Stills::of('nm0000006'), AAT_Film_Stills::of('nm0000007')), array($by_eye, AAT_Film_Stills::of(key($photos))), 'A frame of an older film comes before a photo of the set, which counts only for a person without one');
+same(AAT_Film_Stills::of('nm0000006'), $by_eye, 'A frame of an older film comes before a photo of the set');
+same(AAT_Film_Stills::of('nm0000007'), AAT_Film_Stills::of(key($photos)), 'But not before the film that won for them');
 foreach (array_filter($chosen) as $film => $choice) {
     $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)( photo)?$~', $choice, $size) ? array_map('intval', array_slice($size, 1, 2)) : array(0, 0);
     if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
@@ -126,7 +128,7 @@ function next_run() {
 
 $silent = true;
 same(next_run(), 12, 'TMDB does not answer');
-same($asked, array('movie/tt0000006', 'movie/tt0000007', 'movie/tt0000001'), 'The most Oscars come first, and 3 questions without an answer end the run');
+same($asked, array('movie/tt0000006', 'movie/' . key($photos), 'movie/tt0000007'), 'The most Oscars come first, and 3 questions without an answer end the run');
 $silent = false;
 same(next_run(), 0, 'The next run asks for all of them');
 $often = array_count_values($asked);

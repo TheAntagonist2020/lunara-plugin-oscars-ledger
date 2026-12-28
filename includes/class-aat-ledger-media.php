@@ -189,17 +189,24 @@ class AAT_Ledger_Media {
         return self::stand_ins(array($id))[strtolower((string) $id)] ?? array();
     }
 
-    /** @return array ID => the films that the ledger credits to it, the best one first, else the known one. */
-    public static function films_of($ids) {
+    /**
+     * @param string[] $ids IMDb IDs of people and companies.
+     * @param string[] $won Gets the films that won for them.
+     * @return array ID => the films that the ledger credits to it, the best one first, else the known one.
+     */
+    public static function films_of($ids, &$won = array()) {
         global $wpdb;
         $films = array();
         foreach ((array) $wpdb->get_results($wpdb->prepare(
-            "SELECT n.entity_id AS id, f.film_entity_id AS film FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
+            "SELECT n.entity_id AS id, f.film_entity_id AS film, MAX(f.winner) AS won FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
             WHERE n.entity_id IN (" . implode(',', array_fill(0, count($ids), '%s')) . ") AND f.film_entity_id <> '' GROUP BY n.entity_id, f.film_entity_id
             ORDER BY MAX(f.winner) DESC, MAX(f.official) DESC, MAX(f.ceremony) DESC, f.film_entity_id ASC",
             $ids
         ), ARRAY_A) as $row) {
             $films[strtolower($row['id'])][] = $row['film'];
+            if ($row['won']) {
+                $won[] = $row['film'];
+            }
         }
         return $films + array_map(function ($film) { return array($film); }, array_intersect_key(self::KNOWN_FILMS, array_flip($ids)));
     }
