@@ -70,11 +70,12 @@ final class AAT_Film_Stills {
      * A row with the word "photo" at its end is no frame of the film. TMDB has only photos of the set
      * for it. The page of the film shows that photo, but a place that promises a scene does not get it.
      *
+     * @param bool $photo 2.21.2: true for the page of the film itself. There such a photo counts, too.
      * @return array As of(), or array() when nobody chose one.
      */
-    public static function chosen($film) {
+    public static function chosen($film, $photo = false) {
         $still = self::row($film);
-        return $still === '' || substr($still, -6) === ' photo' ? array() : self::at_tmdb($film, $still);
+        return $still === '' || (!$photo && substr($still, -6) === ' photo') ? array() : self::at_tmdb($film, $still);
     }
 
     /**

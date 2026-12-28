@@ -94,7 +94,7 @@ same(AAT_Film_Stills::of($picked), $by_eye, 'A still that was chosen by eye come
 same(AAT_Film_Stills::chosen($picked), $by_eye, 'Core asks for it alone, for the review of the film');
 foreach (array_slice($photos, 0, 1) as $film => $choice) {
     same(AAT_Film_Stills::chosen($film), array(), 'A photo of the set is no scene of the film');
-    same(AAT_Film_Stills::of($film)['url'], 'https://image.tmdb.org/t/p/original' . strtok($choice, ' '), 'But the page of that film shows it');
+    same(array(AAT_Film_Stills::chosen($film, true)['url'], AAT_Film_Stills::of($film)['url']), array_fill(0, 2, 'https://image.tmdb.org/t/p/original' . strtok($choice, ' ')), 'But the page of that film shows it');
 }
 same(array(AAT_Film_Stills::none($bare), AAT_Film_Stills::of($bare), AAT_Film_Stills::chosen($bare)), array(true, array(), array()), 'An empty row: the file of the library is only the art of the poster, so the film has no still');
 same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), AAT_Film_Stills::none('nm0000005')), array(false, false, false), 'All others can have one');
