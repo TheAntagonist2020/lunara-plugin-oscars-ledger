@@ -717,7 +717,7 @@ return array(
     'tt0038190' => '/fwBNUWzjeEHUJuUW2y1sLan8BN6.jpg 1920 1080', // A Tree Grows in Brooklyn (1945)
     'tt0037514' => '/xDyyookdyk3Lw8DnEwj5z1sj7ih.jpg 1460 821', // Anchors Aweigh (1945)
     'tt0036636' => '', // Belle of the Yukon (1945)
-    'tt0037547' => '/eURvXteC8fMPIoocHPpaSxyjp90.jpg 2030 1142', // Blood on the Sun (1945)
+    'tt0037547' => '/4Rn1u4wIkw5bA34zV5niXelovAO.jpg 2048 1152', // Blood on the Sun (1945)
     'tt0037557' => '/4xWlL5TI9aXngHuCcQ9pPJMiSg2.jpg 3840 2160', // Brewster's Millions (1945)
     'tt0036692' => '', // Can't Help Singing (1945)
     'tt0037575' => '', // Captain Eddie (1945)

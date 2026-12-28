@@ -239,7 +239,7 @@ return array(
     '6849cOD8' => 74, // A Thousand and One Nights (1945)
     'fwBNUWzj' => 72, // A Tree Grows in Brooklyn (1945)
     'xDyyookd' => 40, // Anchors Aweigh (1945)
-    'eURvXteC' => 46, // Blood on the Sun (1945)
+    '4Rn1u4wI' => 34, // Blood on the Sun (1945)
     '4xWlL5TI' => 30, // Brewster's Millions (1945)
     '5N91mth4' => 46, // Captain Kidd (1945)
     'fgpPaU9b' => 44, // Guest Wife (1945)
