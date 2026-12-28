@@ -763,6 +763,7 @@ return array(
     's9C9dEhP', // The King and I
     'xQOIS7su', // The King and I
     'tTz4LwqW', // King Gimp
+    'h20NPpYT', // King Kong
     'to2rtJAg', // King of Burlesque
     '3x551P54', // King Richard
     'ekSJi5Mp', // King Richard
@@ -932,6 +933,7 @@ return array(
     'tffrbnKl', // Min and Bill
     'ukHjJHZ4', // Minstrel Man
     '2dQPQ6MX', // Miracle of Fatima
+    '5bvQEihH', // The Miracle Worker
     '29f4MK68', // The Mirror Has Two Faces
     '5OMMPh1W', // Miss Sadie Thompson
     'bRU32apz', // Mission to Moscow
@@ -1482,6 +1484,7 @@ return array(
     'fhjL3eR0', // The Voorman Problem
     '5P9AiXHf', // Waldo Salt: A Screenwriter's Journey
     'iEvoEubF', // WALL-E
+    'a6MImmLQ', // Wallace & Gromit in The Curse of the Were-Rabbit
     'oAool2Hn', // Way Out West
     '8R82TxhO', // W.E.
     '7OB0g4bM', // Waikiki Wedding
@@ -1527,6 +1530,7 @@ return array(
     'twa5pQHu', // White Shadows in the South Seas
     'dE4eduoQ', // White Wilderness
     'z1XAbjjN', // White Wilderness
+    'gSToqLil', // Who Framed Roger Rabbit
     'va2vlu2T', // Who Framed Roger Rabbit
     'yZmPcOpE', // Why Girls Leave Home
     '9nCnOjdW', // The Wife

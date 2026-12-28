@@ -891,10 +891,10 @@ return array(
     'tt1285016' => array( // The Social Network
         'actor-in-a-leading-role nm0251986' => '/qaDCLzQQNZBoZPcTOVhT7U5l73J.jpg 1420',
         'directing' => '/c21XxHcTOWHKbjvPuGm7Kk5tfZY.jpg 2284',
-        'film-editing' => '/eFR9ddrPU3ZmwsqbJwxWZxNEMgo.jpg 2000',
+        'film-editing' => '/siLkv6FLUKEruZtkA4I7YcZGD5C.jpg 1920',
         'music-original-score' => '/m3dn1R0feE2ISIRnVUdCQSK3en3.jpg 1420',
         'best-picture' => '/8XUxi4q7Dm3CAu3cToZ9a5LDcLy.jpg 3840',
-        'sound-mixing' => '/eFR9ddrPU3ZmwsqbJwxWZxNEMgo.jpg 2000',
+        'sound-mixing' => '/siLkv6FLUKEruZtkA4I7YcZGD5C.jpg 1920',
         'writing-adapted-screenplay' => '/qaDCLzQQNZBoZPcTOVhT7U5l73J.jpg 1420',
     ),
     'tt11563598' => array( // A Complete Unknown
@@ -1114,8 +1114,8 @@ return array(
         'art-direction' => '/pK01OD00hR1fd2fHpRr3kaMXP8T.jpg 3840',
         'cinematography' => '/9QyBVtJexNyqOitzZwCc6QhYgTn.jpg 1848',
         'film-editing' => '/dqxcrnaDQy1xGlJdo6fsu6q41V.jpg 1920',
-        'sound-mixing' => '/gSToqLilUiB8n1dShGJyW7ptKwE.jpg 1920',
-        'sound-editing' => '/gSToqLilUiB8n1dShGJyW7ptKwE.jpg 1920',
+        'sound-mixing' => '/132vSPgUmjsa9vsrh4AFkZXlzwP.jpg 1848',
+        'sound-editing' => '/132vSPgUmjsa9vsrh4AFkZXlzwP.jpg 1848',
         'visual-effects' => '/zSRgcVp75pINCxiEnJR9Up1mXDo.jpg 1920',
         'special-achievement-award' => '/dqxcrnaDQy1xGlJdo6fsu6q41V.jpg 1920',
     ),
@@ -1602,7 +1602,7 @@ return array(
         'art-direction' => '/iia2l11OXzagpXcd89ZBHBX7tGX.jpg 1920',
         'sound-editing' => '/iia2l11OXzagpXcd89ZBHBX7tGX.jpg 1920',
         'sound-mixing' => '/ztf4lSoEbMQ2uinAwt8usCNpnCp.jpg 1920',
-        'visual-effects' => '/h20NPpYTiherwRroQqRtquG4R3A.jpg 2500',
+        'visual-effects' => '/wUtaJbRC6HYOXC9BzZBIvLXN5XV.jpg 2840',
     ),
     'tt0113627' => array( // Leaving Las Vegas
         'actor-in-a-leading-role nm0000115' => '/jFb8mNbNTDXCW7vpfKkSIt8rlGC.jpg 2862',
@@ -2297,7 +2297,7 @@ return array(
         'actress-in-a-supporting-role' => '/qYLoVe0UKahrFdFlLQaO7Ql2Mmr.jpg 3050',
     ),
     'tt10288566' => array( // Another Round
-        'international-feature-film' => '/awhiw3ptz1W4wfthhRTzwjYPjkI.jpg 1600',
+        'international-feature-film' => '/7yTNY6BOLma9cU3M3iTjFAoZ37W.jpg 2688',
     ),
     'tt9784798' => array( // Judas and the Black Messiah
         'actor-in-a-supporting-role nm2257207' => '/sndCnDTB2LsjoWVp3Ig1syA8Wxj.jpg 1920',
@@ -2575,7 +2575,7 @@ return array(
         'costume-design' => '/sh65otZzuyMMPIGBbWd3BxiA4Ys.jpg 1980',
     ),
     'tt0312004' => array( // Wallace & Gromit in The Curse of the Were-Rabbit
-        'animated-feature-film' => '/a6MImmLQl3RUZtnhd4c1mCREAZh.jpg 3000',
+        'animated-feature-film' => '/4m5I9Ti7jxUuYyXDLrieOg76Oow.jpg 3840',
     ),
     'tt0338013' => array( // Eternal Sunshine of the Spotless Mind
         'writing-original-screenplay' => '/6MmhA1v6wITwzqurbzDypB0wBU3.jpg 3840',
@@ -3255,7 +3255,7 @@ return array(
         'directing' => '/z4IXD2nCyEN0PKdg0yaAbkqFaq8.jpg 2768',
         'actor-in-a-leading-role' => '/bx49gtUJm2UHwQe2sVksUZRGvXb.jpg 2768',
         'writing-adapted-screenplay' => '/sf7habpQsdMwJF76Se43fSAQ9yi.jpg 1920',
-        'film-editing' => '/4FXgNHhUHcDnnfZ7nB3XZWnJFcB.jpg 1845',
+        'film-editing' => '/3FJP7NiJTpjSNhd9OdsonqOwohV.jpg 2264',
         'cinematography' => '/wo6eY1TIoXSnj93p0ylryt4sIEh.jpg 2244',
     ),
     'tt0065777' => array( // The Garden of the Finzi Continis
@@ -4174,7 +4174,7 @@ return array(
     'tt0043014' => array( // Sunset Blvd.
         'cinematography-black-and-white' => '/tkyl4jznLHbjhL1uHjg6GPOgQnf.jpg 1469',
         'art-direction-black-and-white' => '/nF4GBmdea4naZz0t0bk7dzCpL5V.jpg 2080',
-        'music-original-score' => '/pmyecYhtX0r3OmpZQOpot6c7oDH.jpg 1280',
+        'music-original-score' => '/tkyl4jznLHbjhL1uHjg6GPOgQnf.jpg 1469',
     ),
     'tt0054743' => array( // The Children's Hour
         'cinematography-black-and-white' => '/92JG4yWFVJCwSZziIQs27D2JYC9.jpg 1456',
@@ -5125,8 +5125,8 @@ return array(
         'actor-in-a-leading-role' => '/2pY9W7Cg86bHDr8txTrr29MvWDe.jpg 1920',
     ),
     'tt0056241' => array( // The Miracle Worker
-        'actress-in-a-leading-role' => '/5bvQEihHBKJ0Rs1J46HcG0wASDr.jpg 2048',
-        'actress-in-a-supporting-role' => '/5bvQEihHBKJ0Rs1J46HcG0wASDr.jpg 2048',
+        'actress-in-a-leading-role' => '/tlYkK43Yr6xOFzx5ZHm4Tn6jTzA.jpg 2048',
+        'actress-in-a-supporting-role' => '/tlYkK43Yr6xOFzx5ZHm4Tn6jTzA.jpg 2048',
     ),
     'tt0064639' => array( // Marooned
         'visual-effects' => '/rkNfaa9MSH05SnthP6MUBEjM7V7.jpg 1920',
