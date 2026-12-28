@@ -628,7 +628,7 @@ return array(
     'tt7286456' => array( // Joker
         'actor-in-a-leading-role nm0001618' => '/4pJfWgfAmDVdRx4Y4epkWftbLyd.jpg 1839',
         'directing' => '/XStimIym5NMd3Qq6aSzbnlOilN.jpg 1922',
-        'film-editing' => '/r7TyaFM7r6UU7CsovTnpwhVFEtQ.jpg 2933',
+        'film-editing' => '/78NLWEtBPgIIDdjqJtOMZjko9FV.jpg 3840',
         'music-original-score' => '/6komHCcmYhM0FuQS9btlfaoN5pD.jpg 1646',
         'best-picture' => '/o4delgbg7pl2ktJINmcua1kkiM8.jpg 1849',
         'sound-editing' => '/e89BFT5P8baD1lE6RqljYCa76Ms.jpg 1808',

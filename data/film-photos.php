@@ -856,6 +856,7 @@ return array(
     '9Z1NnXEG', // Job's Revolt
     'qiT34Brx', // Johnny Doughboy
     'xNXG5rnh', // Johnny Eager
+    'r7TyaFM7', // Joker
     'cjT9FDSh', // The Joker Is Wild
     '6UyKfxOK', // Journey of Hope
     'qKiLJqYo', // Journey of Hope
