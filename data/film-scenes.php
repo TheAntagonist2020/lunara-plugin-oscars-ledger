@@ -604,7 +604,6 @@ return array(
         'actress-in-a-supporting-role' => '/pQ043DrvfM2FzwXfK1gqgowLxGA.jpg 2180',
     ),
     'tt0093010' => array( // Fatal Attraction
-        'best-picture' => '/llSPqAVRBLn4RDLcB9cYyexbuQX.jpg 2900',
         'directing' => '/nIZR5TStRmJSjHWwoxxAvR4Epwu.jpg 1920',
         'actress-in-a-leading-role' => '/cpTHaaGA7HuueA1Wjaor7sBr30p.jpg 2916',
         'actress-in-a-supporting-role' => '/gOHb37zlai1muOhiTeOiNlzzJWG.jpg 1280',
@@ -7169,7 +7168,7 @@ return array(
         'music-original-score' => '/16khQt5sYRA1CGSgm5nhoBfy9bS.jpg 3840',
         'best-picture' => '/eAKidfwTamX1JEmxUj4B42oL888.jpg 3840',
         'writing-original-screenplay' => '/A5a8iK3PPj2aU04OtJXBAj21KEM.jpg 3840',
-        'writing-original-screenplay own-page' => '/88KVAU4ihFYNrLB58HSj8yZcehO.jpg 3840',
+        'writing-original-screenplay own-page' => '/6Y4VB5NlxVORrarePBC3KGp1YxM.jpg 3840',
     ),
     'tt1136608' => array( // District 9
         'film-editing' => '/xIZSUw20iG52oaHo6Mds9EF7OK9.jpg 1920',

@@ -163,6 +163,16 @@ final class AAT_Film_Stills {
     }
 
     /**
+     * Where a small card holds this still, in percent from the left. A card on a phone shows only a third of it, so its main
+     * thing (data/scene-points.php) stands in the middle of the card, and not at its edge.
+     */
+    public static function card(array $still): int {
+        static $points = null;
+        $points = $points ?? (array) require AAT_PLUGIN_DIR . 'data/scene-points.php';
+        return (int) max(0, min(100, round((($points[self::key($still)] ?? 50) - 20) / 0.6)));
+    }
+
+    /**
      * No frame of the film, but a photo from the set or the art of a poster: data/film-photos.php names them, and the word
      * "photo" in data/film-stills.php does. A page that promises scenes shows none of them.
      */

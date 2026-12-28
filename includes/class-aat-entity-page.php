@@ -415,6 +415,13 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         return '<img class="is-upright" src="' . esc_url($large['src']) . '"' . ($large['srcset'] === '' ? '' : ' srcset="' . esc_attr($large['srcset']) . '" sizes="' . $sizes . '"') . ' alt="" width="400" height="600"' . ($first ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
     }
 
+    /** The place of a scene in a small box, as a style, or nothing for the middle. The style sheet reads it. */
+    private static function at($still, $color = '') {
+        $at = AAT_Film_Stills::card($still);
+        $style = array_filter(array($color === '' ? '' : '--color:' . $color, $at === 50 ? '' : '--at:' . $at . '%'));
+        return $style ? ' style="' . esc_attr(implode(';', $style)) . '"' : '';
+    }
+
     /** A scene in a band below the stage. */
     private static function scene_of($still) {
         $set = self::still_set($still);
@@ -424,7 +431,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 $src[] = esc_url($url) . ' ' . $width . 'w';
             }
         }
-        return '<img src="' . esc_url($set[780] ?? end($set)) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="' . self::sizes('62vw', '34vw') . '"' : '') . ' alt="" width="780" height="439" loading="lazy" decoding="async">';
+        return '<img src="' . esc_url($set[780] ?? end($set)) . '"' . (count($src) > 1 ? ' srcset="' . implode(', ', $src) . '" sizes="' . self::sizes('62vw', '34vw') . '"' : '') . ' alt="" width="780" height="439" loading="lazy" decoding="async"' . self::at($still) . '>';
     }
 
     /** The race of a nomination on the page of its night. */
@@ -592,7 +599,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         $below = $nominee['for'] ?: $nominee['second'];
         $url = $nominee['lead'][0]['url'] ?? '';
         $text = '<span class="llv-band__name">' . $names($nominee['lead']) . '</span>' . ($below ? '<span class="llv-band__more">' . $names($below) . '</span>' : '');
-        $body = $img === '' ? $text : '<span class="llv-band__picture">' . $img . '</span><span class="llv-band__bar"></span>' . $text;
+        $body = $img === '' ? $text : '<span class="llv-band__picture"' . ($still === '' ? '' : self::at($page['stills'][$still])) . '>' . $img . '</span><span class="llv-band__bar"></span>' . $text;
         $class = 'llv-band__item' . (strpos($img, 'is-upright') ? ' is-upright' : '') . ($nominee['won'] ? ' is-won' : '') . (empty($nominee['me']) ? '' : ' is-me');
         // The page that a reader is on needs no link to itself.
         $self = !empty($nominee['me']) && ($nominee['lead'][0]['id'] ?? '') === $page['id'];
@@ -662,8 +669,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             return $slice . '</span>';
         }
         $still = $page['stills'][$nom['scene']];
-        $color = AAT_Film_Stills::color($still);
-        $slice = $color === '' ? $slice : '<span class="llv-reel__slice" style="--color:' . $color . '">';
+        $slice = '<span class="llv-reel__slice"' . self::at($still, AAT_Film_Stills::color($still)) . '>';
         if ($still['url'] === '') {
             $set = self::still_set($still);
             return $slice . '<img src="' . esc_url($set[300] ?? reset($set)) . '" width="300" height="169"' . $lazy . '</span>';
@@ -827,7 +833,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                 $winner = $nom['won'] ? esc_html($page['name']) : ($meet['won'] ? esc_html($rival['name']) : '');
                 $told = $winner !== '' ? 'The Oscar went to ' . $winner . self::stop($winner) : ($nom['open'] ? 'The winner is not known yet.' : self::outcome($nom));
                 $meets .= '<div class="llv-duel__meet" data-llv-meet="' . $index . '" data-llv-year="' . esc_attr($nom['year']) . '"' . ($meets === '' ? '' : ' hidden') . '>'
-                    . self::half('is-mine', $nom['scene'], $page['name'], $film, $nom['won']) . self::half('is-theirs', $meet['film']['id'], $rival['name'], $meet['film'], $meet['won'])
+                    . self::half('is-mine', $nom['scene'], self::at($page['stills'][$nom['scene']]), $page['name'], $film, $nom['won'])
+                    . self::half('is-theirs', $meet['film']['id'], self::at($page['stills'][$meet['film']['id']]), $rival['name'], $meet['film'], $meet['won'])
                     . '<p class="llv-duel__told"><a class="llv-duel__race" href="' . esc_url(self::night_url($nom)) . '">' . esc_html($nom['race'] . ', ' . $nom['year']) . '</a> ' . $told . '</p></div>';
             }
         }
@@ -839,8 +846,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             . (count($faces) > 1 ? '<ul class="llv-band' . (count($faces) > 5 ? ' is-many' : '') . '" data-llv-rivals>' . implode('', $faces) . '</ul>' : '') . '</section>';
     }
 
-    private static function half($side, $still, $name, $film, $won) {
-        return '<a class="llv-duel__half ' . $side . ($won ? ' is-won' : '') . '" href="' . esc_url($film['url']) . '"><span class="llv-duel__picture"><img data-llv-still="' . esc_attr($still) . '" alt="" width="780" height="439"></span>'
+    private static function half($side, $still, $at, $name, $film, $won) {
+        return '<a class="llv-duel__half ' . $side . ($won ? ' is-won' : '') . '" href="' . esc_url($film['url']) . '"><span class="llv-duel__picture"' . $at . '><img data-llv-still="' . esc_attr($still) . '" alt="" width="780" height="439"></span>'
             . '<span class="llv-duel__words"><span class="llv-duel__name">' . esc_html($name) . '</span><span class="llv-duel__film">' . esc_html($film['name']) . '</span></span><span class="llv-band__bar"></span></a>';
     }
 
@@ -913,7 +920,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         }
         foreach (array_slice($page['notes']['picks'], 0, self::PICKS_MAX) as $pick) {
             $picture = (int) get_post_thumbnail_id($pick['id']);
-            $items[] = self::item($picture ? self::scene_of(array('url' => '', 'attachment' => $picture)) : '', $pick['title'], 'Oscar pick', (string) get_permalink($pick['id']));
+            $items[] = self::item($picture ? self::scene_of(array('film' => '', 'url' => '', 'attachment' => $picture)) : '', $pick['title'], 'Oscar pick', (string) get_permalink($pick['id']));
         }
         return $items ? self::band('stories', 'On Lunara Film', $items) : '';
     }

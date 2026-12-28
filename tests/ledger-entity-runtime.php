@@ -70,6 +70,7 @@ $has_scene = function ($film, $scene) use ($scenes) { // Is this the still of th
     return $scene === $film || in_array($scene, array_map(function ($path) { return strtok($path, ' '); }, array_values($scenes[$film] ?? array())), true);
 };
 $colors = (array) require AAT_PLUGIN_DIR . 'data/still-colors.php';
+$points = (array) require AAT_PLUGIN_DIR . 'data/scene-points.php';
 
 // The rows of the ledger, as the file has them: by race, and by film, person and company.
 $races = $rows = array();
@@ -95,7 +96,7 @@ $known = array(
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);
 $sample = array_values(array_unique(array_merge(array_keys($known), array_column(array_filter($entities, function ($index) use ($step, $start) { return $index % $step === $start; }, ARRAY_FILTER_USE_KEY), 'entity_id'))));
-$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'awards' => 0, 'mixed' => 0);
+$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'cards' => 0, 'awards' => 0, 'mixed' => 0);
 $together = array(); // The posters that the pages so far read in one step.
 foreach ($sample as $id) {
     $mine = $rows[$id] ?? array();
@@ -279,8 +280,20 @@ foreach ($sample as $id) {
     foreach ($page->query("//span[{$has('llv-reel__slice')}]") as $index => $slice) {
         $small = $page->query(".//img[not({$has('is-upright')})]/@src", $slice)->item(0);
         $known = $small && isset($colors[substr(basename($small->nodeValue), 0, 8)]);
-        $check($known === (bool) preg_match('/^--color:#[0-9a-f]{6}$/', $slice->getAttribute('style')), "$id, slice $index has the color of its scene until the picture is there");
+        $check($known === (bool) preg_match('/^--color:#[0-9a-f]{6}(;|$)/', $slice->getAttribute('style')), "$id, slice $index has the color of its scene until the picture is there");
         $totals['colors'] += $known;
+    }
+    // A small card on a phone is a third as wide as its scene. The main thing of the scene stands inside, and not beside it.
+    foreach ($page->query("//*[{$has('llv-reel__slice')} or {$has('llv-band__picture')} or {$has('llv-duel__picture')}]") as $card) {
+        $img = $page->query('img', $card)->item(0);
+        $key = $img ? $img->getAttribute('data-llv-still') ?: $page->evaluate('string(ancestor::li/@data-llv-film)', $card) : '';
+        $file = $key !== '' ? (is_string($data['stills'][$key]) ? $data['stills'][$key] : '') : ($img && $img->getAttribute('class') === '' ? $img->getAttribute('src') : '');
+        if ($file !== '') {
+            $at = preg_match('/--at:(\d+)%/', $card->getAttribute('style') . $img->getAttribute('style'), $found) ? $found[1] / 100 : 0.5;
+            $main = ($points[substr(basename($file), 0, 8)] ?? 50) / 100;
+            $check($main >= 0.68 * $at && $main <= 0.68 * $at + 0.32, "$id: the main thing of $file stands at $main, and the card shows the part from " . 0.68 * $at);
+            $totals['cards'] += $at !== 0.5 ? 1 : 0;
+        }
     }
     $totals['bare'] += $screen === 0 ? 1 : 0;
 
@@ -299,7 +312,7 @@ foreach ($sample as $id) {
     $check($page->query("//a[contains(@href, '/oscars/connect/?from=$id&to=') or contains(@href, '/oscars/connect/?from=$id&amp;to=')]")->length === 1, "$id: a chain leads from this page");
     $check($page->query("//a[@href='https://www.imdb.com/" . $kinds[substr($id, 0, 2)] . "/$id/']")->length === 1, "$id: the page of IMDb");
 }
-$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 800 && $totals['posters'] > 40 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300, 'The pages hold what the ledger holds: ' . json_encode($totals));
+$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 800 && $totals['posters'] > 40 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300 && $totals['cards'] > 1000, 'The pages hold what the ledger holds: ' . json_encode($totals));
 
 // The color of a slice is the middle of the whole scene: the mean of its picture out of focus.
 foreach (array_slice(array_keys($colors), 0, 60) as $name) {

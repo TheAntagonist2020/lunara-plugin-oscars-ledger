@@ -115,6 +115,22 @@ foreach (array_slice(array_diff_key($photos, $frames), 0, 1) as $film => $choice
     same(AAT_Film_Stills::frame($film), array(), 'A photo of the set is no frame either, also when this list does not name the film');
 }
 
+/* ---- A small card ------------------------------------------------------------ */
+
+// A card on a phone shows a third of a scene, and one on a computer three fifths. The main thing stands in its middle part, or the card stands at the edge of the scene.
+$beside = array();
+foreach (require $root . '/data/scene-points.php' as $name => $main) {
+    $at = AAT_Film_Stills::card($at_tmdb('tt0000001', "/{$name}ZZZ.jpg", 1920));
+    foreach (array(0.32, 0.6) as $part) {
+        $inside = ($main / 100 - (1 - $part) * $at / 100) / $part;
+        if ($inside < 0 || $inside > 1 || (abs($inside - 0.5) > 0.2 && $at !== 0 && $at !== 100)) {
+            $beside[] = "$name: the main thing at $main, the card at $at";
+        }
+    }
+}
+same($beside, array(), 'A small card shows the main thing of its scene, away from its edges');
+same(AAT_Film_Stills::card($at_tmdb('tt0000001', '/in-no-list.jpg', 1920)), 50, 'A scene that is not in the list has its main thing in the middle');
+
 /* ---- The scenes of the races ------------------------------------------------- */
 
 same(array(AAT_Film_Stills::is_photo($at_tmdb('tt0000001', "/{$no_frames[0]}ZZZ.jpg", 1920)), AAT_Film_Stills::is_photo($by_eye), AAT_Film_Stills::is_photo($file('tt0000007', 602))), array(true, false, false), 'A picture in the list of photos is no frame, all others are');

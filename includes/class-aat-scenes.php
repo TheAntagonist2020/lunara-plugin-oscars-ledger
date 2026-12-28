@@ -51,7 +51,7 @@ final class AAT_Scenes {
             'url' => $path === '' ? (string) wp_get_attachment_image_url($still['attachment'], 'full') : '',
             'width' => max((int) $still['width'], AAT_Film_Stills::LEAST),
             'height' => (int) $still['height'] ?: 720,
-            'x' => $main, 'y' => 30, 'face' => $main, 'main' => $main, 'tint' => 50, 'hue' => -1, 'cell' => -1,
+            'x' => $main, 'y' => self::height($path), 'face' => $main, 'main' => $main, 'tint' => 50, 'hue' => -1, 'cell' => -1,
         );
     }
 
@@ -60,6 +60,13 @@ final class AAT_Scenes {
         static $points = null;
         $points = $points ?? (array) require AAT_PLUGIN_DIR . 'data/scene-points.php';
         return $points[substr($path, 1, 8)] ?? 50;
+    }
+
+    /** Which part of a scene stays when its box is wider than the picture (data/scene-heights.php), as in `object-position`. */
+    private static function height($path): int {
+        static $heights = null;
+        $heights = $heights ?? (array) require AAT_PLUGIN_DIR . 'data/scene-heights.php';
+        return $heights[substr($path, 1, 8)] ?? 30;
     }
 
     /** The scenes that were chosen by eye, IMDb ID => scene. */

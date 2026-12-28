@@ -61,7 +61,7 @@ to{transform:scale(1.07)}
 .llv-reel__item{position:relative;flex:1 1 0;min-width:0;transition:flex-grow 0.42s cubic-bezier(0.3,0,0.1,1)}
 .llv-reel__link{display:block;color:var(--llv-muted);text-decoration:none;-webkit-user-drag:none}
 .llv-reel__slice{display:block;position:relative;height:var(--strip);overflow:hidden;background:rgba(19,36,56,0.55)}
-.llv .llv-reel__slice img{position:absolute;inset:0;width:100%;max-width:none;height:100%;object-fit:cover;object-position:50% 28%;pointer-events:none}
+.llv .llv-reel__slice img{position:absolute;inset:0;width:100%;max-width:none;height:100%;object-fit:cover;object-position:var(--at,50%) 28%;pointer-events:none}
 .llv-reel__slice::before{position:absolute;inset:0;background:var(--color,transparent);content:""}
 @media (scripting: enabled){.llv.llv-show:not(.is-lit) .llv-reel__slice img{display:none}
 }
@@ -115,7 +115,7 @@ to{transform:none}
 .llv-band__item.is-upright{max-width:calc(var(--tall) * 1.15)}
 .llv-band__link{display:block;height:100%;color:var(--llv-muted);text-decoration:none}
 .llv-band__picture{display:block;position:relative;height:var(--tall);overflow:hidden;background:rgba(19,36,56,0.55)}
-.llv .llv-band__picture img{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:50% 28%}
+.llv .llv-band__picture img{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:var(--at,50%) 28%}
 .llv .llv-band__picture img.is-upright{object-position:50% 22%}
 .llv-band__item:not(.is-won,.is-me) .llv-band__picture img{filter:grayscale(1) brightness(0.7)}
 .llv-nom__race.is-due .llv-band__item .llv-band__picture img{filter:none}
@@ -131,7 +131,7 @@ to{transform:none}
 }
 .llv-nom__race .llv-band__item{transition:flex-grow 0.5s cubic-bezier(0.3,0,0.1,1)}
 .llv-nom__race .llv-band__item.is-open{flex-grow:3;max-width:calc(var(--tall) * 1.9)}
-.llv .llv-band__picture img.llv-band__film{object-position:50% 28%;opacity:0.01;transition:opacity 0.35s ease}
+.llv .llv-band__picture img.llv-band__film{object-position:var(--at,50%) 28%;opacity:0.01;transition:opacity 0.35s ease}
 .llv .is-open .llv-band__picture img.llv-band__film.is-here{opacity:1}
 .llv-band-also{display:flex;flex-wrap:wrap;gap:4px 28px;margin:14px 0 0;padding:0 var(--edge);list-style:none}
 .llv-band-also .llv-band__item{flex:none;max-width:100%}
@@ -204,7 +204,7 @@ to{transform:none}
 .llv-duel__picture{display:block;position:absolute;inset:0;overflow:hidden;background:rgba(19,36,56,0.55)}
 .is-mine .llv-duel__picture{clip-path:polygon(0 0,100% 0,calc(100% - 10vw) 100%,0 100%)}
 .is-theirs .llv-duel__picture{clip-path:polygon(calc(10vw + 3px) 0,100% 0,100% 100%,3px 100%)}
-.llv .llv-duel__picture img{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:50% 28%}
+.llv .llv-duel__picture img{position:absolute;inset:0;display:block;width:100%;max-width:none;height:100%;object-fit:cover;object-position:var(--at,50%) 28%}
 .llv-duel__picture::after{position:absolute;inset:15% 0 0;background:linear-gradient(transparent,rgba(5,11,18,0.6) 50%,rgba(5,11,18,0.92));content:""}
 .llv-duel__words{position:absolute;right:0;bottom:12px;left:0;padding:0 var(--edge,20px)}
 .is-mine .llv-duel__words{padding-right:11vw}

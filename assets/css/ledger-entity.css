@@ -438,7 +438,7 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 28%;
+    object-position: var(--at, 50%) 28%;
     pointer-events: none;
 }
 
@@ -758,7 +758,7 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 28%;
+    object-position: var(--at, 50%) 28%;
 }
 
 .llv .llv-band__picture img.is-upright {
@@ -845,7 +845,7 @@
 }
 
 .llv .llv-band__picture img.llv-band__film {
-    object-position: 50% 28%;
+    object-position: var(--at, 50%) 28%;
     opacity: 0.01;
     transition: opacity 0.35s ease;
 }
@@ -1225,7 +1225,7 @@
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 28%;
+    object-position: var(--at, 50%) 28%;
 }
 
 .llv-duel__picture::after {
