@@ -1082,7 +1082,7 @@ return array(
         'film-editing' => '/rJLjOUNIqb9NTjOf6L64zei6CYF.jpg 1457',
         'music-original-score' => '/tZW0kluNZtPyjapIlxeJhyftc6w.jpg 1474',
         'music-original-song' => '/bDcJALuH5fDS7W1goOBl0YysQxL.jpg 1597',
-        'best-picture' => '/2UzNWWgazTq0M88AxeG3zlyfAx3.jpg 1280',
+        'best-picture' => '/45sT7gECi8MFKuuy3Co406H0ZIa.jpg 1457',
         'writing-adapted-screenplay' => '/8kQxybJGmE5dyW59wVtEOR0c9qa.jpg 2264',
     ),
     'tt0030993' => array( // You Can't Take It with You
@@ -1563,7 +1563,7 @@ return array(
         'music-original-song' => '/emXQrUUD0dkyRDZBlsqKNN70GY3.jpg 1280',
     ),
     'tt0120591' => array( // Armageddon
-        'music-original-song' => '/yP6ARTrg0Re4oIIMv71YnDqg3Ol.jpg 1422',
+        'music-original-song' => '/1mst2HCmop5CFoBbRA83WP16FEP.jpg 1920',
         'sound-mixing' => '/3ofYgNRGtElT8V6mQ2OkQSUfXDf.jpg 1423',
         'sound-editing' => '/rmjwSfKjEV0RNlPLEadzDWlj1Nr.jpg 1280',
         'visual-effects' => '/1mst2HCmop5CFoBbRA83WP16FEP.jpg 1920',
@@ -4203,8 +4203,8 @@ return array(
         'cinematography' => '/6lloMNeM1QICRe34fZm2MtDzmFc.jpg 1920',
     ),
     'tt0087781' => array( // The Natural
-        'cinematography' => '/xVwaTVEvf3YCXg2qhRNwSBu5wOY.jpg 1920',
-        'music-original-score' => '/xVwaTVEvf3YCXg2qhRNwSBu5wOY.jpg 1920',
+        'cinematography' => '/vbcLpJfhPH5ez8mV7KrK4zrLBr2.jpg 1920',
+        'music-original-score' => '/vbcLpJfhPH5ez8mV7KrK4zrLBr2.jpg 1920',
         'actress-in-a-supporting-role' => '/vbcLpJfhPH5ez8mV7KrK4zrLBr2.jpg 1920',
     ),
     'tt0084805' => array( // Tootsie
