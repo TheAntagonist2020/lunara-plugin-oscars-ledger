@@ -2559,7 +2559,7 @@ return array(
     'tt0118147' => '/lFmADSzdKz1WmDk8wm0hnaDmYoz.jpg 1600 900', // When We Were Kings (1996)
     'tt0118167' => '/wazPVGbEhlLkDPBlM5dP25AxGhR.jpg 1418 798', // The Wild Bunch: An Album in Montage (1996)
     'tt0117509' => '/p2DIgtYBLJVpjS8tzqlwRUwv6l0.jpg 2844 1600', // William Shakespeare's Romeo & Juliet (1996)
-    'tt0118571' => '/2VS5M5Gs2cNnXatyy46Jix2m3zb.jpg 2254 1268', // Air Force One (1997)
+    'tt0118571' => '/cOfXwmcBVF0DOKzsWHu6R5FHBQj.jpg 1423 800', // Air Force One (1997)
     'tt0130445' => '', // Alaska: Spirit of the Wild (1997)
     'tt0140803' => '', // Amazon (1997)
     'tt0118607' => '/AmTrqk910ot3aYLBGyIG78Xfa18.jpg 1920 1080', // Amistad (1997)
