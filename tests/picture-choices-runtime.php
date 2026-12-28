@@ -45,7 +45,7 @@ function tmdb($url) {
     }
     return array(200, json_encode(array('title' => 'Film ' . $path, 'release_date' => '2026-05-20', 'overview' => 'What it is about.', 'images' => array(
         'backdrops' => array_merge(array(array('file_path' => '/words.jpg', 'width' => 3840, 'height' => 2160, 'vote_count' => 9, 'iso_639_1' => 'en')), array_fill(0, $stills, array('file_path' => '/still.jpg', 'width' => 1920, 'height' => 1080, 'vote_count' => 3, 'iso_639_1' => null))),
-        'posters' => array(array('file_path' => '/poster.jpg', 'width' => 2000, 'height' => 3000, 'vote_count' => 1, 'iso_639_1' => 'en')),
+        'posters' => array_fill(0, $path === 'movie/949' ? 50 : 1, array('file_path' => '/poster.jpg', 'width' => 2000, 'height' => 3000, 'vote_count' => 1, 'iso_639_1' => 'en')),
     ))));
 }
 
@@ -102,6 +102,7 @@ same(answer('person/20657 Cristian Mungiu'), array(
 ), 'A person: the portraits, and the stills that show this person');
 same(array(in_array('search/movie Heat 1995', $asked, true), in_array('search/tv Lost 2004', $asked, true)), array(true, true), 'It looks for a film or a series without a number by its title and its year');
 same(answer('movie/? Heat (1995)')['number'], 949, 'And it takes the film with the same title');
+same(count(answer('movie/? Heat (1995)')['tall']), 40, 'A film with many posters shows the first 40, because the first ones are often later covers');
 same(answer('movie/? Locke (2014)'), array(), 'TMDB does not know this film');
 same($first['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
 
