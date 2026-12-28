@@ -59,9 +59,9 @@ return array(
     41 => 'tt0062622 /cVHnrGC4FWVGuYxoDvuoUAFzCAv.jpg', // 1968, 2001: A Space Odyssey
     42 => 'tt0064030 /lVkfwmjHoWMFLAnq197eq8EnEQj.jpg', // 1969, Anne of the Thousand Days
     43 => 'tt0065724 /fXARAFdM0ZQ7lNOgg0RVQoR9guy.jpg', // 1970, Five Easy Pieces
-    44 => 'tt0066921 /lFj5OAfe5T0ZbaTeawEsWifWXGj.jpg', // 1971, A Clockwork Orange
+    44 => 'tt0066921 /ggNQsAZhMRCHNwEvDP0OoENCvGq.jpg', // 1971, A Clockwork Orange
     45 => 'tt0068327 /ArsQuh1PXKawrhEmIi45AkxSC7H.jpg', // 1972, Cabaret
-    46 => 'tt0070047 /7eDZVthhQipy4vRuddfvjWKFoIJ.jpg', // 1973, The Exorcist
+    46 => 'tt0070047 /rlmMty1fUAuQgJOzGTPT7Xd3T0m.jpg', // 1973, The Exorcist
     47 => 'tt0071315 /hR5z9snfaHY5D95vQFLNhvM4WSO.jpg', // 1974, Chinatown
     48 => 'tt0073195 /dPsHJCjBwdUbj1f0Y08pFo5BSmz.jpg', // 1975, Jaws
     49 => 'tt0075314 /yu2kQTsQ4wQy2Dp9BbyQrtC0qcs.jpg', // 1976, Taxi Driver
@@ -72,7 +72,7 @@ return array(
     54 => 'tt0082971 /g2ZDJFf07w6uLeuRTs9mEHnyysq.jpg', // 1981, Raiders of the Lost Ark
     55 => 'tt0083658 /wfQTVBIQj1wJUe0jV3OZ4zOivIO.jpg', // 1982, Blade Runner
     56 => 'tt0083922 /nDajpeNEaWyzc9kM8nSKKHdW4Nn.jpg', // 1983, Fanny & Alexander
-    57 => 'tt0087332 /5buV0DOvzGzc4WEC9k7BxLuiomH.jpg', // 1984, Ghostbusters
+    57 => 'tt0087332 /lIQKmTXxBM0SjdA4lJyV8aFZ6tg.jpg', // 1984, Ghostbusters
     58 => 'tt0089881 /zgSQtlxmBZH5TwitpJaIDNNDLA3.jpg', // 1985, Ran
     59 => 'tt0091867 /i0ko55DelAu5DsLMCd8rt0ctprH.jpg', // 1986, A Room with a View
     60 => 'tt0093565 /hKuDXS6qRtrZNyBv1RGOGMxrQ3v.jpg', // 1987, Moonstruck
@@ -92,7 +92,7 @@ return array(
     74 => 'tt0211915 /sylBlnpwqI9LAcyw7jH3oqazbAx.jpg', // 2001, Amélie
     75 => 'tt0299977 /tUW4c3J1VcIT7sjhx7o35MsYeOq.jpg', // 2002, Hero
     76 => 'tt0335266 /dxYOrneBX4efqWipntw8ypCM6Vo.jpg', // 2003, Lost in Translation
-    77 => 'tt0369339 /55vfQqilh6KNCxym03v7cMMCTqs.jpg', // 2004, Collateral
+    77 => 'tt0369339 /biqGOQfNbhdrzQETveTrMTeTwoN.jpg', // 2004, Collateral
     78 => 'tt0388795 /slXFyQ3Qi3cSag06zUYa5oGBD2X.jpg', // 2005, Brokeback Mountain
     79 => 'tt0422720 /uGcoj3DVdhfE2r8O0saOzUge7yI.jpg', // 2006, Marie Antoinette
     80 => 'tt0469494 /ufgk4KS6TR2ndZpMG4K9h7FKeoW.jpg', // 2007, There Will Be Blood

@@ -461,10 +461,11 @@
             }, STAY);
         }
 
-        /** Whether the faces and the race of a nomination come, or most of them. What is still on its way after a time counts as coming. */
+        /** Whether the race of a nomination comes, or most of it (without a race: its faces). What is still on its way after a time counts as coming. */
         function dressed(nom) {
             ahead(nom);
-            const all = Array.from(nom.querySelectorAll('img[src]'), function (img) {
+            const race = nom.querySelectorAll('.llv-nom__race img[src]');
+            const all = Array.from(race.length ? race : nom.querySelectorAll('img[src]'), function (img) {
                 return img.complete ? img.naturalWidth > 0 : new Promise(function (resolve) {
                     ['load', 'error'].forEach(function (end) { img.addEventListener(end, function () { resolve(img.naturalWidth > 0); }, { once: true, signal: controller.signal }); });
                     window.setTimeout(resolve, PATIENCE, true);
@@ -473,7 +474,7 @@
             return Promise.all(all).then(function (came) { return came.filter(Boolean).length * 2 >= came.length; });
         }
 
-        /** To the next nomination that comes. Without a connection these are the ones that are here already, with the faces of their race. */
+        /** To the next nomination that comes. Without a connection these are the ones that are here already, with most of the pictures of their race. */
         function onward(step) {
             const from = index, next = (from + step) % count, key = data.scenes[next], known = here.has(key);
             if (step === count) { wait(); return; }

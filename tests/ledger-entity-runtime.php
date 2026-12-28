@@ -365,9 +365,24 @@ foreach ($scenes as $film => $list) {
     }
 }
 $check($here > 20, "$here races have a second scene for the page of the film");
-$song = $scenes['tt0120338']['music-original-song'];
-list(, $page) = $draw('nm0000035');
-$check(in_array(strtok($song, ' '), json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true)['scenes'], true) && $song !== $scenes['tt0120338']['music-original-song own-page'], 'The page of James Horner shows the song of Titanic as its race page does');
+
+// The page of a person keeps the scene of the race page: only the page of the film itself knows the second one.
+$kept = 0;
+foreach ($races as $race) {
+    foreach ($race as $row) {
+        foreach ($row['people'] ? $row['films'] : array() as $film) {
+            $first = strtok($scenes[$film][$row['slug']] ?? '', ' ');
+            $second = strtok($scenes[$film][$row['slug'] . ' own-page'] ?? '', ' ');
+            if ($first && $second && $kept < 12 && count(preg_grep('~^' . preg_quote($second, '~') . ' ~', $scenes[$film])) === 1) {
+                list(, $page) = $draw(reset($row['people']));
+                $pictures = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true)['scenes'];
+                $check(in_array($first, $pictures, true) && !in_array($second, $pictures, true), "$film: the people of {$row['slug']} have the scene of the race page");
+                $kept++;
+            }
+        }
+    }
+}
+$check($kept === 12, "$kept pages of people were compared with the race page");
 
 // Each song has the scene that was chosen for it, and each one in the list was nominated.
 $songs = array();
