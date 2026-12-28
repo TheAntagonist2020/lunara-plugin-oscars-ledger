@@ -1938,7 +1938,7 @@ return array(
     'tt0075839' => '', // The Children of Theatre Street (1977)
     'tt0075925' => '/3311upLbwYaHvXFMaUL6lVprcM5.jpg 1920 1080', // The Deep (1977)
     'tt0076095' => '/ePa5YLz4hRBEjAG2mU3SWK5lE1e.jpg 1920 1080', // The Goodbye Girl (1977)
-    'tt0076618' => '/87F4k8S5Q5U6INzytrERgJJ5Q56.jpg 1920 1080', // The Rescuers (1977)
+    'tt0076618' => '/pynFu8juX5BvQPWL5znaLhbdsY5.jpg 1792 1008', // The Rescuers (1977)
     'tt0076752' => '/vdLNZN2i3NdA6s1sWy4VWXUXTsi.jpg 1920 1080', // The Spy Who Loved Me (1977)
     'tt0076843' => '/qekgln1PWVkLfHOchvP03FCxTgN.jpg 1280 720', // The Turning Point (1977)
     'tt0075372' => '', // Union Maids (1977)
