@@ -2433,7 +2433,8 @@ return array(
         'music-original-score' => '/yOppFYcL8ungGKNDsLOu2adZefI.jpg 1920',
         'best-picture' => '/dbuGXdyAoZq4mkcBxymZSgYtqFp.jpg 2500',
         'art-direction' => '/3r9nL2arCAEbW2c8MObaDwuDdEa.jpg 2880',
-        'writing-adapted-screenplay' => '/dwvIpwOu0akiF4JV3doEGYW0H3u.jpg 2144',
+        'writing-adapted-screenplay' => '/yOppFYcL8ungGKNDsLOu2adZefI.jpg 1920',
+        'writing-adapted-screenplay own-page' => '/dwvIpwOu0akiF4JV3doEGYW0H3u.jpg 2144',
     ),
     'tt31193180' => array( // Sinners
         'actor-in-a-leading-role' => '/jONSbZ92K3tvDEsYrBuog5DW1KL.jpg 1920',
@@ -7702,6 +7703,9 @@ return array(
     ),
     'tt0092593' => array( // Au Revoir Les Enfants (Goodbye, Children)
         'writing-original-screenplay' => '/rvlncwy5AwKzOGp64sSdrWAlNbO.jpg 2560',
+        'writing-original-screenplay own-page' => '/sX2HkuhYyJmmFroV9U7ODybO2Uq.jpg 1280',
+        'international-feature-film' => '/sX2HkuhYyJmmFroV9U7ODybO2Uq.jpg 1280',
+        'international-feature-film own-page' => '/rvlncwy5AwKzOGp64sSdrWAlNbO.jpg 2560',
     ),
     'tt0100395' => array( // Postcards from the Edge
         'music-original-song' => '/ynm8YSsVyBQtVSd05penw6e525Z.jpg 2763',
