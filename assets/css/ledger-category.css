@@ -1104,18 +1104,31 @@
     clip-path: inset(50%);
 }
 
+/* A film without a picture: its words stand in the middle of the tile, in whole lines. */
+.llv-scene.is-plain .llv-scene__link {
+    display: grid;
+    align-items: center;
+}
+
 .llv-scene.is-plain .llv-scene__words {
     position: static;
     display: -webkit-box;
     width: auto;
-    height: 100%;
-    padding: 6px 8px;
+    height: auto;
+    padding: 0 6%;
     clip-path: none;
     color: var(--llv-ink);
-    font-size: 0.84rem;
-    line-height: 1.25;
+    font-size: 0.8125rem;
+    line-height: 1.12;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+}
+
+/* These tiles have room for 2 lines. */
+@media (max-width: 350px), (max-height: 480px) {
+    .llv-scene.is-plain .llv-scene__words {
+        -webkit-line-clamp: 2;
+    }
 }
 
 .llv-scene__year,

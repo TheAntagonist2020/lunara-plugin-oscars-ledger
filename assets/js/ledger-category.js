@@ -45,12 +45,23 @@
 
     function decoded(img) { return img.decode ? img.decode().catch(function () {}) : Promise.resolve(); }
 
+    /** The places of the small pictures, for a phone, where many of them stand like cards behind each other. */
+    function places_of(list) {
+        if (!list) return;
+        const tiles = list.querySelectorAll('.llv-year__tile:not(.is-plain)');
+        list.style.setProperty('--others', tiles.length);
+        tiles.forEach(function (tile, index) { tile.style.setProperty('--at', index); });
+    }
+
     /** A picture that does not arrive leaves no empty frame. The words beside it stand alone. */
     function lose(img) {
         const front = img.closest('.llv-year__front'), tile = img.closest('.llv-year__tile'), scene = img.closest('.llv-scene'), light = img.closest('.llv-light');
         ((front && tile) || img.closest('.llv-year__picture') || img.closest('.llv-plate') || img).remove();
         if (front && !front.children.length) front.remove();
-        if (tile) tile.classList.add('is-plain'); // The name stands alone, as for a nominee who never had a picture.
+        if (tile) { // The name stands alone, as for a nominee who never had a picture.
+            tile.classList.add('is-plain');
+            places_of(tile.closest('.llv-year__others'));
+        }
         if (scene) scene.classList.add('is-plain');
         if (light) light.classList.remove('has-face');
     }
@@ -139,14 +150,6 @@
             list.after(line);
         }
 
-        /** The places of the small pictures, for a phone, where many of them stand like cards behind each other. */
-        function places_of(part) {
-            const others = part.querySelectorAll('.llv-year__others .llv-year__tile[data-llv-tile]');
-            const list = part.querySelector('.llv-year__others');
-            if (list) list.style.setProperty('--others', others.length);
-            others.forEach(function (tile, index) { tile.style.setProperty('--at', index); });
-        }
-
         /** "14 awards" leads to all of them in the record. */
         function whole(part, index) {
             const count = part.querySelector('[data-llv-all]');
@@ -158,7 +161,7 @@
 
         function set(part, index) {
             also(part);
-            places_of(part);
+            places_of(part.querySelector('.llv-year__others'));
             whole(part, index);
             return part;
         }
