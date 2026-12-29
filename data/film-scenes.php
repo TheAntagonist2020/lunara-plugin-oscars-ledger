@@ -969,7 +969,7 @@ return array(
         'film-editing' => '/mWP3aENTecloipAVM0nqj55V0W3.jpg 1466',
         'music-original-score' => '/oq9lbIWX6ADa55u9RcIICCSm3nN.jpg 2541',
         'best-picture' => '/sARGXcSdC1nbjegY6aGk0eujfRP.jpg 1673',
-        'writing-original-screenplay' => '/nlPMD09iK22AdqpAbDWd5VFubXj.jpg 3840',
+        'writing-original-screenplay' => '/78iDitOuBtpePkmBwdqFXGsIMvt.jpg 1672',
     ),
     'tt6266538' => array( // Vice
         'actor-in-a-leading-role nm0000288' => '/sY7ktp7FBIdmT8Glgmxiu7LHwiZ.jpg 1280',
@@ -1734,7 +1734,7 @@ return array(
         'makeup-and-hairstyling' => '/icdvPHjvOdjn1Ev5K2wbXkSRk7z.jpg 1920',
     ),
     'tt2382320' => array( // No Time to Die
-        'music-original-song' => '/cCYDII9uqLmIKszD9Sqbm7hxV7b.jpg 1280',
+        'music-original-song' => '/jXceww6ARqAStCFwPvavjE24z30.jpg 1429',
         'sound-mixing' => '/qEPp7Ap9Zh20tULlxRSblvqIRRP.jpg 1280',
         'visual-effects' => '/xirbiyV00lrqTuDr2qMRjZY9FXJ.jpg 3840',
     ),
@@ -4053,7 +4053,7 @@ return array(
         'writing-adapted-screenplay' => '/8xbOFezFcDbSnUWFJ9XpU9V32Wx.jpg 1308',
     ),
     'tt0018455' => array( // Sunrise
-        'unique-and-artistic-picture' => '/sbKZitAIBu3eD7cpcsYdXVNNBJw.jpg 1290',
+        'unique-and-artistic-picture' => '/1vP1sQCcyzLfInerdhmfVNLP8Px.jpg 1920',
         'cinematography' => '/pKGFgAHVb5Ixhjhyh41YCZmQUlf.jpg 1920',
     ),
     'tt0018526' => array( // Underworld

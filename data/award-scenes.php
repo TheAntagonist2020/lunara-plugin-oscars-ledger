@@ -126,7 +126,7 @@ return array(
     'special-award 18 nm0089253' => 'tt0034742 /umaPLEW4js4ADDvuSdjATdJNuKx.jpg 2048', // Daniel J. Bloomberg, 1945: Flying Tigers
     'special-award 18 nm0307750' => 'tt0038190 /fwBNUWzjeEHUJuUW2y1sLan8BN6.jpg 1920', // Peggy Ann Garner, 1945: A Tree Grows in Brooklyn
     'special-award 18 nm0911137' => 'tt0032484 /gqKfuSxRHORQCYOPsdxv1Ii9rlr.jpg 1462', // Walter Wanger, 1945: Foreign Correspondent
-    'special-award 19 nm0418741' => 'tt0039111 /fSrTlHYzrWRsxx4bkP8VZqvjVFB.jpg 1582', // Claude Jarman, 1946: The Yearling
+    'special-award 19 nm0418741' => 'tt0039111 /uZQNTdQnfxisj6ymLJoPX4BoKLT.jpg 3840', // Claude Jarman, 1946: The Yearling
     'special-award 22 nm0000001' => 'tt0027125 /x0GzImMVPNACnMxut9DAThH6xo4.jpg 1440', // Fred Astaire, 1949: Top Hat
     'special-award 22 nm0001124' => 'tt0041838 /rPngu4diZQSMMb8TqvtQ3sZUkS5.jpg 1920', // Cecil B. DeMille, 1949: Samson and Delilah
     'special-award 22 nm0237985' => 'tt0042046 /7cVQJWjlyUw7Gl2h2walQGytmXg.jpg 1480', // Bobby Driscoll, 1949: The Window
