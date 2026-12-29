@@ -1482,7 +1482,8 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
 }
 
 .lle .lle-row .lle-row__sub {
-    padding-block: 4px;
+    margin-bottom: 3px; /* Not all of it a padding: the top of a 4th line would show in it. */
+    padding-block: 4px 1px;
     color: var(--lle-muted);
 }
 
