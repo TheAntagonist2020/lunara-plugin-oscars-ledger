@@ -42,7 +42,7 @@ return array(
     ),
     'tt0068646' => array( // The Godfather
         'actor-in-a-leading-role' => '/8kN5Hv6tpGZGmEgbWUcBQ1rjsCU.jpg 1920',
-        'writing-adapted-screenplay' => '/l9gbgppADfT7pK8mtEznFCikVo.jpg 3202',
+        'writing-adapted-screenplay' => '/wBm6JeS9j7LI4mhZ2WzgGQjg24n.jpg 2334',
         'sound-mixing' => '/l5ba6NeoxYXV0qw0X4FSOX4GQet.jpg 1834',
         'actor-in-a-supporting-role nm0000199' => '/qMQ9Eh5KUnl2WMJ0ddckz8ZaJUs.jpg 2334',
         'costume-design' => '/fuLX6xr7Mb4VLr5UkKVHRJbO6bn.jpg 1280',
@@ -192,7 +192,7 @@ return array(
     'tt1160419' => array( // Dune
         'cinematography' => '/8rNc0WvivqLXirTLJFGw9QYuvYf.jpg 3840',
         'costume-design' => '/tb6YmbkC0BeYt1q1N5AtF1mct47.jpg 1422',
-        'film-editing' => '/qqNF63p3EWZhVy22aWNMW7ux6SP.jpg 1422',
+        'film-editing' => '/p3BSa7Kmk87oz2vb4AvtYOg959Q.jpg 3840',
         'makeup-and-hairstyling' => '/tOV8Kv24owhbvXg4JgEI5kArycZ.jpg 3840',
         'music-original-score' => '/lXsJn5wUAMJj2I2OwA8F0VlJFfv.jpg 2857',
         'best-picture' => '/iAt5Ok9EfhTkDl1LKEWYhOoEu5P.jpg 1451',
@@ -376,7 +376,7 @@ return array(
     'tt0082971' => array( // Raiders of the Lost Ark
         'art-direction' => '/zcP8MkXFAkdcsDTRgmjQmI6blvB.jpg 3840',
         'directing' => '/odblUdMERDmhQ4ei9Ja8tRZ4br6.jpg 2880',
-        'film-editing' => '/5SoiIn30yLUXIHRkuTOx05PqSQP.jpg 1451',
+        'film-editing' => '/32BIeDNvlFFIXX6ygvfriBpgLfE.jpg 2293',
         'music-original-score' => '/4D2Br6NBmHqRAau4Fv9KDIcDp0z.jpg 1920',
         'best-picture' => '/hrnaganT7il2P8DzhCNlFSSZopU.jpg 3840',
         'sound-mixing' => '/gpQyXHPN6NDRzxGZiMv0xrNYbIr.jpg 1920',
@@ -499,7 +499,7 @@ return array(
         'cinematography' => '/yHNKwcESWgDbt4tsm5cWvbVmSsH.jpg 3000',
         'costume-design' => '/5eQGuJNpItRy5aHNACh13UWOBHY.jpg 1423',
         'film-editing' => '/wgUkYHmXGxsG8Suz18YTHrqov37.jpg 1422',
-        'makeup-and-hairstyling' => '/pAOihpEDa9fFlrYKqcX7e1DrxbY.jpg 1357',
+        'makeup-and-hairstyling' => '/cESKQU9KGbo3ZxHSTVyuZLzLH0t.jpg 3840',
         'best-picture' => '/4MdzsWBqu7FMbSb3igzwR1Zqi6s.jpg 3840',
         'sound-mixing' => '/yHNKwcESWgDbt4tsm5cWvbVmSsH.jpg 3000',
     ),
@@ -900,9 +900,9 @@ return array(
         'writing-adapted-screenplay' => '/rn1oWiytoOGkTx7YllUSvYoMR4A.jpg 1422',
     ),
     'tt1707386' => array( // Les Misérables
-        'actor-in-a-leading-role nm0413168' => '/dxf03WtwAzOxXryQEe9HkkAqtZ9.jpg 1826',
+        'actor-in-a-leading-role nm0413168' => '/tpI184dnc3VoaAirM3vBSs41QNm.jpg 1387',
         'actress-in-a-supporting-role nm0004266' => '/kKKZPbyLXWiOXqo8H7fHmFSSP17.jpg 1399',
-        'makeup-and-hairstyling' => '/dxf03WtwAzOxXryQEe9HkkAqtZ9.jpg 1826',
+        'makeup-and-hairstyling' => '/4sQBNjJTKE72jpalOdsIsOs5jgV.jpg 1815',
         'music-original-song' => '/qOhIF9KB6dRK5HVjLyJnOY29zDd.jpg 1829',
         'best-picture' => '/9GO5zzaQbL5FkoGwRKiN3qcaoLc.jpg 1849',
         'art-direction' => '/38i6EKfeOw3Q2o4AyYio3BK51T7.jpg 1280',
@@ -954,7 +954,7 @@ return array(
     'tt0086197' => array( // The Right Stuff
         'actor-in-a-supporting-role nm0001731' => '/pNtFl8lmlE6C9rKTCDkpw1DK4jU.jpg 1600',
         'art-direction' => '/oJgVv1a7IoFn0nLAX33eIPtnqAR.jpg 1600',
-        'cinematography' => '/pdftZ9hc4gp942k8yxaW5aJyZ4G.jpg 1872',
+        'cinematography' => '/w5GfVf8NQworW8LGCtquS1ADEOC.jpg 2887',
         'film-editing' => '/iuu3ocnBp71L3zyl1fecpT6ISej.jpg 1920',
         'music-original-score' => '/4lyMBZulKBCbTmcFjFZzH8REym7.jpg 1920',
         'best-picture' => '/unh88UOkwdtZR6O1EHgIiJRCfGS.jpg 1920',
@@ -1044,12 +1044,12 @@ return array(
     ),
     'tt0090605' => array( // Aliens
         'actress-in-a-leading-role nm0000244' => '/uyaxTp0P9DQpbgVkqvKke1JPpfl.jpg 1920',
-        'art-direction' => '/4qxY6Lv66IXdu9turiH3oFRdG8o.jpg 1920',
+        'art-direction' => '/jwMIxIHq4FVI7Svtqdw8wHQIebL.jpg 3698',
         'film-editing' => '/gY9XMUUa75dLJE33j35JNKaaRBH.jpg 1920',
         'music-original-score' => '/pTFdG1ngDdmVzNS6TqAOgrxwAZO.jpg 1920',
-        'sound-mixing' => '/tMnJEVCOn8wuD95afeBSdeZqWfg.jpg 1845',
+        'sound-mixing' => '/g76Oy94GCvjcm8po2rZ5PwAKwyn.jpg 1920',
         'sound-editing' => '/tMnJEVCOn8wuD95afeBSdeZqWfg.jpg 1845',
-        'visual-effects' => '/4qxY6Lv66IXdu9turiH3oFRdG8o.jpg 1920',
+        'visual-effects' => '/uRhg7oN1DSsPkT9tBjlpHU6CgTe.jpg 2898',
     ),
     'tt0049833' => array( // The Ten Commandments
         'art-direction-color' => '/aACEeziMm37R1ip6Qdyn9XWDDmB.jpg 3840',
@@ -3828,7 +3828,7 @@ return array(
     'tt0038109' => array( // Spellbound
         'music-original-score' => '/fsgX3GSWtrxim8wc8QE13qrQdz9.jpg 1600',
         'directing' => '/oDuTEWa2xpwjCBnUaz0xRGti1T3.jpg 1434',
-        'visual-effects' => '/45HFziT30x25QxQdWPkhSIqFbKR.jpg 1467',
+        'visual-effects' => '/bX6gnpHzWNKyoz8cNXDY0GAqoVD.jpg 1381',
     ),
     'tt0038116' => array( // State Fair
         'music-original-song' => '/cC4CG8HGwiAW36AEpTGji7p8QTs.jpg 1480',
@@ -5002,7 +5002,7 @@ return array(
         'directing' => '/8qKzVwxGz49B5YVbXG7efbWreVW.jpg 1421',
         'cinematography' => '/htUkRdDdI89m5ZbNH8AJGrul7Qu.jpg 1280',
         'film-editing' => '/abCLxTkW0vUjwmSsVSPjEhals2O.jpg 1920',
-        'music-original-score' => '/bW8Qv0umLVwLsbjpgQqge3mJPWu.jpg 2135',
+        'music-original-score' => '/AdWf6ZqKduTHEpPPydbxPqbErjH.jpg 1920',
         'sound-mixing' => '/bDm257qhqu4KVQBEzmxSTtsPgd.jpg 1440',
         'sound-editing' => '/c9dga0xlvEWE119LJuzR72ncOuw.jpg 1920',
         'visual-effects' => '/2fAsf3kwUYnt63avN0zQAz6sP8F.jpg 3840',
@@ -5050,7 +5050,7 @@ return array(
         'documentary-feature' => '/pcWiti4Kb2HzfwkVzs3LiechX2u.jpg 1280',
     ),
     'tt0044391' => array( // The Bad and the Beautiful
-        'writing-adapted-screenplay' => '/roBZ02l6v4n06rn3NdhWqa7z13q.jpg 1477',
+        'writing-adapted-screenplay' => '/jVyVSD0w4Bg3r67geP0LvkizfC5.jpg 1470',
         'cinematography-black-and-white' => '/rBnDWuY3pvBFNlJpPQNYQ0gEE1H.jpg 1477',
         'art-direction-black-and-white' => '/mEulAYVvg3SOTEMOze8d6o7kd1q.jpg 1470',
         'actress-in-a-supporting-role' => '/rBnDWuY3pvBFNlJpPQNYQ0gEE1H.jpg 1477',
