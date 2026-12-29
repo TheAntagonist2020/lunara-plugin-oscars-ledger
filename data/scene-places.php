@@ -99,7 +99,6 @@ return array(
     '7j06iyV2' => 0,
     '7mfa35AZ' => 65,
     '7yTNY6BO' => 0,
-    '82CVGkxg' => 15,
     '82kzQIAG' => 5,
     '8Dm6rpVK' => 0,
     '8FqtYU6j' => 25,
