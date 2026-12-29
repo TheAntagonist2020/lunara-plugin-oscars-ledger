@@ -4152,7 +4152,7 @@ return array(
     'tt13654226' => '/ujfgnhEm2qTza2Z13U2F2FFlpjj.jpg 3840 2160', // The Gorge (2025)
     'tt14905854' => '/dbuGXdyAoZq4mkcBxymZSgYtqFp.jpg 2500 1406', // Hamnet (2025)
     'tt31194612' => '/mBE9GdUOjYtJYphyFbdUyvngcGh.jpg 2246 1263', // Highest 2 Lowest (2025)
-    'tt18382850' => '/4cgHDGyLbJlOgHsxG2MdzAhf9qR.jpg 1920 1080', // If I Had Legs I’d Kick You (2025)
+    'tt18382850' => '/qfX9eJOl5oxDe9GLpooI1j3y6j8.jpg 3200 1800', // If I Had Legs I’d Kick You (2025)
     'tt4419684' => '/moBMnKXein5JHjDR5wEwRhanZUK.jpg 3840 2160', // In the Lost Lands (2025)
     'tt36491653' => '/tCWHYJQi70r6W9dxXfT6n8wV6Ib.jpg 3443 1937', // It Was Just an Accident (2025)
     'tt31036941' => '/iddbdPfgswO2jdPcMNnwlBcp2Yy.jpg 2080 1170', // Jurassic World Rebirth (2025)
