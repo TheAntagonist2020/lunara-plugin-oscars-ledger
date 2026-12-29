@@ -271,6 +271,7 @@ return array(
     'nm0005868' => 'tt1392190', // John Seale: Mad Max: Fury Road (2015)
     'nm0825705' => 'tt0037017', // John Steinbeck: Lifeboat (1944)
     'nm0000237' => 'tt0076666', // John Travolta: Saturday Night Fever (1977)
+    'nm0123627' => 'tt0053064', // John W. Burton: Mexicali Shmoes (1959)
     'nm0002354' => 'tt0083866', // John Williams: E.T. The Extra-Terrestrial (1982)
     'nm0121741' => 'tt0037536', // Johnny Burke: The Bells of St. Mary's (1945)
     'nm0000685' => 'tt0064665', // Jon Voight: Midnight Cowboy (1969)
