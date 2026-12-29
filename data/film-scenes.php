@@ -2,7 +2,7 @@
 /**
  * The scene of a film for each of its races: the dress for Costume Design, the ship for Visual
  * Effects. Chosen by eye, and only frames of the film. For an acting race the scene shows the actor.
- * A race that is not here shows a frame of the film (data/film-frames.php), or else its poster.
+ * A race that is not here shows the frame of the film (data/film-stills.php), or else its poster.
  *
  * IMDb ID => array(race => "/path at TMDB, width in pixels")
  * A race with several nominees of one film has the ID of the person behind its name. A film with several songs has the
