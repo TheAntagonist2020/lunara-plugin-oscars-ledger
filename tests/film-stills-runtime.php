@@ -2,7 +2,8 @@
 /**
  * A wide still for the top of the film pages and the talent pages: the one that TMDB names,
  * asked one time by the IMDb ID, or the file of the library (includes/class-aat-film-stills.php).
- * A still that was chosen by eye (data/film-stills.php) comes before both.
+ * A still that was chosen by eye (data/film-stills.php) comes before both, and so does the film
+ * that was chosen by eye for a person (data/people-films.php).
  * The complete plugin works here over a small ledger and a stand-in for TMDB.
  */
 
@@ -148,6 +149,28 @@ same(AAT_Film_Stills::of('nm0000001'), $file('tt0000007', 602), 'A person stands
 same(array(AAT_Film_Stills::of('nm0000002'), AAT_Film_Stills::of('nm0000003'), AAT_Film_Stills::of('')), array(array(), array(), array()), 'A person whose films have no still, one whom the ledger does not know, and no ID');
 
 same(array(AAT_Film_Stills::of($picked), AAT_Film_Stills::of('nm0000004')), array($by_eye, $by_eye), 'And before the main still of TMDB, also beside a person who worked on that film');
+
+/* ---- The film of a person that was chosen by eye --------------------------- */
+
+$theirs = require $root . '/data/people-films.php';
+list($star, $stranger) = array_keys(array_diff($theirs, array($picked)));
+$row($picked, $star, 1, 98); // It won for this person, and the chosen film is an older one that did not.
+$row($theirs[$star], $star, 0, 80);
+$row($picked, $stranger); // The ledger does not know that this person worked on the chosen film.
+$build->invoke(Academy_Awards_Table::get_instance());
+same(AAT_Film_Stills::of($star), AAT_Film_Stills::chosen($theirs[$star]), 'A person stands beside the film that somebody chose for them, also when another one won');
+same(AAT_Film_Stills::of($stranger), $by_eye, 'But never beside a film of somebody else');
+
+$credits = array();
+$file = fopen($root . '/data/oscars.csv', 'r');
+$names = fgetcsv($file, 0, "\t", '"', '');
+while ($values = fgetcsv($file, 0, "\t", '"', '')) {
+    $award = array_combine($names, $values);
+    foreach (preg_split('/[|,]\s*/', $award['NomineeIds']) as $nominee) {
+        $credits[$nominee . ' ' . strtok($award['FilmId'], '|')] = true;
+    }
+}
+same(array_filter($theirs, function ($film, $id) use ($credits) { return !AAT_Film_Stills::chosen($film) || !isset($credits["$id $film"]); }, ARRAY_FILTER_USE_BOTH), array(), 'Each chosen film has a real frame, and the person has a nomination for it');
 
 same(count(AAT_Film_Stills::route()->get_data()['stills']), 7, 'The route names each still that came');
 
