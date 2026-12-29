@@ -216,7 +216,7 @@ return array(
     'nm0856555' => 'tt0073906', // Harry W. Tetrick: The Wind and the Lion (1975)
     'nm0912851' => 'tt0032410', // Harry Warren: Down Argentine Way (1940)
     'nm0006257' => 'tt0034236', // Heinz Roemheld: The Strawberry Blonde (1941)
-    'nm0000545' => 'tt0110428', // Helen Mirren: The Madness of King George (1994)
+    'nm0000545' => 'tt0280707', // Helen Mirren: Gosford Park (2001)
     'nm0000020' => 'tt0032551', // Henry Fonda: The Grapes of Wrath (1940)
     'nm0333352' => 'tt0053125', // Henry Grace: North by Northwest (1959)
     'nm0454771' => 'tt0036377', // Henry King: The Song of Bernadette (1943)
