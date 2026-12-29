@@ -167,16 +167,23 @@ final class AAT_Entity_Page extends AAT_Record_Page {
         }
         self::add_scenes($page);
         self::add_anchors($page);
-        // A film opens with Best Picture and a person with the first win, but a race that is still open comes before them. An award that borrows its scene comes last.
+        return $pages[$key] = $page;
+    }
+
+    /**
+     * A film opens with Best Picture and a person with the first win, but a race that is still open comes before them. An award that borrows its scene comes last.
+     * An actor opens with a scene that was chosen for the race, also before a win: the frame of a film can show somebody else.
+     */
+    private static function set_first(&$page) {
         $best = 0;
         foreach ($page['noms'] as $index => $nom) {
-            $rank = ($nom['scene'] !== '' && !$nom['of'] ? 32 : 0) + ($nom['poster'] !== '' ? 16 : 0) + ($kind === 'film' && $nom['slug'] === 'best-picture' ? 4 : 0) + ($nom['open'] ? 4 : 0) + ($nom['won'] ? 3 : ($nom['mine']['official'] ? 1 : 0));
+            $rank = ($nom['scene'] !== '' && !$nom['of'] ? 32 : 0) + ($nom['poster'] !== '' ? 16 : 0) + ($page['kind'] === 'film' && $nom['slug'] === 'best-picture' ? 4 : 0) + ($nom['open'] ? 4 : 0) + ($nom['won'] ? 3 : ($nom['mine']['official'] ? 1 : 0))
+                - ($page['kind'] === 'person' && $nom['scene'] === $nom['film'] && strpos($nom['slug'], 'act') === 0 && !$nom['open'] ? 4 : 0);
             if ($rank > $best) {
                 $page['first'] = $index;
                 $best = $rank;
             }
         }
-        return $pages[$key] = $page;
     }
 
     /** The Academy wrote "Daniel Day Lewis" one time and "Daniel Day-Lewis" 5 times: the page takes the usual one, and the newest of two that are equal. */
@@ -250,7 +257,7 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             if ($own) {
                 $nom['scene'] = strrchr($own['url'], '/'); // The name of the picture, so 2 races with one scene are one.
                 $page['stills'][$nom['scene']] = $own;
-            } elseif (isset($page['stills'][$nom['film']])) {
+            } elseif (isset($page['stills'][$nom['film']]) && !AAT_Film_Stills::poster_instead($nom['film'], $nom['slug'])) {
                 $nom['scene'] = $nom['film'];
             } elseif (self::pictured(array($nom['film'])) !== '') {
                 $nom['poster'] = $nom['film']; // The whole poster stands there: upright(). On the page of a film it stays for all races without a scene.
@@ -283,7 +290,13 @@ final class AAT_Entity_Page extends AAT_Record_Page {
             }
         }
         unset($nom);
+        self::set_first($page);
         self::spread($page);
+        foreach ($page['kind'] === 'person' ? $page['noms'] : array() as $nom) { // The scene shows this person: aside().
+            if ($nom['scene'] !== '' && strncmp($nom['slug'], 'act', 3) === 0) {
+                $page['stills'][$nom['scene']]['face'] = true;
+            }
+        }
         $page['one'] = count(array_unique(array_column($page['noms'], 'scene'))) === 1;
         $lent = array_filter(array_column($page['noms'], 'of'));
         $labels = $lent ? self::labels(array_column($lent, 'film')) : array();
@@ -297,25 +310,36 @@ final class AAT_Entity_Page extends AAT_Record_Page {
 
     /**
      * A film with 12 nominations and 3 scenes would show the frame of the film 10 times side by side. So a race without a
-     * scene of its own takes the scene of this page that stands farthest away. Best Picture keeps the frame of the film, and
-     * so does a race for acting: a reader looks for the nominee in it, and the scene of another race can show somebody else.
+     * scene of its own takes the scene of this page that stands farthest away. Best Picture keeps the frame of the film. So does
+     * a race for acting, but not beside itself: then it takes a scene that was not chosen for another nominee. The first scene stays.
      */
     private static function spread(&$page) {
         $noms = array_column($page['noms'], null);
-        $free = array();
+        $free = $acting = $faces = array();
         foreach ($page['kind'] === 'film' ? $noms : array() as $at => $nom) {
-            if ($nom['scene'] === $page['id'] && $nom['slug'] !== 'best-picture' && strpos($nom['slug'], 'act') !== 0) {
-                $free[$at] = true;
+            $act = strpos($nom['slug'], 'act') === 0;
+            if ($nom['scene'] !== $page['id']) {
+                $faces[] = $act ? $nom['scene'] : '';
+            } elseif ($nom['slug'] !== 'best-picture' && (!$act || $at !== $page['first'])) {
+                $act ? $acting[$at] = true : $free[$at] = true;
             }
         }
         $files = array(); // The scenes of this page. The frame of the film can be the scene of a race too: that is one picture.
-        foreach ($free ? array_merge(array($page['id']), array_filter(array_column($noms, 'scene'))) : array() as $scene) {
+        foreach ($free || $acting ? array_merge(array($page['id']), array_filter(array_column($noms, 'scene'))) : array() as $scene) {
             $files[$scene] = $page['stills'][$scene]['url'] ?: $scene;
         }
         $there = array_map(function ($nom) use ($files) { return $files[$nom['scene']] ?? ''; }, array_diff_key($noms, $free));
-        foreach (array_keys($free) as $at) {
+        foreach (array_keys($free + $acting) as $at) {
+            $choice = array_unique($files);
+            if (isset($acting[$at])) {
+                if (!in_array($there[$at], array($there[$at - 1] ?? '', $there[$at + 1] ?? ''), true)) {
+                    continue;
+                }
+                $choice = array($page['id'] => $there[$at]) + array_diff($choice, array_intersect_key($files, array_flip($faces)));
+                unset($there[$at]);
+            }
             $away = array();
-            foreach (array_unique($files) as $scene => $file) {
+            foreach ($choice as $scene => $file) {
                 $away[$scene] = min(array_map(function ($place) use ($at) { return abs($place - $at); }, array_keys($there, $file, true)) ?: array(count($noms)));
             }
             $page['noms'][$at]['scene'] = array_search(max($away), $away, true);
@@ -685,6 +709,15 @@ final class AAT_Entity_Page extends AAT_Record_Page {
      * The stage
      * ------------------------------------------------------------------ */
 
+    /**
+     * The words stand on the left of the stage. A scene with its main thing there moves to the right: the place of this thing
+     * in percent, 0 for all other scenes. An actor on the own page moves farther, a scene of the film keeps more of its right side.
+     */
+    private static function aside(array $still): int {
+        $point = AAT_Film_Stills::point($still);
+        return $point < 45 ? max(1, $point - (isset($still['face']) ? 8 : 0)) : 0;
+    }
+
     /** The first scene. It is the largest picture of the first screen, so it comes before everything else. */
     private static function screen($page) {
         $nom = $page['noms'][$page['first']];
@@ -697,7 +730,8 @@ final class AAT_Entity_Page extends AAT_Record_Page {
                     $sources[] = esc_url($url) . ' ' . $width . 'w';
                 }
             }
-            return '<img class="llv-show__still" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::sizes('108vw', 'max(74vw, 104vh)') . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 20%') . '>';
+            $main = self::aside($still);
+            return '<img class="llv-show__still' . ($main ? ' is-aside' : '') . '" src="' . esc_url($set[1280] ?? end($set)) . '"' . (count($sources) > 1 ? ' srcset="' . implode(', ', $sources) . '" sizes="' . self::sizes('108vw', 'max(74vw, 104vh)') . '"' : '') . ' width="1280" height="720" alt="" fetchpriority="high" decoding="async"' . self::out_of_focus($still, '50% 20%', $main ? '--main:' . $main . ';' : '') . '>';
         }
         return '';
     }
@@ -1047,16 +1081,21 @@ final class AAT_Entity_Page extends AAT_Record_Page {
     private static function pictures($page, $html) {
         preg_match_all('/data-llv-picture="([^"]+)"/', $html, $faces);
         preg_match_all('/data-llv-(?:still|film)="([^"]+)"/', $html, $films);
-        $stills = array();
+        $stills = $main = array();
         foreach (array_unique(array_merge($films[1], array_filter(array_column($page['noms'], 'scene')))) as $key) {
             $stills[$key] = self::still_address($page['stills'][$key]);
+            $main[$key] = self::aside($page['stills'][$key]);
         }
-        $scenes = array_map(function ($nom) { return $nom['scene'] ?: $nom['poster']; }, $page['noms']); // A poster is among the files, not among the stills.
+        // A poster is among the files, not among the stills. Beside a frame of the same film it has a name of its own.
+        $scenes = array_map(function ($nom) use ($stills) { return $nom['scene'] ?: $nom['poster'] . (isset($stills[$nom['poster']]) ? ' poster' : ''); }, $page['noms']);
         $colors = array();
         foreach (count($scenes) > 1 ? array_unique($scenes) : array() as $key) {
             $colors[$key] = isset($page['stills'][$key]) ? AAT_Film_Stills::colors($page['stills'][$key]) : '';
         }
-        $data = self::addresses(array_merge($faces[1], array_column($page['noms'], 'poster'))) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors), 'scenes' => $scenes);
+        $data = self::addresses(array_merge($faces[1], array_column($page['noms'], 'poster'))) + array('tmdb' => self::TMDB, 'wide' => self::wide_pattern(), 'stills' => (object) $stills, 'colors' => (object) array_filter($colors), 'main' => (object) array_filter($main), 'scenes' => $scenes);
+        foreach (preg_grep('/ poster$/', $scenes) as $key) {
+            $data['files']->$key = $data['files']->{strtok($key, ' ')};
+        }
         return '<script type="application/json" data-llv-pictures>' . wp_json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) . '</script>';
     }
 

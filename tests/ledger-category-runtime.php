@@ -73,7 +73,7 @@ $mixed = require dirname(__DIR__) . '/data/still-colors.php';
 $check(!preg_grep('/^[\w-]{58}$/', $mixed, PREG_GREP_INVERT), 'The code of a scene has 58 letters');
 $held = require dirname(__DIR__) . '/data/scene-places.php'; // The first 8 letters of a scene => where a narrow box holds it, in percent from the left.
 $check($held && !array_filter($held, function ($place) { return !is_int($place) || $place < 0 || $place > 100 || $place === 50; }), 'The place of a scene is a percent, and one in the middle needs no line');
-$files = array_map(function ($still) { return substr($still, 1, 8); }, array_merge(array_map(function ($row) { return explode(' ', $row)[1]; }, array_values($of_awards)), ...array_map('array_values', array_values($of_races))));
+$files = array_map(function ($still) { return substr($still, 1, 8); }, array_merge(array_map(function ($row) { return explode(' ', $row)[1]; }, array_values($of_awards)), ...array_map(function ($races) { return array_values(array_filter($races)); }, array_values($of_races))));
 $photos = require dirname(__DIR__) . '/data/film-photos.php';
 $is_photo = array_fill_keys($photos, true);
 $file_of = function ($id) { return Academy_Awards_Table::$posters[$id] ?? Academy_Awards_Table::$portraits[$id] ?? 0; }; // The poster of a film or the portrait of a person.
@@ -91,7 +91,7 @@ $scenes_of = function ($film, $slug, $night) use ($chosen, $frames, $of_races, $
                 return $own;
             }
         }
-        return $frame;
+        return ($of_races[$film][$slug] ?? null) === '' ? '' : $frame; // No frame shows the actor who won: the poster.
     }, $won) ?: array($frame)); // The film of a person, or of another race of that night.
 };
 

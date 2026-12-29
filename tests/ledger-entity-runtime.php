@@ -96,7 +96,7 @@ $known = array(
 $step = max(1, (int) ($argv[1] ?? 40));
 $start = (int) ($argv[2] ?? 0);
 $sample = array_values(array_unique(array_merge(array_keys($known), array_column(array_filter($entities, function ($index) use ($step, $start) { return $index % $step === $start; }, ARRAY_FILTER_USE_KEY), 'entity_id'))));
-$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'cards' => 0, 'awards' => 0, 'mixed' => 0);
+$totals = array('pages' => 0, 'nominations' => 0, 'rivals' => 0, 'pictures' => 0, 'scenes' => 0, 'posters' => 0, 'bare' => 0, 'soft' => 0, 'colors' => 0, 'cards' => 0, 'awards' => 0, 'mixed' => 0, 'aside' => 0);
 $together = array(); // The posters that the pages so far read in one step.
 foreach ($sample as $id) {
     $mine = $rows[$id] ?? array();
@@ -205,7 +205,7 @@ foreach ($sample as $id) {
     // Pictures: the script knows the address of each one that waits, and of no other.
     $data = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true);
     $posters = array_filter($data['scenes'], function ($scene) use ($data) { return $scene !== '' && !isset($data['stills'][$scene]); }); // Where no scene of a film is known.
-    $faces = array_unique(array_merge($texts($page, '//img/@data-llv-picture'), $posters));
+    $faces = array_unique(array_merge($texts($page, '//img/@data-llv-picture'), $posters, array_map(function ($key) { return strtok($key, ' '); }, $posters))); // "tt0022835 poster" stands beside the frame of that film.
     $check(!array_diff($faces, array_keys($data['files'])) && !array_diff(array_keys($data['files']), $faces), "$id: the script knows every face, and no other");
     $stills = array_unique(array_merge($texts($page, '//img/@data-llv-still | //li/@data-llv-film'), array_filter(array_diff($data['scenes'], $posters))));
     $check(!array_diff($stills, array_keys($data['stills'])) && !array_diff(array_keys($data['stills']), $stills), "$id: the script knows every scene, and no other");
@@ -225,8 +225,9 @@ foreach ($sample as $id) {
     // The scene is from the film of the nomination, or the page names its film.
     $check(count($data['scenes']) === count($mine), "$id: every nomination has its scene");
     $check(!array_filter($data['stills'], function ($still) use ($photos) { return isset($photos[substr(basename($still), 0, 8)]); }), "$id: only frames of the films, and no photo that somebody took on the set");
-    $free = array(); // The races of a film without a scene of their own, but not Best Picture and not the ones for acting.
-    $rank = array(); // 2: a scene of its own film, 1: the poster of that film, 0: the scene of another film, or none.
+    $free = array(); // The races of a film without a scene of their own, but not Best Picture.
+    $faces = array(); // The scenes that were chosen for a nominee of this film.
+    $rank = array(); // 3: a scene of its own film, 2: only the frame of that film for an actor, 1: the poster of that film, 0: the scene of another film, or none.
     foreach ($data['scenes'] as $index => $scene) {
         $row = $places[$index];
         $from = $film ? array($id) : $row['films']; // One of the first nominations names 3 films, and the page of each film shows that film.
@@ -237,9 +238,10 @@ foreach ($sample as $id) {
             continue;
         }
         if (isset($posters[$index])) {
+            $scene = strtok($scene, ' ');
             $rank[$index] = 1;
             $totals['posters']++;
-            $check(in_array($scene, $from, true) && !AAT_Film_Stills::frames(array($scene)), "$id, part $index: the poster of $scene stands for a film without a scene");
+            $check(in_array($scene, $from, true) && (!AAT_Film_Stills::frames(array($scene)) || AAT_Film_Stills::poster_instead($scene, $row['slug'])), "$id, part $index: the poster of $scene stands for a film without a scene of this race");
             continue;
         }
         $totals['scenes']++;
@@ -250,7 +252,9 @@ foreach ($sample as $id) {
                 $own += $path && !isset($photos[substr($path, 1, 8)]) ? array($path => $path) : array(); // The race of a winner without a frame has a photo.
             }
         }
-        $free[$index] = $film && !$own && $row['slug'] !== 'best-picture' && strpos($row['slug'], 'act') !== 0;
+        $act = strpos($row['slug'], 'act') === 0;
+        $free[$index] = $film && !$own && $row['slug'] !== 'best-picture' ? ($act ? 'act' : 'free') : '';
+        $faces += $film && $act ? array_fill_keys(array_map('basename', $own), true) : array();
         $lent = $texts($page, ".//p[{$has('llv-nom__note')}][starts-with(., 'The scene is from')]/a/@href", $noms[$index]);
         $chosen = array(); // The scene of an award that names no film. The page of this person shows the one of this person first.
         foreach ($row['films'] ? array() : array_unique(array_merge(array($id), $row['people'])) as $person) {
@@ -261,13 +265,16 @@ foreach ($sample as $id) {
         $check(in_array($scene, $from, true) || in_array($scene, $own, true) || ($free[$index] && $has_scene($id, $scene)) || ($chosen[0] === '' ? $has_scene($lender, $scene) : $lender === $chosen[0] && strtok($data['stills'][$scene], ' ') === $chosen[1]), "$id, part $index: the scene $scene belongs to " . implode(', ', $from) . ", the page names $lender");
         $totals['awards'] += $chosen[0] !== '' ? 1 : 0;
         $check($own === array() || in_array($scene, $own, true), "$id, part $index: a scene that was chosen for the race comes first");
-        $rank[$index] = $lent ? 0 : 2;
+        $rank[$index] = $lent ? 0 : (!$film && !$own && strpos($row['slug'], 'act') === 0 ? 2 : 3);
     }
     // A race without a scene of its own never repeats the scene beside it, when the page has another one. The frame of the film and the scene of a race can be one file.
+    // A race for acting has the frame of the film. Only beside that frame it takes another scene, and never the one of another nominee. The first scene stays.
     $file = array_map(function ($scene) use ($data) { return strtok($data['stills'][$scene] ?? '', ' '); }, $data['scenes']);
     foreach (array_keys(array_filter($free)) as $index) {
         $beside = array($file[$index - 1] ?? '', $file[$index + 1] ?? '');
-        $check(!in_array($file[$index], $beside, true) || !array_diff($file, $beside), "$id, part $index: {$file[$index]} stands beside itself");
+        $other = $free[$index] === 'act' ? array_filter($file, function ($one) use ($faces) { return !isset($faces[basename($one)]); }) : $file;
+        $check(!in_array($file[$index], $beside, true) || $index === $open[0] || !array_filter(array_diff($other, $beside)), "$id, part $index: {$file[$index]} stands beside itself"); // A poster is no scene.
+        $check($free[$index] === 'free' || $data['scenes'][$index] === $id || (in_array($file[$index], $other, true) && $index !== $open[0]), "$id, part $index: a race for acting keeps the frame of the film, or takes a scene of no other nominee");
         $totals['mixed'] += $data['scenes'][$index] !== $id ? 1 : 0;
     }
     $screen = $page->query("//div[@data-llv-screen]/*")->length;
@@ -283,6 +290,19 @@ foreach ($sample as $id) {
         $check($known === (bool) preg_match('/^--color:#[0-9a-f]{6}(;|$)/', $slice->getAttribute('style')), "$id, slice $index has the color of its scene until the picture is there");
         $totals['colors'] += $known;
     }
+    // The words cover the left of the stage. The page names the place of each main thing that stands there, and an actor on the own page comes nearer to the middle.
+    $left = array();
+    foreach ($data['scenes'] as $index => $scene) {
+        $place = $scene !== '' && !isset($posters[$index]) ? $points[substr(basename(strtok($data['stills'][$scene], ' ')), 0, 8)] ?? 50 : 50;
+        if ($place < 45) {
+            $left[$scene] = max(1, min($left[$scene] ?? 50, strpos($id, 'nm') === 0 && strpos($places[$index]['slug'], 'act') === 0 ? $place - 8 : $place));
+        }
+    }
+    $check($left == array_intersect_key($data['main'], array_flip($data['scenes'])), "$id: the page knows which main things stand behind the words");
+    foreach ($page->query("//img[{$has('llv-show__still')}]") as $large) {
+        $check((int) (preg_match('/--main:(\d+);/', $large->getAttribute('style'), $found) ? $found[1] : 0) === ($left[$data['scenes'][$open[0]]] ?? 0) && ($found === array()) === (strpos($large->getAttribute('class'), 'is-aside') === false), "$id: the first scene stands at its place before the script comes");
+        $totals['aside'] += count($found) > 0 ? 1 : 0;
+    }
     // A small card on a phone is a third as wide as its scene. The main thing of the scene stands inside, and not beside it.
     foreach ($page->query("//*[{$has('llv-reel__slice')} or {$has('llv-band__picture')} or {$has('llv-duel__picture')}]") as $card) {
         $img = $page->query('img', $card)->item(0);
@@ -297,7 +317,7 @@ foreach ($sample as $id) {
     }
     $totals['bare'] += $screen === 0 ? 1 : 0;
 
-    // It opens with Best Picture for a film, and with the first win for a person.
+    // It opens with Best Picture for a film, and with the first win for a person. The frame of a film can show another actor, so it comes after the scenes that were chosen.
     $first = $places[$open[0]];
     $main = $film ? array_search('best-picture', array_column($places, 'slug'), true) : false;
     if ($main !== false && $rank[$main] === max($rank)) {
@@ -313,7 +333,7 @@ foreach ($sample as $id) {
     $check($page->query("//a[contains(@href, '/oscars/connect/?from=$id&to=') or contains(@href, '/oscars/connect/?from=$id&amp;to=')]")->length === 1, "$id: a chain leads from this page");
     $check($page->query("//a[@href='https://www.imdb.com/" . $kinds[substr($id, 0, 2)] . "/$id/']")->length === 1, "$id: the page of IMDb");
 }
-$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 800 && $totals['posters'] > 40 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300 && $totals['cards'] > 1000, 'The pages hold what the ledger holds: ' . json_encode($totals));
+$check($totals['pages'] > 340 && $totals['nominations'] > 1000 && $totals['rivals'] > 5000 && $totals['pictures'] > 1000 && $totals['scenes'] > 800 && $totals['posters'] > 40 && $totals['bare'] > 0 && $totals['soft'] > 40 && $totals['colors'] > 300 && $totals['cards'] > 1000 && $totals['aside'] > 30, 'The pages hold what the ledger holds: ' . json_encode($totals));
 
 // The color of a slice is the middle of the whole scene: the mean of its picture out of focus.
 foreach (array_slice(array_keys($colors), 0, 60) as $name) {
@@ -397,6 +417,30 @@ foreach ($races as $race) {
     }
 }
 $check($kept === 12, "$kept pages of people were compared with the race page");
+
+// Where no known frame shows the actor who won, the poster stands on the page of the film and on the page of the actor. The other races of the film keep its frame.
+$empty = 0;
+foreach ($races as $race) {
+    foreach ($race as $row) {
+        foreach ($row['films'] as $film) {
+            if (AAT_Film_Stills::poster_instead($film, $row['slug'])) {
+                Academy_Awards_Table::$posters[$film] = 1;
+                foreach (array_merge(array($film), $row['people']) as $id) {
+                    list(, $page) = $draw($id);
+                    $data = json_decode($page->query('//script[@data-llv-pictures]')->item(0)->textContent, true);
+                    $at = $page->query("//div[@data-llv-nom][.//div[{$has('llv-nom__words')}]//a[contains(@href, '/ceremony/{$row['ceremony']}/#ceremony-category-{$row['slug']}')]]/preceding-sibling::div[@data-llv-nom]")->length;
+                    $check(strtok($data['scenes'][$at], ' ') === $film && isset($data['files'][$data['scenes'][$at]]) && !isset($data['stills'][$data['scenes'][$at]]), "$id: {$row['slug']} has the poster of $film: {$data['scenes'][$at]}");
+                }
+                $empty++;
+            }
+        }
+    }
+}
+$check($empty === count(array_filter($scenes, function ($list) { return in_array('', $list, true); })), "$empty films have the poster for the actor who won");
+
+// The first nomination of Angela Lansbury is "Gaslight", and its frame shows a street. Her page opens with a scene that she is in.
+list(, $page) = $draw('nm0001450');
+$check($texts($page, "//div[@data-llv-nom and not(@hidden)]//h2") === array('The Manchurian Candidate'), 'An actor opens with a scene that was chosen for the race: ' . json_encode($texts($page, "//div[@data-llv-nom and not(@hidden)]//h2")));
 
 // Each song has the scene that was chosen for it, and each one in the list was nominated.
 $songs = array();

@@ -250,6 +250,11 @@ final class AAT_Races_Page extends AAT_Record_Page {
             'music-original-song'
         ), ARRAY_A), 'detail', 'award');
         $stills = AAT_Film_Stills::frames(array_values(array_unique(array_filter(array_column(self::winners(), 'film')))));
+        foreach (self::winners() as $winner) {
+            if (AAT_Film_Stills::poster_instead($winner['film'], $winner['race'])) {
+                unset($stills[$winner['film']]);
+            }
+        }
         $bare = array_filter(self::winners(), function ($winner) use ($stills) { return $winner['film'] !== '' && !isset($stills[$winner['film']]); });
         AAT_Ledger_Media::prime(array_merge(array_column($bare, 'film'), array_column($bare, 'who')));
         $oscars = self::oscars();
@@ -596,7 +601,7 @@ final class AAT_Races_Page extends AAT_Record_Page {
         }
         unset($films['']);
         $stills = AAT_Film_Stills::frames(array_keys($films));
-        $films = array_intersect_key($films, $stills);
+        $films = array_filter(array_intersect_key($films, $stills), function ($winner) { return !AAT_Film_Stills::poster_instead($winner['film'], $winner['race']); });
         $oscars = self::oscars();
         uasort($films, function ($a, $b) use ($shown, $of_science, $oscars) {
             $order = function ($film) use ($shown, $of_science, $oscars) { return array(isset($shown[$film['film']]) ? 1 : 0, $of_science ? 0 : -($oscars[$film['film']] ?? 0), -$film['ceremony']); };

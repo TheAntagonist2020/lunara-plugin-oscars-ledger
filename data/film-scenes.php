@@ -9,6 +9,10 @@
  * title of the song there: AAT_Film_Stills::song().
  * "directing own-page" is only for the page of the film itself. That page shows all races of the film together, so the
  * scene that the race page shows can stand there for another race.
+ *
+ * '' means that no known frame shows the actor who won. The race page, the page of the film and the
+ * page of the actor have the poster then (AAT_Film_Stills::poster_instead()), and all other pages and
+ * races keep the frame of the film. When a frame with the actor comes later, it goes into this row.
  */
 
 if (!defined('ABSPATH')) {
@@ -74,7 +78,8 @@ return array(
         'writing-adapted-screenplay' => '/iLxvr6vKez0ltrPWyTKacNOh6P2.jpg 1920',
         'writing-adapted-screenplay own-page' => '/jWsFsLT6xMRZxW7CA8Oq40Ta0Xj.jpg 1920',
         'actress-in-a-supporting-role' => '/9J8v16SwlNaNfS9orCEmI99mWP.jpg 1920',
-        'actor-in-a-supporting-role nm0311155' => '/hJ1bFu4PHA4aWaSY28k6SSzxSCr.jpg 3616',
+        'actor-in-a-supporting-role nm0311155' => '/9J8v16SwlNaNfS9orCEmI99mWP.jpg 1920',
+        'actor-in-a-supporting-role own-page nm0311155' => '/1fzF0aOo25U3HfjnlPQaQNnctVJ.jpg 1857',
     ),
     'tt0167260' => array( // The Lord of the Rings: The Return of the King
         'art-direction' => '/5HdbXdgSle4TIlapT08fiafocm6.jpg 1920',
@@ -166,6 +171,7 @@ return array(
         'writing-original-screenplay' => '/i3ViiPgrlt3DbaxrwZLTS3iVecj.jpg 1455',
         'special-achievement-award' => '/51nwO593cLtAXGVlI8gh1nlhc0J.jpg 1280',
         'special-achievement-award own-page' => '/cMHOLV75o1WOqqCCwKb17KCoUDX.jpg 1455',
+        'actor-in-a-supporting-role nm0000027' => '/6NHiXztKsqR2zA7HcHNHJ83M6l4.jpg 2844',
     ),
     'tt0071315' => array( // Chinatown
         'actor-in-a-leading-role' => '/2wtGT85calyQerV80sLrUM7pDg3.jpg 1451',
@@ -263,6 +269,8 @@ return array(
         'sound-mixing' => '/6WcAQnoL6DQ9K912V90RpWNpQgU.jpg 3840',
         'writing-adapted-screenplay' => '/pOrVtaar5iUXq5s5oAT0d3S3LVS.jpg 3840',
         'actor-in-a-supporting-role nm0000576' => '/nVnOEIcPbRm0IBFdxpQWu02zM7S.jpg 1366',
+        'actress-in-a-supporting-role nm3692520' => '/pOrVtaar5iUXq5s5oAT0d3S3LVS.jpg 3840',
+        'actress-in-a-supporting-role own-page nm3692520' => '/meIjFACRW6Scx76quXO7r2Xe19U.jpg 1366',
     ),
     'tt28607951' => array( // Anora
         'actress-in-a-leading-role' => '/xsXkSCWAdueJDAb8kcRf5ZsSLoP.jpg 1422',
@@ -272,6 +280,7 @@ return array(
         'best-picture own-page' => '/RXg0hynkjxYiEWaKwwNAOhht8Y.jpg 1432',
         'writing-original-screenplay' => '/cOHkvvJLAINL9JCBkYyzVn7Qvpw.jpg 1920',
         'writing-original-screenplay own-page' => '/4SmwXn21NlCpSQcoS9ZB9hplvet.jpg 1406',
+        'actor-in-a-supporting-role nm5426973' => '/cOHkvvJLAINL9JCBkYyzVn7Qvpw.jpg 1920',
     ),
     'tt0469494' => array( // There Will Be Blood
         'actor-in-a-leading-role' => '/8rq3wid10QLmKXX4w5ZXZAgnNak.jpg 1422',
@@ -381,7 +390,7 @@ return array(
         'visual-effects' => '/cf5jJSTFhS0vw7EBKf1tZ4xOwa3.jpg 1469',
         'writing-adapted-screenplay' => '/vOBLGJK3r4qxw9ntEDW5HaeGgQ.jpg 1469',
         'special-award' => '/kIclHyN1xytcRlVP8fi4miDB44B.jpg 1462',
-        'actress-in-a-supporting-role nm0000014' => '/yGinJF2h3BYXXfhyyM7YLkGNdB6.jpg 1480',
+        'actress-in-a-supporting-role nm0000014' => '/stUwfZ80Ol4WxfOLsjjWSwJfyLj.jpg 1280',
         'scientific-or-technical-award-class-iii' => '/kweebK4uPGxduCHbKTn3YdK8uJH.jpg 1920',
         'scientific-or-technical-award-class-iii own-page' => '/okZSLiU9zTUDBiSzJ5JyQIcaOcg.jpg 1480',
     ),
@@ -389,13 +398,18 @@ return array(
         'actor-in-a-supporting-role' => '/1tqLoE6AAUy7QNCDydo1wNrsPoZ.jpg 1457',
         'actress-in-a-supporting-role nm0728812' => '/8v6sCG64TRhErdQQbzkmUqZ05X6.jpg 2528',
         'costume-design-black-and-white' => '/6dF6Ki3yIfIG4PhOYMLINIMzVcx.jpg 1457',
+        'costume-design-black-and-white own-page' => '/8v6sCG64TRhErdQQbzkmUqZ05X6.jpg 2528',
         'directing' => '/pTeSZVMctYtnaMunz3rd3Hv3x31.jpg 1457',
         'music-original-score' => '/8v6sCG64TRhErdQQbzkmUqZ05X6.jpg 2528',
+        'music-original-score own-page' => '/pTeSZVMctYtnaMunz3rd3Hv3x31.jpg 1457',
         'best-picture' => '/8v6sCG64TRhErdQQbzkmUqZ05X6.jpg 2528',
         'best-picture own-page' => '/kQvm2OICJn0dDWcwT0vgaJDmuuG.jpg 1457',
         'sound-recording' => '/8v6sCG64TRhErdQQbzkmUqZ05X6.jpg 2528',
         'sound-recording own-page' => '/kQvm2OICJn0dDWcwT0vgaJDmuuG.jpg 1457',
         'writing-adapted-screenplay' => '/pTeSZVMctYtnaMunz3rd3Hv3x31.jpg 1457',
+        'actress-in-a-leading-role nm0000879' => '/k1JoUlae7Hwfp4RJbEYiEPaqkj0.jpg 1480',
+        'actress-in-a-supporting-role nm0002141' => '/6dF6Ki3yIfIG4PhOYMLINIMzVcx.jpg 1457',
+        'actress-in-a-leading-role nm0000012' => '/8v6sCG64TRhErdQQbzkmUqZ05X6.jpg 2528',
     ),
     'tt0052618' => array( // Ben-Hur
         'best-picture' => '/jLwDGaKl9TVpKFazbwYOFT7TDpS.jpg 1280',
@@ -552,6 +566,7 @@ return array(
         'best-picture' => '/mJkWSEej0AABdOFbmp1rEoS10f2.jpg 2360',
         'sound-mixing' => '/8M0HvPrRSySxSWy5bvbzW7DMr9n.jpg 2360',
         'writing-adapted-screenplay' => '/gfJUKMX6LYDfb5ZFqWAmPOWQJ1k.jpg 2360',
+        'actor-in-a-supporting-role nm0001970' => '/2cnHNfmow70xICStLLUjE4hNcaM.jpg 2880',
     ),
     'tt0059742' => array( // The Sound of Music
         'actress-in-a-leading-role' => '/xAY2bzrNGavHI7YpiKZROnZVAfR.jpg 1280',
@@ -640,6 +655,7 @@ return array(
         'cinematography' => '/l8y3kyTnsETWTe32aWo6WNEtzBY.jpg 1920',
         'sound-mixing' => '/vZ5CKQaVCOG7BTXGEjDJKysLhmc.jpg 1920',
         'sound-editing' => '/wP6rjya4CUmSvnvtDBYZxXxJc5r.jpg 1280',
+        'actress-in-a-supporting-role nm1297015' => '/p27E3auJ6vrM1r9mfA50rMEejum.jpg 3840',
     ),
     'tt2080374' => array( // Steve Jobs
         'actor-in-a-leading-role' => '/yBbC36JiUzWdxXG8hpDfgKET7nJ.jpg 1920',
@@ -665,6 +681,8 @@ return array(
         'directing' => '/dppODRGC09aDYUwTdORfJxEB3D7.jpg 2812',
         'film-editing' => '/8VMyk8qcOhEwAzAtIjx0WoQmBZg.jpg 3350',
         'film-editing own-page' => '/zvIk3nsk3Nws8ajbS5fgLbPfsp0.jpg 1920',
+        'actor-in-a-supporting-role nm0005212' => '/uoNvZsmJYm1s3KdMxjOXKhU2Jta.jpg 3840',
+        'actor-in-a-supporting-role own-page nm0005212' => '/8VMyk8qcOhEwAzAtIjx0WoQmBZg.jpg 3350',
     ),
     'tt20221436' => array( // Emilia Pérez
         'actress-in-a-supporting-role nm0757855' => '/bAv9WxewpsuebTAZvoYC1AvTTHD.jpg 1422',
@@ -680,6 +698,7 @@ return array(
         'best-picture' => '/97Vvb92oDFfakeUSlVSXNSP3kOJ.jpg 3840',
         'writing-adapted-screenplay' => '/gIMRXl8tWqzlIxCEe9LwmYj999l.jpg 3840',
         'sound-mixing' => '/sy2Oe0WTv2kDANk7RBL0Tk8iFPN.jpg 3840',
+        'actress-in-a-leading-role nm1035423' => '/1tnSnbGbpd7xmmVwVHCEVJz7WCG.jpg 3840',
     ),
     'tt0421715' => array( // The Curious Case of Benjamin Button
         'best-picture' => '/1CiPWm1JEGd8IwyXDDW1L3FwSw8.jpg 1920',
@@ -687,6 +706,7 @@ return array(
         'cinematography' => '/58EO8HvKJmDcTknr4Nqwp2WkZcx.jpg 1920',
         'art-direction' => '/1CiPWm1JEGd8IwyXDDW1L3FwSw8.jpg 1920',
         'costume-design' => '/gfkykyMjp0astTw26aRdUwIOxQm.jpg 1420',
+        'costume-design own-page' => '/58EO8HvKJmDcTknr4Nqwp2WkZcx.jpg 1920',
         'makeup-and-hairstyling' => '/gfkykyMjp0astTw26aRdUwIOxQm.jpg 1420',
         'visual-effects' => '/58EO8HvKJmDcTknr4Nqwp2WkZcx.jpg 1920',
     ),
@@ -789,11 +809,15 @@ return array(
         'film-editing' => '/5NB43brJA26eHBmHu6fbby13c2X.jpg 3840',
         'best-picture' => '/g9BKPUi6dBKUqE4Wx7ZJFypnPz3.jpg 2910',
         'writing-original-story' => '/zupdRASbswr92lkYXcUVmJyZ3I6.jpg 3840',
+        'writing-original-story own-page' => '/zA6YXJ6DndyQyk16WinpgSy5CK8.jpg 3840',
+        'actor-in-a-supporting-role nm0000734' => '/zupdRASbswr92lkYXcUVmJyZ3I6.jpg 3840',
     ),
     'tt0082846' => array( // On Golden Pond
         'actor-in-a-leading-role nm0000020' => '/gZ28USipRHOzwEZ9l1i4MMMkjvR.jpg 1920',
         'actress-in-a-leading-role nm0000031' => '/o5LNueFlv87PUbjhuva0uogzqHj.jpg 1920',
         'writing-adapted-screenplay' => '/gZ28USipRHOzwEZ9l1i4MMMkjvR.jpg 1920',
+        'writing-adapted-screenplay own-page' => '/o5LNueFlv87PUbjhuva0uogzqHj.jpg 1920',
+        'actress-in-a-supporting-role nm0000404' => '/gZ28USipRHOzwEZ9l1i4MMMkjvR.jpg 1920',
     ),
     'tt0066206' => array( // Patton
         'actor-in-a-leading-role nm0001715' => '/z3a8VQ8QKolLe7EW9ovIG7Negmy.jpg 1920',
@@ -812,6 +836,7 @@ return array(
         'costume-design' => '/6sGeMIHqIRTNgJOnq6tGL9CZsn4.jpg 1920',
         'directing' => '/6sGeMIHqIRTNgJOnq6tGL9CZsn4.jpg 1920',
         'directing own-page' => '/y2lcTeLo00wsDrvNBTYTnNbwcQw.jpg 1280',
+        'actor-in-a-leading-role nm0000886' => '/6sGeMIHqIRTNgJOnq6tGL9CZsn4.jpg 1920',
     ),
     'tt0065377' => array( // Airport
         'actress-in-a-supporting-role nm0371040' => '/nHcjTUCFObDQgzGviq066VVDw8j.jpg 1450',
@@ -847,6 +872,7 @@ return array(
         'international-feature-film' => '/vOc6gfKd5t6E96aAKw4SoDJ2aUL.jpg 1956',
         'best-picture' => '/kIeefv6aAn4uxD2NgOYyCJP8A53.jpg 1842',
         'writing-original-screenplay' => '/8yEQ4SKRWa9VrUf1FfAtcUTMAZx.jpg 2460',
+        'actress-in-a-supporting-role nm6635521' => '/vSo6ysuHqq3kHtAxQDIK8QXhzfT.jpg 1849',
     ),
     'tt11813216' => array( // The Banshees of Inisherin
         'actor-in-a-supporting-role nm0322407' => '/eSaZq7INbWHqx3UsTU28Thgd0qU.jpg 1280',
@@ -855,6 +881,8 @@ return array(
         'writing-original-screenplay' => '/uzpgN7bOsnLyaQ762j3CPvYWEC1.jpg 1280',
         'directing' => '/n4bV97vhAp3ZBEfFhQIW6M13RyY.jpg 2859',
         'music-original-score' => '/cuUMz1yJuLSIoM6zIeA9jpY2ySV.jpg 1280',
+        'actor-in-a-leading-role nm0268199' => '/nURjyngR8FhTk1H1piPn6icHtpP.jpg 1280',
+        'actress-in-a-supporting-role nm0174403' => '/8rl84JlwefXGfZ7I4Xa3TUBrj6a.jpg 2859',
     ),
     'tt0119217' => array( // Good Will Hunting
         'actor-in-a-leading-role nm0000354' => '/vzmM34UrSXCl4n4XBudAMVrNAj0.jpg 2560',
@@ -865,7 +893,7 @@ return array(
         'music-original-song' => '/3rpmi3eMW2U6LFsrRqfdSOO13YD.jpg 1552',
         'best-picture' => '/o0quhgl1Ms5BLSNmcl0CA2y8DxB.jpg 3840',
         'writing-original-screenplay' => '/oPzj6AKTR2wJyayChoSLiSz9H1x.jpg 1552',
-        'actress-in-a-supporting-role' => '/jTQ1ulyMbrjVQdWMobQINMwDqL9.jpg 1920',
+        'actress-in-a-supporting-role' => '/3AmbLVgT7FFayy11nSt8scQFdpK.jpg 1552',
     ),
     'tt0097239' => array( // Driving Miss Daisy
         'actor-in-a-leading-role nm0000151' => '/ymQLFqcD4JOhLokDcC6xJwg79Wl.jpg 1920',
@@ -949,7 +977,8 @@ return array(
     'tt0105695' => array( // Unforgiven
         'art-direction' => '/1rt8dBeURox1bsjhCs0aGDvPch2.jpg 2236',
         'directing' => '/sxRl4NOt9rTXEpvz47nv0hWjzUX.jpg 2222',
-        'film-editing' => '/u51E2ZsMG6SPqDuLIF5ulvYZa90.jpg 2506',
+        'film-editing' => '/pH48ud3tctXLXSPWJvlYNtuvzDf.jpg 2700',
+        'film-editing own-page' => '/hhZQ9U6ZFFnB1QHZUWD4lFiyAz9.jpg 3840',
         'best-picture' => '/oa1QzEZ7CphzLbTguaJrgTsAlqF.jpg 2222',
         'sound-mixing' => '/jG4rkz9VGVsRD9WQRM6Jhak3ftz.jpg 2550',
         'actor-in-a-supporting-role' => '/qdKqC45LkpF2rT81xAwq8NPNQUh.jpg 1600',
@@ -1033,10 +1062,11 @@ return array(
         'best-picture' => '/vT1oT1uqYcehlojkb1mQqulmaXJ.jpg 3840',
         'best-picture own-page' => '/wb7SDvuyBaI9oY3e5PLFvW5UZa6.jpg 1920',
         'sound-mixing' => '/emuknh0EIB1rv3O75NtQw7kfGqC.jpg 2846',
+        'sound-mixing own-page' => '/wf4onFOJRn4jt0tYwIGeEs68Jzg.jpg 1920',
         'writing-adapted-screenplay' => '/31jlgMlWxx548D4k4Mb6EhVbmaO.jpg 1398',
         'writing-adapted-screenplay own-page' => '/vT1oT1uqYcehlojkb1mQqulmaXJ.jpg 3840',
-        'actor-in-a-supporting-role nm0001570' => '/jQzD7huYKGy7yqPQuwxwuN22qLG.jpg 2853',
-        'actor-in-a-supporting-role own-page nm0001570' => '/dudaJdLWttg83W22JSnNB5MVoN7.jpg 3840',
+        'actor-in-a-supporting-role nm0001570' => '/dudaJdLWttg83W22JSnNB5MVoN7.jpg 3840',
+        'actress-in-a-supporting-role nm4834815' => '/emuknh0EIB1rv3O75NtQw7kfGqC.jpg 2846',
     ),
     'tt20215234' => array( // Conclave
         'actor-in-a-leading-role nm0000146' => '/pYXvpci6KbfJjmKPc4gM3Npzsra.jpg 3840',
@@ -1086,6 +1116,9 @@ return array(
     'tt0102138' => array( // JFK
         'cinematography' => '/yy4tGEoXLIyflYvhfEILCrbS1Q9.jpg 2238',
         'film-editing' => '/9DKr3IN451PCFwYpnLJe2L1p7om.jpg 2242',
+        'actor-in-a-supporting-role nm0000169' => '/yy4tGEoXLIyflYvhfEILCrbS1Q9.jpg 2238',
+        'actor-in-a-supporting-role own-page nm0000169' => '/9DKr3IN451PCFwYpnLJe2L1p7om.jpg 2242',
+        'writing-adapted-screenplay' => '/nyP1zX1wyBjzGBjFFCLEKXEQjUV.jpg 2244',
     ),
     'tt0361748' => array( // Inglourious Basterds
         'actor-in-a-supporting-role nm0910607' => '/71xSqfTkNHb1rKqbM2d7MXMjtWv.jpg 1420',
@@ -1167,11 +1200,14 @@ return array(
         'writing-original-screenplay' => '/lzS0E9yQYeve8Xy60zJ70AbrDYS.jpg 1920',
         'writing-original-screenplay own-page' => '/mKFCNR4V3W5l39iqX6R0IkrXbN6.jpg 1849',
         'actress-in-a-supporting-role' => '/lzS0E9yQYeve8Xy60zJ70AbrDYS.jpg 1920',
+        'actor-in-a-supporting-role nm0001136' => '/qrK9MHFVpIY6fuViMZ6rAvN07fE.jpg 1849',
+        'actor-in-a-supporting-role own-page nm0001136' => '/jf4LctN5nySfcqQOizfFsuWy5wd.jpg 1849',
     ),
     'tt0060665' => array( // A Man for All Seasons
         'actor-in-a-leading-role nm0006890' => '/jeYMf59DQxn2p5blurX8NABZ0Ci.jpg 3840',
         'cinematography-color' => '/7G6UymcGzY7WetvoIkgrzfBxXKX.jpg 2045',
         'costume-design-color' => '/7G6UymcGzY7WetvoIkgrzfBxXKX.jpg 2045',
+        'costume-design-color own-page' => '/jeYMf59DQxn2p5blurX8NABZ0Ci.jpg 3840',
         'best-picture' => '/jeYMf59DQxn2p5blurX8NABZ0Ci.jpg 3840',
     ),
     'tt0089841' => array( // Prizzi's Honor
@@ -1181,6 +1217,7 @@ return array(
     'tt3659388' => array( // The Martian
         'best-picture' => '/lzMS0CI3FLQYC5EgJoWeIaEt0lm.jpg 3840',
         'visual-effects' => '/yBG2J4dMnUViwfF1crq0b7xystj.jpg 1920',
+        'actor-in-a-leading-role nm0000354' => '/lzMS0CI3FLQYC5EgJoWeIaEt0lm.jpg 3840',
     ),
     'tt0465538' => array( // Michael Clayton
         'actor-in-a-leading-role nm0000123' => '/dujC1oKVYaZNfTU9IsulkylMPDf.jpg 1920',
@@ -1304,8 +1341,7 @@ return array(
         'best-picture' => '/nIcOdvznggDWL4jAvrrUXrv2CVu.jpg 3840',
         'best-picture own-page' => '/i5j2EBVL72bYpwSDXQ83ke6R53C.jpg 3840',
         'writing-original-screenplay' => '/1Eybk0TiIkWUo4kNhdoF6wOFAsc.jpg 3840',
-        'actress-in-a-supporting-role nm0056770' => '/i5j2EBVL72bYpwSDXQ83ke6R53C.jpg 3840',
-        'actress-in-a-supporting-role own-page nm0056770' => '/5DrMFs58CM4OepAxIof0f0psEmQ.jpg 3840',
+        'actress-in-a-supporting-role nm0056770' => '/5DrMFs58CM4OepAxIof0f0psEmQ.jpg 3840',
     ),
     'tt0082158' => array( // Chariots of Fire
         'costume-design' => '/sznweJT6y8h3AWgm2GiG7MgZ8Cr.jpg 1920',
@@ -1328,13 +1364,11 @@ return array(
         'visual-effects own-page' => '/3o3PLpYPl14SYBrvxLUJoJtLx79.jpg 2048',
     ),
     'tt0159365' => array( // Cold Mountain
-        'cinematography' => '/f0L6OfuuWEK3V1KPzjfezqbxiFK.jpg 1280',
-        'film-editing' => '/f0L6OfuuWEK3V1KPzjfezqbxiFK.jpg 1280',
-        'music-original-score' => '/f0L6OfuuWEK3V1KPzjfezqbxiFK.jpg 1280',
-        'music-original-song' => '/f0L6OfuuWEK3V1KPzjfezqbxiFK.jpg 1280',
+        'actress-in-a-supporting-role' => '', // Only frames with Nicole Kidman are known.
     ),
     'tt0091530' => array( // The Mission
         'art-direction' => '/yzB71JIzINsRIcjl32DHGVRBJWD.jpg 1788',
+        'art-direction own-page' => '/w9peQasghh6DFWmWelLWOUdqsQA.jpg 1936',
         'cinematography' => '/w9peQasghh6DFWmWelLWOUdqsQA.jpg 1936',
     ),
     'tt0058213' => array( // Hush...Hush, Sweet Charlotte
@@ -1346,6 +1380,7 @@ return array(
     'tt0102713' => array( // The Prince of Tides
         'art-direction' => '/lDYAe8A0aCSgwb9WZW7P5jfsl1F.jpg 1920',
         'music-original-score' => '/lDYAe8A0aCSgwb9WZW7P5jfsl1F.jpg 1920',
+        'actor-in-a-leading-role nm0000560' => '/lDYAe8A0aCSgwb9WZW7P5jfsl1F.jpg 1920',
     ),
     'tt4034228' => array( // Manchester by the Sea
         'actor-in-a-leading-role nm0000729' => '/hvoH9On0ui6kAoTFHOXyuOVhKp9.jpg 3840',
@@ -1363,6 +1398,7 @@ return array(
         'actress-in-a-leading-role nm1519680' => '/pCKXVqLb2W0XIG6niLXUWot7iud.jpg 1835',
         'music-original-score' => '/8svk5dv5zbfERadvz5r7P8kvxui.jpg 1847',
         'writing-adapted-screenplay' => '/hn2DJBVbrlGFPkCN7vc2v07xoM6.jpg 1805',
+        'actress-in-a-supporting-role nm6073955' => '/hgRQvnZIaCAcj7LwaYxXu6Low6u.jpg 1844',
     ),
     'tt2402927' => array( // Carol
         'actress-in-a-leading-role nm0000949' => '/rpOlA3D74CUAezT0cGSNtq8vVNE.jpg 1300',
@@ -1436,6 +1472,7 @@ return array(
     'tt1821549' => array( // Nebraska
         'actor-in-a-leading-role nm0001136' => '/t8S2MxN9TVJKIDaOn4TXs90wQDN.jpg 3812',
         'cinematography' => '/t8S2MxN9TVJKIDaOn4TXs90wQDN.jpg 3812',
+        'actress-in-a-supporting-role nm0820053' => '/t8S2MxN9TVJKIDaOn4TXs90wQDN.jpg 3812',
     ),
     'tt0103064' => array( // Terminator 2: Judgment Day
         'cinematography' => '/diynPY0YqR4NDVvy3vBliTEaDVC.jpg 1916',
@@ -1456,13 +1493,14 @@ return array(
     ),
     'tt7349662' => array( // BlacKkKlansman
         'directing' => '/78Sz6e9Y5w5cw10A5e1csU5BUUB.jpg 3840',
-        'directing own-page' => '/urSs79OXMA2wJJkaFSxv0007ZQx.jpg 3840',
         'film-editing' => '/qYQZeGKCJ8aztPMJ5ZbpLipqaLP.jpg 3840',
         'music-original-score' => '/bERY0rGa0CtugLs4wvHIHq7YHtP.jpg 3840',
         'best-picture' => '/hCWn3NDEUORkc6sv1qyhMxxI9vc.jpg 3840',
         'best-picture own-page' => '/hw9i42xtjtPfstNieBZYjVcQlzy.jpg 3840',
         'writing-adapted-screenplay' => '/hw9i42xtjtPfstNieBZYjVcQlzy.jpg 3840',
         'writing-adapted-screenplay own-page' => '/hCWn3NDEUORkc6sv1qyhMxxI9vc.jpg 3840',
+        'actor-in-a-supporting-role nm3485845' => '/hCWn3NDEUORkc6sv1qyhMxxI9vc.jpg 3840',
+        'actor-in-a-supporting-role own-page nm3485845' => '/urSs79OXMA2wJJkaFSxv0007ZQx.jpg 3840',
     ),
     'tt0093565' => array( // Moonstruck
         'actress-in-a-supporting-role nm0001156' => '/7BpZhfh2X6jbWa0hEdxJsP12RNQ.jpg 1846',
@@ -1522,6 +1560,7 @@ return array(
     'tt0096463' => array( // Working Girl
         'actress-in-a-supporting-role nm0000244' => '/quDj37wTPHNaXkCmC23PEmaLMSY.jpg 1920',
         'music-original-song' => '/quDj37wTPHNaXkCmC23PEmaLMSY.jpg 1920',
+        'actress-in-a-leading-role nm0000429' => '/quDj37wTPHNaXkCmC23PEmaLMSY.jpg 1920',
     ),
     'tt0081283' => array( // Ordinary People
         'actor-in-a-supporting-role nm0000459' => '/phAjHNfKlHU6tDZqPWHfWEYeaZf.jpg 1600',
@@ -1688,7 +1727,9 @@ return array(
     ),
     'tt0060086' => array( // Alfie
         'music-original-song' => '/9EMm5Fe8hKRuMv1l3T3jTPp43db.jpg 1444',
+        'music-original-song own-page' => '/vdmY45yLosRNciRYl3v3uuxu9t9.jpg 2056',
         'best-picture' => '/vdmY45yLosRNciRYl3v3uuxu9t9.jpg 2056',
+        'actor-in-a-leading-role nm0000323' => '/9EMm5Fe8hKRuMv1l3T3jTPp43db.jpg 1444',
     ),
     'tt0796366' => array( // Star Trek
         'makeup-and-hairstyling' => '/1W9FLlpgEDMhHUKKh2swX4ZK3db.jpg 1280',
@@ -1866,7 +1907,7 @@ return array(
         'actor-in-a-leading-role nm0000134' => '/8YXkEvSkVPInuTgQdmSOMsnZexW.jpg 1725',
         'music-original-score' => '/orjyEE9ZcMefTsN8zT5ryQTdkIz.jpg 1280',
         'best-picture' => '/6aoyUbvu0419XLKLIMoH0TkEicH.jpg 2000',
-        'actress-in-a-supporting-role' => '/yu2kQTsQ4wQy2Dp9BbyQrtC0qcs.jpg 1808',
+        'actress-in-a-supporting-role' => '/so1YvXll6iy6MantVJseFf3aywv.jpg 1412',
     ),
     'tt0096754' => array( // The Abyss
         'art-direction' => '/sGnaQed1A4FlwMtwfd476w9Jyfy.jpg 1920',
@@ -2143,9 +2184,10 @@ return array(
     ),
     'tt0376541' => array( // Closer
         'actress-in-a-supporting-role nm0000204' => '/r9CYgpLJs5JMuef81knCeYraX15.jpg 1280',
+        'actor-in-a-supporting-role nm0654110' => '/1ZopKNjgszV3iqyCdGL9h5cc84G.jpg 1849',
     ),
     'tt0097216' => array( // Do the Right Thing
-        'actor-in-a-supporting-role nm0000732' => '/3leftVRvO17DjEkUnY0Xadfsztg.jpg 1614',
+        'actor-in-a-supporting-role nm0000732' => '/tzr5VaNzGeNrqpGJnKa4FSnhVyK.jpg 3688',
         'actor-in-a-supporting-role own-page nm0000732' => '/njeCvtiagMMZyyp9evPFLilsKfy.jpg 3840',
         'writing-original-screenplay' => '/8uQRpN3JkD24yL1NjUP2YdSsgNf.jpg 1845',
     ),
@@ -2341,6 +2383,7 @@ return array(
     'tt0041996' => array( // Twelve O'Clock High
         'actor-in-a-supporting-role' => '/rAVwOGy3DXUW94N9OO2vRBnsMPh.jpg 1433',
         'sound-recording' => '/rAVwOGy3DXUW94N9OO2vRBnsMPh.jpg 1433',
+        'actor-in-a-leading-role nm0000060' => '/rAVwOGy3DXUW94N9OO2vRBnsMPh.jpg 1433',
     ),
     'tt0041959' => array( // The Third Man
         'cinematography-black-and-white' => '/gkv7Dlcz9BQQIdDKrbxn9pLJT2j.jpg 3840',
@@ -2384,6 +2427,7 @@ return array(
         'art-direction-black-and-white' => '/rK22M6yVJgVTQSj91a8ILDJvwhM.jpg 1920',
         'cinematography-black-and-white' => '/rK22M6yVJgVTQSj91a8ILDJvwhM.jpg 1920',
         'actress-in-a-supporting-role' => '/rK22M6yVJgVTQSj91a8ILDJvwhM.jpg 1920',
+        'actor-in-a-leading-role nm0000063' => '/rK22M6yVJgVTQSj91a8ILDJvwhM.jpg 1920',
     ),
     'tt0063518' => array( // Romeo and Juliet
         'cinematography' => '/jISAZZFEk6VUgOOy0h9I8MBUnM8.jpg 2360',
@@ -2616,7 +2660,8 @@ return array(
         'sound-mixing' => '/27imQOby5c23sOARUo6UFRpqhFM.jpg 1920',
         'sound-mixing own-page' => '/oFiHt6b2rcmXQs0W23EBNBa0BvS.jpg 3840',
         'visual-effects' => '/1qyVR0pzwtUjDG6KPehEV9r7Rmu.jpg 2471',
-        'actress-in-a-supporting-role' => '/gr0UzcH4uSf8TirGCf8nhPOLY63.jpg 1920',
+        'actress-in-a-supporting-role' => '/jeirMhPCSefEhoEvIUUImunYxOZ.jpg 2294',
+        'actor-in-a-supporting-role nm0005148' => '/bpM0ElZPjHNjiFGM0wbYNn6IwlJ.jpg 1920',
     ),
     'tt30953759' => array( // No Other Land
         'documentary-feature' => '/eeFJGv9NAsMQYJ8oa1qIiYobeNA.jpg 1923',
@@ -2671,6 +2716,7 @@ return array(
     'tt13833688' => array( // The Whale
         'makeup-and-hairstyling' => '/o8yy394kS21ByYS5YRjaL8hx4Da.jpg 1920',
         'actor-in-a-leading-role' => '/A0iAXCGuL8LD3KODg0ucXDvRZco.jpg 1440',
+        'actress-in-a-supporting-role nm2186865' => '/lRCPy1FOgIv0XC6Uv8TSxgBGlX0.jpg 2808',
     ),
     'tt12789558' => array( // Belfast
         'writing-original-screenplay' => '/1RTn8Ln7noDqB7UuNIjo5b5HCXT.jpg 3840',
@@ -2691,6 +2737,7 @@ return array(
         'directing' => '/IL2Ps9DEZ0poJIEjhs7mc5rQ40.jpg 1525',
         'directing own-page' => '/mt8ZAPiDKgONbfqlclMGtlk5Pnt.jpg 1472',
         'sound-mixing' => '/mt8ZAPiDKgONbfqlclMGtlk5Pnt.jpg 1472',
+        'actor-in-a-leading-role nm1212722' => '/IL2Ps9DEZ0poJIEjhs7mc5rQ40.jpg 1525',
     ),
     'tt3581652' => array( // West Side Story
         'actress-in-a-supporting-role' => '/qYLoVe0UKahrFdFlLQaO7Ql2Mmr.jpg 3050',
@@ -2784,7 +2831,7 @@ return array(
         'cinematography' => '/vg9gphmvaLmJlHdDQTh2UI6Pr4i.jpg 1422',
     ),
     'tt7775622' => array( // Free Solo
-        'documentary-feature' => '/ksWhdANSY9Dup0qJ8CLnn5JJ5op.jpg 3840',
+        'documentary-feature' => '/9wgv1IyvBfeBgyd1ha4OJILItih.jpg 3840',
     ),
     'tt6966692' => array( // Green Book
         'best-picture' => '/bjhyMfL5yLtliwBuheRD4HOI78G.jpg 3840',
@@ -2792,6 +2839,7 @@ return array(
         'writing-original-screenplay' => '/hqx1pjtiAYN1HonBSBwfdtb9qk3.jpg 1883',
         'actor-in-a-leading-role' => '/bjhyMfL5yLtliwBuheRD4HOI78G.jpg 3840',
         'actor-in-a-leading-role own-page' => '/3h6gGlaTUEz2xCyb9dnDEukL758.jpg 1856',
+        'actor-in-a-supporting-role nm0991810' => '/bjhyMfL5yLtliwBuheRD4HOI78G.jpg 3840',
     ),
     'tt6155172' => array( // Roma
         'directing' => '/dyrANuvLOR8bWsjYnCQMK0HmNRU.jpg 3840',
@@ -2812,6 +2860,7 @@ return array(
         'actress-in-a-leading-role' => '/vUSXDU3geNt6Qk6nXxAUm43v4TZ.jpg 2239',
         'actress-in-a-supporting-role nm1297015' => '/xcDyvJP0NCwNdY3Q2WE3Pd25OxP.jpg 1748',
         'film-editing' => '/jGFvSnSDiKU7ysvwaHYYRF8O2ve.jpg 1714',
+        'actress-in-a-supporting-role nm0001838' => '/zba6SmjB4NV0ZJRVApCLgDqc4HG.jpg 3840',
     ),
     'tt5639354' => array( // A Fantastic Woman
         'international-feature-film' => '/A3RYhmb5TUlZlaIOzpkcP1VwRGl.jpg 1892',
@@ -2932,6 +2981,7 @@ return array(
         'film-editing' => '/qHilI3Lm11z7KDkVd7NtruPwfE5.jpg 2000',
         'best-picture' => '/u6o1DW3Gca6oD9inllvwsbitE9M.jpg 2000',
         'writing-original-screenplay' => '/4y7rMDjSyYMdWDf0P76VUMngf4d.jpg 1920',
+        'actor-in-a-supporting-role nm0000160' => '/2XOHEy4zBatLkoByLbT3F35Jb6n.jpg 2000',
     ),
     'tt3316960' => array( // Still Alice
         'actress-in-a-leading-role' => '/44REEjHkpRZjZ7iArtjARcJAtpo.jpg 1920',
@@ -2962,6 +3012,9 @@ return array(
         'costume-design' => '/hffoYAoZ846nqG4Bpy2dx66UIuZ.jpg 1422',
         'film-editing' => '/cvBOc598WoK8NQ1aKxH6j5S8pbr.jpg 1422',
         'art-direction' => '/m7rjnskQQYZLF7LhKwc1yArM8aa.jpg 1422',
+        'actor-in-a-supporting-role nm1055413' => '/1HCo0A5HcPoc25higFwqUzQX3En.jpg 1422',
+        'actor-in-a-supporting-role own-page nm1055413' => '/1Fl4rswBCxeoRioY5p19IC7C7T8.jpg 1422',
+        'actor-in-a-leading-role nm0252230' => '/1HCo0A5HcPoc25higFwqUzQX3En.jpg 1422',
     ),
     'tt2358891' => array( // The Great Beauty
         'international-feature-film' => '/fppEv5zPCjslzW0bml1n2EUh93N.jpg 1458',
@@ -3007,8 +3060,11 @@ return array(
         'directing' => '/dj8UFDuOPum2tSh1j9K0yV5BWHM.jpg 1440',
         'actor-in-a-leading-role' => '/4a3GQp7pPmnih1yG5mW422AfK66.jpg 1440',
         'costume-design' => '/dj8UFDuOPum2tSh1j9K0yV5BWHM.jpg 1440',
+        'costume-design own-page' => '/4a3GQp7pPmnih1yG5mW422AfK66.jpg 1440',
         'music-original-score' => '/4a3GQp7pPmnih1yG5mW422AfK66.jpg 1440',
+        'music-original-score own-page' => '/dj8UFDuOPum2tSh1j9K0yV5BWHM.jpg 1440',
         'cinematography' => '/4a3GQp7pPmnih1yG5mW422AfK66.jpg 1440',
+        'cinematography own-page' => '/dj8UFDuOPum2tSh1j9K0yV5BWHM.jpg 1440',
     ),
     'tt1454029' => array( // The Help
         'actress-in-a-supporting-role nm0818055' => '/nLNgcEBemCQHZZGvBKeU2R6N0vY.jpg 1848',
@@ -3147,6 +3203,7 @@ return array(
     ),
     'tt0338013' => array( // Eternal Sunshine of the Spotless Mind
         'writing-original-screenplay' => '/6MmhA1v6wITwzqurbzDypB0wBU3.jpg 3840',
+        'actress-in-a-leading-role nm0000701' => '/bBDEYFvB0ktrpK33zvDqD8pmCA.jpg 1280',
     ),
     'tt0339291' => array( // Lemony Snicket's A Series of Unfortunate Events
         'makeup-and-hairstyling' => '/taMknIpylHBKr6tZ9wrcJ98o3kD.jpg 1280',
@@ -3163,6 +3220,7 @@ return array(
         'actress-in-a-leading-role' => '/3T6xtAcb60SmyVAja6aoZAccSR6.jpg 2194',
         'actor-in-a-supporting-role' => '/mqthjNTF0AYf2cMVX6nwVPqL8Ce.jpg 2191',
         'writing-adapted-screenplay' => '/3T6xtAcb60SmyVAja6aoZAccSR6.jpg 2194',
+        'actor-in-a-leading-role nm0000142' => '/3T6xtAcb60SmyVAja6aoZAccSR6.jpg 2194',
     ),
     'tt0375063' => array( // Sideways
         'writing-adapted-screenplay' => '/xJguMUusLHJsdHuys79jdR1djwf.jpg 1787',
@@ -3276,6 +3334,7 @@ return array(
         'sound-mixing' => '/qoVbBQ7hrSKGiXPV3Z9sNoNmzKO.jpg 2840',
         'music-original-song' => '/guNXxYETAQxVGZbkgtok79xCeFN.jpg 2840',
         'visual-effects' => '/guNXxYETAQxVGZbkgtok79xCeFN.jpg 2840',
+        'visual-effects own-page' => '/qoVbBQ7hrSKGiXPV3Z9sNoNmzKO.jpg 2840',
     ),
     'tt0139654' => array( // Training Day
         'actor-in-a-leading-role' => '/kEyeS9bNh8swCV8unOUHRSou0eU.jpg 1281',
@@ -3321,6 +3380,8 @@ return array(
     ),
     'tt0120684' => array( // Gods and Monsters
         'writing-adapted-screenplay' => '/fpxIMFECZ8IuuUn18GwOy4h1oBd.jpg 1920',
+        'writing-adapted-screenplay own-page' => '/bVkLQvRtmSHvHXpv2RNjqU0Qke3.jpg 1920',
+        'actor-in-a-leading-role nm0005212' => '/v1HOjtXoGwQz26fT4elHeNT0JnW.jpg 1600',
     ),
     'tt0138097' => array( // Shakespeare in Love
         'best-picture' => '/2P5o1sdNd1k42o7PNdNoAy9HrWZ.jpg 3116',
@@ -3378,7 +3439,7 @@ return array(
         'actor-in-a-supporting-role own-page nm0000513' => '/lEoLYXbQGtBL3LSFOhTtsmzCLui.jpg 3691',
     ),
     'tt0116629' => array( // Independence Day
-        'visual-effects' => '/47CQ3HPAzlPkSL5B4UNDH6ohqYe.jpg 2350',
+        'visual-effects' => '/8KdbfROdYx1jAufXdXRciS9wjsT.jpg 1920',
         'sound-mixing' => '/pTvaqlpiiKASxRbUGI1VcxCP4PL.jpg 1280',
         'sound-mixing own-page' => '/iNJgJxXaEmCVLqSKBezGDbPQgvZ.jpg 2859',
     ),
@@ -3465,6 +3526,7 @@ return array(
     'tt0110877' => array( // The Postman (Il Postino)
         'music-original-score' => '/A1UfpBEwqK7sYZZlVURBhf3UpfW.jpg 1280',
         'directing' => '/A1UfpBEwqK7sYZZlVURBhf3UpfW.jpg 1280',
+        'actor-in-a-leading-role nm0873385' => '/A1UfpBEwqK7sYZZlVURBhf3UpfW.jpg 1280',
     ),
     'tt0109306' => array( // Blue Sky
         'actress-in-a-leading-role' => '/2n6WcnB0rPzcmV3qpjL0tO0FSbh.jpg 2048',
@@ -3601,6 +3663,7 @@ return array(
         'music-original-score' => '/44Ntdh1CuV83bkBRq8zOUeS3O0P.jpg 1280',
         'sound-mixing' => '/5TXbFJ5KDzqSNI6Qd0BFaX8DE6N.jpg 1280',
         'actor-in-a-supporting-role' => '/9nPCz6ajTpCaatuAG7OUHCXfjYZ.jpg 1280',
+        'actor-in-a-leading-role nm0000126' => '/44Ntdh1CuV83bkBRq8zOUeS3O0P.jpg 1280',
     ),
     'tt0099685' => array( // Good Fellas
         'actor-in-a-supporting-role' => '/AkiTwWMLdCv6yFLkfpwMH3csrdB.jpg 3020',
@@ -3648,6 +3711,7 @@ return array(
     ),
     'tt0093713' => array( // Pelle the Conqueror
         'international-feature-film' => '/b9obUehwqYo0GweoHwAavsFCYm6.jpg 1920',
+        'actor-in-a-leading-role nm0001884' => '/qOYrgrSFS9lxNsasyRzVH3xf6wM.jpg 1280',
     ),
     'tt0094608' => array( // The Accused
         'actress-in-a-leading-role' => '/bA0xg9yuy49jyatXEGgWJF0elvP.jpg 1920',
@@ -3707,15 +3771,18 @@ return array(
         'best-picture' => '/hsixMwBMGuLPjuttPK6B6nMdMil.jpg 2999',
         'film-editing' => '/es9FJ8G9ZXeCSPpH4Z9Q4ZFoHC.jpg 2999',
         'sound-mixing' => '/4aChk7Jlb0fhkfh3SleiWX31QRm.jpg 3676',
+        'sound-mixing own-page' => '/lvclLQKv4WZDZP7fyhZ4icAD18j.jpg 1842',
         'actor-in-a-supporting-role nm0000353' => '/5NX8D6xMPiOgLAsabY68pNmGYa2.jpg 1920',
         'cinematography' => '/hsixMwBMGuLPjuttPK6B6nMdMil.jpg 2999',
         'directing' => '/5D1PQGX4FRWXTwG46zQioyNpgcx.jpg 3676',
         'writing-original-screenplay' => '/8W2kafNVwV7XAmLMB0otd40z6eb.jpg 3676',
+        'actor-in-a-supporting-role nm0000297' => '/4aChk7Jlb0fhkfh3SleiWX31QRm.jpg 3676',
     ),
     'tt0090863' => array( // The Color of Money
         'actor-in-a-leading-role' => '/4gDyvZ2RRSO2maI6YoqXZ7Tgzvp.jpg 1849',
         'art-direction' => '/hdzZDcMHKR0tO2Hs3m6XIfkGMGB.jpg 1845',
         'writing-adapted-screenplay' => '/3PtyJzfdxsvZ9pJXruP9pUAVjKA.jpg 2752',
+        'actress-in-a-supporting-role nm0001512' => '/nrrQvZ6Yq2ChYLACWVciyp2MIYH.jpg 1845',
     ),
     'tt0091064' => array( // The Fly
         'makeup-and-hairstyling' => '/wSNaFl7pM5lOBj063OO0H4NMdjE.jpg 1920',
@@ -3932,6 +3999,7 @@ return array(
         'directing' => '/n2sJ6DpxRsnnjVRufJEEIjW6nB2.jpg 1849',
         'best-picture' => '/wwnfhkgWOOuyncKMxxLzZJl2yMA.jpg 1920',
         'sound-mixing' => '/jGU1KBe0bdlCNDpqG9cmMEQ2pHE.jpg 2235',
+        'actress-in-a-supporting-role nm0001550' => '/8qhqrT4ESGYgLztL7Xq0xCONHCD.jpg 1849',
     ),
     'tt0080009' => array( // Tess
         'cinematography' => '/5Z3t04KPbbuKw0eeaVHf5HxujJS.jpg 1600',
@@ -4036,6 +4104,7 @@ return array(
         'film-editing' => '/5UTSypSboMPClT2VDIY7DmlCRjG.jpg 2877',
         'film-editing own-page' => '/f87HhVyF99XvZ6N1S9FzNKOwUO3.jpg 2759',
         'best-picture' => '/2MgruUgEL3hiMbc5SBZaUE7sSAZ.jpg 2999',
+        'actor-in-a-leading-role nm0000034' => '/kLLMeGCTfxhq7ijuWUgt6zTO9kg.jpg 1873',
     ),
     'tt0071411' => array( // Dersu Uzala
         'international-feature-film' => '/96dCoyA6lF6p9ZjsEOmHaY2vr3f.jpg 2172',
@@ -4072,7 +4141,9 @@ return array(
         'special-achievement-award-sound-effects' => '/gHKrQMmSxybL7En5N9qBjr99q8v.jpg 3840',
         'special-achievement-award-visual-effects' => '/3c0Yt2KnRQQl2e6iuUDJQxdp2IE.jpg 1920',
         'art-direction' => '/3c0Yt2KnRQQl2e6iuUDJQxdp2IE.jpg 1920',
+        'art-direction own-page' => '/gHKrQMmSxybL7En5N9qBjr99q8v.jpg 3840',
         'cinematography' => '/gHKrQMmSxybL7En5N9qBjr99q8v.jpg 3840',
+        'cinematography own-page' => '/3c0Yt2KnRQQl2e6iuUDJQxdp2IE.jpg 1920',
     ),
     'tt0071115' => array( // Alice Doesn't Live Here Anymore
         'actress-in-a-leading-role' => '/dHBCh1afRmfowdiJ5zq9MKQSLYc.jpg 2866',
@@ -4104,6 +4175,7 @@ return array(
     'tt0070819' => array( // A Touch of Class
         'actress-in-a-leading-role' => '/16GNOnTm9UMUndI5trHQXhBNrS9.jpg 2400',
         'writing-original-screenplay' => '/16GNOnTm9UMUndI5trHQXhBNrS9.jpg 2400',
+        'writing-original-screenplay own-page' => '/xH1yQkH4PcVWHFAwYU5ohqY0BpK.jpg 1600',
         'best-picture' => '/xH1yQkH4PcVWHFAwYU5ohqY0BpK.jpg 1600',
     ),
     'tt0069467' => array( // Cries and Whispers
@@ -4186,9 +4258,10 @@ return array(
     ),
     'tt0067093' => array( // Fiddler on the Roof
         'cinematography' => '/gsido7KdJux4nBpTaEF1zcqEqOK.jpg 1280',
+        'cinematography own-page' => '/ejI35dDzKWyzyLRjBAvoprzogtW.jpg 1920',
         'music-original-song-score-or-adaptation-score' => '/ejI35dDzKWyzyLRjBAvoprzogtW.jpg 1920',
-        'music-original-song-score-or-adaptation-score own-page' => '/gsido7KdJux4nBpTaEF1zcqEqOK.jpg 1280',
         'sound-mixing' => '/ejI35dDzKWyzyLRjBAvoprzogtW.jpg 1920',
+        'sound-mixing own-page' => '/gsido7KdJux4nBpTaEF1zcqEqOK.jpg 1280',
         'actor-in-a-leading-role' => '/ejI35dDzKWyzyLRjBAvoprzogtW.jpg 1920',
     ),
     'tt0067309' => array( // Klute
@@ -4312,6 +4385,7 @@ return array(
         'best-picture' => '/q8ijzCs8uadDkoxxsSbI3VDup6j.jpg 1286',
         'best-picture own-page' => '/iIe2CPHWr0F2n3JfZU8UVpZd09l.jpg 1292',
         'sound-mixing' => '/uWUjBrobXtkmKWKxbsord2Zt3CW.jpg 1441',
+        'actress-in-a-supporting-role nm0575552' => '/70tB7tKFBOJYHzwpwzLh53HNFPb.jpg 1450',
     ),
     'tt0063385' => array( // Oliver!
         'best-picture' => '/i31k11p9m8VxZ36OXdmKUjTZO68.jpg 1432',
@@ -4464,6 +4538,7 @@ return array(
     'tt0059573' => array( // A Patch of Blue
         'actress-in-a-supporting-role' => '/pBW1s390zgP28yInqvhAR6jyDXb.jpg 1454',
         'actress-in-a-leading-role' => '/pBW1s390zgP28yInqvhAR6jyDXb.jpg 1454',
+        'actress-in-a-leading-role own-page' => '/p0t6aCJ1yplbNrTg07t6ltFvLD7.jpg 1454',
         'art-direction-black-and-white' => '/yd6lNtMBWqlV9sohGolxROwYGJk.jpg 1454',
         'cinematography-black-and-white' => '/tdMZeiw0DrP1g00uF4sMK81d56D.jpg 1454',
         'music-original-score' => '/d57P9AVGgVlv7HWfnkLes8ASrTM.jpg 1454',
@@ -4548,10 +4623,14 @@ return array(
         'directing own-page' => '/nqI06TlFxzQAHsfSLUz5VDYm1Cp.jpg 2048',
         'actor-in-a-leading-role' => '/n17DWD1Jp2GeQsuzukCYHcbzkgb.jpg 2048',
         'cinematography-color' => '/nqI06TlFxzQAHsfSLUz5VDYm1Cp.jpg 2048',
+        'cinematography-color own-page' => '/n17DWD1Jp2GeQsuzukCYHcbzkgb.jpg 2048',
         'art-direction-color' => '/n17DWD1Jp2GeQsuzukCYHcbzkgb.jpg 2048',
         'costume-design-color' => '/n17DWD1Jp2GeQsuzukCYHcbzkgb.jpg 2048',
+        'costume-design-color own-page' => '/nqI06TlFxzQAHsfSLUz5VDYm1Cp.jpg 2048',
         'music-original-song-score-or-adaptation-score' => '/nqI06TlFxzQAHsfSLUz5VDYm1Cp.jpg 2048',
+        'music-original-song-score-or-adaptation-score own-page' => '/n17DWD1Jp2GeQsuzukCYHcbzkgb.jpg 2048',
         'sound-mixing' => '/n17DWD1Jp2GeQsuzukCYHcbzkgb.jpg 2048',
+        'sound-mixing own-page' => '/nqI06TlFxzQAHsfSLUz5VDYm1Cp.jpg 2048',
         'film-editing' => '/nqI06TlFxzQAHsfSLUz5VDYm1Cp.jpg 2048',
     ),
     'tt0056825' => array( // America America
@@ -4584,6 +4663,7 @@ return array(
     ),
     'tt0055913' => array( // Divorce--Italian Style
         'writing-original-screenplay' => '/q7rZmEDhBOlM8vXEvrqZ2SFl0Uc.jpg 1920',
+        'actor-in-a-leading-role nm0000052' => '/q7rZmEDhBOlM8vXEvrqZ2SFl0Uc.jpg 1920',
     ),
     'tt0056541' => array( // Sweet Bird of Youth
         'actor-in-a-supporting-role' => '/paAD6Kdl6Rv6aeWfvETFeKkBfMR.jpg 1920',
@@ -4648,6 +4728,7 @@ return array(
     ),
     'tt0054953' => array( // The Guns of Navarone
         'visual-effects' => '/jxlPvLcgKPxfO3Cg4S2pohcvNfs.jpg 1920',
+        'visual-effects own-page' => '/oA05gUXtKDghBxgXeyB0KyteiDZ.jpg 1920',
         'writing-adapted-screenplay' => '/oA05gUXtKDghBxgXeyB0KyteiDZ.jpg 1920',
     ),
     'tt0054997' => array( // The Hustler
@@ -4692,6 +4773,7 @@ return array(
     'tt0053804' => array( // Exodus
         'music-original-score' => '/2UCk5wnnI4MZwrmSFahGV08A1JM.jpg 3840',
         'cinematography-color' => '/nI8Y2uUmz85QNvdEVII9BX7VExt.jpg 3840',
+        'actor-in-a-supporting-role nm0000543' => '/AsqyqVyLfftiuseTp2LdMmpFtzv.jpg 3840',
     ),
     'tt0054198' => array( // Never on Sunday
         'music-original-song' => '/zFGQBwoCNPE0JkhBktNn6dwcXPt.jpg 1280',
@@ -4739,6 +4821,7 @@ return array(
         'writing-original-screenplay' => '/9l4kdaNa2xzHqFgDY3jQh2F4uXV.jpg 1432',
         'actress-in-a-supporting-role' => '/9l4kdaNa2xzHqFgDY3jQh2F4uXV.jpg 1432',
         'art-direction-color' => '/9l4kdaNa2xzHqFgDY3jQh2F4uXV.jpg 1432',
+        'actress-in-a-leading-role nm0000013' => '/9l4kdaNa2xzHqFgDY3jQh2F4uXV.jpg 1432',
     ),
     'tt0053226' => array( // Room at the Top
         'actress-in-a-leading-role' => '/n1lJyELKUv2dDuGCQIA0W7O7Sjx.jpg 1920',
@@ -4752,6 +4835,7 @@ return array(
         'actress-in-a-supporting-role' => '/zvJKLhCuZiDh4WNZfCn0a64V9Gk.jpg 3840',
         'cinematography-black-and-white' => '/bNZbBHgXKlQQNH7RjvmitvdWDct.jpg 3840',
         'art-direction-black-and-white' => '/bNZbBHgXKlQQNH7RjvmitvdWDct.jpg 3840',
+        'art-direction-black-and-white own-page' => '/zvJKLhCuZiDh4WNZfCn0a64V9Gk.jpg 3840',
         'directing' => '/zvJKLhCuZiDh4WNZfCn0a64V9Gk.jpg 3840',
         'directing own-page' => '/bNZbBHgXKlQQNH7RjvmitvdWDct.jpg 3840',
     ),
@@ -4761,7 +4845,7 @@ return array(
     'tt0052182' => array( // Separate Tables
         'actor-in-a-leading-role' => '/w0eR1hctDfsZuXDYzI6oUBs64zB.jpg 3840',
         'actress-in-a-supporting-role' => '/nlidjTOLmSUUfgvvkUnT1WIZk8x.jpg 3840',
-        'actress-in-a-leading-role' => '/w0eR1hctDfsZuXDYzI6oUBs64zB.jpg 3840',
+        'actress-in-a-leading-role' => '/d17bD3cJdbm7wBJRvgFyhNjbaos.jpg 3840',
         'cinematography-black-and-white' => '/vgec8WyLLl1oq2ZyY5vJncuvclU.jpg 3840',
         'music-original-score' => '/9r1kUytFRaaQWL4DZazzojG6AZC.jpg 3840',
         'writing-adapted-screenplay' => '/lx85ap1vTGrAXezGCWZw2qqI9li.jpg 3840',
@@ -4939,10 +5023,13 @@ return array(
     'tt0046359' => array( // Stalag 17
         'actor-in-a-leading-role' => '/rM3C9s0b9oiOQDdrfLSOoE0sjWl.jpg 1920',
         'directing' => '/4Y9GO4b1UhaNGbqlteHbOxIfrF8.jpg 1456',
+        'actor-in-a-supporting-role nm0833865' => '/rM3C9s0b9oiOQDdrfLSOoE0sjWl.jpg 1920',
+        'actor-in-a-supporting-role own-page nm0833865' => '/diwy884hlqpYlktqqNtn8mGhK7W.jpg 1920',
     ),
     'tt0044509' => array( // Come Back, Little Sheba
         'actress-in-a-leading-role' => '/kYdWvf7mbYVY7k2G9t4KPkJiVo8.jpg 2048',
         'film-editing' => '/tUTQsYRikFB4Ko9uyLPwXPHdLun.jpg 1600',
+        'actress-in-a-supporting-role nm0601930' => '/kYdWvf7mbYVY7k2G9t4KPkJiVo8.jpg 2048',
     ),
     'tt0045039' => array( // Plymouth Adventure
         'visual-effects' => '/9ju37PNksljWrkB6P5Pn2ZqjBo1.jpg 1441',
@@ -4956,6 +5043,7 @@ return array(
     ),
     'tt0044829' => array( // The Lavender Hill Mob
         'writing-original-screenplay' => '/wUmZbmBYMGvMtLJ4ItaHh1Y2KYP.jpg 1920',
+        'actor-in-a-leading-role nm0000027' => '/wUmZbmBYMGvMtLJ4ItaHh1Y2KYP.jpg 1920',
     ),
     'tt0045333' => array( // With a Song in My Heart
         'music-original-song-score-or-adaptation-score' => '/Aah5TbBbew0FHonuyqfA9vd3ke8.jpg 1600',
@@ -5029,7 +5117,9 @@ return array(
     ),
     'tt0041587' => array( // A Letter to Three Wives
         'directing' => '/x10yK0lDxShalhMQ6Hdc4qaPjl5.jpg 1440',
+        'directing own-page' => '/le9N9l9WfncZ16TN4sshWPIbBPb.jpg 1440',
         'writing-adapted-screenplay' => '/le9N9l9WfncZ16TN4sshWPIbBPb.jpg 1440',
+        'writing-adapted-screenplay own-page' => '/x10yK0lDxShalhMQ6Hdc4qaPjl5.jpg 1440',
     ),
     'tt0041113' => array( // All the King's Men
         'best-picture' => '/tYEPyM1Ln62jz2QNAVD5FPiumoV.jpg 3840',
@@ -5070,16 +5160,19 @@ return array(
         'art-direction-black-and-white' => '/zd82wMeXBrvQDxbKAAHP1Bjmexk.jpg 1920',
         'costume-design-black-and-white' => '/zd82wMeXBrvQDxbKAAHP1Bjmexk.jpg 1920',
         'directing' => '/zd82wMeXBrvQDxbKAAHP1Bjmexk.jpg 1920',
+        'actress-in-a-supporting-role nm0001739' => '/zd82wMeXBrvQDxbKAAHP1Bjmexk.jpg 1920',
     ),
     'tt0040491' => array( // Joan of Arc
         'cinematography-color' => '/8XnOMLb9U7c7A42f24D0m5F4NXU.jpg 1280',
         'costume-design-color' => '/8XnOMLb9U7c7A42f24D0m5F4NXU.jpg 1280',
+        'actress-in-a-leading-role nm0000006' => '/8XnOMLb9U7c7A42f24D0m5F4NXU.jpg 1280',
     ),
     'tt0040495' => array( // Johnny Belinda
         'actress-in-a-leading-role' => '/hyA6pmblHYnAxQsfnESShUPg7IB.jpg 1476',
         'actress-in-a-supporting-role' => '/lvnjK7DeuIMwoarmadc4cAMpuvC.jpg 1476',
         'actor-in-a-leading-role' => '/lvnjK7DeuIMwoarmadc4cAMpuvC.jpg 1476',
         'cinematography-black-and-white' => '/hyA6pmblHYnAxQsfnESShUPg7IB.jpg 1476',
+        'cinematography-black-and-white own-page' => '/lvnjK7DeuIMwoarmadc4cAMpuvC.jpg 1476',
     ),
     'tt0040506' => array( // Key Largo
         'actress-in-a-supporting-role' => '/4UC1pqP19JeY0lHuJ994gbAIroK.jpg 1480',
@@ -5131,6 +5224,7 @@ return array(
     'tt0037913' => array( // Mildred Pierce
         'actress-in-a-leading-role' => '/mIjdZULsGznIyvVhzYlIPu2pfji.jpg 1480',
         'writing-adapted-screenplay' => '/coi7bJ8npbpX9jm50WvKeg2lTna.jpg 1480',
+        'actress-in-a-supporting-role nm0001955' => '/3LWYqIcecZxsJpYVEUTRKA70zmd.jpg 1280',
     ),
     'tt0037120' => array( // National Velvet
         'actress-in-a-supporting-role' => '/bQvnoLJlfYbNTqSjZFBLAGFlnI5.jpg 1280',
@@ -5182,6 +5276,7 @@ return array(
         'cinematography-black-and-white' => '/iNtDMweCwbigoaU7hc74bnQDsKG.jpg 1437',
         'cinematography-black-and-white own-page' => '/5T7bn8pJq9fv9cMWJsOgsWqej7j.jpg 1920',
         'film-editing' => '/oG1S23Et9aMSwNr47eBuBadcyl7.jpg 1920',
+        'actress-in-a-supporting-role nm0428354' => '/iNtDMweCwbigoaU7hc74bnQDsKG.jpg 1437',
     ),
     'tt0035616' => array( // Air Force
         'film-editing' => '/3xBgxbXKywR3N8KRURHnYENx5io.jpg 1440',
@@ -5207,11 +5302,14 @@ return array(
         'actress-in-a-leading-role' => '/aiNrgPoo7CdwjWIjLkgD2SqOovi.jpg 1280',
         'cinematography-black-and-white' => '/9BgTOx4HcPp7HE1CGTZEWC7q0HJ.jpg 1280',
         'art-direction-black-and-white' => '/gt8ggG8JP8aWRLBS2hNqL7SlXy1.jpg 1280',
+        'art-direction-black-and-white own-page' => '/a7W6ahWpt3ZOhcwtfQQhh4PiYRU.jpg 1280',
         'music-original-score' => '/73l0zFIArRZu5OEcOZfxq477y81.jpg 1280',
         'directing' => '/a7W6ahWpt3ZOhcwtfQQhh4PiYRU.jpg 1280',
         'best-picture' => '/aiNrgPoo7CdwjWIjLkgD2SqOovi.jpg 1280',
         'writing-adapted-screenplay' => '/gt8ggG8JP8aWRLBS2hNqL7SlXy1.jpg 1280',
         'actor-in-a-supporting-role' => '/9BgTOx4HcPp7HE1CGTZEWC7q0HJ.jpg 1280',
+        'actress-in-a-supporting-role nm0178066' => '/gt8ggG8JP8aWRLBS2hNqL7SlXy1.jpg 1280',
+        'actress-in-a-supporting-role nm0720843' => '/zVKMosRxgaKw1xpcyFJeVftwL0t.jpg 1280',
     ),
     'tt0036547' => array( // Yankee Doodle Mouse
         'short-film-animated' => '/fJ2Vt9qDMfBvXzhadY5TjZ22PXE.jpg 1280',
@@ -5254,6 +5352,7 @@ return array(
     ),
     'tt0033532' => array( // All That Money Can Buy
         'music-original-score' => '/wgGY5OzTuFBM1CULaBYNLLJ0K95.jpg 1280',
+        'actor-in-a-leading-role nm0404158' => '/wgGY5OzTuFBM1CULaBYNLLJ0K95.jpg 1280',
     ),
     'tt0033405' => array( // Blood and Sand
         'cinematography-color' => '/j1XBNKATXB9uI83mM6ysWD7SCjg.jpg 1920',
@@ -5261,7 +5360,10 @@ return array(
     ),
     'tt0033407' => array( // Blossoms in the Dust
         'art-direction-color' => '/Ab7XDbL8ogjFHhIAhC4xeOnblDM.jpg 1280',
+        'art-direction-color own-page' => '/4CwcxJH7uoUHVUDxD5H2U2BYwhf.jpg 1280',
         'cinematography-color' => '/4CwcxJH7uoUHVUDxD5H2U2BYwhf.jpg 1280',
+        'cinematography-color own-page' => '/Ab7XDbL8ogjFHhIAhC4xeOnblDM.jpg 1280',
+        'actress-in-a-leading-role nm0002093' => '/4CwcxJH7uoUHVUDxD5H2U2BYwhf.jpg 1280',
     ),
     'tt0033467' => array( // Citizen Kane
         'writing-original-screenplay' => '/vVMh8NK0IqxiRdiEztHfClyRnNw.jpg 1465',
@@ -5289,6 +5391,7 @@ return array(
     'tt0034167' => array( // Sergeant York
         'actor-in-a-leading-role' => '/yL17vziaEGdJJC9Lgi9LpXzd7wu.jpg 1476',
         'film-editing' => '/lXJjCeJbSlM54F5TXXTJ4InoTIJ.jpg 1280',
+        'film-editing own-page' => '/yL17vziaEGdJJC9Lgi9LpXzd7wu.jpg 1476',
         'directing' => '/lXJjCeJbSlM54F5TXXTJ4InoTIJ.jpg 1280',
     ),
     'tt0034248' => array( // Suspicion
@@ -5372,6 +5475,8 @@ return array(
         'writing-original-story' => '/luK4dWPjFIJDMv2LAGpshjNK08.jpg 1440',
         'special-award' => '/luK4dWPjFIJDMv2LAGpshjNK08.jpg 1440',
         'writing-adapted-screenplay' => '/kCraBjxriz4Fva0ujU7G8y1tO1q.jpg 2998',
+        'actor-in-a-leading-role nm0545298' => '/luK4dWPjFIJDMv2LAGpshjNK08.jpg 1440',
+        'actress-in-a-leading-role nm0310980' => '/kCraBjxriz4Fva0ujU7G8y1tO1q.jpg 2998',
     ),
     'tt0029162' => array( // Lost Horizon
         'film-editing' => '/xhrDQYZ8xPTWLBr7ku4xZvM5Znh.jpg 1466',
@@ -5379,6 +5484,7 @@ return array(
         'music-original-song-score-or-adaptation-score' => '/xhrDQYZ8xPTWLBr7ku4xZvM5Znh.jpg 1466',
         'best-picture' => '/6org96NAXFMpzVE1KWofBEDiVAs.jpg 1470',
         'assistant-director' => '/6hVlK7GBA82s7Zv9IHu0D9qlT6p.jpg 1465',
+        'actor-in-a-supporting-role nm0912478' => '/6org96NAXFMpzVE1KWofBEDiVAs.jpg 1470',
     ),
     'tt0028944' => array( // The Good Earth
         'actress-in-a-leading-role' => '/z0eQq4vlTvglJmaKy3MiLPcoScO.jpg 3840',
@@ -5412,9 +5518,11 @@ return array(
     ),
     'tt0026752' => array( // Mutiny on the Bounty
         'best-picture' => '/cJyvRX50WnqKdKxJ3Hk21I8BEv9.jpg 1680',
+        'actor-in-a-leading-role nm0000022' => '/cJyvRX50WnqKdKxJ3Hk21I8BEv9.jpg 1680',
     ),
     'tt0026264' => array( // The Dark Angel
         'art-direction' => '/kY7hIRr6wa6s9kCaTYGH4ABYtDA.jpg 1660',
+        'actress-in-a-leading-role nm0643353' => '/u8Ft94Uv6zVSxAvrpiymM9J66iS.jpg 1472',
     ),
     'tt0024991' => array( // Cleopatra
         'cinematography' => '/zcoQynYBZzJ1xBFiZVhimMt7lqt.jpg 1464',
@@ -5443,6 +5551,7 @@ return array(
     ),
     'tt0023458' => array( // Shanghai Express
         'cinematography' => '/93yGbbYVGkmDV2LltYybszXxpx5.jpg 1440',
+        'cinematography own-page' => '/fa2wccG8gL48rHAxAw3lBhuRcyW.jpg 1376',
     ),
     'tt0021885' => array( // A Free Soul
         'actor-in-a-leading-role' => '/bmLKYi1mJrCmOxLva5Ia3KOhJaN.jpg 1440',
@@ -5504,9 +5613,11 @@ return array(
     ),
     'tt0085461' => array( // The Dresser
         'actor-in-a-leading-role nm0001215' => '/mAvNGab9Ih8geiFmZblEqEFvkpq.jpg 1280',
+        'actor-in-a-leading-role nm0183822' => '/mAvNGab9Ih8geiFmZblEqEFvkpq.jpg 1280',
     ),
     'tt1302006' => array( // The Irishman
-        'actor-in-a-supporting-role nm0000199' => '/n4Ev7VDNAYdPflB1ovXfbP5UQZG.jpg 1600',
+        'actor-in-a-supporting-role nm0000199' => '/9CW1mwhBkyEsKEmFKpHYSQ5gqyg.jpg 1600',
+        'actor-in-a-supporting-role own-page nm0000199' => '/n4Ev7VDNAYdPflB1ovXfbP5UQZG.jpg 1600',
         'cinematography' => '/xVw4V6Zb8XgQs1rFnR6Pe7Y6Z1w.jpg 3154',
         'costume-design' => '/htvnpLw2h1qDFlrXndJ90wGFsnx.jpg 3152',
         'directing' => '/nAuO5rksT7ShwBXtPCjorFOe4q2.jpg 3180',
@@ -5774,11 +5885,11 @@ return array(
     'tt1403865' => array( // True Grit
         'costume-design' => '/xXtmvkFkfoNVNqpBvTLRHVocB5a.jpg 1448',
         'actress-in-a-supporting-role' => '/j3HuWLTosG4cEyrNzMwOyt6Ydfk.jpg 1448',
-        'art-direction' => '/6VTbWw3KjO0FZfBUtNFkZOqom0u.jpg 1448',
         'cinematography' => '/fuz1ISynmrfZZGNjzPN5b9w4D82.jpg 1450',
         'directing' => '/bTwB39nfwEbofIUtXk58ThYPwZ2.jpg 1448',
         'best-picture' => '/a02ecZDMPMu0eGJFnA2uIbwuti0.jpg 1450',
         'sound-editing' => '/l8IUnXNuXsWG2ahOcBclFu0lwFn.jpg 1450',
+        'actor-in-a-leading-role nm0000313' => '/fuz1ISynmrfZZGNjzPN5b9w4D82.jpg 1450',
     ),
     'tt0054215' => array( // Psycho
         'directing' => '/hSjX6GZOeH3YbC2RivYmobW8Rq2.jpg 1848',
@@ -5832,6 +5943,7 @@ return array(
         'best-picture' => '/9oLvqax4XN4oRVuotKAx2cRX6xj.jpg 1426',
         'art-direction' => '/s4IcMPkBuGxJcSGKglnA2rfR3v9.jpg 1426',
         'sound-mixing' => '/umxCqoGiXrkV7g6xbcu8UTgeqIg.jpg 1426',
+        'actor-in-a-leading-role nm2581521' => '/wP1S61gdoP9lsAUiJ9eOblktNMq.jpg 1426',
     ),
     'tt5040012' => array( // Nosferatu
         'makeup-and-hairstyling' => '/2gAStVyyv9C3BSEKhP0a1aM3Qy9.jpg 3840',
@@ -5979,10 +6091,12 @@ return array(
         'best-picture' => '/jSJFaSa9dWMIeg5gicALOje3Vyd.jpg 1442',
         'best-picture own-page' => '/wCobFhb194JWaqfDLwpZvWUfUlN.jpg 1442',
         'cinematography' => '/o5iRmV0EkV5E5SCoxua6myjdxx7.jpg 3840',
+        'cinematography own-page' => '/hUSMAnuQdWiKMZRByEVnWw2JLp0.jpg 1841',
         'makeup-and-hairstyling' => '/10mDrLZpfdMINjNeBww0DQK0A0K.jpg 1442',
         'sound-mixing' => '/wCobFhb194JWaqfDLwpZvWUfUlN.jpg 1442',
         'sound-mixing own-page' => '/jSJFaSa9dWMIeg5gicALOje3Vyd.jpg 1442',
         'writing-original-screenplay' => '/q5v31W7J5orms9ECmIj647z0EOS.jpg 3840',
+        'actress-in-a-leading-role nm1659547' => '/o5iRmV0EkV5E5SCoxua6myjdxx7.jpg 3840',
     ),
     'tt0054866' => array( // Fanny
         'actor-in-a-leading-role' => '/lR6w55w1XYU9udAPWmCv6EA9Nib.jpg 1920',
@@ -6001,9 +6115,13 @@ return array(
         'actor-in-a-supporting-role nm0447913' => '/rjji4uYr1Uu6VAsZasIrRVQqzUC.jpg 1432',
         'actress-in-a-leading-role' => '/rjji4uYr1Uu6VAsZasIrRVQqzUC.jpg 1432',
         'cinematography' => '/oirTugB8bdBJiBwCOY2SKnh7j5l.jpg 1600',
+        'actress-in-a-supporting-role nm0890215' => '/oirTugB8bdBJiBwCOY2SKnh7j5l.jpg 1600',
+        'actress-in-a-supporting-role nm0486136' => '/oirTugB8bdBJiBwCOY2SKnh7j5l.jpg 1600',
+        'actor-in-a-supporting-role nm0848560' => '/oirTugB8bdBJiBwCOY2SKnh7j5l.jpg 1600',
     ),
     'tt0038787' => array( // Notorious
-        'actor-in-a-supporting-role' => '/j0CYqT5tOeBsLQ3ZKPoN5WuAvmh.jpg 1471',
+        'actor-in-a-supporting-role' => '/xqPY5u5nERO4ONBmNDG2dSMwkGs.jpg 1480',
+        'actor-in-a-supporting-role own-page' => '/j0CYqT5tOeBsLQ3ZKPoN5WuAvmh.jpg 1471',
     ),
     'tt0208874' => array( // The Contender
         'actor-in-a-supporting-role' => '/gFCLOLMOb257Vtnu49s2YREt79K.jpg 1920',
@@ -6021,6 +6139,7 @@ return array(
     'tt0465551' => array( // Notes on a Scandal
         'actress-in-a-leading-role' => '/2DoD2mq5YfyC0eVZA8ZLMhMheb4.jpg 1920',
         'writing-adapted-screenplay' => '/2DoD2mq5YfyC0eVZA8ZLMhMheb4.jpg 1920',
+        'actress-in-a-supporting-role nm0000949' => '/2DoD2mq5YfyC0eVZA8ZLMhMheb4.jpg 1920',
     ),
     'tt0119280' => array( // Mrs. Brown
         'actress-in-a-leading-role' => '/mYbnSiUr5HAkLTG1R7EAKFrkEVu.jpg 1920',
@@ -6059,7 +6178,8 @@ return array(
         'actress-in-a-supporting-role' => '/vHYZFfCMSabnu7rsZAuqGjeLiiU.jpg 1280',
     ),
     'tt0045883' => array( // Hondo
-        'actress-in-a-supporting-role' => '/nkxvBhQih8VmAula858MsHf2B2B.jpg 1920',
+        'actress-in-a-supporting-role' => '/cOLZw1FWlYoX6UVONF2G22MQD3L.jpg 1280',
+        'actress-in-a-supporting-role own-page' => '/nkxvBhQih8VmAula858MsHf2B2B.jpg 1920',
         'writing-original-story' => '/xeNWfYmcgtMUcJXlYPb9bw9kMw4.jpg 1920',
     ),
     'tt0085244' => array( // The Big Chill
@@ -6213,6 +6333,7 @@ return array(
         'cinematography' => '/h4YCk6W36ygUTYQ9dXNHxS9gflM.jpg 1478',
         'cinematography own-page' => '/5lZRaayTm2DRi7KzdMVaI4BbYcG.jpg 1478',
         'art-direction' => '/jfzNENLfgyKc9PHbKZAfYWWWc9r.jpg 1600',
+        'actor-in-a-leading-role nm0000243' => '/iT3CPlvatdGuRYNaHN4E52CRXTF.jpg 1476',
     ),
     'tt0417741' => array( // Harry Potter and the Half-Blood Prince
         'cinematography' => '/ntydXOj9X71Gw41soVlJv9Y4PTg.jpg 1920',
@@ -6256,6 +6377,7 @@ return array(
     ),
     'tt0117364' => array( // The Portrait of a Lady
         'costume-design' => '/xt2B6EDTvpTLYQhbeVzhuqYspZc.jpg 1449',
+        'actress-in-a-supporting-role nm0001347' => '/r1ALeRE9La7x8xHdiL43RqH06Ek.jpg 1449',
     ),
     'tt10640346' => array( // Babylon
         'costume-design' => '/jsztNOiAkJtzXx0vyDGrkkIn7m5.jpg 1280',
@@ -6484,6 +6606,7 @@ return array(
     ),
     'tt0166943' => array( // “Music Of My Heart”
         'music-original-song' => '/7hBaF3ifZYhU0HaJbPqiiyS9iMy.jpg 1280',
+        'actress-in-a-leading-role nm0000658' => '/7hBaF3ifZYhU0HaJbPqiiyS9iMy.jpg 1280',
     ),
     'tt0118880' => array( // “How Do I Live”
         'music-original-song' => '/3nEWOE1a7W5RprD2hq7U84Yg8tV.jpg 1448',
@@ -6751,6 +6874,7 @@ return array(
     ),
     'tt0077711' => array( // Autumn Sonata
         'writing-original-screenplay' => '/6A87d3WoufqycxCqWcph9u79HGY.jpg 1800',
+        'actress-in-a-leading-role nm0000006' => '/vxj7f1pnIz67515EkD0uJoR2ogy.jpg 1794',
     ),
     'tt0050986' => array( // Wild Strawberries
         'writing-original-screenplay' => '/nM2j18YFScHX5zDFHTqov8vURY9.jpg 1600',
@@ -6792,6 +6916,7 @@ return array(
         'visual-effects' => '/2fAsf3kwUYnt63avN0zQAz6sP8F.jpg 3840',
         'best-picture' => '/u6pAPfcFAcXFhURfRRjDfNvICvq.jpg 1920',
         'art-direction' => '/bSoBCBMP4D50wFK7YuFBbpUeW5Y.jpg 1776',
+        'actress-in-a-leading-role nm0000113' => '/c9dga0xlvEWE119LJuzR72ncOuw.jpg 1920',
     ),
     'tt0112384' => array( // Apollo 13
         'film-editing' => '/ab9scQvJMuWtvN31Ge8Znu9Vk8r.jpg 2290',
@@ -6828,8 +6953,8 @@ return array(
     ),
     'tt0078902' => array( // Breaking Away
         'writing-original-screenplay' => '/Difw5ygCE5cMFMRP2BRe16d7PI.jpg 1920',
-        'writing-original-screenplay own-page' => '/uint8T0BwXOAlf9mgI3EULC3sf2.jpg 3556',
         'music-original-song-score-or-adaptation-score' => '/Difw5ygCE5cMFMRP2BRe16d7PI.jpg 1920',
+        'music-original-song-score-or-adaptation-score own-page' => '/uint8T0BwXOAlf9mgI3EULC3sf2.jpg 3556',
         'best-picture' => '/uint8T0BwXOAlf9mgI3EULC3sf2.jpg 3556',
     ),
     'tt0065234' => array( // Z
@@ -7039,11 +7164,10 @@ return array(
         'actor-in-a-leading-role' => '/e3VAqMReOdmBA4aKUrwpWXByJvX.jpg 1920',
     ),
     'tt0038873' => array( // The Razor's Edge
-        'art-direction-black-and-white' => '/gJDCUFF3GiX4a2MQ0Wm75fMlS70.jpg 1280',
-        'best-picture' => '/gJDCUFF3GiX4a2MQ0Wm75fMlS70.jpg 1280',
+        'actress-in-a-supporting-role' => '', // Only a frame with Gene Tierney is known.
     ),
     'tt0024473' => array( // The Private Life of Henry VIII
-        'best-picture' => '/xKTkHvkHg2Zs7lUx5tpVOsYOCXc.jpg 1472',
+        'actor-in-a-leading-role' => '', // Only frames with Merle Oberon are known.
     ),
     'tt0217505' => array( // Gangs of New York
         'actor-in-a-leading-role' => '/ddwjEeozDrPZsXYge0fjd89WHJI.jpg 1451',
@@ -7064,9 +7188,11 @@ return array(
         'art-direction' => '/2nNnx0AsIEJ1qTGVWHs7XIWD09F.jpg 3840',
         'writing-original-screenplay' => '/ls3a2JL2Br2TA7WLWSnrMOoPNPz.jpg 3840',
         'writing-original-screenplay own-page' => '/h1BwBRoNDGmNqsXAqXTYtJiIwjG.jpg 3840',
+        'actor-in-a-supporting-role nm0177896' => '/2KMt0BWFum1rYajlRv06B4APNkw.jpg 3840',
     ),
     'tt0033836' => array( // The Little Foxes
         'directing' => '/egMpXb6w4ve3plz9Ip1AaM78nrf.jpg 2080',
+        'actress-in-a-leading-role nm0000012' => '/egMpXb6w4ve3plz9Ip1AaM78nrf.jpg 2080',
     ),
     'tt0274558' => array( // The Hours
         'actor-in-a-supporting-role' => '/owGI7CQgAcGs0FM6VyEi1qwB3qf.jpg 3840',
@@ -7093,9 +7219,11 @@ return array(
         'directing' => '/dYQx8P1zy513S949NNamDZX9qAO.jpg 1315',
         'directing own-page' => '/OuU9Rm4IXfz4RjrwQLUymEAozP.jpg 2550',
         'cinematography-color' => '/OuU9Rm4IXfz4RjrwQLUymEAozP.jpg 2550',
+        'cinematography-color own-page' => '/dYQx8P1zy513S949NNamDZX9qAO.jpg 1315',
     ),
     'tt0060934' => array( // The Sand Pebbles
         'actor-in-a-supporting-role' => '/qmYDxg8XhnK7CWDNJ6zUVdbeqtQ.jpg 1600',
+        'actor-in-a-leading-role nm0000537' => '/qmYDxg8XhnK7CWDNJ6zUVdbeqtQ.jpg 1600',
     ),
     'tt0107943' => array( // The Remains of the Day
         'actor-in-a-leading-role' => '/8X3NBKegLsUP3022ON50Pwu3j6C.jpg 1920',
@@ -7250,8 +7378,10 @@ return array(
     ),
     'tt1193138' => array( // Up in the Air
         'actress-in-a-supporting-role nm0447695' => '/idp7200WPa3swkQK0yzw8j8wZl7.jpg 1791',
+        'actress-in-a-supporting-role own-page nm0447695' => '/ibG3lHncOavMf1EnWuUborp308n.jpg 1841',
         'best-picture' => '/yU0R0tDV1NgG8jmlPjXGZn43KUL.jpg 1847',
         'writing-adapted-screenplay' => '/ijxNNtabsdOuORQzSxN8K7LSJDL.jpg 1848',
+        'actor-in-a-leading-role nm0000123' => '/idp7200WPa3swkQK0yzw8j8wZl7.jpg 1791',
     ),
     'tt1210166' => array( // Moneyball
         'actor-in-a-leading-role' => '/qTgDJMYzuGrzn02paX0RTaiip1X.jpg 1920',
@@ -7274,6 +7404,7 @@ return array(
     ),
     'tt0036910' => array( // Henry V
         'art-direction-color' => '/hiNflmYJlG0XpyE0bGdP58xF0WW.jpg 1920',
+        'actor-in-a-leading-role nm0000059' => '/hiNflmYJlG0XpyE0bGdP58xF0WW.jpg 1920',
     ),
     'tt0039286' => array( // Crossfire
         'actress-in-a-supporting-role' => '/efKkh7avo0FbLBiZGKtIr9WPMjm.jpg 1480',
@@ -7304,9 +7435,11 @@ return array(
         'directing' => '/73ICBdpPewne6t516u7nQPQBzkN.jpg 3840',
         'best-picture' => '/yYOiyA8Xh8I7W9vOe72tubMLhBo.jpg 1920',
         'writing-adapted-screenplay' => '/7Tljhg771rlLMyq8OMJt4lPfPSn.jpg 3840',
+        'actress-in-a-leading-role nm0880521' => '/yIGYlIZEWeJZend6qcBJ7dwCH7P.jpg 1600',
     ),
     'tt0068828' => array( // Lady Sings the Blues
         'costume-design' => '/pgHKJVnvwf2oj8OoytbWs9OWUPw.jpg 2592',
+        'actress-in-a-leading-role nm0005384' => '/pgHKJVnvwf2oj8OoytbWs9OWUPw.jpg 2592',
     ),
     'tt0069704' => array( // American Graffiti
         'actress-in-a-supporting-role' => '/bpCZw0baRCt6Ni3tr3e1Z2ff1u0.jpg 1497',
@@ -7322,6 +7455,7 @@ return array(
         'art-direction' => '/pW5UUdIWYfDWk2BAOR0fspYGb7q.jpg 3840',
         'writing-original-screenplay' => '/9Wga6sRaDGkST0psaacoDrDjiXu.jpg 1280',
         'actress-in-a-supporting-role' => '/f5jCRiVsSgsOtOBDtwomDIwUEj9.jpg 1826',
+        'actress-in-a-leading-role nm0656183' => '/pW5UUdIWYfDWk2BAOR0fspYGb7q.jpg 3840',
     ),
     'tt0080388' => array( // Atlantic City
         'best-picture' => '/5s7w4FlpUCnGUih1MhAJIj0nKRv.jpg 1920',
@@ -7351,10 +7485,12 @@ return array(
         'writing-original-screenplay' => '/jsc3zI1GHf7G186g4NUq62mULqa.jpg 1920',
         'directing' => '/kZONMRy2IbDXixX3FCN7E1L1L7z.jpg 1848',
         'directing own-page' => '/At17gMSa3lRBvQ6lrCMJcjaeYGd.jpg 1848',
+        'actress-in-a-leading-role nm0000658' => '/kLNxIA3nDW4E88sZjPbbTvcaDH4.jpg 1848',
     ),
     'tt0088007' => array( // The River
         'music-original-score' => '/tEodwsC1kRFFbI4CJCZJopdX0D.jpg 1920',
         'cinematography' => '/3Q9y6QbYUXBYfWcYeWPcPL338MZ.jpg 1920',
+        'actress-in-a-leading-role nm0000651' => '/tEodwsC1kRFFbI4CJCZJopdX0D.jpg 1920',
     ),
     'tt0093209' => array( // Hope and Glory
         'art-direction' => '/4coYXlqctj0Zx79S0hE6WfyGchq.jpg 2129',
@@ -7365,10 +7501,12 @@ return array(
     ),
     'tt0095243' => array( // Gorillas in the Mist
         'sound-mixing' => '/r4IwbLwzdCu3JtjgTp5y4BvP0zv.jpg 1920',
+        'actress-in-a-leading-role nm0000244' => '/r4IwbLwzdCu3JtjgTp5y4BvP0zv.jpg 1920',
     ),
     'tt0241303' => array( // Chocolat
         'actress-in-a-supporting-role' => '/uJ9eK355y9SpNoTr800a0jcPMsF.jpg 3840',
         'writing-adapted-screenplay' => '/lRfRTvt4o5nibxkUCZBl84OLGJl.jpg 1920',
+        'actress-in-a-leading-role nm0000300' => '/lRfRTvt4o5nibxkUCZBl84OLGJl.jpg 1920',
     ),
     'tt0325980' => array( // Pirates of the Caribbean: The Curse of the Black Pearl
         'actor-in-a-leading-role' => '/vFWxIBcUFfS15DzOvkBQ29fhBaY.jpg 3840',
@@ -7472,7 +7610,9 @@ return array(
     ),
     'tt0054354' => array( // Sunrise at Campobello
         'art-direction-color' => '/1hsqoHRQ4rGcxSyo97m7rk4akrd.jpg 2384',
+        'art-direction-color own-page' => '/i9PbTKSLkD1NKmEQNiebkmLKQTo.jpg 1820',
         'costume-design-color' => '/i9PbTKSLkD1NKmEQNiebkmLKQTo.jpg 1820',
+        'costume-design-color own-page' => '/1hsqoHRQ4rGcxSyo97m7rk4akrd.jpg 2384',
     ),
     'tt0055489' => array( // Summer and Smoke
         'actress-in-a-leading-role' => '/28GCbMxDTJ12ZC6U88pzMge2Ad3.jpg 1454',
@@ -7517,6 +7657,7 @@ return array(
     ),
     'tt0067314' => array( // Kotch
         'music-original-song' => '/ocITefWXer6L2QyOZRSsWEAXvpD.jpg 1920',
+        'actor-in-a-leading-role nm0000527' => '/ocITefWXer6L2QyOZRSsWEAXvpD.jpg 1920',
     ),
     'tt0067803' => array( // Summer of '42
         'cinematography' => '/hf1dRZOCDT982pa8i3BY57wpyk6.jpg 1920',
@@ -7549,6 +7690,7 @@ return array(
     ),
     'tt0078199' => array( // Same Time, Next Year
         'writing-adapted-screenplay' => '/g3yCzSnN5z6EvwdbQN4ncRuHr08.jpg 1920',
+        'actress-in-a-leading-role nm0000995' => '/g3yCzSnN5z6EvwdbQN4ncRuHr08.jpg 1920',
     ),
     'tt0078504' => array( // The Wiz
         'art-direction' => '/bYq3ZWeYK7tYDdwDtxELvn4L1o9.jpg 1920',
@@ -7596,6 +7738,7 @@ return array(
         'directing' => '/slQDhpYT0xC0arQV55jLOA7Pcdu.jpg 1600',
         'directing own-page' => '/eTlkslDPxB9NCzn83YNhdQH9aH2.jpg 1600',
         'writing-adapted-screenplay' => '/rvVR4ZKxGh2bUeaZfCxsc1oV2Ej.jpg 1600',
+        'actress-in-a-supporting-role nm0000906' => '/bmlkiVnUZd9ijCfd0G1q24yLDnS.jpg 3681',
     ),
     'tt0113987' => array( // Nixon
         'actor-in-a-leading-role' => '/q44BiguSEQUMljuUyYShruKXBmX.jpg 1280',
@@ -7627,6 +7770,7 @@ return array(
     ),
     'tt0875034' => array( // Nine
         'music-original-song' => '/1AcmyDgIfe86u7tc3DKgSIdguqM.jpg 1415',
+        'actress-in-a-supporting-role nm0004851' => '/1AcmyDgIfe86u7tc3DKgSIdguqM.jpg 1415',
     ),
     'tt11286314' => array( // Don't Look Up
         'music-original-score' => '/aHRikpUGOijZ1ecFGRCtAWl0GpH.jpg 1422',
@@ -7697,6 +7841,8 @@ return array(
         'music-original-score' => '/cOhg4KhmIfSQsoAsEfR78EuLWr6.jpg 3840',
         'best-picture' => '/eTuiWYkBs0JF3BWRsb0P8wxeQgK.jpg 3840',
         'writing-adapted-screenplay' => '/1CAi2JUHCLUATJoVi25VAUOSIvu.jpg 1280',
+        'actress-in-a-leading-role nm1297015' => '/eTuiWYkBs0JF3BWRsb0P8wxeQgK.jpg 3840',
+        'actress-in-a-leading-role own-page nm1297015' => '/iTyk4m6EGrBV7yRKkP7Lx8x3uDv.jpg 1281',
     ),
     'tt27847051' => array( // The Secret Agent
         'actor-in-a-leading-role' => '/2fGW0BydJyf2kazFoO7Tbf9nfiP.jpg 1920',
@@ -7725,6 +7871,7 @@ return array(
     ),
     'tt0052027' => array( // The Old Man and the Sea
         'cinematography-color' => '/dCqR5u1TlLFnKE60lRVQACL7mk1.jpg 1835',
+        'actor-in-a-leading-role nm0000075' => '/dCqR5u1TlLFnKE60lRVQACL7mk1.jpg 1835',
     ),
     'tt0101410' => array( // Barton Fink
         'art-direction' => '/1JTrAHnuUJfaksP5jzg3bV8Q1Hc.jpg 1280',
@@ -7733,6 +7880,7 @@ return array(
     'tt0120601' => array( // Being John Malkovich
         'directing' => '/yZWpemkJSEYziaeDqv4utFgrjhP.jpg 1280',
         'writing-original-screenplay' => '/cMXjXyX53PMtRVOQYgBmBpTdFak.jpg 1920',
+        'actress-in-a-supporting-role nm0001416' => '/w3Z4zAIrMlvJLpeU7zD6sXc6Rh8.jpg 1600',
     ),
     'tt28479262' => array( // Sing Sing
         'actor-in-a-leading-role' => '/vK4oEhMPtF19uUzZAlSfiGIBanN.jpg 2000',
@@ -7752,6 +7900,7 @@ return array(
     ),
     'tt0065797' => array( // The Great White Hope
         'actress-in-a-leading-role' => '/4KoUYfpMEz3GIYzAqp29e04ytNA.jpg 2399',
+        'actor-in-a-leading-role nm0000469' => '/4KoUYfpMEz3GIYzAqp29e04ytNA.jpg 2399',
     ),
     'tt0067217' => array( // The Hospital
         'actor-in-a-leading-role' => '/Auk9xq53aYTIVTfp5qwGb0fckRy.jpg 1849',
@@ -7810,8 +7959,7 @@ return array(
         'writing-original-screenplay' => '/w0fgFp3qoPtgV3dXnmTKuSbznhr.jpg 2908',
     ),
     'tt0022835' => array( // Dr. Jekyll and Mr. Hyde
-        'cinematography' => '/8DP4ehgMuzmP5PKVaISIiOgZIH0.jpg 1280',
-        'writing-adapted-screenplay' => '/8DP4ehgMuzmP5PKVaISIiOgZIH0.jpg 1280',
+        'actor-in-a-leading-role' => '', // Only a frame with Miriam Hopkins is known.
     ),
     'tt0047849' => array( // Bad Day at Black Rock
         'actor-in-a-leading-role' => '/nJsucglyFqc1zqMMq3W3creutDA.jpg 1337',
@@ -7834,6 +7982,7 @@ return array(
     ),
     'tt0062952' => array( // Faces
         'writing-original-screenplay' => '/zsHJq3a9O9HafTnTpsSrGTQFkw.jpg 1280',
+        'writing-original-screenplay own-page' => '/nBTvAyA7otBzs0bOn5dCuu2flTW.jpg 2400',
     ),
     'tt0065054' => array( // Sweet Charity
         'costume-design' => '/sUcjEN2JntJ8qVpqv6O0AP4m7HH.jpg 1451',
@@ -7878,6 +8027,7 @@ return array(
         'writing-adapted-screenplay' => '/9Ug9jB05LLqDV1RIt1y5jzfCgPX.jpg 1457',
         'best-picture' => '/qD23iPp6HejjpYDStAOOOX7PQnU.jpg 1974',
         'best-picture own-page' => '/rHrtt8cYM3C4Nn725IahyP81dFM.jpg 1457',
+        'actor-in-a-supporting-role nm0002113' => '/idwIqgdi9db1a595MCmHL7pIr6a.jpg 1457',
     ),
     'tt0034891' => array( // In Which We Serve
         'writing-original-screenplay' => '/rbS9Qmm4bDFxAzXDmRSdCP7VFLN.jpg 2729',
@@ -7909,6 +8059,7 @@ return array(
     ),
     'tt10612922' => array( // One Night in Miami...
         'writing-adapted-screenplay' => '/nVXiid8zONMulwAxrSSb7jmZKNm.jpg 1600',
+        'actor-in-a-supporting-role nm1502434' => '/f7I82v5zMSCJySJDHt2yIcVIEFx.jpg 1600',
     ),
     'tt13287846' => array( // Napoleon
         'costume-design' => '/zCNT7L2JUPUS8rL4hMFlyJzPVF8.jpg 1920',
@@ -7917,10 +8068,12 @@ return array(
     ),
     'tt0042286' => array( // Broken Arrow
         'writing-adapted-screenplay' => '/c1fW3PkIOfgSGXpqML8xf2vOGIt.jpg 1438',
+        'actor-in-a-supporting-role nm0001996' => '/n5rRKXeMUwHVeE21F1RMSAWc1WF.jpg 1440',
     ),
     'tt0053318' => array( // Suddenly, Last Summer
         'art-direction-black-and-white' => '/8DSdOY9YoKiaul3Fdgbz1vOpfNl.jpg 1280',
         'actress-in-a-leading-role nm0000072' => '/xJvHzGkKeUHi2AEgF8Sc9lVMX9F.jpg 1280',
+        'actress-in-a-leading-role nm0000031' => '/8WRPgbpgRQPS2HwMc9OzrcidUhb.jpg 1280',
     ),
     'tt0056048' => array( // Gypsy
         'cinematography-color' => '/6fteQNvxPZWwimG8ymDZQYkDlHZ.jpg 1920',
@@ -7957,6 +8110,7 @@ return array(
     'tt0042296' => array( // Caged
         'writing-original-screenplay' => '/2K1BipJWLgnuTFWOc76yWhWBCVs.jpg 1920',
         'actress-in-a-leading-role nm0662223' => '/dRNhYv3Rko5WPwkA1hgYsTKD6zE.jpg 1480',
+        'actress-in-a-supporting-role nm0256216' => '/lJMQnwL8v1HHDYuvsWJ9JYcpitU.jpg 1480',
     ),
     'tt0045537' => array( // The Band Wagon
         'costume-design-color' => '/9Mc8nXtEISYstYwRrXlC45dICWR.jpg 1472',
@@ -7981,6 +8135,7 @@ return array(
     'tt0089941' => array( // Runaway Train
         'film-editing' => '/83KcmEMvGlRVNpcdC9a5Vi4xMfr.jpg 1920',
         'actor-in-a-leading-role nm0000685' => '/w7CspxDCl9SO1Wf4E8AgMSTOeiU.jpg 1920',
+        'actor-in-a-supporting-role nm0000616' => '/emyUuGaz8jMpZvmOIL5LlZMhKq.jpg 1920',
     ),
     'tt0091738' => array( // Peggy Sue Got Married
         'cinematography' => '/jAX7GZ8lbUCCaGJqoRcYiYKsrQ4.jpg 3321',
@@ -8006,6 +8161,7 @@ return array(
     'tt9100054' => array( // The Lost Daughter
         'writing-adapted-screenplay' => '/vpIBtaNgzjRTaABObWRGMThwKUy.jpg 2093',
         'actress-in-a-supporting-role' => '/oBHDQ6KcHQfcdkUmTKE2idZ6rjY.jpg 1798',
+        'actress-in-a-leading-role nm1469236' => '/n2nk3xUI7DJmVCmlCVuUivn63po.jpg 3600',
     ),
     'tt0029222' => array( // Maytime
         'sound-recording' => '/v2pZfVTANGonwUAtPThMKzBenPb.jpg 1280',
@@ -8025,7 +8181,7 @@ return array(
     ),
     'tt0064276' => array( // Easy Rider
         'writing-original-screenplay' => '/54gsalg7Ht3APIYhwT8dEecqj4x.jpg 1844',
-        'actor-in-a-supporting-role' => '/kWEA63Bc7ATA4vDndpDnXs5Zva5.jpg 1920',
+        'actor-in-a-supporting-role' => '/brnwnRw0Df856r5tXCRHqZbZuUn.jpg 1920',
         'actor-in-a-supporting-role own-page' => '/2YfOJCDJ6mD0d6WtA6dRSk3UmXb.jpg 1844',
     ),
     'tt0070849' => array( // Last Tango in Paris
@@ -8045,6 +8201,7 @@ return array(
     ),
     'tt0093277' => array( // Ironweed
         'actor-in-a-leading-role' => '/vbQFoIOxi79zOOOeIXAOwoJzl8r.jpg 1280',
+        'actress-in-a-leading-role nm0000658' => '/jiP8NQOIs8nGGMaS4uGnnxBqae8.jpg 1920',
     ),
     'tt0110148' => array( // Interview with the Vampire
         'music-original-score' => '/8rGjRic2gID4IKPPTXDl7SWiZeW.jpg 2888',
@@ -8056,9 +8213,11 @@ return array(
     ),
     'tt0158371' => array( // Sweet and Lowdown
         'actress-in-a-supporting-role' => '/lYTo6WLf61RwDq16Jv95sdmtFZP.jpg 3660',
+        'actor-in-a-leading-role nm0000576' => '/aU2JiBJQEEoywtwXd8gHnMCCNMe.jpg 3662',
     ),
     'tt0203230' => array( // You Can Count on Me
         'writing-original-screenplay' => '/cbDYFFZSSaCVBkNTabMtloK5uUR.jpg 1920',
+        'actress-in-a-leading-role nm0001473' => '/yzBEftJIFplam6931JgqqpW86TG.jpg 2887',
     ),
     'tt0372824' => array( // The Chorus (Les Choristes)
         'music-original-song' => '/bJWLUs0ZWHPrTIsfPLmM3mtBKAm.jpg 2899',
@@ -8080,6 +8239,7 @@ return array(
     ),
     'tt13143964' => array( // Borat Subsequent Moviefilm: Delivery of Prodigious Bribe to American Regime for Make Benefit Once Glorious Nation of Kazakhstan
         'writing-adapted-screenplay' => '/nYg0hybD54InCRhhf5lYNaSfa40.jpg 2535',
+        'actress-in-a-supporting-role nm7210025' => '/agcnsY7bK9J0Vw9OcFCTHf0AFgE.jpg 1920',
     ),
     'tt8721424' => array( // tick, tick...BOOM!
         'film-editing' => '/6WmDVQgYQxcRD2WSN5iOV9DfbKz.jpg 1396',
@@ -8165,6 +8325,7 @@ return array(
     ),
     'tt0120885' => array( // Wag the Dog
         'writing-adapted-screenplay' => '/kwsEXKbtYHtyfQu5BzBnPTzeaV.jpg 1920',
+        'actor-in-a-leading-role nm0000163' => '/yBLmH8rRb6U1btYbg26CL9F3Q9T.jpg 1920',
     ),
     'tt0475276' => array( // United 93
         'film-editing' => '/hbjRy4mNA3E3phtVbdclfONaW8O.jpg 1925',
@@ -8174,6 +8335,7 @@ return array(
     ),
     'tt1164999' => array( // Biutiful
         'international-feature-film' => '/nK3BLh0vfILR0ylkBABflKeBbxM.jpg 3840',
+        'actor-in-a-leading-role nm0000849' => '/6dUjU7doTgVxK9LKLn9OteZMEy8.jpg 1280',
     ),
     'tt11858890' => array( // The Creator
         'visual-effects' => '/ye5YoDG2vfKBlrF9f1HVegiIEHg.jpg 1920',
@@ -8252,6 +8414,7 @@ return array(
     ),
     'tt0443680' => array( // The Assassination of Jesse James by the Coward Robert Ford
         'cinematography' => '/xVDztGuf3xpSeOjrz8iULkal9KF.jpg 1280',
+        'actor-in-a-supporting-role nm0000729' => '/woyrvjrTBHrJ5gojbIF4BxqtDU5.jpg 1430',
     ),
     'tt1019452' => array( // A Serious Man
         'writing-original-screenplay' => '/4M5jNterJEP4KPMv14P5LBowzHZ.jpg 1920',
@@ -8285,6 +8448,7 @@ return array(
     'tt0048673' => array( // Summertime
         'directing' => '/z4maGWUbEAXM6Tov51VtJnQp8Qj.jpg 1920',
         'directing own-page' => '/zqWUBGizBtrZixDfUJ5CnEKBnSt.jpg 2490',
+        'actress-in-a-leading-role nm0000031' => '/g0fyT33VlxbkgQHdXNWzVQ9tJNV.jpg 1920',
     ),
     'tt0050468' => array( // Gunfight at the O.K. Corral
         'sound-recording' => '/qfcn1iKJCsETUcH5tNIVko1SuWS.jpg 1308',
@@ -8302,6 +8466,7 @@ return array(
     ),
     'tt0056218' => array( // The Manchurian Candidate
         'film-editing' => '/hzanJ46OwToqwcWEpA0kb3jaDiD.jpg 1891',
+        'actress-in-a-supporting-role nm0001450' => '/dzFTZEmqbvUnL3Aczk2cTMaqz4i.jpg 1920',
     ),
     'tt0073906' => array( // The Wind and the Lion
         'sound-mixing' => '/rkHcVmtKHHZDzZau0OraQsgQd9j.jpg 1435',
@@ -8328,6 +8493,7 @@ return array(
     ),
     'tt0096018' => array( // Running on Empty
         'writing-original-screenplay' => '/lfRXhvixmbBYAyPNPt7dYUp0Jqh.jpg 1920',
+        'actor-in-a-supporting-role nm0000203' => '/z4EKEQ7K7TR3DZ4FtVqrAMWcxWm.jpg 1920',
     ),
     'tt0101921' => array( // Fried Green Tomatoes
         'writing-adapted-screenplay' => '/cZ9b5Paj0e7OgR536N2fElKBLPZ.jpg 1848',
@@ -8355,12 +8521,14 @@ return array(
     ),
     'tt1478338' => array( // Bridesmaids
         'writing-original-screenplay' => '/hTHESxVBGIZ3uNCDHKc94igJEUJ.jpg 1920',
+        'actress-in-a-supporting-role nm0565250' => '/wL3JmRO83UzgIWzgvKLVYLU2a6Z.jpg 1920',
     ),
     'tt9214832' => array( // Emma
         'makeup-and-hairstyling' => '/plT3uHJQBT6EZlGRqwpa08IBuU6.jpg 1926',
     ),
     'tt0117318' => array( // The People vs. Larry Flynt
         'directing' => '/w4mQgtcVLnwyQdu4akCrFu5RSo5.jpg 2244',
+        'actor-in-a-leading-role nm0000437' => '/ui8D8I4YKWVs85YR5Dupnv7ykTT.jpg 2244',
     ),
     'tt0034492' => array( // Bambi
         'music-original-song' => '/xSrnSxAnLAO11lvfj796k709FMG.jpg 1457',
@@ -8378,6 +8546,7 @@ return array(
     ),
     'tt0085478' => array( // Educating Rita
         'actor-in-a-leading-role nm0000323' => '/4WaqsTQUhGzRRuuY7FXPVM1lLda.jpg 1920',
+        'actress-in-a-leading-role nm0910278' => '/4WaqsTQUhGzRRuuY7FXPVM1lLda.jpg 1920',
     ),
     'tt1201607' => array( // Harry Potter and the Deathly Hallows Part 2
         'visual-effects' => '/3NARc4VYcriAIzWnCztAAgCJfTd.jpg 3840',
@@ -8392,12 +8561,16 @@ return array(
     ),
     'tt0082853' => array( // Only When I Laugh
         'actor-in-a-supporting-role nm0168394' => '/yqVcBii2zl0SKWXK7QohfzrE8QX.jpg 1920',
+        'actress-in-a-leading-role nm0556850' => '/3YKfcvPBWRnWSIbXW4zc6aJVZVd.jpg 1920',
+        'actress-in-a-supporting-role nm0352466' => '/3YKfcvPBWRnWSIbXW4zc6aJVZVd.jpg 1920',
     ),
     'tt0055312' => array( // Pocketful of Miracles
         'music-original-song' => '/p0XPlCU0HAytHsz0dWtX9lcTgAF.jpg 2048',
+        'actor-in-a-supporting-role nm0000393' => '/u9AIHtl1dC9VNoUUkRxmW7w5OjA.jpg 2048',
     ),
     'tt0048545' => array( // Rebel without a Cause
         'actress-in-a-supporting-role nm0000081' => '/9pTz2jEGkOAPw8So0Dg8JBd61JG.jpg 1959',
+        'actor-in-a-supporting-role nm0000543' => '/u1JO9Ejb9sSQKPqXbyfJ9t8mwG3.jpg 2080',
     ),
     'tt0052225' => array( // South Pacific
         'cinematography-color' => '/vtQxHqCjwZXxwdX3anosJlAdjAu.jpg 1920',
@@ -8408,6 +8581,7 @@ return array(
     ),
     'tt0070290' => array( // The Last Detail
         'actor-in-a-leading-role nm0000197' => '/tGmkYPaPw2Sj5TBw0oC0kfRhvzc.jpg 1920',
+        'actor-in-a-supporting-role nm0001642' => '/bt2TRappjYmFJgFuCulhWY0BpYM.jpg 1451',
     ),
     'tt0293508' => array( // The Phantom of the Opera
         'art-direction' => '/fvfuHWYXsRaIMu1H9h7QbgHHsGw.jpg 1408',
@@ -8426,6 +8600,7 @@ return array(
     ),
     'tt0120382' => array( // The Truman Show
         'writing-original-screenplay' => '/hMp6FZ78PpAELyxdS8CfwZvH3kC.jpg 1280',
+        'actor-in-a-supporting-role nm0000438' => '/kKn5zJjZGm2zIuxiiVnAE3Yjpps.jpg 2896',
     ),
     'tt0031002' => array( // The Young in Heart
         'music-original-score' => '/fSy4Hj6tAM25xi417FSKLOZcaHm.jpg 1488',
@@ -8475,6 +8650,7 @@ return array(
     ),
     'tt0052918' => array( // Imitation of Life
         'actress-in-a-supporting-role nm0601428' => '/9PTZ1SrwazMdIOHGkn05XbDNrwj.jpg 1707',
+        'actress-in-a-supporting-role nm0463435' => '/7Yb5QTQyyh9Y06ifCTGMubXtNiK.jpg 3840',
     ),
     'tt0070248' => array( // Jonathan Livingston Seagull
         'film-editing' => '/6fQKQR7UWrhNqS8E2MFk6HT8bse.jpg 1280',
@@ -8799,5 +8975,317 @@ return array(
         'directing own-page' => '/adVgyag1FBzJIRtTSLOvUBkQFDM.jpg 1841',
         'writing-original-screenplay' => '/lCa4P915mtaBIJ6UCqc5nTpECdF.jpg 3600',
         'writing-original-screenplay own-page' => '/adVgyag1FBzJIRtTSLOvUBkQFDM.jpg 1841',
+    ),
+    'tt1125849' => array( // The Wrestler
+        'actor-in-a-leading-role nm0000620' => '/Ai491i7aWvuTv5fMPzHRbNTjQWR.jpg 1920',
+    ),
+    'tt0069765' => array( // Bang the Drum Slowly
+        'actor-in-a-supporting-role nm0306696' => '/s7QutTaCfqxqyPu82hmFD0W5G5Q.jpg 1845',
+    ),
+    'tt0028356' => array( // These Three
+        'actress-in-a-supporting-role nm0335748' => '/zAI7fdbLAv6e0oPE63sj7fGlSmO.jpg 1472',
+    ),
+    'tt0039768' => array( // Ride the Pink Horse
+        'actor-in-a-supporting-role nm0327089' => '/feXugoSgKho7TRJ0J4EsEkofO9Q.jpg 1920',
+    ),
+    'tt0068575' => array( // Fat City
+        'actress-in-a-supporting-role nm0879073' => '/qMursRzGktdzcc2mt0HCVZNRFd.jpg 1920',
+    ),
+    'tt0094315' => array( // The Whales of August
+        'actress-in-a-supporting-role nm0815433' => '/8cWywlRCQXgEy3hX0T1ysEvL0Op.jpg 1280',
+    ),
+    'tt0095593' => array( // Married to the Mob
+        'actor-in-a-supporting-role nm0001777' => '/xIH2dQrPgwvzPy59rYmXg3X30eC.jpg 2916',
+    ),
+    'tt0106881' => array( // Fearless
+        'actress-in-a-supporting-role nm0001609' => '/pZ7yfhhYDo32xfnl1RRxk9fLdpW.jpg 1920',
+    ),
+    'tt0380510' => array( // The Lovely Bones
+        'actor-in-a-supporting-role nm0001804' => '/xLRfMq6VTCgM38TUR7jwrMUPpRW.jpg 1451',
+    ),
+    'tt10192406' => array( // Causeway
+        'actor-in-a-supporting-role nm3109964' => '/ijZXsJlRzdOtrNQxWEUNcNUR5Rg.jpg 3840',
+    ),
+    'tt0065872' => array( // I Never Sang for My Father
+        'actor-in-a-supporting-role nm0000432' => '/cRqXfDNRMjLL8X18eL2quXTqU3n.jpg 1920',
+        'actor-in-a-leading-role nm0002048' => '/gVmprL0qdgsD57TpmW7kaPO1IVV.jpg 1280',
+    ),
+    'tt0935075' => array( // Rabbit Hole
+        'actress-in-a-leading-role nm0000173' => '/cfeuh3jLOEE1VGR1iLppJ3OdVPQ.jpg 3024',
+    ),
+    'tt0053017' => array( // Lonelyhearts
+        'actress-in-a-supporting-role nm0822972' => '/wXZJRrzf4N90AN734gRIFVIvpDn.jpg 1845',
+    ),
+    'tt0328538' => array( // Thirteen
+        'actress-in-a-supporting-role nm0000456' => '/hYpI3upfoE9mw0BSHMZTM8PLsP.jpg 1905',
+    ),
+    'tt0057933' => array( // The Chalk Garden
+        'actress-in-a-supporting-role nm0262725' => '/9eWP66R44KsYavXGEBeSGCOG1U7.jpg 1849',
+    ),
+    'tt0058335' => array( // Marriage Italian Style
+        'actress-in-a-leading-role nm0000047' => '/gyoYWae5mqg6MjbwKu1AE9bgGMt.jpg 1333',
+    ),
+    'tt0098067' => array( // Parenthood
+        'actress-in-a-supporting-role nm0001848' => '/6m2VZ18G95E3akGYtjEyqEN8vZb.jpg 2898',
+    ),
+    'tt0942385' => array( // Tropic Thunder
+        'actor-in-a-supporting-role nm0000375' => '/qsTjhaoDqtHvDNyi7cLbdg9dbKj.jpg 1451',
+    ),
+    'tt3076658' => array( // Creed
+        'actor-in-a-supporting-role nm0000230' => '/mACI77u5JxcMqF5GAhT4CrPSSL9.jpg 2832',
+    ),
+    'tt0072973' => array( // Farewell, My Lovely
+        'actress-in-a-supporting-role nm0587249' => '/yQRrVO1gp0Z5jd1JZPyMm2AULyf.jpg 3342',
+    ),
+    'tt0055382' => array( // The Roman Spring of Mrs. Stone
+        'actress-in-a-supporting-role nm0502322' => '/m1s79JYxOAlvICbepYgulxh6bIr.jpg 1920',
+    ),
+    'tt0068687' => array( // The Heartbreak Kid
+        'actress-in-a-supporting-role nm0075588' => '/CP0udUcMfXhBaAJ2xeLf98Pya3.jpg 2080',
+    ),
+    'tt0065988' => array( // Little Big Man
+        'actor-in-a-supporting-role nm0313381' => '/bRx6Pt9Tt540yBHznPZaG88JHYh.jpg 1920',
+    ),
+    'tt0080928' => array( // Inside Moves
+        'actress-in-a-supporting-role nm0769311' => '/lZcV4tzRsDEAVl5a3H3rNlmT4k2.jpg 1920',
+    ),
+    'tt0111454' => array( // Tom & Viv
+        'actress-in-a-supporting-role nm0365281' => '/n14Gvt28OkPLoMBmospOGqs8YCJ.jpg 1280',
+        'actress-in-a-leading-role nm0001669' => '/5RDJu4wg9qN4IhhMDrTp41y6dmS.jpg 1280',
+    ),
+    'tt0395169' => array( // Hotel Rwanda
+        'actor-in-a-leading-role nm0000332' => '/1mO2SArdG9PJioVCk87gZYdjfev.jpg 1920',
+    ),
+    'tt0088683' => array( // Agnes of God
+        'actress-in-a-supporting-role nm0000672' => '/lFM0xB2lpyy9KXFbitHEY815HPr.jpg 2293',
+    ),
+    'tt0110638' => array( // Nell
+        'actress-in-a-leading-role nm0000149' => '/lP7e5wZqk6Pfwx305AquxNZvkbN.jpg 3840',
+    ),
+    'tt0043465' => array( // Detective Story
+        'actress-in-a-leading-role nm0662223' => '/A4ZuPhH9WMYsRLXX8TjSDCsKv46.jpg 1454',
+    ),
+    'tt0026893' => array( // Private Worlds
+        'actress-in-a-leading-role nm0001055' => '/dPqVOz5IoQT04mLIPOveXc8kCc9.jpg 1358',
+    ),
+    'tt0033533' => array( // The Devil and Miss Jones
+        'actor-in-a-supporting-role nm0002013' => '/r3X02UcTkr3MQ1dcnJYXVmRLJnI.jpg 1280',
+    ),
+    'tt0100935' => array( // Wild at Heart
+        'actress-in-a-supporting-role nm0002663' => '/yraQUoQfstpS3iLB7IrUg6bWZ8S.jpg 2254',
+    ),
+    'tt0090203' => array( // The Trip to Bountiful
+        'actress-in-a-leading-role nm0656183' => '/qRvjjlQRYYDiH8uDJcBm2to8RSC.jpg 1920',
+    ),
+    'tt0023042' => array( // I Am a Fugitive from a Chain Gang
+        'actor-in-a-leading-role nm0612847' => '/rGA0ks7Szx90mtlQp94ifvH3eii.jpg 1920',
+    ),
+    'tt0063141' => array( // Isadora
+        'actress-in-a-leading-role nm0000603' => '/yT9coL9OJXMGatRJnnLrpWenN.jpg 1280',
+    ),
+    'tt0081414' => array( // Resurrection
+        'actress-in-a-leading-role nm0000995' => '/pOvESqrcM8uOPFIBOloYAlidpgG.jpg 1849',
+    ),
+    'tt0038499' => array( // Duel in the Sun
+        'actress-in-a-leading-role nm0428354' => '/hjrE7mFn4ppTfxZjFsYZQ4oin9h.jpg 1559',
+    ),
+    'tt0043361' => array( // Bright Victory
+        'actor-in-a-leading-role nm0447913' => '/aydkMiOqpNjbxeqKK62zzEphK53.jpg 1428',
+    ),
+    'tt0056241' => array( // The Miracle Worker
+        'actress-in-a-supporting-role nm0001157' => '/tlYkK43Yr6xOFzx5ZHm4Tn6jTzA.jpg 2048',
+        'actress-in-a-leading-role nm0000843' => '/tlYkK43Yr6xOFzx5ZHm4Tn6jTzA.jpg 2048',
+    ),
+    'tt0028683' => array( // Camille
+        'actress-in-a-leading-role nm0001256' => '/bljF4NI5fB4450rR5hZgq9FJhkp.jpg 1481',
+    ),
+    'tt0041746' => array( // Pinky
+        'actress-in-a-leading-role nm0002022' => '/zVgZC82fnoFnQ3d3i6IYCP0Oh9t.jpg 1571',
+    ),
+    'tt0029870' => array( // Angels with Dirty Faces
+        'actor-in-a-leading-role nm0000010' => '/53b2rJtAtARC1CgxQ2HhkBYXwBn.jpg 1480',
+    ),
+    'tt0172493' => array( // Girl, Interrupted
+        'actress-in-a-supporting-role nm0001401' => '/vmLrs4Efb1J7ojUtQS8eTgZ9UB5.jpg 2848',
+    ),
+    'tt4648786' => array( // Harriet
+        'actress-in-a-leading-role nm7248827' => '/bHrmogTnM8d47P9ThUVfmAOTrig.jpg 3840',
+    ),
+    'tt0046085' => array( // Mogambo
+        'actress-in-a-leading-role nm0001257' => '/j5Qb2dkZGVhw5gev1qTxmmc3Njb.jpg 2080',
+    ),
+    'tt0057239' => array( // The L-Shaped Room
+        'actress-in-a-leading-role nm0001989' => '/lyDMU6BemHqmH0V9eyZGWWPwhEs.jpg 1500',
+    ),
+    'tt0057578' => array( // This Sporting Life
+        'actor-in-a-leading-role nm0001321' => '/tA5e05X2RNEXriCX8Njsvh3qfTY.jpg 1920',
+    ),
+    'tt0058557' => array( // Seance on a Wet Afternoon
+        'actress-in-a-leading-role nm0822535' => '/dL6mCcUsymN2nD2PuzgxRreJ4Hr.jpg 1920',
+    ),
+    'tt0070509' => array( // The Paper Chase
+        'actor-in-a-supporting-role nm0002144' => '/w8oJsFYxbOKa3IhBLfC9UdFTWbX.jpg 1461',
+    ),
+    'tt0079948' => array( // Starting Over
+        'actress-in-a-leading-role nm0001049' => '/2Jing29wJlbPYjf1pCH5X3Dd3t5.jpg 1296',
+    ),
+    'tt0083642' => array( // The Best Little Whorehouse in Texas
+        'actor-in-a-supporting-role nm0001164' => '/wR826Xq8BNt1o5NP2JY5DbpBsoQ.jpg 1436',
+    ),
+    'tt0088213' => array( // Swing Shift
+        'actress-in-a-supporting-role nm0001441' => '/gkRIfNPyuLw8zgTQvoasRTX87tP.jpg 1920',
+    ),
+    'tt0150915' => array( // Hilary and Jackie
+        'actress-in-a-leading-role nm0001833' => '/dIwYeYY2aNFgMPDDq31OlAJGh0P.jpg 1920',
+    ),
+    'tt0161023' => array( // Tumbleweeds
+        'actress-in-a-leading-role nm0005216' => '/3lJvJAuPq4nSXRZwGvqaZX1eM2P.jpg 1280',
+    ),
+    'tt0450188' => array( // La Vie en Rose
+        'actress-in-a-leading-role nm0182839' => '/goSryGSoZTjr5xwW2QhCafznmp7.jpg 1920',
+    ),
+    'tt1315981' => array( // A Single Man
+        'actor-in-a-leading-role nm0000147' => '/el0lf1P9Gwzr1Mxt8rygc5aNdf.jpg 1408',
+    ),
+    'tt0019630' => array( // Alibi
+        'actor-in-a-leading-role nm0606431' => '/zIATwBDFlrHksVs1PtjT64GG4XJ.jpg 1600',
+    ),
+    'tt0020092' => array( // The Letter
+        'actress-in-a-leading-role nm0247074' => '/qMxSPsiiCVSOHjHDjiMEWhaKtrf.jpg 2096',
+    ),
+    'tt0041445' => array( // The Hasty Heart
+        'actor-in-a-leading-role nm0865262' => '/us5dhmCKa01i562F8j7uwFD6wqm.jpg 1600',
+    ),
+    'tt0046828' => array( // Carmen Jones
+        'actress-in-a-leading-role nm0199268' => '/lUjpTWG65fMNx85es0NEXNNFEE0.jpg 1340',
+    ),
+    'tt0049038' => array( // Bus Stop
+        'actor-in-a-supporting-role nm0614916' => '/pvUqpkLeS2TWllpPrmqUVvGcVQt.jpg 1337',
+    ),
+    'tt0059527' => array( // The Shop on Main Street
+        'actress-in-a-leading-role nm0436706' => '/dpa5PiYGIvkjeMTcBG9VD4bQOjg.jpg 1920',
+    ),
+    'tt0064886' => array( // The Reivers
+        'actor-in-a-supporting-role nm0189313' => '/nceJCnW3PKVDwUASIgv6xIjBgtV.jpg 1920',
+    ),
+    'tt0067144' => array( // The Go-Between
+        'actress-in-a-supporting-role nm0500364' => '/7jsa6wxOTjJ7jD757it4W3V3u7h.jpg 1803',
+    ),
+    'tt0067980' => array( // Who Is Harry Kellerman and Why Is He Saying Those Terrible Things about Me?
+        'actress-in-a-supporting-role nm0364455' => '/bA6x8j3vE4ea8ZM5Qd8WPvFqzW9.jpg 1920',
+    ),
+    'tt0071334' => array( // Claudine
+        'actress-in-a-leading-role nm0140792' => '/bXPy16vpXr6lX8OBG3hau6HYPXs.jpg 1600',
+    ),
+    'tt11161474' => array( // Pieces of a Woman
+        'actress-in-a-leading-role nm3948952' => '/xovpob8d0EYH2dCyebBXdExJGqe.jpg 3200',
+    ),
+    'tt19770238' => array( // Aftersun
+        'actor-in-a-leading-role nm8958770' => '/mjjAsgifhTIaLgUWtkKNs4jkGCz.jpg 1920',
+    ),
+    'tt0049674' => array( // Richard III
+        'actor-in-a-leading-role nm0000059' => '/g7VqHNkmKU8ezQaMMPi9bVPWzdt.jpg 1920',
+    ),
+    'tt0026056' => array( // Alice Adams
+        'actress-in-a-leading-role nm0000031' => '/8JecIc3YJOB4kbgO3rVyFvfJIjr.jpg 1280',
+    ),
+    'tt0257360' => array( // About Schmidt
+        'actor-in-a-leading-role nm0000197' => '/1qvaIvgusJvwH5wkvhKuPkXiLQd.jpg 1920',
+    ),
+    'tt0031210' => array( // Dark Victory
+        'actress-in-a-leading-role nm0000012' => '/dDLJ8c0iN2LSDYpyetZYFXFErFB.jpg 2768',
+    ),
+    'tt0174856' => array( // The Hurricane
+        'actor-in-a-leading-role nm0000243' => '/6p6eD1IQ9e6cyWXChB6awOmfsyE.jpg 1920',
+    ),
+    'tt0368794' => array( // I'm Not There
+        'actress-in-a-supporting-role nm0000949' => '/yGTMF3gqXJy5BrIsN5EXqooVoFo.jpg 3840',
+    ),
+    'tt1655420' => array( // My Week with Marilyn
+        'actress-in-a-leading-role nm0931329' => '/nDcTuYqDfadYSFWMbDjdExhEYIQ.jpg 3840',
+    ),
+    'tt0088172' => array( // Starman
+        'actor-in-a-leading-role nm0000313' => '/kbyBL9YDsrFsmWK37A5H5AU9K8d.jpg 1920',
+    ),
+    'tt0091554' => array( // The Morning After
+        'actress-in-a-leading-role nm0000404' => '/bbD2tVkSemrl90i5G34r2Ve1SQl.jpg 1830',
+    ),
+    'tt0118632' => array( // The Apostle
+        'actor-in-a-leading-role nm0000380' => '/itGuAeyW1kw6IleWnVfCasw9bPq.jpg 1280',
+    ),
+    'tt0083967' => array( // Frances
+        'actress-in-a-leading-role nm0001448' => '/e9V68BNnV8icYn7uwE8koOyiCFS.jpg 1920',
+    ),
+    'tt0086992' => array( // The Bostonians
+        'actress-in-a-leading-role nm0000603' => '/omSNmkbKXcD5PsP2P8N55ztaV1G.jpg 1280',
+    ),
+    'tt0109446' => array( // The Client
+        'actress-in-a-leading-role nm0000215' => '/mZ7bXAlloHsEPvETlcHXjqCA5Fp.jpg 2844',
+    ),
+    'tt0172396' => array( // The End of the Affair
+        'actress-in-a-leading-role nm0000194' => '/cMEbhsmMgDqaT9H5EZ3uMJXUAOR.jpg 1920',
+    ),
+    'tt1120985' => array( // Blue Valentine
+        'actress-in-a-leading-role nm0931329' => '/4myXVfThfYiik37xNohsjF5Pzr1.jpg 1920',
+    ),
+    'tt4995540' => array( // Being the Ricardos
+        'actress-in-a-leading-role nm0000173' => '/x5Ojd0Pt1jrhyQWOETOOT8M9xnH.jpg 2080',
+    ),
+    'tt0067411' => array( // McCabe & Mrs. Miller
+        'actress-in-a-leading-role nm0001046' => '/1IucbIjtQO6Lm32evrsi0AMR5ZR.jpg 1682',
+    ),
+    'tt0116999' => array( // Marvin's Room
+        'actress-in-a-leading-role nm0000473' => '/wrEvv5RtnoAdLbT5sQ5K4I0xtZH.jpg 1920',
+    ),
+    'tt0120586' => array( // American History X
+        'actor-in-a-leading-role nm0001570' => '/feWpfqj2y73KHnjlbzXUoJCCiwG.jpg 1920',
+    ),
+    'tt0203119' => array( // Sexy Beast
+        'actor-in-a-supporting-role nm0001426' => '/naOfWzXb82n4gbVxQ3LZ13PnLPd.jpg 1920',
+    ),
+    'tt0337741' => array( // Something's Gotta Give
+        'actress-in-a-leading-role nm0000473' => '/ae54fYInvpZU7GqK4X9DuiCyFO7.jpg 1450',
+    ),
+    'tt2446980' => array( // Joy
+        'actress-in-a-leading-role nm2225369' => '/mh4EqeXvtY2pMg98u9yPdYisS3B.jpg 1317',
+    ),
+    'tt0040795' => array( // Sitting Pretty
+        'actor-in-a-leading-role nm0916067' => '/pcwaxZgCzFIRxIPXXTmmPZI5okA.jpg 1280',
+    ),
+    'tt0052278' => array( // Teacher's Pet
+        'actor-in-a-supporting-role nm0949574' => '/l6CuvXOQZJ3SGZVFyyJ5ctUo4vt.jpg 1920',
+    ),
+    'tt0061180' => array( // The Whisperers
+        'actress-in-a-leading-role nm0262725' => '/xP8xXy9Ob4nbhsw3GSHdgXRD75F.jpg 1920',
+    ),
+    'tt0102753' => array( // Rambling Rose
+        'actress-in-a-leading-role nm0000368' => '/7BTNReMr5b3klvUwrs2G8fYwdzv.jpg 1371',
+    ),
+    'tt0362269' => array( // Kinsey
+        'actress-in-a-supporting-role nm0001473' => '/wfLt0wJXq2GI15wroFkv3ecrj11.jpg 1920',
+    ),
+    'tt0824747' => array( // Changeling
+        'actress-in-a-leading-role nm0001401' => '/hmw8oa2aJvhKbfibs8dp3vsNCDI.jpg 1426',
+    ),
+    'tt1070874' => array( // The Trial of the Chicago 7
+        'actor-in-a-supporting-role nm0056187' => '/fG6Cb8Da7ge69PR8AxRRneWQ5Jr.jpg 1426',
+    ),
+    'tt1340800' => array( // Tinker Tailor Soldier Spy
+        'actor-in-a-leading-role nm0000198' => '/qumvguMT7nFKKVVbOWxjEU7xblW.jpg 1920',
+    ),
+    'tt5294550' => array( // All the Money in the World
+        'actor-in-a-supporting-role nm0001626' => '/kFZ7e6bIBQWghqsukMSo59vwWv7.jpg 1422',
+    ),
+    'tt0064405' => array( // The Happy Ending
+        'actress-in-a-leading-role nm0001739' => '/kg7vTuWCGx2ZkGnTn8n5k8C2TIa.jpg 1280',
+    ),
+    'tt0065037' => array( // The Sterile Cuckoo
+        'actress-in-a-leading-role nm0591485' => '/3yTRcY1EJ5bhunQJetMc09sESRt.jpg 1920',
+    ),
+    'tt1084950' => array( // Rachel Getting Married
+        'actress-in-a-leading-role nm0004266' => '/jd1xtWLtX6oAHHLcZjMCzv0yTFi.jpg 1845',
+    ),
+    'tt30343021' => array( // Song Sung Blue
+        'actress-in-a-leading-role nm0005028' => '/7GLejwD9Y60R0MzHp7pbQfHkz7G.jpg 1849',
     ),
 );

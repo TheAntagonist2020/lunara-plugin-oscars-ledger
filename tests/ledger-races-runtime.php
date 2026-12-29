@@ -191,6 +191,17 @@ foreach ($data['lines'] as $line => list($parts, $cells)) {
 $check($totals['own'] === count($cuts) && $totals['shared'] > 2100, 'Nearly every winner stands in a strip: ' . json_encode($totals));
 $check($page->query("//img[{$has('llv-line__cut')} and not(@loading='lazy')]")->length === 0, 'A small cut loads when it comes near');
 
+// No known frame shows these actors in the film that they won for. So its poster stands there, and a scene of its own for each other race that it won.
+$scenes = array_filter((array) require dirname(__DIR__) . '/data/film-scenes.php', function ($scenes) { return in_array('', $scenes, true); });
+foreach ($scenes as $film => $scenes_of) {
+    list($line, $index) = explode('.', array_search($film, $film_of, true));
+    $cell = $data['lines'][$line][1][$index];
+    $check(!isset($cell[4]) && preg_match('/^(tt|nm)\d+$/', $data['films'][$cell[2]][2]) === 1, "{$titles[$film]}: its line shows " . json_encode($data['films'][$cell[2]][2]));
+    $without = array_diff(array_column(array_filter($winners, function ($winner) use ($film) { return $winner['film'] === $film; }), 'race'), array_keys($scenes_of));
+    $check(!$without, "{$titles[$film]} needs a scene for " . implode(', ', $without));
+}
+$check(count($scenes) > 0, 'There are such films');
+
 // Another still since the strips were cut: a small cut of it lies over that place, in every line of that film.
 $changed = $own($draw('changed'));
 $new = preg_grep('~/newtt\d+\.jpg$~', $changed);

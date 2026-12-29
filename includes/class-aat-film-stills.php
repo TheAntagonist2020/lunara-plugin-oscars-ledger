@@ -183,9 +183,14 @@ final class AAT_Film_Stills {
      * thing (data/scene-points.php) stands in the middle of the card, and not at its edge.
      */
     public static function card(array $still): int {
+        return (int) max(0, min(100, round((self::point($still) - 20) / 0.6)));
+    }
+
+    /** Where the main thing of this still stands, in percent from the left. */
+    public static function point(array $still): int {
         static $points = null;
         $points = $points ?? (array) require AAT_PLUGIN_DIR . 'data/scene-points.php';
-        return (int) max(0, min(100, round((($points[self::key($still)] ?? 50) - 20) / 0.6)));
+        return (int) ($points[self::key($still)] ?? 50);
     }
 
     /**
@@ -277,7 +282,17 @@ final class AAT_Film_Stills {
      * the winner.
      */
     public static function for_race($film, $race, $people = array()): array {
-        return self::of_race($film, $race, $people) ?: self::frame($film);
+        return self::of_race($film, $race, $people) ?: (self::poster_instead($film, $race) ? array() : self::frame($film));
+    }
+
+    /**
+     * All known frames of a film can show other people than the actor who won. Its row in data/film-scenes.php is empty
+     * then. The poster of the film has the actor on it, so it comes in place of a scene.
+     */
+    public static function poster_instead($film, $race): bool {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        return ($scenes[$film][$race] ?? null) === '';
     }
 
     /**

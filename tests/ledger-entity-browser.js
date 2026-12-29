@@ -36,6 +36,9 @@ const file_of = (data, index) => (data.stills[data.scenes[index]] || '').split('
 /** What the script of a drawn page knows of its pictures. */
 const pictures_of = id => JSON.parse(pages[id].match(/<script[^>]*data-llv-pictures[^>]*>([\s\S]*?)<\/script>/)[1]);
 
+/** Where the main thing of a scene stands, as a part of its width. */
+const points = Object.fromEntries(Array.from(fs.readFileSync(path.join(root, 'data/scene-points.php'), 'utf8').matchAll(/^ {4}'(\w{8})' => (\d+),/gm), line => [line[1], Number(line[2]) / 100]));
+
 /** How wide a picture is, from its address. */
 const width_of = url => Number((url.match(/\/t\/p\/w(\d+)\//) || url.match(/[?&]w=(\d+)/) || url.match(/[?&]resize=(\d+)/) || [])[1]);
 const isStill = url => url.includes('image.tmdb.org');
@@ -269,8 +272,32 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
         }
     });
 
+    test('the words never cover the main thing of a scene, and a phone shows the whole scene', async () => {
+        for (const id of [TITANIC, STREEP]) {
+            for (const [width, height] of [[1440, 900], [844, 340], [390, 664]]) {
+                const { page, count, go, done } = await open(id, { phone: width < 900, width, height });
+                let moved = 0;
+                for (let index = 0; index < count; index++) {
+                    if (index) await go(index);
+                    const [file, words, scene, own, from] = await page.evaluate(() => {
+                        const img = document.querySelector('.llv-show__scene.is-live .llv-show__still'), box = img.closest('.llv-show__scene').getBoundingClientRect(), style = getComputedStyle(img);
+                        return [(img.currentSrc || img.src).split('/').pop().slice(0, 8), document.querySelector('.llv-nom:not([hidden]) .llv-nom__words').getBoundingClientRect().right, [box.left, box.right], [img.getBoundingClientRect().left, img.offsetWidth, img.offsetHeight], parseFloat(style.objectPosition) / 100];
+                    });
+                    if (width < 600) {
+                        assert.ok(scene[0] <= 1 && scene[1] >= width - 1, `${id}, nomination ${index}: the phone shows ${file} from ${scene[0]} to ${scene[1]}`);
+                        continue;
+                    }
+                    const wide = Math.max(own[1], own[2] * 16 / 9), main = own[0] + (own[1] - wide) * from + wide * (points[file] || .5);
+                    assert.ok(main > words + width * .05, `${id}, nomination ${index}, ${width}x${height}: the main thing of ${file} stands at ${Math.round(main)}, and the words end at ${Math.round(words)}`);
+                    moved += scene[1] > width + 1 ? 1 : 0;
+                }
+                assert.ok(width < 600 || moved > 0, `${id}, ${width}x${height}: the example has a scene that moves`);
+                await done();
+            }
+        }
+    });
+
     test('a small card shows the main thing of its scene: a face, or the ship', async () => {
-        const points = Object.fromEntries(Array.from(fs.readFileSync(path.join(root, 'data/scene-points.php'), 'utf8').matchAll(/^ {4}'(\w{8})' => (\d+),/gm), line => [line[1], Number(line[2]) / 100]));
         for (const size of [{ phone: true }, {}]) {
             const { page, count, go, done } = await open(TITANIC, size), far = [];
             for (let index = 0; index < count; index++) {

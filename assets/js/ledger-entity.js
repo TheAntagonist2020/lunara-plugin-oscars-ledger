@@ -177,19 +177,29 @@
 
         let scene = null, shown = '';
 
-        /** Where the slice of a nomination stands, as the four edges of the screen. */
-        function gate(i) {
-            const frame = screen.getBoundingClientRect();
-            const left = phone.matches ? frame.left : frame.left + frame.width * 0.26, width = phone.matches ? frame.width : frame.width * 0.74;
+        /** Where the slice of a nomination stands, as the edges of the scene that grows out of it. */
+        function gate(i, box) {
+            const frame = box.getBoundingClientRect(), left = frame.left, width = frame.width;
             const slice = slices[i] ? slices[i].getBoundingClientRect() : { left: left + width / 2, right: left + width / 2 };
             const start = Math.min(96, Math.max(0, (slice.left - left) / width * 100));
             const end = Math.min(96 - start, Math.max(0, (left + width - slice.right) / width * 100));
             return [start, end];
         }
 
+        /** The place of a scene. When its main thing stands far on the left, the style moves it out of the dark behind the words. */
+        function place(key) {
+            const box = make('div', 'llv-show__scene');
+            box.dataset.key = key;
+            if (data.main[key]) {
+                box.classList.add('is-aside');
+                box.style.setProperty('--main', data.main[key]);
+            }
+            return box;
+        }
+
         /** A scene for the stage, from its picture or from its colors alone. */
         function layer(img, key) {
-            const box = make('div', 'llv-show__scene');
+            const box = place(key);
             const still = img.getContext ? img : make('img');
             still.className = 'llv-show__still' + (isPoster(key) ? ' is-upright' : '');
             if (still !== img) {
@@ -197,7 +207,6 @@
                 still.src = img.currentSrc || img.src;
             }
             box.appendChild(still);
-            box.dataset.key = key;
             return box;
         }
 
@@ -252,7 +261,7 @@
             }
             if (key === shown) { look(i, quick); return; }
             const mine = ++ticket;
-            const place = function (img, moves) {
+            const enter = function (img, moves) {
                 if (mine !== ticket && moves) return;
                 const old = scene, next = layer(img, key);
                 screen.appendChild(next);
@@ -260,7 +269,7 @@
                 shown = key;
                 shine(img, moves);
                 if (!moves || !next.animate || Atlas.reducedMotion()) { clear(next); if (old && !moves) return; next.classList.add('is-live'); return; }
-                const from = isPoster(key) ? [0, 0] : gate(i); // A poster stands in the middle, so it comes up there.
+                const from = isPoster(key) ? [0, 0] : gate(i, next); // A poster stands in the middle, so it comes up there.
                 if (isPoster(key)) leave(false, next);
                 next.classList.add('is-live');
                 next.animate([
@@ -272,7 +281,7 @@
             /** What is here goes on the stage: the scene of another film may not stand under these words. */
             const now = function (img, moves) {
                 const ready = img || stand(i);
-                if (ready) { place(ready, moves); return; }
+                if (ready) { enter(ready, moves); return; }
                 leave(quick);
                 scene = null;
                 shown = '';
@@ -281,7 +290,7 @@
                 now(null, false);
                 window.clearTimeout(resting);
                 resting = window.setTimeout(function () {
-                    large(key).then(function (img) { if (img && shown === key && scene) sharpen(img, scene); else if (img && index === i && shown !== key) place(img, false); });
+                    large(key).then(function (img) { if (img && shown === key && scene) sharpen(img, scene); else if (img && index === i && shown !== key) enter(img, false); });
                 }, REST);
                 return;
             }
@@ -295,7 +304,7 @@
                 // A slow network: the small picture went first, or the colors.
                 coming.then(function (better) {
                     if (!better || mine !== ticket) return;
-                    if (shown === key) sharpen(better, scene); else place(better, true);
+                    if (shown === key) sharpen(better, scene); else enter(better, true);
                 });
             });
         }
@@ -550,7 +559,7 @@
                 const key = data.scenes[i];
                 if (!key || !scene || key === shown) return null;
                 const img = here.get(key) || stand(i);
-                const next = img ? layer(img, key) : make('div', 'llv-show__scene');
+                const next = img ? layer(img, key) : place(key);
                 next.classList.add('is-beside');
                 screen.appendChild(next);
                 if (!here.has(key)) large(key).then(function (better) {
@@ -664,8 +673,8 @@
         if (first && opening) {
             loaded.set(opening, new Promise(function (resolve) { arrive = resolve; }));
             shown = opening;
-            scene = make('div', 'llv-show__scene is-live');
-            scene.dataset.key = opening;
+            scene = place(opening);
+            scene.classList.add('is-live');
             screen.appendChild(scene);
             scene.appendChild(first);
         }

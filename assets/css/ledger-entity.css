@@ -134,6 +134,22 @@
     height: 104.4%;
 }
 
+/* The main thing of some scenes stands far on the left, where the words are. Such a scene moves to the right until this thing stands beside them, and its own edge is soft. */
+.llv-show__screen > .is-aside {
+    --aside: max(0%, var(--words) - 16% - var(--main) * 0.74%);
+    right: calc(var(--aside) * -1);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(12%, 5% + var(--main) * 0.5%));
+    mask-image: linear-gradient(90deg, transparent, #000 min(12%, 5% + var(--main) * 0.5%));
+}
+
+.llv .llv-show__screen > .llv-show__still.is-aside {
+    right: calc(-1.63% - var(--aside));
+}
+
+.llv-show__scene.is-aside .llv-show__still {
+    transform-origin: calc(var(--main) * 1%) 50%; /* It comes nearer, and this thing stays where it is. */
+}
+
 /* The next scene, while a finger pulls it in. */
 .llv-show__scene.is-beside {
     z-index: 1;
@@ -949,9 +965,16 @@
         width: 100%;
     }
 
-    .llv .llv-show__screen > .llv-show__still {
+    .llv .llv-show__screen > .llv-show__still,
+    .llv .llv-show__screen > .llv-show__still.is-aside {
         right: -2.2%;
         width: 104.4%;
+    }
+
+    .llv-show__screen > .is-aside { /* The words stand below the scene. */
+        right: 0;
+        -webkit-mask-image: none;
+        mask-image: none;
     }
 
     .llv .llv-show__screen .llv-show__still.is-upright {
