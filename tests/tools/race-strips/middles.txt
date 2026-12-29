@@ -42,6 +42,7 @@ cOHkvvJLAINL9JCBkYyzVn7Qvpw.jpg .68 Anora
 qQUoZEdvpTXT5YSFI2ZT0MkQ6Rp.jpg .39 Arrival
 hRBwSIydFdINqkHshH2yldj6lVJ.jpg .33 Arthur
 xMMrBziwJqrgjerqpNeQvwuwiUp.jpg .55 Avatar
+732acaZHZNNwaiAg9J6iarFcu0Q.jpg .47 Avatar: Fire and Ash
 31BwVRURvaojsw1aPz4ZuP6NQ3s.jpg .36 Babe
 5DrMFs58CM4OepAxIof0f0psEmQ.jpg .42 Babel
 qAhyyHIxgNX6cb9iJlVw7SkqICN.jpg .50 Back to the Future
@@ -104,6 +105,7 @@ dD0akZdcfMkqiBXPM05lebLwiX3.jpg .65 East of Eden
 ebjxK0P3z2QGBPT6ehYYgiHat7u.jpg .75 Ed Wood
 3LlOrU7VX8JQykEASAQJLi6Z0Iy.jpg .60 Elmer Gantry
 x8fHOhyVY5XIk8vz7bhHH8q1E9T.jpg .47 Encanto
+1iaI0hySlfpKxLTbN7plS9YRmW7.jpg .47 Erin Brockovich
 6MmhA1v6wITwzqurbzDypB0wBU3.jpg .33 Eternal Sunshine of the Spotless Mind
 hYtKDJlce3MOZB03loP6ClygYWi.jpg .72 Every Child
 t6i7voak1JjCOeKtwn9mDUczkzY.jpg .50 Everything Everywhere All at Once
@@ -143,6 +145,7 @@ tEj0NFL0OA1h2iKzuewCUiIEqC9.jpg .50 Hair Love
 gslz5W7tbg2TiduljRuqSsJ3t9A.jpg .42 Happy Feet
 o8HPjQyAynCaOj2D115TpUlylGG.jpg .50 Harry and Tonto
 dvh7vNYlxZ4QlZ0MFAmvTuj2G9E.jpg .72 Helium
+omotn6dolqAvtwlfbrWQ1wQwhuG.jpg .62 Her
 qbJu4K8nZxyHttFqEbrWS0KrzoH.jpg .42 Here Comes Mr. Jordan
 sl0tLI7ThQI6PEho6nNvO2wBgcn.jpg .52 Here Comes Mr. Jordan
 bDcJALuH5fDS7W1goOBl0YysQxL.jpg .50 High Noon
@@ -179,6 +182,7 @@ mZOrVI6HyFLpVVxAj6brA3LDEw.jpg .68 King Solomon's Mines
 w3Bi0wygeFQctn6AqFTwhGNXRwL.jpg .55 KPop Demon Hunters
 3K2dQjmzi4Nm1NUSKhcNjVTElHV.jpg .65 Krakatoa
 fkC5qEUydiHHOgFINsXGWFqeoLl.jpg .42 La La Land
+goSryGSoZTjr5xwW2QhCafznmp7.jpg .53 La Vie en Rose
 cDK9FFO3tm3SAav8qNut5Jw6iCf.jpg .40 Lawrence of Arabia
 dvpI6tpJXvYuLyWIzjHZYUU3co2.jpg .48 Lawrence of Arabia
 l9GSo5ko14kIVw6FtOUps9MciAy.jpg .45 Lawrence of Arabia
@@ -210,6 +214,7 @@ uArKvo0TKJzCbhh6KjDJSygKdPm.jpg .56 Mississippi Burning
 7F4eHQUGRUvtPp0kNOIfn5VuBJi.jpg .58 Monsters, Inc.
 AX5ub1Afv3ITIzrgKHnHQRI3Sr.jpg .33 Moonstruck
 4l0dVNrJGD2DjRgfimr3CoIU3rg.jpg .50 Moulin Rouge
+yHNKwcESWgDbt4tsm5cWvbVmSsH.jpg .51 Moulin Rouge
 fHVreeKn0fU4TydLqPsVchPOAg1.jpg .80 Mr. Smith Goes to Washington
 usT4BBkAxnJzwgwKIQel9ek2p9u.jpg .48 Mrs. Miniver
 tp43YjqmzBu8MBOphL64v1cJQPt.jpg .24 Murder on the Orient Express
@@ -338,6 +343,7 @@ z6NI6n5MvQZMZJbXKLiyFl1yDeA.jpg .32 The Discreet Charm of the Bourgeoisie
 piVTajKPGKVla43a1H41vDwnG4g.jpg .40 The Enemy Below
 82kzQIAGtic6tjnsljlh9z47LM9.jpg .38 The English Patient
 f9d2VU5nV8v8biXxU0CbsoSG7u3.jpg .56 The Exorcist
+vLrzrGu1ioaYdlkwXMT648WfvGP.jpg .47 The Fighter
 hZ1gXAMQ59MMadvZKQoaH7XAOwe.jpg .80 The Fisher King
 3FJP7NiJTpjSNhd9OdsonqOwohV.jpg .62 The French Connection
 rjoLKgOZeqdWUMEYhVq2Vf7JVxu.jpg .50 The Girl Who Cried Pearls
@@ -390,6 +396,7 @@ y9YMcGeL8ImdcAGCFZ0I8nLwseB.jpg .54 The Red Shoes
 hYVwMIUXuHSC4u7m2n1ayLzdqX1.jpg .37 The Revenant
 z0T8A3fkAQlx4mWZ1eTiFSZwOMX.jpg .38 The Revenant
 2fpaZZbLQ93MbCnhi8H9KxWK5HH.jpg .58 The Revenant
+uRQAsj7kkphR0m3gz3LWyXtUmem.jpg .38 The Revenant
 xqxXtIngItVaXirc5Csp9Apk6ex.jpg .50 The Rose Tattoo
 2VsvvJS06a5stJ5WTJaXnAhQr4N.jpg .70 The Shape of Water
 tF0HG1837C8OFhAZiGQgIKXb17Z.jpg .60 The Shape of Water
@@ -420,9 +427,11 @@ jC2q4rRXoXsuiwIXq2qhgLk792x.jpg .58 There Will Be Blood
 toRREnBl8U5eu2e5yKDyastxJan.jpg .50 Three Coins in the Fountain
 2v3O06smVtL8YJNj7ed9cOrvio2.jpg .50 Titanic
 6zgwB453EpYSLaTHJFpcTbvStXI.jpg .46 Titanic
+hDLM3G6MlELzLGpe6TpkC9jncAx.jpg .56 Titanic
 bvMF2Lbjclg1Iude819x0m3rEGe.jpg .45 tom thumb
 lw8GddcSsv9Yl5qc1KP5XvIIa38.jpg .40 Topkapi
 30XtJdtoI290oo5H9Zt9hG9dYoD.jpg .55 Toy Story 3
+sktkAHwudHY6c38IBGthB0yxtkf.jpg .50 Toy Story 4
 c1Y3gaJzJJizv4dReefP2rcbZ58.jpg .50 Trevor
 oa1QzEZ7CphzLbTguaJrgTsAlqF.jpg .49 Unforgiven
 f0YbVttBySZdDigrKdZ3Q1I7uPQ.jpg .30 Viva Zapata!
@@ -436,6 +445,8 @@ dRXdoh5G7I0OEo7uKmm3HFEq26I.jpg .50 When Magoo Flew
 8ttKpnGrfYIJz5gyRrRShOUPoPx.jpg .50 Who Framed Roger Rabbit
 gJ3cmORUSM7hOyQ6a5fdwqq8pCk.jpg .57 Who Framed Roger Rabbit
 nG8EWuck39RlgZktp5WxqlinGr0.jpg .77 Who's Afraid of Virginia Woolf?
+mnyCIjTPhoaMuf2bKOXRYpyA4cW.jpg .43 Who's Afraid of Virginia Woolf?
+foSbivn2CMa9J65QHb2btvDJcsr.jpg .43 Wicked
 bLu6fhgtbN5dZF0YsjZvzOnU1tG.jpg .47 Wilson
 uccWy2EwiPFwxHCJrvMrQ0uuRo5.jpg .80 Wilson
 ddEvDEXNfcD5GlVZo0tYzLaZN8g.jpg .48 Woman of the Year

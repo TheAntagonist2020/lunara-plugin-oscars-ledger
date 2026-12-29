@@ -3062,7 +3062,7 @@ return array(
     'tt0879843' => '/8nDDWPMB6odNmWpKy0VQaiXyxMY.jpg 1920 1080 photo', // Katyn (2007)
     'tt0419887' => '/7fdHTgr3shkiEMSifARZgh6NJUn.jpg 2276 1280', // The Kite Runner (2007)
     'tt0478311' => '/sSH9kErQrgEfjyK0s7Tchk9GOWu.jpg 1474 829', // Knocked Up (2007)
-    'tt0450188' => '/goSryGSoZTjr5xwW2QhCafznmp7.jpg 1920 1080 photo', // La Vie en Rose (2007)
+    'tt0450188' => '/goSryGSoZTjr5xwW2QhCafznmp7.jpg 1920 1080', // La Vie en Rose (2007)
     'tt0805564' => '/rcf82FNjEvrU0hW41o1hYJckmNM.jpg 1280 720', // Lars and the Real Girl (2007)
     'tt1029440' => '/zPWaG21zhMGZLQ45zJtXFpls2ft.jpg 1280 720', // Madame Tutli-Putli (2007)
     'tt0465538' => '/ckVlt79HSfP8rKSAaJ2NRokfhlz.jpg 2233 1256', // Michael Clayton (2007)
