@@ -215,7 +215,32 @@
             choose(Number(event.key) - 1);
         }, on);
 
-        Atlas.load(root.dataset.atlas).then(function (answer) {
+        // On a phone a row of years is wider than the screen, so the year of this page comes to its middle.
+        const now = root.querySelector('.llv-years__item[aria-current]');
+        if (now) {
+            const cell = now.parentNode, row = cell.parentNode;
+            row.scrollLeft = cell.offsetLeft - (row.clientWidth - cell.offsetWidth) / 2;
+        }
+
+        /* ---- The way back --------------------------------------------- */
+
+        const wall = root.querySelector('.llv-years') || root;
+        const rows = Array.from(wall.querySelectorAll('.llv-years__row'));
+        const memory = Atlas.memory('lunara-play');
+        const left = memory.read(true);
+        window.addEventListener('pagehide', function () {
+            memory.write({ wall: wall.getBoundingClientRect().top, rows: rows.map(function (row) { return row.scrollLeft; }) });
+        }, on);
+        if (left.rows) rows.forEach(function (row, index) { row.scrollLeft = left.rows[index]; });
+
+        // The ballot comes after the browser has put the page back, and the wall stands below it. A visitor who left
+        // from the wall sees the same years again, also when another race stands above them now.
+        function stand() {
+            if (Atlas.touched()) return;
+            if (left.wall < window.innerHeight) memory.stand({ top: left.top, part: left.wall }, wall); else memory.stand(left);
+        }
+
+        const ballot = Atlas.load(root.dataset.atlas).then(function (answer) {
             if (!alive) return;
             atlas = answer;
             if (number) {
@@ -229,9 +254,11 @@
             }
             if (!races.length) throw new Error('No race to play.');
             if (at < races.length) ask(false); else finish(false);
+            stand();
         }).catch(function () {
             if (alive && !stage.querySelector('[data-llv-card]')) clear(stage).appendChild(el('p', 'llv-ballot__note', 'The ballot did not load. Please try again.'));
         });
+        Atlas.first(root, ballot, controller.signal);
 
         return function () {
             alive = false;

@@ -10,6 +10,7 @@ const { execFileSync } = require('node:child_process');
 // LEDGER_ENGINE=webkit runs the same checks in the engine of Safari, which every browser on an iPhone uses.
 const engine = require('playwright-core')[process.env.LEDGER_ENGINE || 'chromium'];
 const assertSquareSurfaces = require('./tools/assert-square-surfaces.cjs');
+const { WHITE, faint } = require('./tools/faint.cjs');
 
 const root = path.resolve(__dirname, '..');
 const site = 'https://example.test';
@@ -19,27 +20,33 @@ const css = fs.readFileSync(path.join(root, 'assets/css/ledger-live.css'), 'utf8
 const script = name => fs.readFileSync(path.join(root, `assets/js/ledger-${name}.js`), 'utf8');
 const modules = { wall: ['atlas', 'wall'], connect: ['atlas', 'engine', 'connect'], race: ['atlas', 'engine', 'race'], play: ['atlas', 'engine', 'play'], front: ['atlas', 'engine', 'race', 'doors', 'wall'] };
 const base = 'html{font-size:16px}body{margin:0;background:#0a1520;color:#e6eef7;font-family:Georgia,serif}*,*::before,*::after{box-sizing:border-box}a{color:#eadbb3}button,input,select{font:inherit}';
-// The theme colours every link gold, whatever a component says.
-const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}';
+// The theme colours every link gold, whatever a component says, and lighter below a mouse or a finger.
+const themeLinks = 'body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn){color:#e0c481!important}body:not(.wp-admin) a:not(.button):not(.lunara-button):not(.aat-btn):hover{color:#f4e1a3!important}';
 const pixel = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#29465a"/></svg>';
 
 let browser;
 before(async () => { browser = await engine.launch({ headless: true, ...(process.env.CHROME_PATH && engine.name() === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}) }); });
 after(() => browser.close());
 
-/** Opens /oscars/{view}/ with the clock stopped at noon. `phone` is a touch screen; `edit` changes the page before the browser reads it. */
-async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, status = 200, edit = html => html, context } = {}) {
+/** Opens /oscars/{view}/ with the clock stopped at noon. `phone` is a touch screen; `edit` changes the page before the browser reads it.
+ * A stopped clock also hides how the visitor came to the page, so the test of the way back runs in real time (`stopped: false`).
+ * The file with the whole record waits for the promise `slow`. `scripts: false` is a page whose scripts did not come. `asked` holds the address of each picture that the page asked for. */
+async function open(view, { phone = false, width = phone ? 390 : 1280, height = phone ? 664 : 900, query = '', still = true, stopped = true, status = 200, slow = null, scripts = true, edit = html => html, context } = {}) {
     const session = context || await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', ...(phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {}) });
     const page = await session.newPage();
     await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: text => { window.copied = text; return Promise.resolve(); } } }));
-    const errors = [];
+    const errors = [], asked = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
+    page.on('request', request => { if (request.resourceType() === 'image') asked.push(request.url()); });
+    if (stopped) await page.clock.install({ time: new Date('2026-03-10T12:00:00') });
     const name = view.split('/')[0];
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${view}</title><style>${base}${css}${themeLinks}</style></head><body><main style="max-width:1200px;margin:0 auto;padding:24px 20px">${edit(data.pages[view])}</main>${modules[name].map(file => `<script>${script(file)}</script>`).join('')}</body></html>`;
-    await page.route('**/*', route => {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${view}</title><style>${base}${css}${themeLinks}</style></head><body><main style="max-width:1200px;margin:0 auto;padding:24px 20px">${edit(data.pages[view])}</main>${(scripts ? modules[name] : []).map(file => `<script>${script(file)}</script>`).join('')}</body></html>`;
+    await page.route('**/*', async route => {
         const url = new URL(route.request().url());
-        if (url.pathname.endsWith('/atlas')) return route.fulfill({ status, contentType: 'application/json', body: atlasFile });
+        if (url.pathname.endsWith('/atlas')) {
+            await slow;
+            return route.fulfill({ status, contentType: 'application/json', body: atlasFile }).catch(() => {});
+        }
         if (url.pathname.endsWith('/faces')) {
             const ids = url.searchParams.get('ids').split(',');
             const pictures = address => Object.fromEntries(ids.filter((id, i) => i % 3).map(id => [id, address(`${site}/media/${id}.svg`)]));
@@ -51,7 +58,7 @@ async function open(view, { phone = false, width = phone ? 390 : 1280, height = 
     });
     await page.goto(`${site}/oscars/${view === 'front' ? '' : view + '/'}${query}`);
     return {
-        page, errors, session,
+        page, errors, asked, session,
         text: selector => page.locator(selector).first().innerText(),
         /** Lets time pass for timers and frames. */
         pass: ms => page.clock.runFor(ms),
@@ -67,15 +74,27 @@ const paint = page => page.evaluate(() => {
     for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 40) { if (pixels[i] > pixels[i + 2] + 40) gold++; else other++; }
     return { gold, other };
 });
-/** Where a picture does not come: how many such places there are, and how many show a box or letters. */
-const bare = page => page.evaluate(() => {
-    const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
-    const seen = places.filter(place => {
-        const look = getComputedStyle(place);
-        return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
-    });
-    return { places: places.length, seen: seen.length };
-});
+/** Where a picture does not come: how many such places there are, and how many show a box or letters after all answers. */
+async function bare(page) {
+    for (const end = Date.now() + 10000;;) { // A place keeps its box until the answer about its picture is here.
+        const found = await page.evaluate(() => {
+            const places = Array.from(document.querySelectorAll('.llv-plate:not(:has(img))'));
+            const seen = places.filter(place => {
+                const look = getComputedStyle(place);
+                return place.textContent.trim() !== '' || (look.display !== 'none' && look.visibility !== 'hidden' && look.backgroundColor !== 'rgba(0, 0, 0, 0)');
+            });
+            return { places: places.length, seen: seen.length };
+        });
+        if (!found.seen || Date.now() > end) return found;
+        await new Promise(go => setTimeout(go, 50));
+    }
+}
+/** A place on the page, measured when it no longer changes. */
+async function rest(place) {
+    let last, now = await place();
+    do { last = now; await new Promise(go => setTimeout(go, 150)); now = await place(); } while (String(last) !== String(now));
+    return now;
+}
 const winsIn = keys => [...data.atlas.race].filter((code, row) => data.atlas.won[row] === '1' && (!keys || keys.includes(data.atlas.groups[data.atlas.races[code.charCodeAt(0) - 35][2]][0]))).length;
 const inWords = n => n.toLocaleString('en-US');
 const nominations = data.atlas.race.length - data.atlas.unofficial.length;
@@ -243,6 +262,42 @@ describe('live ledger', { concurrency: 4 }, () => {
         await done();
     });
 
+    test('each example of Connect shows its 2 people, and a tap on a face connects them', async () => {
+        const { page, done } = await open('connect', { phone: true });
+        await page.waitForSelector('.llv-chain');
+        const examples = await page.locator('[data-llv-example]').evaluateAll(links => links.map(link => ({ faces: link.querySelectorAll('img').length, name: link.innerText.replace(/\s+/g, ' ').trim() })));
+        assert.deepEqual(examples.map(one => one.faces), [0, 2, 2, 2, 2, 2, 2, 2], 'One portrait is missing: that pair has its names alone');
+        assert.equal(examples[2].name, 'Meryl Streep to Chadwick Boseman');
+        await page.locator('[data-llv-example]').nth(2).locator('img').last().tap();
+        await page.waitForFunction(() => /Meryl Streep and Chadwick Boseman/.test(document.querySelector('.llv-subtitle.is-answer').textContent));
+        assert.match(page.url(), /\?from=nm0000658&to=nm1569276$/);
+        await done();
+    });
+
+    test('a tap that draws a chain shows its first face, at every size', async () => {
+        const inView = async (page, height, what) => {
+            const { y, height: high } = await page.locator('.llv-chain img').first().boundingBox();
+            assert.ok(y >= 0 && y + high <= height, `${what}: the first face of the chain is from ${Math.round(y)} to ${Math.round(y + high)}, on a screen of ${height}`);
+        };
+        for (const [phone, width, height] of [[true, 390, 664], [true, 874, 292], [false, 1280, 800]]) {
+            const example = await open('connect', { phone, width, height });
+            await example.page.waitForSelector('.llv-chain');
+            await example.page.locator('[data-llv-example]').nth(2).click();
+            await example.page.waitForFunction(() => /Meryl Streep and Chadwick Boseman/.test(document.querySelector('.llv-subtitle.is-answer').textContent));
+            await inView(example.page, height, 'a tap on an example');
+            await example.done();
+
+            const route = await open('connect', { phone, width, height, query: '?from=nm0000658&to=nm0000217' });
+            const films = () => route.page.locator('.llv-chain__title').allInnerTexts();
+            await route.page.waitForSelector('.llv-chain');
+            const before = await films();
+            await route.page.locator('[data-llv-another]').click();
+            assert.notDeepEqual(await films(), before);
+            await inView(route.page, height, 'a tap on "Another route"');
+            await route.done();
+        }
+    });
+
     test('Surprise me fills both names and draws their chain', async () => {
         const { page, pass, done } = await open('connect', { still: false });
         await page.waitForSelector('.llv-chain');
@@ -324,6 +379,155 @@ describe('live ledger', { concurrency: 4 }, () => {
         await page.click('[data-llv-more]');
         assert.ok(await page.locator('.llv-marks__mark').count() > 5);
         await done();
+    });
+
+    test('the years of the game are a wall of scenes that fills the page', async () => {
+        const { page, done } = await open('play/41', { width: 1440 });
+        const rows = await page.locator('.llv-years__row').evaluateAll(list => list.map(row => {
+            const boxes = Array.from(row.children, cell => cell.getBoundingClientRect());
+            return { from: Math.round(boxes[0].left), to: Math.round(boxes[boxes.length - 1].right), high: boxes[0].height };
+        }));
+        const frame = await page.evaluate(() => { const box = document.querySelector('.llv-page').getBoundingClientRect(); return { from: box.left, to: box.right, over: document.documentElement.scrollWidth - innerWidth }; });
+        assert.ok(frame.over <= 0, 'The wall makes the page no wider');
+        rows.forEach(row => assert.ok(row.from === frame.from && row.to === frame.to && row.high >= 44, JSON.stringify([row, frame])));
+        assert.equal(await page.locator('.llv-years__item[aria-current="page"]').getAttribute('href'), 'https://example.test/oscars/play/41/');
+        // The picture under the pointer grows, and says which film it is.
+        const year = page.locator('.llv-years__item[href$="/play/14/"]');
+        const look = () => year.evaluate(link => ({ wide: link.getBoundingClientRect().width, film: link.querySelector('.llv-years__film').offsetHeight }));
+        const before = await look();
+        await year.hover();
+        const after = await look();
+        assert.ok(before.film < 2 && after.film > 13 && after.wide > before.wide * 1.5, JSON.stringify([before, after]));
+        assert.equal(await year.innerText().then(words => words.replace(/\s+/g, ' ').trim()), '1941 Citizen Kane');
+        await done();
+    });
+
+    test('on a phone a row of years slides, and the year of the page is in sight', async () => {
+        const { page, done } = await open('play/41', { phone: true, still: false });
+        await page.waitForSelector('[data-llv-card]');
+        // The foot of the page, as the theme prints it.
+        await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<footer style="height:200px"></footer>'); });
+        // How much larger than its place the largest scene is, and how much of a place stays empty at an edge.
+        const scenes = () => page.locator('.llv-years__item').evaluateAll(links => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(links.map(link => {
+            const place = link.getBoundingClientRect(), scene = link.querySelector('img').getBoundingClientRect();
+            return { larger: scene.width - place.width, empty: Math.max(scene.left - place.left, place.right - scene.right, scene.top - place.top, place.bottom - scene.bottom) };
+        }).reduce((most, one) => ({ larger: Math.max(most.larger, one.larger), empty: Math.max(most.empty, one.empty) })))))));
+        const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        const way = [];
+        // The mouse rests on the wall, as a finger does. Safari stops the scene of a link whose color changes, if the scene takes that color.
+        await page.mouse.move(200, 400);
+        for (let top = end - 500; top <= end; top += 100) {
+            await page.evaluate(to => window.scrollTo({ top: to, behavior: 'instant' }), top);
+            way.push(await scenes());
+        }
+        for (let turn = 0; turn < 40 && way.at(-1).larger >= 1; turn++) way.push(await scenes()); // WebKit moves the scenes some frames after the page.
+        assert.ok(way.every(one => one.empty < 0.6), 'A scene that glides leaves no part of its place empty ' + JSON.stringify(way));
+        assert.ok(way[0].larger > 10 && way.at(-1).larger < 1, 'The scenes glide while the wall comes, and at the end of the page each one fits its place ' + JSON.stringify(way));
+        assert.deepEqual([...new Set(await page.locator('.llv-years__row').evaluateAll(rows => rows.map(row => Math.round(row.firstElementChild.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft))))], [0], 'The places of a row stand still');
+        const seen = await page.locator('.llv-years__item[aria-current="page"]').evaluate(link => {
+            const box = link.getBoundingClientRect(), row = link.closest('ul');
+            return { left: box.left, right: innerWidth - box.right, slides: row.scrollWidth > row.clientWidth * 2, film: link.querySelector('.llv-years__film').offsetHeight };
+        });
+        assert.ok(seen.left >= 0 && seen.right >= 0 && seen.slides && seen.film > 13, JSON.stringify(seen));
+        await done();
+    });
+
+    test('the years are clear on a white scene', async () => {
+        const edit = html => html.replace(/(<a class="llv-years__item[^>]*>\s*<img)[^>]*>/g, `$1 src="data:image/svg+xml,${encodeURIComponent(WHITE)}" alt="">`);
+        for (const size of [{ phone: true }, { width: 1440, height: 789 }, { width: 2560, height: 1270 }]) {
+            const { page, done } = await open('play', { ...size, edit });
+            await page.locator('.llv-years').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+            await page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-years__item img')).every(image => image.complete && image.naturalWidth));
+            assert.deepEqual(await faint(page, size.phone ? '.llv-years__year, .llv-years__film' : '.llv-years__year'), []); // On a computer the name comes with the mouse.
+            await done();
+        }
+    });
+
+    // Some browsers hold the page in its place while a part above it grows, and not every Safari does. So the page may not count on it, and it may not suffer from it.
+    const alone = html => '<style>html{overflow-anchor:none}</style>' + html;
+
+    test('the way back from another year finds the same scenes at the same place', async () => {
+        for (const holds of [true, false]) {
+            const { page, done } = await open('play/97', { phone: true, still: false, stopped: false, ...(holds ? {} : { edit: alone }) });
+            await page.waitForSelector('[data-llv-card]');
+            const year = page.locator('.llv-years__item[href$="/play/57/"]');
+            const place = () => year.evaluate(link => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => { const box = link.getBoundingClientRect(); done([Math.round(box.left), Math.round(box.top)]); }))));
+            await year.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
+            const left = await rest(place); // The rows arrive from the sides. The engine of Safari moves them in its next frame, and on a busy machine that takes a while.
+            await year.click();
+            await page.waitForURL(/\/play\/57\/$/);
+            await page.waitForSelector('[data-llv-card]');
+            assert.ok(await page.evaluate(() => scrollY) < 40, 'Another year starts at its own beginning');
+            await page.goBack();
+            await page.waitForSelector('[data-llv-card]');
+            const near = now => now.every((at, index) => Math.abs(at - left[index]) <= 4);
+            const same = async () => { let now = await place(); for (const end = Date.now() + 8000; !near(now) && Date.now() < end; now = await place()) await new Promise(resolve => setTimeout(resolve, 100)); return now; };
+            const back = await same();
+            assert.ok(near(back), JSON.stringify({ holds, left, back }));
+            await page.reload(); // A phone does this by itself when it needs the room.
+            await page.waitForSelector('[data-llv-card]');
+            const again = await same();
+            assert.ok(near(again), JSON.stringify({ holds, left, again }));
+            await done();
+        }
+    });
+
+    test('the way back from a film or a person finds the chain at the same place', async () => {
+        for (const holds of [true, false]) {
+            const { page, done } = await open('connect', { phone: true, still: false, stopped: false, query: '?from=nm0000658&to=nm0000138', ...(holds ? {} : { edit: alone }) });
+            const last = page.locator('.llv-chain a').last(), place = () => last.evaluate(link => Math.round(link.getBoundingClientRect().top));
+            const chain = async () => { // With all answers about its faces, and when each part has arrived.
+                await last.waitFor();
+                await bare(page);
+                await page.waitForFunction(() => document.querySelector('.llv-chain').getAnimations({ subtree: true }).every(one => one.playState !== 'running'));
+            };
+            await chain();
+            await last.evaluate(link => link.scrollIntoView({ behavior: 'instant', block: 'center' }));
+            const left = await rest(place);
+            await last.click();
+            await page.waitForURL(/\/name\/nm0000138\/$/);
+            await chain(); // The test gives the same page for every address.
+            await page.goBack();
+            await chain();
+            const back = await rest(place);
+            assert.ok(Math.abs(back - left) <= 4, JSON.stringify({ holds, left, back }));
+            await done();
+        }
+    });
+
+    test('the record comes before the pictures below a game, and nothing moves when they come', async () => {
+        const never = new Promise(() => {}), bring = async asked => { for (const end = Date.now() + 10000; !asked.length && Date.now() < end;) await new Promise(go => setTimeout(go, 50)); return asked.length; };
+        for (const view of ['play', 'connect']) {
+            for (const phone of [true, false]) {
+                let come;
+                const { page, asked, done } = await open(view, { phone, height: 2400, slow: new Promise(go => { come = go; }) }); // The pictures stand on the first screen.
+                const stand = () => page.evaluate(() => {
+                    const part = document.querySelector('.llv-more'), top = part.getBoundingClientRect().top;
+                    return Array.from(part.querySelectorAll(':not(img)'), node => { const box = node.getBoundingClientRect(); return [box.x, box.y - top, box.width, box.height].map(Math.round).join(' '); });
+                });
+                const before = await stand();
+                assert.deepEqual(asked, [], `${view}: a picture came before the record`);
+                come();
+                assert.ok(await bring(asked), `${view}: the pictures do not come`);
+                assert.deepEqual(await stand(), before, `${view}: a part moved`);
+                await done();
+            }
+            const goes = await open(view, { phone: true, slow: never }); // The visitor goes on before the record is there.
+            await goes.page.locator('.llv-more').scrollIntoViewIfNeeded();
+            assert.ok(await bring(goes.asked), `${view}: no picture for a visitor who goes on`);
+            await goes.done();
+            const lost = await open(view, { height: 2400, scripts: false });
+            assert.deepEqual(lost.asked, []);
+            await lost.page.evaluate(() => document.getAnimations().forEach(wait => { wait.currentTime = 12001; }));
+            assert.ok(await bring(lost.asked), `${view}: no picture without the scripts`);
+            await lost.done();
+            const below = await open(view, { phone: true, slow: never, scripts: false }); // The browser puts a visitor who comes back below the first view, before the scripts are there.
+            await below.page.evaluate(() => new Promise(done => { document.querySelector('.llv-more').scrollIntoView({ behavior: 'instant' }); requestAnimationFrame(() => requestAnimationFrame(done)); }));
+            assert.deepEqual(below.asked, []);
+            for (const file of modules[view]) await below.page.addScriptTag({ content: script(file) });
+            assert.ok(await bring(below.asked), `${view}: no picture for a visitor who starts below the first view`);
+            await below.done();
+        }
     });
 
     test('a tie is right for each of its winners', async () => {
@@ -411,6 +615,10 @@ describe('live ledger', { concurrency: 4 }, () => {
         const connect = await open('connect', { phone: true });
         await connect.page.waitForSelector('.llv-chain');
         await connect.page.locator('[data-llv-person="to"]').fill('');
+        await connect.page.locator('[data-llv-person="from"]').fill('cher');
+        await connect.page.waitForSelector('.llv-menu__item:visible');
+        const below = await connect.page.locator('.llv-menu__item:visible').evaluateAll(list => list.map(item => item.lastElementChild.getBoundingClientRect().top >= item.firstElementChild.getBoundingClientRect().bottom - 1));
+        assert.deepEqual([...new Set(below)], [true], 'What a person did stands below each name, a short one too');
         for (const [side, words, next] of [['from', 'kubrick', 'llv-connect-to'], ['to', 'nolan', '']]) {
             await connect.page.tap(`[data-llv-person="${side}"]`);
             await connect.page.locator(`[data-llv-person="${side}"]`).fill(words);

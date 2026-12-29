@@ -894,7 +894,8 @@ final class AAT_Ceremony_Page {
                     . '<span class="llv-exit__words"><span class="llv-exit__label">' . esc_html($label) . '</span><span class="llv-exit__year">' . esc_html($year['year']) . '</span><span class="llv-exit__film">' . esc_html($year['film']) . '</span></span></a>';
             }
         }
-        return $html . '</div><div class="llv-actions"><a class="llv-button" href="' . esc_url(AAT_Ledger_Live::url('play', $number)) . '"><span>Play this ballot</span></a>'
+        return $html . '</div><div class="llv-actions">'
+            . ($number > AAT_Atlas::last_night() ? '' : '<a class="llv-button" href="' . esc_url(AAT_Ledger_Live::url('play', $number)) . '"><span>Play this ballot</span></a>') // Without a winner there is nothing to guess.
             . '<a class="llv-link" href="' . esc_url(add_query_arg('view', 'table', self::plugin()->get_ceremony_url($number)) . '#ceremony-table') . '">Open as a table</a>'
             . '<a class="llv-link" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '">All ceremonies</a></div></nav>';
     }

@@ -8,7 +8,7 @@
 if (!defined('ABSPATH')) { exit; }
 
 final class AAT_Explorer_Store {
-    const SCHEMA = 2;
+    const SCHEMA = 3; // 3: the region of the wall.
     const MAX_AGE = 300;
     const MAX_ENTRIES = 128;
     const MAX_BYTES = 1048576;
@@ -103,7 +103,7 @@ final class AAT_Explorer_Store {
             self::schedule();
             return array();
         }
-        return array('generation' => $generation, 'url' => $pointer['url'], 'max_age' => self::MAX_AGE);
+        return array('schema' => self::SCHEMA, 'generation' => $generation, 'url' => $pointer['url'], 'max_age' => self::MAX_AGE);
     }
 
     /** Write to a sibling temp file, validate full bytes, then rename atomically.
@@ -122,7 +122,7 @@ final class AAT_Explorer_Store {
         if (get_transient('aat_explorer_snapshot_backoff') !== false) { return ''; }
         if (!$healthy || $generation === '' || !self::eligible() || $generation !== self::generation()) { return ''; }
         if (!is_array($payload) || empty($payload['url']) || !is_string($payload['title'] ?? null) || !isset($payload['regions'])) { return ''; }
-        foreach (array('filters', 'chips', 'debrief', 'status', 'results', 'pager') as $region) {
+        foreach (array('wall', 'filters', 'chips', 'debrief', 'status', 'results', 'pager') as $region) {
             if (!is_string($payload['regions'][$region] ?? null)) { return ''; }
         }
         $base = AAT_Explorer::base_url();

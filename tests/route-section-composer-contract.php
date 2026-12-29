@@ -68,10 +68,10 @@ $category_sections = $section_keys($category_branch);
 $assert($category_sections === $expected_category_sections, 'Category composer sections should keep the current template order: ' . implode(', ', $expected_category_sections) . ' (got: ' . implode(', ', $category_sections) . ').');
 $assert(strpos($category_branch, "\$aat_sections = array(); \$aat_route_context = \$aat->get_route_context(); ob_start();") !== false, 'Category composer should initialize its section map before the first section.');
 
-// Index and About branches must stay out of the composer.
-$ceremonies_index_branch = $branch_slice($hub_template, "if (\$hub === 'ceremonies') :", "elseif (\$hub === 'category') :");
-$assert($ceremonies_index_branch !== '', 'Hub index/about branches should be discoverable.');
-$assert(strpos($ceremonies_index_branch, '$aat_sections') === false, 'Ceremonies/categories index and About branches must not run the section composer.');
+// The list of categories must stay out of the composer.
+$index_branch = $branch_slice($hub_template, "if (\$hub === 'categories') :", "elseif (\$hub === 'category') :");
+$assert($index_branch !== '', 'The branch of the list of categories should be discoverable.');
+$assert(strpos($index_branch, '$aat_sections') === false, 'The list of categories must not run the section composer.');
 
 // Entity template: default section-key order must match the current template order.
 $expected_entity_sections = array(

@@ -87,6 +87,25 @@
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function reducedMotion() { return !!still.matches; }
 
+    /** Goes to a part of the page that a tap has changed, unless half of the screen shows it already. */
+    function bring(node) {
+        const box = node.getBoundingClientRect(), high = window.innerHeight;
+        if (Math.min(box.bottom, high) - Math.max(box.top, 0) >= Math.min(box.height, high) / 2) return;
+        node.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+    }
+
+    /**
+     * What the visitor sees first comes first on a slow line. The pictures below it wait for `work`, or until the visitor
+     * goes on (.is-complete in ledger-live.css and ledger-mosaic.css). Their frames stand from the start. A visitor whom
+     * the browser has put below it already, on the way back, sees them first.
+     */
+    function first(root, work, signal) {
+        const go = function () { root.classList.add('is-complete'); };
+        if (window.scrollY > 0) { go(); return; }
+        work.then(go, go);
+        window.addEventListener('scroll', go, { once: true, passive: true, signal: signal });
+    }
+
     const finger = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
 
     /** The keyboard of a phone covers half the page. It goes away when the answer comes. */
@@ -108,6 +127,25 @@
      * Safari on an iPhone gives up a tap when a link or a picture comes into view during that tap.
      */
     function touched() { return pressed || Date.now() - lifted < 500; }
+
+    /** Calls `done` when the first look of the page is complete. The pictures of later wait for it. */
+    function complete(done) {
+        let told = false;
+        const tell = function () { if (!told) { told = true; done(); } };
+        if (document.readyState === 'complete') { tell(); return; }
+        window.addEventListener('load', tell, { once: true });
+        window.setTimeout(tell, 5000); // A script of another site can hold that event back.
+    }
+
+    /**
+     * A picture of this site, ready for a canvas. The browser reads it beside the page: with an <img> the page
+     * stands still at the first drawing, on a phone for 0.2 seconds.
+     */
+    function decoded(file) {
+        const plain = function () { const image = new Image(); image.src = file; return image.decode().then(function () { return image; }); };
+        if (!window.createImageBitmap) return plain();
+        return window.fetch(file).then(function (answer) { return answer.blob(); }).then(function (blob) { return window.createImageBitmap(blob); }).catch(plain);
+    }
 
     /* ---- Decoding ----------------------------------------------------- */
 
@@ -570,6 +608,52 @@
         };
     }
 
+    /* ---- The way back -------------------------------------------------- */
+
+    /**
+     * What the visitor left on a page, for the way back. A browser that keeps the whole page does
+     * not need it, but no browser keeps the page of a person who is logged in.
+     */
+    function memory(name) {
+        const key = function () { return name + ':' + window.location.pathname + window.location.search; };
+        return {
+            /** What the visitor left. `reload`: also after a new load. A phone does that by itself when it needs the room. */
+            read: function (reload) {
+                const way = window.performance.getEntriesByType('navigation')[0];
+                if (!way || !(way.type === 'back_forward' || (reload && way.type === 'reload'))) return {};
+                try { return JSON.parse(window.sessionStorage.getItem(key())) || {}; } catch (error) { return {}; }
+            },
+            write: function (state) {
+                try { window.sessionStorage.setItem(key(), JSON.stringify(Object.assign({ top: window.scrollY }, state))); } catch (error) { /* The visitor allows no storage. */ }
+            },
+            /**
+             * Puts the page back to its place. Call it when all parts are as the visitor left them. The browser does it
+             * too early: the parts above are still closed then. Safari cuts a place that the page does not reach yet, and
+             * goes to that wrong place again when the last picture is there. So it gets no turn until then.
+             *
+             * A `part` stands `left.part` pixels below the top of the screen again, and it stays there while the page
+             * still finds its size, until the visitor does something. Not every Safari holds a page in its place by
+             * itself, and one that does can hold it at another part than the one that the visitor left.
+             */
+            stand: function (left, part) {
+                if (typeof left.top !== 'number') return;
+                const free = function () { window.setTimeout(function () { window.history.scrollRestoration = 'auto'; }, 500); };
+                const set = function () { window.scrollTo({ top: part ? window.scrollY + part.getBoundingClientRect().top - left.part : left.top, behavior: 'instant' }); };
+                window.history.scrollRestoration = 'manual';
+                set();
+                if (document.readyState === 'complete') free(); else window.addEventListener('load', free, { once: true });
+                if (!part || !window.ResizeObserver) return;
+                const end = new AbortController(), stop = function () { end.abort(); };
+                const again = function () { if (!end.signal.aborted && part.isConnected) set(); };
+                const watch = new ResizeObserver(function () { again(); window.requestAnimationFrame(again); });
+                watch.observe(document.body);
+                end.signal.addEventListener('abort', function () { watch.disconnect(); });
+                ['pointerdown', 'wheel', 'keydown'].forEach(function (name) { window.addEventListener(name, stop, { passive: true, signal: end.signal }); });
+                window.setTimeout(stop, 10000);
+            }
+        };
+    }
+
     /* ---- Mounting ----------------------------------------------------- */
 
     /**
@@ -604,7 +688,8 @@
     }
 
     window.LunaraLedgerAtlas = {
+        bring: bring, first: first,
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, decoded: decoded
     };
 })();

@@ -39,7 +39,9 @@ function __($text, $domain = '') { return $text; }
 function _n($one, $many, $count, $domain = '') { return $count === 1 ? $one : $many; }
 function wp_check_invalid_utf8($text, $strip = false) { return $text; }
 function sanitize_textarea_field($text) { return trim(strip_tags((string) $text)); }
-function get_posts($args) { return array(); } // No reviews.
+if (!function_exists('get_posts')) { // No reviews, unless the test has some.
+    function get_posts($args) { return array(); }
+}
 function get_post_type_archive_link($type) { return false; }
 if (!function_exists('wp_parse_url')) {
     function wp_parse_url($url, $component = -1) { return parse_url((string) $url, $component); }

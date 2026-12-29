@@ -71,6 +71,25 @@ final class AAT_Film_Stills {
     }
 
     /**
+     * The scene of a film for a page that promises one. TMDB also calls the art of a poster a still, or
+     * a photo that somebody took on the set. data/film-frames.php has a frame of the film in its place,
+     * or nothing where nobody knows one. Then the poster of the film says more than the photo.
+     */
+    public static function frame($film): array {
+        $frames = self::frames();
+        if (isset($frames[$film])) {
+            return $frames[$film] === '' ? array() : self::at_tmdb($film, $frames[$film]);
+        }
+        return self::row($film) === '' ? self::of($film) : self::chosen($film);
+    }
+
+    /** ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame. */
+    private static function frames(): array {
+        static $frames = null;
+        return $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php';
+    }
+
+    /**
      * 2.21.0: the frame that somebody chose by eye for a film (data/film-stills.php). The review of the
      * film opens with it, too: Core asks here before it takes a picture that a program brought.
      *

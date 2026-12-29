@@ -82,7 +82,7 @@ canonical/noindex handling and structured credits retain their PHP behavior.
 Local behavior checks:
 
 - `php tests/explorer-snapshot-runtime.php`
-- `php tests/explorer-page-health-runtime.php`
+- `php tests/explorer-page-runtime.php`
 - `node tests/explorer-lifecycle-runtime.js`
 - `node tests/ledger-motion-lifecycle-runtime.js`
 - Existing read-API, Explorer media and page-store tests.

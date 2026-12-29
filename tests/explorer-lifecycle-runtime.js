@@ -12,8 +12,11 @@ const generation = 'fixture-generation';
 let learnSnapshots = false, activeGeneration = generation, stalePublication = false;
 const publishedFiles = new Map(), publishedEntries = new Map();
 const hash = 'a'.repeat(64);
-const stamp = () => ({schema:1,generation,created_at:Math.floor(Date.now()/1000)});
+const schema = 7; // The descriptor of the page and its files carry one number. Any number will do.
+let fileSchema = schema;
+const stamp = () => ({schema:fileSchema,generation,created_at:Math.floor(Date.now()/1000)});
 const regions = (query = '') => ({
+ wall: '',
  filters: '<form data-lle-filters><label>Group<select name="by"><option value="">Nominations</option><option value="company">Company</option><option value="person">Person</option></select></label><button>Apply</button></form>',
  chips: '<p>Complete filters</p>', debrief: '<p>Linked film and nominee context</p>',
  status: '<p id="lle-status">125 records — '+query+'</p>',
@@ -31,9 +34,9 @@ const publish = query => {
  const snapshotUrl = write({...data,snapshot});
  const entries = publishedEntries.get(activeGeneration) || {};
  entries[data.url] = {url:snapshotUrl,created_at:snapshot.created_at};publishedEntries.set(activeGeneration,entries);
- return {...data,snapshot_url:snapshotUrl,snapshot_manifest:{generation:activeGeneration,url:write({...envelope,entries:{...entries}}),max_age:300}};
+ return {...data,snapshot_url:snapshotUrl,snapshot_manifest:{schema,generation:activeGeneration,url:write({...envelope,entries:{...entries}}),max_age:300}};
 };
-const root = () => `<div data-lle-root data-lle-base="${origin}/oscars/explore/" data-lle-search="${origin}/search" data-lle-snapshot='${JSON.stringify({generation,url:origin+(learnSnapshots?'/learn/expired-manifest.json':'/snap/manifest.json'),max_age:300})}'><form data-lle-search-form><label for="lle-q">Search</label><input id="lle-q" role="combobox" aria-controls="lle-suggest" aria-expanded="false"><ul id="lle-suggest" hidden></ul><button>Search</button></form>${Object.entries(regions()).map(([name,html])=>`<div data-lle-region="${name}">${html}</div>`).join('')}</div>`;
+const root = () => `<div data-lle-root data-lle-base="${origin}/oscars/explore/" data-lle-search="${origin}/search" data-lle-snapshot='${JSON.stringify({schema,generation,url:origin+(learnSnapshots?'/learn/expired-manifest.json':'/snap/manifest.json'),max_age:300})}'><form data-lle-search-form><label for="lle-q">Search</label><input id="lle-q" role="combobox" aria-controls="lle-suggest" aria-expanded="false"><ul id="lle-suggest" hidden></ul><button>Search</button></form>${Object.entries(regions()).map(([name,html])=>`<div data-lle-region="${name}">${html}</div>`).join('')}</div>`;
 const server = http.createServer((req,res)=>{
  const url = new URL(req.url,origin); requests.push(url.pathname+url.search);
  const json = data => {res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};
@@ -89,6 +92,11 @@ const server = http.createServer((req,res)=>{
   await page.waitForTimeout(75);invalidStatic=true;requests=[];
   await page.locator('a[href$="winner=1"]').click();await page.waitForURL('**/?winner=1');
   check(requests.filter(u=>u.includes('fragment=1')).length,1,'Retired static generations fall back without losing content');
+  await page.evaluate(html=>{window.dispatchEvent(new CustomEvent('lunara:page:teardown',{detail:{root:document.querySelector('#main')}}));history.replaceState({},'','/oscars/explore/');document.querySelector('#main').innerHTML=html;window.dispatchEvent(new CustomEvent('lunara:page:mount',{detail:{root:document.querySelector('#main')}}));},root());
+  await page.waitForTimeout(75);invalidStatic=false;fileSchema=schema-1;requests=[];
+  await page.locator('a[href$="winner=1"]').click();await page.waitForURL('**/?winner=1');
+  check(requests.filter(u=>u.includes('fragment=1')).length,1,'Files of an older release are never used');
+  fileSchema=schema;
   hold=true;requests=[];
   await page.locator('a[href$="pg=5"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-lle-region=results]').getAttribute('aria-busy')==='true');

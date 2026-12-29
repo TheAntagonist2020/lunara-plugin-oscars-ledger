@@ -41,6 +41,8 @@ function apply_filters($hook, $value, ...$args) { return $hook === 'aat_force_en
 function wp_enqueue_style($handle, $url = '', $deps = array(), $version = '') { $GLOBALS['styles'][$handle] = $deps; }
 function wp_dequeue_style($handle) { unset($GLOBALS['styles'][$handle]); }
 class AAT_Ceremony_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-ceremony'); } }
+class AAT_Ceremonies_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-ceremonies'); } }
+class AAT_About_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-about'); } }
 function wp_enqueue_script($handle, $url = '', $deps = array(), $version = '', $footer = false) { $GLOBALS['scripts'][$handle] = $deps; }
 function wp_localize_script($handle, $name, $data) { $GLOBALS['localized'][] = $handle; }
 function admin_url($path) { return 'https://example.test/wp-admin/' . $path; }
@@ -75,7 +77,7 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     $GLOBALS['theme_deps'] = null;
     $_GET = $get;
     $GLOBALS['plugin']->enqueue_scripts();
-    foreach (array('aat-styles', 'aat-hub-styles', 'aat-hub-polish', 'aat-ledger-ceremony', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
+    foreach (array('aat-styles', 'aat-hub-styles', 'aat-hub-polish', 'aat-ledger-ceremony', 'aat-ledger-ceremonies', 'aat-ledger-about', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
         $exists = isset($GLOBALS['styles'][$handle]) || isset($GLOBALS['scripts'][$handle]);
         verify($exists === in_array($handle, $expected, true), "$name: wrong asset presence for $handle");
     }
@@ -109,7 +111,11 @@ run_route('assigned portal', '', array('template'=>'page-oscars.php'), array('vi
 foreach (array('title', 'name', 'company') as $entity) {
     run_route("$entity ignores table query", '', array('aat_entity'=>$entity,'aat_entity_id'=>'record'), array('view'=>'table'), $profile);
 }
-foreach (array('category', 'categories', 'ceremonies', 'about') as $hub_route) {
+// The list of ceremonies and the about page have a sheet of their own, and no table.
+foreach (array('ceremonies', 'about') as $hub_route) {
+    foreach (array(array(), array('view'=>'table')) as $query) run_route("$hub_route " . json_encode($query), '', array('aat_hub'=>$hub_route), $query, array("aat-ledger-$hub_route"));
+}
+foreach (array('category', 'categories') as $hub_route) {
     run_route("$hub_route landing", '', array('aat_hub'=>$hub_route), array(), $hub);
     run_route("$hub_route query", '', array('aat_hub'=>$hub_route), array('view'=>'table'), $hub_route === 'category' ? $hub_table : $hub);
 }

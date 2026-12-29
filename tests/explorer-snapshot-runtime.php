@@ -66,7 +66,7 @@ try {
     AAT_Explorer_Store::init();
     $gen = AAT_Explorer_Store::generation();
     check(strlen($gen) === 24, 'A valid current dataset has a generation fence.');
-    $payload = array('url' => AAT_Explorer::base_url(), 'title' => 'Oscar Ledger', 'regions' => array_fill_keys(array('filters', 'chips', 'debrief', 'status', 'results', 'pager'), '<p>Complete &amp; escaped records</p>'));
+    $payload = array('url' => AAT_Explorer::base_url(), 'title' => 'Oscar Ledger', 'regions' => array_fill_keys(array('wall', 'filters', 'chips', 'debrief', 'status', 'results', 'pager'), '<p>Complete &amp; escaped records</p>'));
     $url = AAT_Explorer_Store::publish($payload, $gen, true);
     check(strpos($url, $GLOBALS['upload']['baseurl'] . '/lunara-ledger/explorer/') === 0, 'Custom uploads and public CDN URL are honored.');
     $json = json_decode(file_get_contents(local_file($url)), true);
@@ -75,6 +75,8 @@ try {
     $pointer = get_option(AAT_Explorer_Store::POINTER);
     $manifest = json_decode(file_get_contents(local_file($pointer['url'])), true);
     check($manifest['entries'][$payload['url']]['url'] === $url, 'Only a fully written snapshot is advertised.');
+    $told = AAT_Explorer_Store::descriptor($gen);
+    check($told['schema'] === $manifest['schema'] && $told['schema'] === $json['snapshot']['schema'], 'The page names the schema of its files, so a browser can use them.');
     check(AAT_Explorer_Store::publish($payload, $gen, true) === $url, 'Unchanged fresh content reuses its immutable URL.');
     check(count(glob(dirname(local_file($url)) . '/*.tmp')) === 0, 'Publication leaves no partial files.');
     check(AAT_Explorer_Store::publish($payload, $gen, false) === '' && get_option(AAT_Explorer_Store::POINTER) === $pointer, 'Failed/empty-data renders never replace a good manifest.');

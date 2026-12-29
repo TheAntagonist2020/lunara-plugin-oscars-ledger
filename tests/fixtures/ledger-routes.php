@@ -4,13 +4,12 @@
  *
  * Run: php tests/fixtures/ledger-routes.php <route> [variant] [full]
  *
- *   ceremonies | categories | about     templates/hub-page.php index routes
+ *   categories                          templates/hub-page.php, the index of the categories
  *   category premium|generic [full]     hub-page.php for best-picture or sound; "full" sets ?history=full
  *   title poster|noposter|nominee|unofficial  templates/entity-page.php; "nominee" has no poster, but a nominee with a
  *                                       portrait; "unofficial" has a win, a nomination and a write-in
  *   name portrait|noportrait|unofficial templates/entity-page.php; "unofficial" was only considered
  *   company                             templates/entity-page.php
- *   explorer                            tests/fixtures/editorial-surfaces.php explorer, unchanged
  *   stylesheets hub|entity|landing|table   prints the plugin stylesheets that route kind loads, in cascade
  *                                        order, from the production route_stylesheets() (2.8.29)
  *
@@ -22,14 +21,6 @@
 $route = (string) ($argv[1] ?? '');
 $variant = (string) ($argv[2] ?? '');
 $full = in_array('full', array_slice($argv, 2), true);
-
-if ($route === 'explorer') {
-    // A child process: this file's stubs are declared at compile time and would collide with the explorer runtime's own.
-    $process = proc_open(array(PHP_BINARY, __DIR__ . '/editorial-surfaces.php', 'explorer'), array(1 => array('pipe', 'w'), 2 => STDERR), $pipes, null, null, array('bypass_shell' => true));
-    echo stream_get_contents($pipes[1]);
-    fclose($pipes[1]);
-    exit(proc_close($process));
-}
 
 set_error_handler(function ($severity, $message, $file, $line) {
     throw new RuntimeException("$message at $file:$line");
@@ -229,9 +220,6 @@ class Ledger_Routes_WPDB {
     }
     public function get_results($sql, $output = ARRAY_A) {
         $ledger = $GLOBALS['ledger'];
-        if (strpos($sql, 'GROUP BY ceremony, film, film_id') !== false) { return $ledger['index_top_titles']; }
-        if (strpos($sql, 'GROUP BY ceremony ORDER BY ceremony DESC') !== false) { return $ledger['index_ceremonies']; }
-        if (strpos($sql, "canonical_category = 'BEST PICTURE'") !== false) { return $ledger['index_best_pictures']; }
         if (strpos($sql, 'GROUP BY canonical_category ORDER BY MIN(class)') !== false) { return $ledger['index_categories']; }
         if (strpos($sql, 'latest_ceremony') !== false) { return $ledger['index_latest_winners']; }
         throw new RuntimeException('Unexpected query: ' . $sql);
@@ -510,18 +498,6 @@ foreach ($ledger['category_ceremonies'] as $category => $ceremonies) {
 }
 
 // ---- Index rows the hub template reads through $wpdb --------------------------------
-$ledger['index_ceremonies'] = array();
-$ledger['index_best_pictures'] = array();
-$ledger['index_top_titles'] = array();
-foreach (array(98, 97, 96, 95, 94, 90, 80, 70, 60, 50, 40, 30, 20, 10, 6, 2, 1) as $ceremony) {
-    $ledger['index_ceremonies'][] = array('ceremony' => (string) $ceremony, 'year_label' => ledger_year($ceremony), 'nominations' => (string) (12 + $ceremony % 7 * 5), 'wins' => (string) (3 + $ceremony % 5 * 4), 'categories' => (string) (3 + $ceremony % 5 * 4));
-    $tt = $ceremony === 1 ? 'tt0001001' : ledger_tt($ceremony, 0);
-    $ledger['index_best_pictures'][] = array('ceremony' => (string) $ceremony, 'film' => ledger_title($tt)['title'], 'film_id' => $tt);
-    // Most-awarded title per ceremony: the 1st and the 10th have no title with two wins.
-    $top = $ceremony === 1 || $ceremony === 10 ? 1 : 2 + $ceremony % 4;
-    $ledger['index_top_titles'][] = array('ceremony' => (string) $ceremony, 'film' => ledger_title($tt)['title'], 'film_id' => $tt, 'wins' => (string) $top);
-    $ledger['index_top_titles'][] = array('ceremony' => (string) $ceremony, 'film' => ledger_title(ledger_tt($ceremony, 2))['title'], 'film_id' => ledger_tt($ceremony, 2), 'wins' => '1');
-}
 $ledger['index_categories'] = array();
 $ledger['index_latest_winners'] = array();
 $slot = 0;
@@ -615,7 +591,7 @@ foreach (array(
     'get_entity_url', 'build_entity_url_from_id', 'build_imdb_url', 'infer_entity_type_from_id',
     'is_title_entity_id', 'is_imdb_name_entity_id', 'is_local_name_entity_id', 'is_name_entity_id', 'is_company_entity_id',
     'get_entity_rows', 'get_card_backdrop_image_url', 'get_title_visual_package', 'get_person_visual_package',
-    'get_route_context', 'is_entity_request', 'is_hub_request', 'route_stylesheets',
+    'get_route_context', 'is_entity_request', 'is_hub_request', 'get_hub_page_note', 'route_stylesheets',
     // 2.8.28: the picture builders are production code, so a route renders the srcset, sizes and loading the live site prints.
     'get_poster_img_html_for_title', 'add_poster_srcset_widths', 'image_cdn_callback', 'poster_sizes_for', 'get_attachment_crop_srcset', 'get_attachment_img_html',
     'get_review_score_display',
@@ -775,7 +751,7 @@ if ($route === 'stylesheets') {
 }
 $_GET = array();
 switch ($route) {
-    case 'ceremonies': case 'categories': case 'about':
+    case 'categories':
         $GLOBALS['query'] = array('aat_hub' => $route, 'aat_hub_id' => '');
         $template = 'hub-page.php';
         break;
@@ -808,7 +784,7 @@ switch ($route) {
         $template = 'table-display.php';
         break;
     default:
-        fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <ceremonies|categories|about|category|title|name|company|explorer> [variant] [full]\n");
+        fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <categories|category|title|name|company> [variant] [full]\n");
         exit(2);
 }
 require $root . '/includes/class-aat-read-api.php';

@@ -36,6 +36,7 @@ class Academy_Awards_Table {
     public static function get_instance() { static $instance; return $instance ??= new self(); }
     public function get_dataset_stamp() { return get_option('aat_dataset_stamp', 'fixture00000'); }
     public function get_label_rules_state() { return 'l2'; }
+    public function get_hub_page_note($hub) { return ''; }
     public function get_entity_base_slug() { return 'oscars'; }
     public function get_entity_base_url() { return defined('AAT_TEST_BASE') ? AAT_TEST_BASE : 'https://example.test/oscars/'; }
     public function get_ceremony_url($n) { return $this->get_entity_base_url() . 'ceremony/' . (int) $n . '/'; }
@@ -57,6 +58,8 @@ class Academy_Awards_Table {
     }
     public function get_database_url() { return $this->get_entity_base_url(); }
     public function get_ceremonies_index_url() { return $this->get_entity_base_url() . 'ceremonies/'; }
+    public function get_categories_index_url() { return $this->get_entity_base_url() . 'categories/'; }
+    public function get_about_url() { return $this->get_entity_base_url() . 'about/'; }
     public function get_route_context() { return array('kind' => 'ceremony', 'id' => (int) get_query_var('aat_hub_id')); }
     public function get_review_ids_for_title_id($id, $limit = 5) { return isset(self::$reviews[$id]) ? array(self::$reviews[$id]) : array(); }
     public function get_approved_ceremony_writeup($n) { return self::$guides[(int) $n] ?? array(); }
@@ -84,6 +87,7 @@ class Academy_Awards_Table {
     $pdo = new PDO('sqlite::memory:');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->sqliteCreateFunction('CONCAT', function (...$parts) { return implode('', $parts); });
+    $pdo->sqliteCreateFunction('FLOOR', function ($number) { return (int) floor((float) $number); }, 1);
     $pdo->exec('
         CREATE TABLE wp_academy_awards (id INTEGER PRIMARY KEY, ceremony INTEGER, year TEXT, class TEXT, canonical_category TEXT, category TEXT, film TEXT, film_id TEXT, name TEXT, nominees TEXT, nominee_ids TEXT, winner INTEGER, detail TEXT, note TEXT, citation TEXT);
         CREATE TABLE wp_aat_ceremonies (ceremony INTEGER PRIMARY KEY, year_label TEXT, ceremony_label TEXT, sort_year INTEGER);
@@ -157,7 +161,17 @@ class Academy_Awards_Table {
         $stats->execute(array($entity_id, $info['type'], $info['label'], $info['noms'], $info['wins'], count($info['years']), min(array_keys($info['years'])), max(array_keys($info['years']))));
     }
     $pdo->commit();
+    $pdo->exec('
+        CREATE TABLE wp_aat_category_stats AS SELECT category_slug, SUM(official) AS nominations, SUM(winner) AS wins, MIN(ceremony) AS first_ceremony, MAX(ceremony) AS last_ceremony FROM wp_aat_award_facts GROUP BY category_slug;
+        CREATE INDEX nominee_entity ON wp_aat_award_nominees (entity_id, source_award_id);
+        CREATE INDEX nominee_award ON wp_aat_award_nominees (source_award_id);
+        CREATE INDEX fact_film ON wp_aat_award_facts (film_entity_id);
+        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_type TEXT, post_status TEXT, post_title TEXT, post_mime_type TEXT, post_date TEXT);
+        CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
+    ');
     $GLOBALS['wpdb'] = new AAT_SQLite_WPDB($pdo);
+    $GLOBALS['wpdb']->posts = 'wp_posts'; // An empty media library.
+    $GLOBALS['wpdb']->postmeta = 'wp_postmeta';
 })();
 
 /** The weeks before a night: the last ceremony once more as the next one, with nominees and without a winner. Returns its number. */

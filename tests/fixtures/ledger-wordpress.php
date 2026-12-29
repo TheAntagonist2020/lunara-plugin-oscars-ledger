@@ -12,7 +12,8 @@ $GLOBALS['options'] = array();
 $GLOBALS['object_cache'] = array();
 $GLOBALS['hooks'] = array();
 $GLOBALS['query_vars'] = array();
-$GLOBALS['enqueued'] = array();
+$GLOBALS['enqueued'] = array(); // Handle => address, and the addresses of all files.
+$GLOBALS['files'] = array();
 
 function add_action($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
 function add_filter($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
@@ -41,9 +42,9 @@ function esc_url_raw($url) { return (string) $url; }
 function number_format_i18n($number, $decimals = 0) { return number_format((float) $number, (int) $decimals); }
 function home_url($path = '') { return 'https://example.test' . $path; }
 function rest_url($path = '') { return 'https://example.test/wp-json/' . ltrim((string) $path, '/'); }
-function add_query_arg($args, $value = '', $url = '') { // As in WordPress: a list and an address, or a name, its value and an address.
+function add_query_arg($args, $value = '', $url = '') { // As in WordPress: a list and an address, or a name, its value and an address. It does not encode a value.
     list($list, $url) = is_array($args) ? array($args, (string) $value) : array(array($args => $value), $url);
-    return $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query($list);
+    return $url . (strpos($url, '?') === false ? '?' : '&') . implode('&', array_map(function ($name, $one) { return $name . '=' . $one; }, array_keys($list), $list));
 }
 function trailingslashit($text) { return rtrim((string) $text, '/') . '/'; }
 function get_query_var($name, $default = '') { return $GLOBALS['query_vars'][$name] ?? $default; }
@@ -51,8 +52,8 @@ function get_bloginfo($show = '') { return 'Lunara Film'; }
 function status_header($code) { $GLOBALS['status'] = $code; }
 function is_admin() { return false; }
 function wp_doing_cron() { return !empty($GLOBALS['cron']); }
-function wp_enqueue_style($handle, $src = '', $deps = array(), $version = false) { $GLOBALS['enqueued'][$handle] = $src; }
-function wp_enqueue_script($handle, $src = '', $deps = array(), $version = false, $footer = false) { $GLOBALS['enqueued'][$handle] = $src; }
+function wp_enqueue_style($handle, $src = '', $deps = array(), $version = false) { $GLOBALS['enqueued'][$handle] = $src; $GLOBALS['files'][] = $src; }
+function wp_enqueue_script($handle, $src = '', $deps = array(), $version = false, $footer = false) { $GLOBALS['enqueued'][$handle] = $src; $GLOBALS['files'][] = $src; }
 function wp_script_add_data($handle, $key, $value) { return true; }
 function add_rewrite_rule($regex, $query, $after = 'bottom') { $GLOBALS['rewrites'][$regex] = $query; }
 function flush_rewrite_rules($hard = true) { $GLOBALS['flushes'] = ($GLOBALS['flushes'] ?? 0) + 1; }
@@ -60,6 +61,13 @@ function register_rest_route($namespace, $route, $args) { $GLOBALS['rest'][$name
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function rest_ensure_response($data) { return new WP_REST_Response($data); }
 function wp_get_attachment_image_url($id, $size) { return $GLOBALS['attachments'][$id] ?? ($id > 0 ? 'https://example.test/media/' . (int) $id . '.jpg' : false); }
+function wp_get_attachment_image($id, $size, $icon, $attributes) {
+    $html = '<img src="' . esc_attr(wp_get_attachment_image_url($id, $size)) . '" width="200" height="300"';
+    foreach ($attributes as $name => $value) {
+        $html .= ' ' . $name . '="' . esc_attr($value) . '"';
+    }
+    return $html . '>';
+}
 function wp_attachment_is_image($id) { return $id > 0; }
 function remove_accents($text) { return strtr((string) $text, array('À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Å' => 'A', 'Ä' => 'A', 'Ç' => 'C', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ö' => 'O', 'Ø' => 'O', 'Ü' => 'U', 'Š' => 'S', 'Ž' => 'Z', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'å' => 'a', 'ä' => 'a', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'í' => 'i', 'ñ' => 'n', 'ó' => 'o', 'ô' => 'o', 'ö' => 'o', 'ø' => 'o', 'ü' => 'u', 'š' => 's', 'ž' => 'z')); }
 function get_permalink($id) { return 'https://example.test/reviews/' . (int) $id . '/'; }

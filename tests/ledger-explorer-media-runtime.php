@@ -1,16 +1,17 @@
 <?php
 /**
- * Oscar Ledger Explorer artwork (2.8.4): every row, group and Debrief carries
- * a poster or a portrait, or no box at all, and the page credits Lunara alone.
+ * Oscar Ledger Explorer artwork (2.8.4): every row and group carries a poster
+ * or a portrait, or no box at all, and the code names no third party.
  *
  * Run: php tests/ledger-explorer-media-runtime.php
  *
  * WordPress and the plugin are stubbed: a small poster table, two portraits
  * (one in the media library, one cached from TMDB) and nothing else. The real
- * AAT_Ledger_Media and AAT_Explorer render rows, groups and a Debrief.
+ * AAT_Ledger_Media and AAT_Explorer render rows and groups.
  */
 
 define('ABSPATH', __DIR__ . '/');
+define('ARRAY_A', 'ARRAY_A');
 
 $root = dirname(__DIR__);
 $failures = array();
@@ -38,6 +39,15 @@ function number_format_i18n($n) { return number_format((float) $n); }
 function _n($single, $plural, $n) { return (int) $n === 1 ? $single : $plural; }
 function add_query_arg($args, $url) { return $url . '?' . http_build_query($args); }
 
+/** The media library: one portrait that names its person. */
+$wpdb = new class {
+    public $posts = 'wp_posts';
+    public $postmeta = 'wp_postmeta';
+    public function get_results($sql, $output) {
+        return array(array('id' => '201', 'title' => 'Person One', 'file' => '2025/01/person-one.jpg', 'person' => 'nm0000001', 'alt' => ''));
+    }
+};
+
 class Academy_Awards_Table {
     private static $instance;
     public static function get_instance() { return self::$instance ?: (self::$instance = new self()); }
@@ -46,9 +56,6 @@ class Academy_Awards_Table {
         return $tt === 'tt0000003' ? array('poster_full' => 'https://image.tmdb.org/t/p/w780/three.jpg') : array();
     }
     public function get_person_visual_package($nm, $size, $allow_remote) {
-        if ($nm === 'nm0000001') {
-            return array('portrait_attachment_id' => 201, 'portrait_url' => 'https://example.test/uploads/201.jpg', 'visual_source' => 'local-media-library');
-        }
         if ($nm === 'nm0000002') {
             return array('portrait_attachment_id' => 0, 'portrait_url' => 'https://image.tmdb.org/t/p/w500/two.jpg', 'visual_source' => 'tmdb-person-profile');
         }
@@ -56,6 +63,7 @@ class Academy_Awards_Table {
     }
     public function build_entity_url_from_id($id) { return 'https://example.test/oscars/' . (strpos($id, 'tt') === 0 ? 'title' : 'name') . '/' . $id . '/'; }
     public function get_entity_base_url() { return 'https://example.test/oscars/'; }
+    public function get_attachment_crop_srcset($id, $width, $height, $widths, $fallback) { $url = wp_get_attachment_image_url($id, 'full'); return array('src' => $url, 'srcset' => $url . ' ' . $fallback . 'w'); }
 }
 
 require $root . '/includes/class-aat-ledger-media.php';
@@ -89,22 +97,28 @@ $check(AAT_Ledger_Media::for_id('nm0000001')['attachment'] === 201 && AAT_Ledger
 $check(AAT_Ledger_Media::for_id('nm0000002')['url'] === 'https://image.tmdb.org/t/p/w185/two.jpg', 'A cached TMDB portrait is used at thumbnail size.');
 $check(AAT_Ledger_Media::for_id('tt0000009') === array() && AAT_Ledger_Media::for_id('co0000001') === array(), 'No artwork, and companies, resolve to nothing.');
 
+/** One card of the list, as render_cards() draws it. */
+$card = function ($record, $focus = array()) use ($call) {
+    list($media, $id) = $call('record_media', $record, $call('film_led', $record), $focus);
+    return $call('render_record', $record, $focus, 'year', $media, $id);
+};
+
 // Rows: a one-person award shows the portrait, a film award the poster.
-$acting = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001'))), true), array());
+$acting = $card($record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001'))), true));
 $check(strpos($acting, 'lle-media lle-media--row is-portrait') !== false && strpos($acting, '201-300.jpg') !== false, 'An acting row shows the nominee portrait.');
 $check(strpos($acting, 'tabindex="-1" aria-hidden="true"') !== false && strpos($acting, 'alt=""') !== false, 'Row artwork is decorative and out of the tab order.');
 $check(strpos($acting, '/oscars/name/nm0000001/') !== false, 'Row artwork links to the person it shows.');
-$picture = $call('render_record', $record('Title', array($slot('Film Two', array('tt0000002'))), array($slot('Producer One', array('nm0000001')))), array());
+$picture = $card($record('Title', array($slot('Film Two', array('tt0000002'))), array($slot('Producer One', array('nm0000001')))));
 $check(strpos($picture, 'is-poster') !== false && strpos($picture, '102-300.jpg') !== false, 'A film award shows the film poster.');
-$team = $call('render_record', $record('Writing', array($slot('Film Two', array('tt0000002'))), array($slot('Writer A', array('nm0000001')), $slot('Writer B', array('nm0000002')))), array());
+$team = $card($record('Writing', array($slot('Film Two', array('tt0000002'))), array($slot('Writer A', array('nm0000001')), $slot('Writer B', array('nm0000002')))));
 $check(strpos($team, '102-300.jpg') !== false, 'A team award shows the film poster.');
-$fallback = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person Nine', array('nm0000009')))), array());
+$fallback = $card($record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person Nine', array('nm0000009')))));
 $check(strpos($fallback, '101-300.jpg') !== false, 'A person with no portrait falls back to the film poster.');
-$other = $call('render_record', $record('Title', array($slot('Film Nine', array('tt0000009'))), array($slot('Person Nine', array('nm0000009')))), array());
+$other = $card($record('Title', array($slot('Film Nine', array('tt0000009'))), array($slot('Person Nine', array('nm0000009')))));
 $check(strpos($other, 'lle-media') === false && strpos($other, 'Film Nine') !== false, 'A film without a poster never shows the one of another film.');
-$focused = $call('render_record', $record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001')))), array('nm0000001'));
+$focused = $card($record('Acting', array($slot('Film One', array('tt0000001'))), array($slot('Person One', array('nm0000001')))), array('nm0000001'));
 $check(strpos($focused, '101-300.jpg') !== false, 'On a person\'s own list the row shows their film.');
-$plate = $call('render_record', $record('SciTech', array(), array($slot('Industrial Light & Magic', array()))), array());
+$plate = $card($record('SciTech', array(), array($slot('Industrial Light & Magic', array()))));
 $check(strpos($plate, 'lle-media') === false && strpos($plate, 'Industrial Light &amp; Magic') !== false, 'A row with no artwork has its words and no box.');
 
 // Groups: the box stands only where a picture is.
@@ -116,16 +130,11 @@ $list = array('page' => 1, 'items' => array(
 $groups = $call('render_groups', $state, $list);
 $check(substr_count($groups, 'lle-media lle-media--group') === 1 && strpos($groups, '102-300.jpg') !== false, 'A ceremony shows its lead poster, and without one there is no box.');
 
-// The Debrief and the footer.
-$debrief = $call('render_debrief', array('id' => 'nm0000002', 'kind' => 'person', 'name' => 'Person Two', 'nominations' => 3, 'wins' => 1, 'ceremonies' => 2, 'url' => 'https://example.test/p/', 'imdb_url' => 'https://www.imdb.com/name/nm0000002/'), $state);
-$check(strpos($debrief, 'lle-media--debrief is-portrait') !== false && strpos($debrief, 'w185/two.jpg') !== false, 'A person Debrief shows the portrait.');
-
 $explorer = file_get_contents($root . '/includes/class-aat-explorer.php');
 $api = file_get_contents($root . '/includes/class-aat-read-api.php');
 foreach (array('DLu', 'oscar_data', 'BSD') as $name) {
     $check(stripos($explorer, $name) === false && stripos($api, $name) === false, "The Explorer and its API name no third party ({$name}).");
 }
-$check(strpos($explorer, 'compiled and fact-checked by Lunara Film') !== false, 'The Explorer footer credits Lunara Film.');
 
 if (!empty($failures)) {
     fwrite(STDERR, "Ledger Explorer media runtime failed:\n- " . implode("\n- ", $failures) . "\n");

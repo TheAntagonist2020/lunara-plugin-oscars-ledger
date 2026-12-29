@@ -44,7 +44,7 @@ final class AAT_Read_API {
     // and the first Explorer visit after it took about 8s.
     const RESPONSE_SCHEMA = 5;
     const PER_PAGE_DEFAULT = 25;
-    const PER_PAGE_MAX = 50;
+    const PER_PAGE_MAX = 100; // As the REST API of WordPress. The wall of the explorer has so many pictures.
     const MAX_ENTITIES = 4;
     const ID_PATTERN = '/^(tt|nm|co)\d{6,10}$/';
     /** The columns serialize_records() reads, over from_sql(). */
@@ -589,13 +589,15 @@ final class AAT_Read_API {
             ? $sort_param
             : (in_array($filters['preset'], array('most-nominated-people', 'unwon'), true) ? 'nominations' : 'wins');
         $paging = self::parse_paging($request);
+        $only = self::param($request, 'only'); // 'total' is the number of groups without the groups, 'items' the other way round.
+        if (!in_array($only, array('', 'total', 'items'), true)) {
+            return self::invalid('only', 'Use only=total or only=items.');
+        }
 
-        $data = self::cached(array('groups', $by, $filters, $paging, $effective_sort), false, function () use ($filters, $by, $paging, $effective_sort) {
+        $data = self::cached(array('groups', $by, $filters, $only === 'total' ? array() : $paging, $effective_sort, $only), false, function () use ($filters, $by, $paging, $effective_sort, $only) {
             $from = self::from_sql();
             $plugin = self::plugin();
             list($where, $params) = self::where($filters, array(), true);
-            $limit = array($paging['per_page'], ($paging['page'] - 1) * $paging['per_page']);
-            $count_distinct = 'COUNT(DISTINCT CASE WHEN f.official = 1 THEN f.source_award_id END) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w';
             $having = '';
             if ($filters['preset'] === 'unwon' && !in_array($by, array('person', 'company'), true)) {
                 $stats_table = self::table('aat_entity_stats');
@@ -605,46 +607,54 @@ final class AAT_Read_API {
             } elseif ($filters['preset'] === 'most-nominated-people') {
                 $where .= ' AND f.official = 1';
             }
-            $entity_order = $effective_sort === 'nominations'
-                ? 'n DESC, w DESC, e.label ASC'
-                : 'w DESC, n DESC, e.label ASC';
 
+            // What makes a group, its name, and the order of the list.
+            $grouped = $from;
+            $grouped_params = $params;
+            $order = $effective_sort === 'nominations' ? 'n DESC, w DESC, e.label ASC' : 'w DESC, n DESC, e.label ASC';
             if ($by === 'ceremony') {
-                $total_sql = $having !== ''
-                    ? "SELECT COUNT(*) FROM (SELECT f.ceremony $from WHERE $where GROUP BY f.ceremony$having) AS aat_group_totals"
-                    : "SELECT COUNT(DISTINCT f.ceremony) $from WHERE $where";
-                $total = self::get_var($total_sql, $params);
-                $rows = self::get_results("SELECT f.ceremony AS k, ce.year_label AS year_label, $count_distinct $from WHERE $where GROUP BY f.ceremony, ce.year_label$having ORDER BY f.ceremony DESC LIMIT %d OFFSET %d", array_merge($params, $limit));
+                $key = 'f.ceremony';
+                $name = 'ce.year_label';
+                $order = 'f.ceremony DESC';
             } elseif ($by === 'category') {
-                $total_sql = $having !== ''
-                    ? "SELECT COUNT(*) FROM (SELECT f.category_slug $from WHERE $where GROUP BY f.category_slug$having) AS aat_group_totals"
-                    : "SELECT COUNT(DISTINCT f.category_slug) $from WHERE $where";
-                $total = self::get_var($total_sql, $params);
-                $rows = self::get_results("SELECT f.category_slug AS k, c.canonical_category AS canonical, $count_distinct $from WHERE $where GROUP BY f.category_slug, c.canonical_category$having ORDER BY n DESC, f.category_slug ASC LIMIT %d OFFSET %d", array_merge($params, $limit));
+                $key = 'f.category_slug';
+                $name = 'c.canonical_category';
+                $order = 'n DESC, f.category_slug ASC';
             } elseif ($by === 'film') {
+                $key = 'f.film_entity_id';
+                $name = 'e.label';
                 $where .= " AND f.film_entity_id <> ''";
-                $total_sql = $having !== ''
-                    ? "SELECT COUNT(*) FROM (SELECT f.film_entity_id $from WHERE $where GROUP BY f.film_entity_id$having) AS aat_group_totals"
-                    : "SELECT COUNT(DISTINCT f.film_entity_id) $from WHERE $where";
-                $total = self::get_var($total_sql, $params);
-                $rows = self::get_results("SELECT f.film_entity_id AS k, e.label AS label, $count_distinct $from LEFT JOIN " . self::table('aat_entities') . " e ON e.entity_id = f.film_entity_id WHERE $where GROUP BY f.film_entity_id, e.label$having ORDER BY $entity_order LIMIT %d OFFSET %d", array_merge($params, $limit));
             } else {
-                $type = $by === 'person' ? 'name' : 'company';
-                $join = ' INNER JOIN ' . self::table('aat_award_nominees') . ' g ON g.source_award_id = f.source_award_id AND g.entity_type = %s';
+                $key = 'g.entity_id';
+                $name = 'e.label';
+                $grouped .= ' INNER JOIN ' . self::table('aat_award_nominees') . ' g ON g.source_award_id = f.source_award_id AND g.entity_type = %s';
+                array_unshift($grouped_params, $by === 'person' ? 'name' : 'company');
                 if ($filters['preset'] === 'unwon') {
                     $stats_table = self::table('aat_entity_stats');
                     $where .= " AND EXISTS (SELECT 1 FROM $stats_table es WHERE es.entity_id = g.entity_id AND es.nominations > 0 AND es.wins = 0)";
                 }
-                $join_params = array_merge(array($type), $params);
-                $total_sql = $having !== ''
-                    ? "SELECT COUNT(*) FROM (SELECT g.entity_id $from $join WHERE $where GROUP BY g.entity_id$having) AS aat_group_totals"
-                    : "SELECT COUNT(DISTINCT g.entity_id) $from $join WHERE $where";
-                $total = self::get_var($total_sql, $join_params);
-                $rows = self::get_results("SELECT g.entity_id AS k, e.label AS label, $count_distinct $from $join LEFT JOIN " . self::table('aat_entities') . " e ON e.entity_id = g.entity_id WHERE $where GROUP BY g.entity_id, e.label$having ORDER BY $entity_order LIMIT %d OFFSET %d", array_merge($join_params, $limit));
             }
 
-            if ($total === null || !is_array($rows)) {
-                return self::unavailable();
+            $rows = array();
+            $before = ($paging['page'] - 1) * $paging['per_page'];
+            if ($only !== 'total') {
+                $named = $name === 'e.label' ? $grouped . ' LEFT JOIN ' . self::table('aat_entities') . " e ON e.entity_id = $key" : $grouped;
+                $counts = 'COUNT(DISTINCT CASE WHEN f.official = 1 THEN f.source_award_id END) AS n, COUNT(DISTINCT CASE WHEN f.winner = 1 THEN f.source_award_id END) AS w';
+                $rows = self::get_results("SELECT $key AS k, $name AS name, $counts $named WHERE $where GROUP BY $key, $name$having ORDER BY $order LIMIT %d OFFSET %d", array_merge($grouped_params, array($paging['per_page'], $before)));
+                if (!is_array($rows)) {
+                    return self::unavailable();
+                }
+            }
+            $total = null;
+            if ($only !== 'total' && count($rows) < $paging['per_page'] && ($rows || $before === 0)) {
+                $total = $before + count($rows); // The list ends on this page, so its length needs no question.
+            } elseif ($only !== 'items') {
+                $total = self::get_var($having !== ''
+                    ? "SELECT COUNT(*) FROM (SELECT $key $grouped WHERE $where GROUP BY $key$having) AS aat_group_totals"
+                    : "SELECT COUNT(DISTINCT $key) $grouped WHERE $where", $grouped_params);
+                if ($total === null) {
+                    return self::unavailable();
+                }
             }
 
             $leads = self::group_leads($by, array_column($rows, 'k'), $from, $where, $params);
@@ -656,24 +666,23 @@ final class AAT_Read_API {
                 }
                 if ($by === 'ceremony') {
                     $n = (int) $row['k'];
-                    $item = array('value' => $n, 'label' => $plugin->ordinal($n), 'year_label' => (string) $row['year_label'], 'url' => $plugin->get_ceremony_url($n)) + $item;
+                    $item = array('value' => $n, 'label' => $plugin->ordinal($n), 'year_label' => (string) $row['name'], 'url' => $plugin->get_ceremony_url($n)) + $item;
                 } elseif ($by === 'category') {
-                    $item = array('value' => (string) $row['k'], 'label' => self::category_name((string) $row['canonical']), 'url' => $plugin->get_category_url((string) $row['canonical'])) + $item;
+                    $item = array('value' => (string) $row['k'], 'label' => self::category_name((string) $row['name']), 'url' => $plugin->get_category_url((string) $row['name'])) + $item;
                 } else {
                     $id = (string) $row['k'];
-                    $item = array('value' => $id, 'label' => (string) $row['label'], 'kind' => $by, 'url' => $plugin->build_entity_url_from_id($id)) + $item;
+                    $item = array('value' => $id, 'label' => (string) $row['name'], 'kind' => $by, 'url' => $plugin->build_entity_url_from_id($id)) + $item;
                 }
                 $items[] = $item;
             }
 
-            $total = (int) $total;
             return array(
                 'by' => $by,
                 'sort' => $effective_sort,
-                'total' => $total,
+                'total' => $total === null ? null : (int) $total,
                 'page' => $paging['page'],
                 'per_page' => $paging['per_page'],
-                'pages' => (int) max(1, ceil($total / $paging['per_page'])),
+                'pages' => $total === null ? null : (int) max(1, ceil($total / $paging['per_page'])),
                 'filters' => self::public_filters($filters),
                 'items' => $items,
             );
@@ -1517,6 +1526,11 @@ final class AAT_Read_API {
             }
         }
         return $value;
+    }
+
+    /** The answer to one of a few fixed questions, kept as a transient until the data changes, so also without an object cache. */
+    public static function keep($parts, $build) {
+        return self::can_cache() && function_exists('get_transient') ? self::cached($parts, true, $build) : call_user_func($build);
     }
 
     private static function respond($data) {
@@ -3333,25 +3347,26 @@ final class AAT_Read_API {
         });
     }
 
+    /** The pairs of "Two at random": famous rivals, films or people, in a fixed order. */
+    const DUELS = array(
+        array('slug' => 'titanic-ben-hur', 'label' => '11-Win Titans', 'ids' => array('tt0120338', 'tt0052618')),
+        array('slug' => 'streep-hepburn', 'label' => 'Acting Royalty', 'ids' => array('nm0000658', 'nm0000031')),
+        array('slug' => 'spielberg-scorsese', 'label' => 'New Hollywood Architects', 'ids' => array('nm0000229', 'nm0000217')),
+        array('slug' => 'oppenheimer-eeaao', 'label' => 'Modern Sweeps', 'ids' => array('tt15398776', 'tt6710474')),
+        array('slug' => 'godfather-godfather2', 'label' => 'Corleone Ledger', 'ids' => array('tt0068646', 'tt0071562')),
+        array('slug' => 'williams-zimmer', 'label' => 'Masters of the Score', 'ids' => array('nm0002354', 'nm0001877')),
+        array('slug' => 'nicholson-day-lewis', 'label' => 'Three-Time Acting Titans', 'ids' => array('nm0000197', 'nm0000358')),
+        array('slug' => 'all-about-eve-la-la-land', 'label' => '14-Nomination Marathon', 'ids' => array('tt0042192', 'tt3783958')),
+        array('slug' => 'nolan-tarantino', 'label' => 'Auteur Showdown', 'ids' => array('nm0634240', 'nm0000233')),
+        array('slug' => 'disney-williams', 'label' => 'All-Time Record Holders', 'ids' => array('nm0000370', 'nm0002354')),
+    );
+
     private static function build_duels_payload() {
         return self::run_guarded_db(function () {
-            $curated = array(
-                array('slug' => 'titanic-ben-hur', 'label' => '11-Win Titans', 'ids' => array('tt0120338', 'tt0052618')),
-                array('slug' => 'streep-hepburn', 'label' => 'Acting Royalty', 'ids' => array('nm0000658', 'nm0000031')),
-                array('slug' => 'spielberg-scorsese', 'label' => 'New Hollywood Architects', 'ids' => array('nm0000229', 'nm0000217')),
-                array('slug' => 'oppenheimer-eeaao', 'label' => 'Modern Sweeps', 'ids' => array('tt15398776', 'tt6710474')),
-                array('slug' => 'godfather-godfather2', 'label' => 'Corleone Ledger', 'ids' => array('tt0068646', 'tt0071562')),
-                array('slug' => 'williams-zimmer', 'label' => 'Masters of the Score', 'ids' => array('nm0002354', 'nm0001877')),
-                array('slug' => 'nicholson-day-lewis', 'label' => 'Three-Time Acting Titans', 'ids' => array('nm0000197', 'nm0000358')),
-                array('slug' => 'all-about-eve-la-la-land', 'label' => '14-Nomination Marathon', 'ids' => array('tt0042192', 'tt3783958')),
-                array('slug' => 'nolan-tarantino', 'label' => 'Auteur Showdown', 'ids' => array('nm0634240', 'nm0000233')),
-                array('slug' => 'disney-williams', 'label' => 'All-Time Record Holders', 'ids' => array('nm0000370', 'nm0002354')),
-            );
-
             $entities_t = self::table('aat_entities');
             $stats_t = self::table('aat_entity_stats');
             $all_ids = array();
-            foreach ($curated as $pair) {
+            foreach (self::DUELS as $pair) {
                 $all_ids[$pair['ids'][0]] = true;
                 $all_ids[$pair['ids'][1]] = true;
             }
@@ -3370,7 +3385,7 @@ final class AAT_Read_API {
 
             $sizes = self::strip_sizes_for_slot('home-strip');
             $duels = array();
-            foreach ($curated as $pair) {
+            foreach (self::DUELS as $pair) {
                 if (!isset($present[$pair['ids'][0]], $present[$pair['ids'][1]])) {
                     continue;
                 }

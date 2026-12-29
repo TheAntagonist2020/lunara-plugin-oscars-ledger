@@ -3,12 +3,14 @@
  * Academy Awards Table - Hub Page Template
  *
  * Routes:
- *   /{base}/ceremonies/
+ *   /{base}/ceremonies/ and /{base}/about/: one class draws and escapes the whole body
  *   /{base}/categories/
- *   /{base}/about/
  *   /{base}/category/{slug}/
  *
  * /{base}/ceremony/{N}/ has its own template, ceremony-page.php.
+ *
+ * The Theme finds the small stylesheets of a page by the name of its template (lunara_css_page_types()
+ * in its inc/css-delivery.php). A page with a new template needs a line there, or it loads the wide ones.
  */
 
 if (!defined('ABSPATH')) {
@@ -17,27 +19,22 @@ if (!defined('ABSPATH')) {
 
 $aat = Academy_Awards_Table::get_instance();
 $hub = sanitize_text_field(get_query_var('aat_hub'));
+
+// Words that an editor wrote on the WordPress page of the same name stand in the body.
+$aat_drawn_by = array('ceremonies' => 'AAT_Ceremonies_Page', 'about' => 'AAT_About_Page');
+if (isset($aat_drawn_by[$hub])) {
+    get_header();
+    echo $aat_drawn_by[$hub]::render($aat->get_hub_page_note($hub)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in these classes, and the_content output.
+    get_footer();
+    return;
+}
+
 $hub_id = sanitize_text_field(get_query_var('aat_hub_id'));
 
 global $wpdb;
 $table_name = $wpdb->prefix . 'academy_awards';
 
-// Common dynamic scope values are supplied by projection-aware helpers.
-$hub_stats = $aat->get_hub_page_stats();
-$total_nominations = intval($hub_stats['total_nominations'] ?? 0);
-$total_winners    = intval($hub_stats['total_winners'] ?? 0);
-$total_categories = intval($hub_stats['total_categories'] ?? 0);
-$total_ceremonies = intval($hub_stats['total_ceremonies'] ?? 0);
-$min_ceremony     = intval($hub_stats['min_ceremony'] ?? 0);
-$max_ceremony     = intval($hub_stats['max_ceremony'] ?? 0);
-$span = '';
-if ($min_ceremony > 0 && $max_ceremony > 0) {
-    $first_year = $aat->get_ceremony_year($min_ceremony);
-    $last_year = $aat->get_ceremony_year($max_ceremony);
-    if ($first_year && $last_year) {
-        $span = $first_year . "\u{2013}" . $last_year;
-    }
-}
+$total_categories = intval($aat->get_hub_page_stats()['total_categories'] ?? 0);
 
 // Helper: mark 404 and show friendly page
 $mark_404 = function() {
@@ -714,27 +711,8 @@ $aat_build_title_spotlight = function($film_id, $fallback_label = '', $meta_line
     );
 };
 
-// Optional: if the site owner created WordPress pages for these hubs (as recommended),
-// pull their editor content in as the intro copy so they can control tone/voice.
-$wp_hub_page = null;
-$wp_hub_content = '';
-if (in_array($hub, array('ceremonies','categories','about'), true)) {
-    $wp_hub_page = $aat->get_hub_page_post($hub);
-    if ($wp_hub_page instanceof WP_Post) {
-        // The hub already is the Oscar Ledger. A database block or ledger
-        // shortcode left in the page's own content would render the whole ledger
-        // landing inside this header (nested frames, cards off the right edge on
-        // phones), so the intro keeps only the editor's own copy.
-        $wp_hub_content = trim((string) preg_replace(
-            array(
-                '#<!--\s*wp:academy-awards/database\b.*?(?:/-->|<!--\s*/wp:academy-awards/database\s*-->)#s',
-                '/\[(?:academy_awards|lunara_awards_tracker)\b[^\]]*\](?:.*?\[\/(?:academy_awards|lunara_awards_tracker)\])?/s',
-            ),
-            '',
-            (string) $wp_hub_page->post_content
-        ));
-    }
-}
+// Words that an editor wrote on the WordPress page of the list of categories.
+$wp_hub_content = $hub === 'categories' ? $aat->get_hub_page_note('categories') : '';
 
 get_header();
 ?>
@@ -798,131 +776,8 @@ get_header();
             return '';
         };
 
-        // CEREMONIES INDEX
-        if ($hub === 'ceremonies') :
-            $rows = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT ceremony, MIN(year) AS year_label, SUM(CASE WHEN winner = 1 OR note IS NULL OR note NOT LIKE %s THEN 1 ELSE 0 END) AS nominations, SUM(winner) AS wins, COUNT(DISTINCT canonical_category) AS categories FROM $table_name GROUP BY ceremony ORDER BY ceremony DESC",
-                    '%' . $wpdb->esc_like(AAT_Read_API::UNOFFICIAL) . '%'
-                ),
-                ARRAY_A
-            );
-
-            // One grouped read maps every ceremony to its most awarded title; a
-            // title with a single win is not called out.
-            $aat_index_top_map = array();
-            $aat_index_top_rows = $wpdb->get_results(
-                "SELECT ceremony, film, film_id, COUNT(*) AS wins FROM $table_name WHERE winner = 1 AND film != '' GROUP BY ceremony, film, film_id ORDER BY ceremony DESC, wins DESC, film ASC",
-                ARRAY_A
-            );
-            if (is_array($aat_index_top_rows)) {
-                foreach ($aat_index_top_rows as $top_row) {
-                    $top_cer = intval($top_row['ceremony'] ?? 0);
-                    if ($top_cer <= 0 || isset($aat_index_top_map[$top_cer]) || intval($top_row['wins'] ?? 0) < 2) continue;
-                    $top_ids = $aat_extract_title_ids(array('film_id' => (string) ($top_row['film_id'] ?? '')));
-                    $aat_index_top_map[$top_cer] = array(
-                        'film' => $aat_film_display((string) ($top_row['film'] ?? '')),
-                        'url'  => !empty($top_ids) ? $aat->get_entity_url((string) $top_ids[0]) : '',
-                        'wins' => intval($top_row['wins'] ?? 0),
-                    );
-                }
-            }
-
-            // One batched query maps every ceremony to its Best Picture winner;
-            // posters resolve local-only (no remote lookups on render).
-            $aat_index_bp_map = array();
-            $aat_index_bp_rows = $wpdb->get_results(
-                "SELECT ceremony, film, film_id FROM $table_name WHERE winner = 1 AND canonical_category = 'BEST PICTURE'",
-                ARRAY_A
-            );
-            if (is_array($aat_index_bp_rows)) {
-                foreach ($aat_index_bp_rows as $bp_row) {
-                    $bp_cer = intval($bp_row['ceremony'] ?? 0);
-                    if ($bp_cer <= 0 || isset($aat_index_bp_map[$bp_cer])) continue;
-                    $bp_ids = $aat_extract_title_ids(array('film_id' => (string) ($bp_row['film_id'] ?? '')));
-                    $aat_index_bp_map[$bp_cer] = array(
-                        'tt'   => !empty($bp_ids) ? (string) $bp_ids[0] : '',
-                        'film' => trim((string) ($bp_row['film'] ?? '')),
-                    );
-                }
-            }
-    ?>
-        <div class="aat-hub-header">
-            <h1 class="aat-hub-title"><?php echo esc_html__('Ceremonies', 'academy-awards-table'); ?></h1>
-            <p class="aat-hub-subtitle"><?php
-                if ($total_ceremonies > 0 && $min_ceremony > 0 && $max_ceremony > 0) {
-                    echo esc_html(sprintf(
-                        /* translators: 1: ceremony count, 2: first ceremony ordinal, 3: first year, 4: latest ceremony ordinal, 5: latest year */
-                        __('%1$s ceremonies, from the %2$s in %3$s to the %4$s in %5$s. Every nomination and every winner, newest first.', 'academy-awards-table'),
-                        number_format_i18n($total_ceremonies),
-                        $aat->ordinal($min_ceremony),
-                        (string) $aat->get_ceremony_year($min_ceremony),
-                        $aat->ordinal($max_ceremony),
-                        (string) $aat->get_ceremony_year($max_ceremony)
-                    ));
-                } else {
-                    echo esc_html__('Every Academy Awards ceremony in the Lunara Film Oscar Ledger, newest first.', 'academy-awards-table');
-                }
-            ?></p>
-
-            <?php if ($wp_hub_page instanceof WP_Post && $wp_hub_content !== '') : ?>
-                <div class="aat-hub-wp-content">
-                    <?php echo apply_filters('the_content', $wp_hub_content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content output. ?>
-                </div>
-            <?php endif; ?>
-
-            <div class="aat-hub-actions">
-                <a class="aat-btn aat-btn-secondary" href="<?php echo esc_url($aat->get_categories_index_url()); ?>"><?php echo esc_html__('Browse Categories', 'academy-awards-table'); ?></a>
-                <a class="aat-btn aat-btn-primary" href="<?php echo esc_url($db_url); ?>"><?php echo esc_html__('Open Full Ledger', 'academy-awards-table'); ?></a>
-            </div>
-        </div>
-
-        <?php // Each card carries the ceremony's own counts and its two headline facts; the global totals live on the About page. ?>
-        <div class="aat-hub-grid aat-hub-page-index-grid">
-            <?php if (!empty($rows)) : $aat_index_card_position = 0; foreach ($rows as $r) :
-                $c = intval($r['ceremony'] ?? 0);
-                if ($c <= 0) continue;
-                $aat_index_card_position++;
-                $year_label = (string) ($r['year_label'] ?? '');
-                $url = $aat->get_ceremony_url($c);
-                $bp = isset($aat_index_bp_map[$c]) ? $aat_index_bp_map[$c] : array();
-                $top = isset($aat_index_top_map[$c]) ? $aat_index_top_map[$c] : array();
-                $index_poster = !empty($bp['tt']) ? $aat_index_poster_html($bp['tt'], $aat_index_card_position <= 6) : '';
-                $index_facts = array();
-                if ($year_label !== '') {
-                    $index_facts[] = $year_label;
-                }
-                if (intval($r['nominations'] ?? 0) > 0) {
-                    $index_facts[] = sprintf(_n('%s nomination', '%s nominations', intval($r['nominations']), 'academy-awards-table'), number_format_i18n(intval($r['nominations'])));
-                }
-                if (intval($r['categories'] ?? 0) > 0) {
-                    $index_facts[] = sprintf(_n('%s category', '%s categories', intval($r['categories']), 'academy-awards-table'), number_format_i18n(intval($r['categories'])));
-                }
-            ?>
-                <article class="aat-hub-card<?php echo $index_poster !== '' ? ' has-index-poster' : ''; ?>">
-                    <?php if ($index_poster !== '') : ?>
-                        <div class="aat-index-poster" aria-hidden="true"><?php echo $index_poster; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
-                    <?php endif; ?>
-                    <h2 class="aat-hub-card-title">
-                        <?php echo $aat_render_hub_text_link($aat->ordinal($c) . ' ' . __('Academy Awards', 'academy-awards-table'), $url, 'aat-hub-card-link aat-hub-inline-link-title'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                    </h2>
-                    <?php if (!empty($index_facts)) : ?>
-                        <p class="aat-hub-card-meta"><?php echo $aat_join_meta($index_facts); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
-                    <?php endif; ?>
-                    <?php if (!empty($bp['film'])) : ?>
-                        <p class="aat-index-winnerline"><span class="aat-index-winnerline-label"><?php echo esc_html__('Best Picture', 'academy-awards-table'); ?></span> <span class="aat-index-winnerline-title"><?php echo esc_html($aat_film_display($bp['film'])); ?></span></p>
-                    <?php endif; ?>
-                    <?php if (!empty($top['film'])) : ?>
-                        <p class="aat-index-winnerline"><span class="aat-index-winnerline-label"><?php echo esc_html__('Most wins', 'academy-awards-table'); ?></span> <span class="aat-index-winnerline-title"><?php echo $aat_render_hub_text_link($top['film'], (string) $top['url'], 'aat-hub-inline-link'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html(sprintf(/* translators: %s: win count */ __('(%s)', 'academy-awards-table'), number_format_i18n(intval($top['wins'])))); ?></span></p>
-                    <?php endif; ?>
-                    <p class="aat-hub-card-action"><?php echo $aat_render_hub_text_link(__('Open ceremony', 'academy-awards-table'), $url, 'aat-hub-inline-link'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
-                </article>
-            <?php endforeach; endif; ?>
-        </div>
-
-    <?php
         // CATEGORIES INDEX
-        elseif ($hub === 'categories') :
+        if ($hub === 'categories') :
             $cats = $wpdb->get_results(
                 "SELECT canonical_category, MIN(class) AS class_label, MIN(year) AS first_year, MAX(year) AS last_year, COUNT(DISTINCT ceremony) AS ceremonies FROM $table_name WHERE canonical_category != '' GROUP BY canonical_category ORDER BY MIN(class) ASC, canonical_category ASC",
                 ARRAY_A
@@ -1011,9 +866,9 @@ get_header();
                 number_format_i18n(count($grouped))
             )); ?></p>
 
-            <?php if ($wp_hub_page instanceof WP_Post && $wp_hub_content !== '') : ?>
+            <?php if ($wp_hub_content !== '') : ?>
                 <div class="aat-hub-wp-content">
-                    <?php echo apply_filters('the_content', $wp_hub_content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content output. ?>
+                    <?php echo $wp_hub_content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content output. ?>
                 </div>
             <?php endif; ?>
 
@@ -1090,74 +945,6 @@ get_header();
                 </div>
             </div>
         <?php endforeach; ?>
-
-    <?php
-        // ABOUT
-        elseif ($hub === 'about') :
-            $explore_url = class_exists('AAT_Explorer') ? AAT_Explorer::base_url() : $aat->get_entity_base_url() . 'explore/';
-            $latest_ceremony_label = $max_ceremony > 0 ? $aat->ordinal($max_ceremony) : '';
-    ?>
-        <div class="aat-hub-header">
-            <h1 class="aat-hub-title"><?php echo esc_html__('About the Oscar Ledger', 'academy-awards-table'); ?></h1>
-            <p class="aat-hub-subtitle"><?php echo esc_html__('Every Academy Awards ceremony from the 1st through the latest on record, personally hand-collated, normalized, and fact-checked for Lunara Film by Dalton Johnson.', 'academy-awards-table'); ?></p>
-
-            <?php if ($wp_hub_page instanceof WP_Post && $wp_hub_content !== '') : ?>
-                <div class="aat-hub-wp-content">
-                    <?php echo apply_filters('the_content', $wp_hub_content); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the_content output. ?>
-                </div>
-            <?php endif; ?>
-
-            <div class="aat-hub-actions">
-                <a class="aat-btn aat-btn-primary" href="<?php echo esc_url($explore_url); ?>"><?php echo esc_html__('Open Ledger Explorer', 'academy-awards-table'); ?></a>
-                <a class="aat-btn aat-btn-secondary" href="<?php echo esc_url($db_url); ?>"><?php echo esc_html__('Open Full Ledger', 'academy-awards-table'); ?></a>
-            </div>
-        </div>
-
-        <div class="aat-stats-bar aat-entity-stats">
-            <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_nominations)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Nominations', 'academy-awards-table'); ?></span></div>
-            <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_winners)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Wins', 'academy-awards-table'); ?></span></div>
-            <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_categories)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Categories', 'academy-awards-table'); ?></span></div>
-            <div class="aat-stat"><span class="aat-stat-number"><?php echo esc_html(number_format_i18n($total_ceremonies)); ?></span><span class="aat-stat-label"><?php echo esc_html__('Ceremonies', 'academy-awards-table'); ?></span></div>
-        </div>
-
-        <div class="aat-hub-section">
-            <h2><?php echo esc_html__('Scope & Provenance', 'academy-awards-table'); ?></h2>
-            <p class="aat-hub-copy">
-                <?php
-                if ($latest_ceremony_label !== '') {
-                    echo esc_html(sprintf(
-                        /* translators: %s: ordinal label of latest ceremony on record */
-                        __('Dalton Johnson personally went through every single Academy Awards ceremony — from the 1st Academy Awards through the %s — to hand-collate and verify this archive for Lunara Film.', 'academy-awards-table'),
-                        $latest_ceremony_label
-                    ));
-                } else {
-                    echo esc_html__('Dalton Johnson personally went through every single Academy Awards ceremony to hand-collate and verify this archive for Lunara Film.', 'academy-awards-table');
-                }
-                ?>
-                <?php if ($span) : ?>
-                    <?php echo esc_html(sprintf(__('Coverage: %s.', 'academy-awards-table'), $span)); ?>
-                <?php endif; ?>
-            </p>
-        </div>
-
-        <div class="aat-hub-section">
-            <h2><?php echo esc_html__('Method', 'academy-awards-table'); ?></h2>
-            <p class="aat-hub-copy">
-                <?php echo esc_html__('Every ceremony is audited ceremony-by-ceremony as structured data: historical category lineages are normalized while preserving category names as given, film titles and nominee credits are linked to canonical IMDb identifiers, and each record powers instant search, milestone presets, side-by-side comparisons, and editorial cross-links across Lunara Film.', 'academy-awards-table'); ?>
-            </p>
-            <p class="aat-hub-copy">
-                <?php echo esc_html__('Primary factual sourcing: official Academy of Motion Picture Arts and Sciences records. This dataset is independently hand-collated, structured, and maintained by Dalton Johnson for Lunara Film.', 'academy-awards-table'); ?>
-            </p>
-        </div>
-
-        <div class="aat-hub-section">
-            <h2><?php echo esc_html__('Explore', 'academy-awards-table'); ?></h2>
-            <div class="aat-hub-chips">
-                <a class="aat-hub-chip" href="<?php echo esc_url($explore_url); ?>"><?php echo esc_html__('Ledger Explorer', 'academy-awards-table'); ?></a>
-                <a class="aat-hub-chip" href="<?php echo esc_url($aat->get_ceremonies_index_url()); ?>"><?php echo esc_html__('Ceremonies', 'academy-awards-table'); ?></a>
-                <a class="aat-hub-chip" href="<?php echo esc_url($aat->get_categories_index_url()); ?>"><?php echo esc_html__('Categories', 'academy-awards-table'); ?></a>
-            </div>
-        </div>
 
     <?php
         // CATEGORY PAGE

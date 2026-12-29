@@ -1,0 +1,1112 @@
+/*
+ * The page of all ceremonies: one scene on a stage as high as the screen, a strip with a cut from
+ * every Best Picture below it, and who won that night after a tap. It stands on ledger-live.css,
+ * which holds the colours, the type, the buttons and the links.
+ *
+ * The script (ledger-ceremonies.js) draws the scene and the strip on two canvases, and it moves
+ * only transform and opacity. Without it the newest scene, the strip as a picture and the list of
+ * all ceremonies stand here. --view is the part of the stage that a scene fills.
+ */
+
+/* The stage begins right under the header of the site. */
+body.aat-shell-page .site-main:has(> .llv-ceremonies) {
+    padding-block-start: 0 !important;
+}
+
+.llv-ceremonies {
+    padding-bottom: 12px;
+}
+
+.llv-reel {
+    --top: 66px; /* The header of the site. */
+    --screen: 100vh;
+    --reel: max(500px, calc(var(--screen) - var(--top)));
+    --time: 100px;
+    --tools: 52px;
+    --side: max(20px, env(safe-area-inset-left, 0px));
+    --side-right: max(20px, env(safe-area-inset-right, 0px));
+    --below: 112px; /* The solid ground behind the words. */
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) var(--time) var(--tools) / minmax(0, 1fr);
+    height: var(--reel);
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--llv-ground);
+    -webkit-tap-highlight-color: transparent;
+}
+
+@supports (height: 100svh) {
+    .llv-reel {
+        --screen: 100svh;
+    }
+}
+
+.llv-reel *,
+.llv-reel *::before,
+.llv-reel *::after {
+    box-sizing: border-box;
+}
+
+.llv-reel [hidden] {
+    display: none !important;
+}
+
+/* The theme gives every link and every span the font of the text. */
+.llv-reel :is(.llv-reel__title, .llv-reel__year, .llv-reel__when b, .llv-reel__that) :is(a, span) {
+    font-family: inherit;
+}
+
+.llv-reel :is(a, button):focus-visible {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: 3px;
+}
+
+/* The stage. A scene fills the view, and its end lies behind the words. The canvas is as large as the whole stage, for the wall. */
+
+.llv-reel__stage {
+    position: relative;
+    z-index: 0;
+    grid-area: 1 / 1 / 2 / 2;
+    min-height: 0;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.llv-reel__view {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% - var(--below));
+    container-type: size;
+}
+
+.llv-reel__scene {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% var(--y, 30%);
+}
+
+/* The part of the scene that counts (--x) stays in the middle of a tall view, as in the script. */
+@supports (width: 1cqw) {
+    .llv-reel__scene {
+        object-position: min(0px, max(100cqw - 177.78cqh, 50cqw - var(--x, 0.5) * 177.78cqh)) var(--y, 30%);
+    }
+}
+
+.llv-reel__film {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    touch-action: pan-y;
+}
+
+.llv-reel canvas.is-drawn {
+    opacity: 1;
+}
+
+/* The light goes down behind the words and under the heading. */
+.llv-reel__stage::after {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(0deg, var(--llv-ground) calc(var(--below) + 4px), rgba(10, 21, 32, 0.8) calc(var(--below) + 56px), rgba(10, 21, 32, 0) calc(var(--below) + 150px)),
+        linear-gradient(180deg, rgba(5, 11, 18, 0.8) 0, rgba(5, 11, 18, 0.66) 38px, rgba(5, 11, 18, 0) 112px);
+    content: "";
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+.llv-ceremonies .llv-reel .llv-reel__heading {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: var(--side);
+    display: flex;
+    align-items: center;
+    max-width: calc(100% - var(--side) * 2);
+    min-height: 46px;
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.06rem;
+    letter-spacing: normal;
+    line-height: 1.15;
+    text-align: left;
+    text-transform: none;
+}
+
+/* The words */
+
+.llv-reel__words {
+    z-index: 2;
+    grid-area: 1 / 1 / 2 / 2;
+    align-self: end;
+    padding: 0 var(--side-right) 14px var(--side);
+    pointer-events: none;
+}
+
+.llv-reel__words :is(a, button) {
+    pointer-events: auto;
+}
+
+/* The year, and beside it what the film won. */
+.llv-reel .llv-reel__when {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+    color: var(--llv-ink);
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.llv-reel__when span {
+    display: inline-block;
+}
+
+.llv-reel__when b {
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display);
+    font-size: 2.6rem;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.llv-ceremonies .llv-reel .llv-reel__title {
+    margin: 4px 0 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.7rem, 7.6vw, 2.2rem);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.08;
+    text-align: left;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.llv-reel .llv-reel__title a {
+    text-decoration: none;
+}
+
+.llv-reel .llv-reel__title span {
+    color: var(--llv-ink);
+}
+
+.llv-reel .llv-reel__line {
+    margin: 6px 0 0;
+    color: var(--llv-muted);
+    font-family: var(--llv-text);
+    font-size: 0.95rem;
+    line-height: 1.38;
+    text-align: left;
+}
+
+.llv-reel__doors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 22px;
+    margin-top: 10px;
+}
+
+/* The button needs the script. Until then it keeps its place, so the link beside it does not move. */
+.llv-reel:not(.is-live) .llv-reel__more {
+    visibility: hidden;
+}
+
+.llv-reel .llv-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    margin: 0;
+    padding: 3px 18px 0; /* The letters of the titles stand higher in their line. */
+    border: 1px solid var(--llv-gold);
+    border-radius: 0;
+    background: var(--llv-gold);
+    box-shadow: none;
+    color: var(--llv-deep);
+    font-family: var(--llv-display); /* The bold file of the titles is there already. The one of the text costs 46 KB more. */
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv-reel .llv-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+}
+
+/* Who won that night */
+
+.llv-reel__cast {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv-reel__cell {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+}
+
+.llv-reel__plates {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 2px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.llv-reel__plate {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.llv-reel__plate img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 18%;
+}
+
+.llv-reel .llv-reel__names {
+    display: block;
+    margin-top: 7px;
+    color: var(--llv-ink);
+    font-size: 0.95rem;
+    line-height: 1.22;
+}
+
+.llv-reel .llv-reel__names a {
+    text-decoration: none;
+}
+
+.llv-reel .llv-reel__names span {
+    color: var(--llv-ink);
+}
+
+.llv-reel .llv-reel__role {
+    display: block;
+    margin-top: 2px;
+    color: var(--llv-muted);
+    font-size: 0.84rem;
+    line-height: 1.25;
+}
+
+/* What the panel of a phone adds: whose night it is, a way back and the way on. */
+.llv-reel :is(.llv-reel__that, .is-door) {
+    display: none;
+}
+
+/* The strip: the script draws its cuts and the years below them. */
+
+.llv-reel__time {
+    position: relative;
+    z-index: 4;
+    grid-area: 2 / 1 / 3 / 2;
+    background: var(--llv-ground);
+    cursor: pointer;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.llv-reel__cuts,
+.llv-reel__strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+}
+
+.llv-reel__cuts {
+    height: calc(100% - 24px);
+    object-fit: fill;
+}
+
+.llv-reel__strip {
+    height: 100%;
+    opacity: 0;
+}
+
+.llv-reel .llv-reel__range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.llv-reel__time:has(.llv-reel__range:focus-visible) {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: -2px;
+}
+
+/* What the strip and the wall say about the scene under the finger or the mouse. */
+.llv-reel .llv-reel__label {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    left: 0;
+    max-width: min(300px, 78vw);
+    margin: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px));
+    padding: 7px 12px 8px;
+    background: var(--llv-deep);
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    line-height: 1.2;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+    white-space: nowrap;
+}
+
+.llv-reel__label b {
+    margin-right: 8px;
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 400;
+}
+
+.llv-reel__label span {
+    display: inline-block;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+}
+
+.llv-reel .llv-reel__label.is-on {
+    opacity: 1;
+}
+
+/* The tools */
+
+.llv-reel__tools {
+    z-index: 4;
+    display: flex;
+    grid-area: 3 / 1 / 4 / 2;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 calc(var(--side-right) - 10px) 0 calc(var(--side) - 10px);
+    background: var(--llv-ground);
+}
+
+.llv-reel .llv-reel__tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--llv-muted);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.llv-reel .llv-reel__tool[aria-pressed="true"] {
+    color: var(--llv-ink);
+    box-shadow: inset 0 -2px 0 var(--llv-gold);
+}
+
+.llv-reel .llv-reel__play {
+    gap: 9px;
+    color: var(--llv-ink);
+}
+
+.llv-reel__play::before {
+    width: 0;
+    height: 0;
+    border-width: 7px 0 7px 12px;
+    border-style: solid;
+    border-color: transparent transparent transparent var(--llv-gold);
+    content: "";
+}
+
+.llv-reel__play.is-playing::before {
+    width: 12px;
+    height: 14px;
+    border-width: 0 4px;
+    border-color: var(--llv-gold);
+}
+
+.llv-reel__orders {
+    display: flex;
+}
+
+.llv-reel .llv-reel__all {
+    color: var(--llv-ink);
+}
+
+@media (hover: hover) {
+    .llv-reel .llv-reel__tool:hover {
+        color: var(--llv-gold-light);
+    }
+}
+
+/* The year. While time moves it is as large as the screen, and at rest it stands above the title. */
+
+.llv-reel__year {
+    position: absolute;
+    z-index: 3;
+    bottom: calc(var(--time) + var(--tools) + 8px);
+    left: calc(50% - 1.21em);
+    display: flex;
+    align-items: baseline;
+    margin: 0;
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display);
+    font-size: min(37vw, 34vh);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 600;
+    line-height: 1;
+    pointer-events: none;
+    transform-origin: 0 100%;
+    transition: transform 0.42s cubic-bezier(0.2, 0.75, 0.2, 1);
+    white-space: nowrap;
+}
+
+.llv-reel .llv-reel__year {
+    margin: 0;
+    color: var(--llv-gold-light);
+    line-height: 1;
+}
+
+.is-live .llv-reel__when b {
+    visibility: hidden;
+}
+
+/* The next digit waits below. In some fonts its top stands a little above its line, so this window ends before it. */
+.llv-reel__digit {
+    display: block;
+    height: 0.97em;
+    margin-bottom: 0.03em;
+    overflow: hidden;
+}
+
+.llv-reel__digits {
+    display: block;
+    transition: transform var(--roll, 0.22s) cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.llv-reel__digits i {
+    display: block;
+    height: 1em;
+    font-style: normal;
+    text-align: center;
+}
+
+.llv-reel__second {
+    font-size: 0.4em;
+    transition: opacity 0.2s ease;
+}
+
+.is-large .llv-reel__second {
+    opacity: 0;
+}
+
+.llv-reel__words {
+    transition: opacity 0.18s ease;
+}
+
+.is-moving :is(.llv-reel__words, .llv-reel__night) {
+    opacity: 0.01;
+}
+
+.is-wall .llv-reel__year {
+    visibility: hidden;
+}
+
+/* The scene before and the next one, for a mouse */
+
+.llv-reel .llv-reel__step {
+    display: none;
+}
+
+/* On a phone, "Who won that night" covers the scene and its words, and the strip stays below it. */
+
+@media (max-width: 999.98px) {
+    .llv-reel__night {
+        z-index: 3;
+        display: flex;
+        grid-area: 1 / 1 / 2 / 2;
+        flex-direction: column;
+        min-height: 0;
+        padding: 0 var(--side-right) 14px var(--side);
+        background: rgba(10, 21, 32, 0.93);
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(26px);
+        transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear 0.42s;
+    }
+
+    .is-open .llv-reel__night {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition-delay: 0s;
+    }
+
+    .llv-reel__cast {
+        flex: 1 1 auto;
+        grid-auto-rows: minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    /* The first nights had no supporting actors: 3 winners and the way on stand in 2 rows of 2. */
+    .llv-reel__cast:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .llv-reel .is-door {
+        display: flex;
+    }
+
+    .is-open :is(.llv-reel__heading, .llv-reel__year, .llv-reel__words) {
+        visibility: hidden;
+    }
+
+    .is-open.is-moving .llv-reel__night {
+        opacity: 1;
+    }
+
+    .llv-reel .llv-reel__that {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 58px;
+        margin: 0 -14px 6px 0;
+    }
+
+    .llv-reel .llv-reel__that p {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        min-width: 0;
+        margin: 0;
+        color: var(--llv-ink);
+        font-family: var(--llv-display);
+        font-size: 1.3rem;
+        font-weight: 600;
+        line-height: 1.1;
+    }
+
+    .llv-reel__that b {
+        color: var(--llv-gold-light);
+        font-variant-numeric: lining-nums tabular-nums;
+        font-weight: 600;
+    }
+
+    .llv-reel .llv-reel__shut {
+        position: relative;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        cursor: pointer;
+    }
+
+    .llv-reel__shut::before,
+    .llv-reel__shut::after {
+        position: absolute;
+        top: 23px;
+        left: 13px;
+        width: 22px;
+        height: 2px;
+        background: var(--llv-ink);
+        content: "";
+        transform: rotate(45deg);
+    }
+
+    .llv-reel__shut::after {
+        transform: rotate(-45deg);
+    }
+
+    .llv-reel__plates {
+        flex: 0 1 calc(100% - 3.35rem - 9px); /* Room for a name of 2 lines and a role, so the pictures of a row are as tall as one another. */
+    }
+
+    .llv-reel .llv-reel__role {
+        font-size: 0.8125rem;
+        white-space: nowrap;
+    }
+
+    .llv-reel .llv-reel__enter {
+        display: grid;
+        height: 100%;
+        padding: 10px;
+        place-items: center;
+        border: 1px solid var(--llv-gold);
+        color: var(--llv-ink);
+        font-size: 1rem;
+        line-height: 1.25;
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .llv-reel__enter span {
+        color: var(--llv-ink);
+    }
+}
+
+/* A computer: the words and the faces stand on the scene, and the tools beside the heading. */
+
+@media (min-width: 1000px) {
+    .llv-reel {
+        --time: clamp(112px, 15.5vh, 190px);
+        --side: clamp(32px, 3.4vw, 80px);
+        --side-right: clamp(32px, 3.4vw, 80px);
+        --below: 0px;
+        --reel: max(470px, calc(var(--screen) - var(--top)));
+        grid-template: minmax(0, 1fr) var(--time) / minmax(0, 1fr) auto;
+    }
+
+    .llv-reel__stage {
+        grid-area: 1 / 1 / 2 / 3;
+    }
+
+    .llv-reel__stage::after {
+        background:
+            radial-gradient(ellipse 44% 78% at 0 100%, rgba(5, 11, 18, 0.56) 0, rgba(5, 11, 18, 0.5) 66%, rgba(5, 11, 18, 0) 100%),
+            linear-gradient(0deg, rgba(5, 11, 18, 0.88) 0, rgba(5, 11, 18, 0.66) 22%, rgba(5, 11, 18, 0) 58%),
+            linear-gradient(180deg, rgba(5, 11, 18, 0.78) 0, rgba(5, 11, 18, 0.66) 50px, rgba(5, 11, 18, 0) 136px);
+    }
+
+    .llv-ceremonies .llv-reel .llv-reel__heading {
+        top: 8px;
+        max-width: 50%;
+        font-size: clamp(1.3rem, 1.5vw, 2rem);
+    }
+
+    .llv-reel__words {
+        grid-area: 1 / 1 / 2 / 2;
+        align-self: end;
+        padding: 0 24px clamp(20px, 2.6vh, 40px) var(--side);
+    }
+
+    .llv-reel .llv-reel__when {
+        gap: 16px;
+        font-size: clamp(1.02rem, 1.1vw, 1.6rem);
+    }
+
+    .llv-reel__when b {
+        font-size: clamp(3.2rem, 4.6vw, 7rem);
+        line-height: 0.95;
+    }
+
+    .llv-ceremonies .llv-reel .llv-reel__title {
+        max-width: 20ch;
+        margin-top: 6px;
+        font-size: clamp(2.4rem, 3.7vw, 5.6rem);
+        line-height: 1.02;
+    }
+
+    .llv-reel .llv-reel__line {
+        max-width: 46ch;
+        margin-top: 10px;
+        color: var(--llv-ink);
+        font-size: clamp(1.02rem, 1.1vw, 1.6rem);
+    }
+
+    .llv-reel__more {
+        display: none !important;
+    }
+
+    .llv-reel .llv-link {
+        font-size: clamp(1rem, 1.05vw, 1.5rem);
+    }
+
+    .llv-reel__night {
+        z-index: 2;
+        grid-area: 1 / 2 / 2 / 3;
+        align-self: end;
+        padding: 0 var(--side-right) clamp(24px, 3vh, 46px) 0;
+    }
+
+    .llv-reel__cast {
+        display: flex;
+        gap: clamp(10px, 0.9vw, 24px);
+    }
+
+    .llv-reel__cell {
+        width: clamp(94px, 8vw, 236px);
+    }
+
+    .llv-reel__plates {
+        flex: none;
+        aspect-ratio: 4 / 5;
+    }
+
+    .llv-reel .llv-reel__names {
+        font-size: clamp(0.94rem, 0.95vw, 1.4rem);
+    }
+
+    .llv-reel .llv-reel__role {
+        font-size: clamp(0.84rem, 0.82vw, 1.2rem);
+    }
+
+    .llv-reel__time {
+        grid-area: 2 / 1 / 3 / 3;
+    }
+
+    .llv-reel__cuts {
+        height: calc(100% - 28px);
+    }
+
+    .llv-reel__tools {
+        position: absolute;
+        grid-area: 1 / 1 / 2 / 3;
+        top: 8px;
+        right: calc(var(--side-right) - 14px);
+        gap: 6px;
+        padding: 0;
+        background: none;
+    }
+
+    .llv-reel .llv-reel__tool {
+        padding: 0 14px;
+        color: var(--llv-ink);
+        font-size: clamp(1rem, 1.05vw, 1.4rem);
+    }
+
+    .llv-reel__year {
+        bottom: calc(var(--time) + 1vh);
+        left: var(--side);
+        font-size: min(23vw, 44vh);
+    }
+
+    .llv-reel .llv-reel__step {
+        position: absolute;
+        z-index: 3;
+        top: calc((100% - var(--time)) / 2 - 70px);
+        right: 0;
+        display: grid;
+        width: 64px;
+        height: 96px;
+        margin: 0;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        cursor: pointer;
+    }
+
+    .llv-reel .llv-reel__step.is-back {
+        right: auto;
+        left: 0;
+    }
+
+    /* In a low window the words and the faces reach up to the arrows, so both stand below the buttons. */
+    @media (max-height: 760px) {
+        .llv-reel .llv-reel__step {
+            top: 56px;
+            height: 72px;
+        }
+
+        .llv-reel .llv-reel__step.is-back {
+            right: 64px;
+            left: auto;
+        }
+    }
+
+    .llv-reel__step::before {
+        width: 20px;
+        height: 20px;
+        border: solid var(--llv-ink);
+        border-width: 2px 2px 0 0;
+        content: "";
+        filter: drop-shadow(0 0 2px rgba(5, 11, 18, 0.95)) drop-shadow(0 0 7px rgba(5, 11, 18, 0.8)); /* The arrow is clear on a light scene too. */
+        transform: translateX(-4px) rotate(45deg);
+    }
+
+    .llv-reel__step.is-back::before {
+        transform: translateX(4px) rotate(-135deg);
+    }
+
+    @media (hover: hover) {
+        .llv-reel__step:hover::before {
+            border-color: var(--llv-gold-light);
+        }
+    }
+}
+
+/* All scenes at once: the wall has the stage for itself. */
+
+.is-wall :is(.llv-reel__words, .llv-reel__night, .llv-reel__step) {
+    visibility: hidden;
+}
+
+.is-wall .llv-reel__stage::after {
+    opacity: 0;
+}
+
+.is-wall .llv-reel__film {
+    cursor: pointer;
+    touch-action: none;
+}
+
+/* The list of all ceremonies, below the stage */
+
+.llv.llv-reel-note {
+    padding-top: 28px;
+}
+
+.llv.llv-reel-list {
+    padding-top: 12px;
+    padding-bottom: 20px;
+}
+
+.llv-reel-list summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    color: var(--llv-ink);
+    font-size: 1.06rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.llv-reel-list summary::-webkit-details-marker {
+    display: none;
+}
+
+.llv-reel-list summary span {
+    text-decoration: underline;
+    text-decoration-color: var(--llv-gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+}
+
+.llv-reel-list summary:focus-visible {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: -2px;
+}
+
+.llv .llv-reel-list__decade {
+    margin: 26px 0 8px;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.7rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+}
+
+.llv-reel-list ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(140px, min(47%, 220px)), 1fr));
+    gap: 22px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv-reel-list li {
+    margin: 0;
+}
+
+.llv-reel-list li a {
+    display: block;
+    text-decoration: none;
+}
+
+.llv.llv-reel-list img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin: 0 0 8px;
+    object-fit: cover;
+    background: var(--llv-panel);
+}
+
+.llv-reel-list__film {
+    display: block;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.06rem;
+    line-height: 1.2;
+}
+
+.llv-reel-list__when {
+    color: var(--llv-muted);
+    font-size: 0.84rem;
+}
+
+@media (hover: hover) {
+    .llv-reel-list li a:hover .llv-reel-list__film {
+        text-decoration: underline;
+        text-decoration-color: var(--llv-gold);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+    }
+}
+
+@media (min-width: 900px) {
+    .llv-reel-list ul {
+        gap: 30px 20px;
+    }
+}
+
+/* A phone on its side: the first screen has the name of the film, beside the light of its scene, and the winners stand in one row. */
+@media (min-width: 560px) and (max-width: 999.98px) and (max-height: 520px) {
+    .llv-reel {
+        --below: 0px;
+        --reel: max(440px, calc(var(--screen) - var(--top)));
+    }
+
+    .llv-reel__stage::after {
+        background:
+            linear-gradient(90deg, rgba(5, 11, 18, 0.84) 0, rgba(5, 11, 18, 0.66) 38%, rgba(5, 11, 18, 0) 66%),
+            linear-gradient(0deg, rgba(5, 11, 18, 0.6) 0, rgba(5, 11, 18, 0) 36%),
+            linear-gradient(180deg, rgba(5, 11, 18, 0.6) 0, rgba(5, 11, 18, 0) 80px);
+    }
+
+    .llv-ceremonies .llv-reel .llv-reel__title {
+        max-width: 23ch;
+        font-size: 1.85rem;
+    }
+
+    .llv-reel .llv-reel__line {
+        max-width: 25em;
+        color: var(--llv-ink);
+    }
+
+    .llv-reel__cast,
+    .llv-reel__cast:has(> :nth-child(4):last-child) {
+        grid-template-columns: none;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+}
+
+/* A phone with a narrow screen: the words take less room, so that the scene stays visible. */
+@media (max-width: 359px) {
+    .llv-reel {
+        --side: max(16px, env(safe-area-inset-left, 0px));
+        --side-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+
+    .llv-ceremonies .llv-reel .llv-reel__title {
+        font-size: 1.6rem;
+    }
+
+    .llv-reel .llv-reel__line {
+        font-size: 0.86rem;
+    }
+
+    .llv-reel .llv-reel__doors {
+        gap: 0 12px;
+    }
+
+    .llv-reel .llv-link {
+        font-size: 0.94rem;
+    }
+
+    .llv-reel .llv-reel__doors .llv-button {
+        padding-inline: 14px;
+    }
+}
+
+/* Without a script the winners stand below the strip. */
+@media (scripting: none) and (max-width: 999.98px) {
+    .llv-reel {
+        grid-template-rows: calc(var(--reel) - var(--time)) var(--time) auto;
+        height: auto;
+    }
+
+    .llv-reel__night {
+        grid-area: 3 / 1 / 4 / 2;
+        padding-top: 22px;
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+    }
+
+    .llv-reel .llv-reel__that,
+    .llv-reel .llv-reel__more {
+        display: none;
+    }
+
+    .llv-reel__cast {
+        grid-auto-rows: auto;
+        gap: 18px 12px;
+    }
+
+    .llv-reel .llv-reel__enter {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .llv-reel__night,
+    .llv-reel__words,
+    .llv-reel__year,
+    .llv-reel__digits,
+    .llv-reel__stage::after,
+    .llv-reel .llv-reel__label {
+        transition: none !important;
+    }
+}

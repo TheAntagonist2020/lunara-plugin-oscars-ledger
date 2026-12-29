@@ -233,6 +233,8 @@
             }
             draw(route);
             result.querySelector('[data-llv-another]').focus({ preventScroll: true });
+            // On a phone the button stands below the chain, and the first face of the new one is above the screen.
+            if (result.querySelector('.llv-chain').getBoundingClientRect().top < 0) result.scrollIntoView({ block: 'start', behavior: Atlas.reducedMotion() ? 'auto' : 'smooth' });
         }
 
         /** Names run past in both fields for half a second, then two of them stay. A finger on the glass keeps them running. */
@@ -310,7 +312,9 @@
                 set('from', pair[0]);
                 set('to', pair[1]);
                 run();
-                root.scrollIntoView({ block: 'start', behavior: Atlas.reducedMotion() ? 'auto' : 'smooth' });
+                // The fields and the answer come into view together. A phone has room for the answer alone.
+                const above = result.getBoundingClientRect().top - root.getBoundingClientRect().top;
+                (above < window.innerHeight * 0.4 ? root : result).scrollIntoView({ block: 'start', behavior: Atlas.reducedMotion() ? 'auto' : 'smooth' });
                 return;
             }
             if (event.target.closest('[data-llv-another]')) next();
@@ -321,7 +325,12 @@
         const watch = window.ResizeObserver ? new ResizeObserver(arrange) : null;
         if (watch) watch.observe(result);
 
-        ready().then(function (answer) {
+        // The way back: the chain comes after the browser has put the page back, so the page goes to its place again.
+        const memory = Atlas.memory('lunara-connect');
+        const left = memory.read(true);
+        window.addEventListener('pagehide', function () { memory.write({ part: result.getBoundingClientRect().top }); }, on);
+
+        const example = ready().then(function (answer) {
             if (!alive) return;
             atlas = answer;
             if (chosen.from || chosen.to || inputs.from.value !== inputs.from.defaultValue || inputs.to.value !== inputs.to.defaultValue) return;
@@ -343,7 +352,9 @@
             set('from', pair[0]);
             set('to', pair[1]);
             run(true);
+            if (!Atlas.touched()) memory.stand(left, result);
         }).catch(failed);
+        Atlas.first(root, example, controller.signal);
 
         return function () {
             alive = false;

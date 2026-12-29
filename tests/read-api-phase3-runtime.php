@@ -483,6 +483,28 @@ $assert(($by_noms['items'][0]['value'] ?? '') === 'nm0000370' && ($by_noms['item
 $assert(($by_wins['items'][1]['value'] ?? '') !== 'nm0002354', 'sort=wins must rank by wins first (distinct from sort=nominations cache key).');
 $assert(is_wp_error(AAT_Read_API::route_groups(new WP_REST_Request(array('by' => 'person', 'sort' => 'random')))), 'Disallowed sort on /groups must return 400 WP_Error.');
 
+// 4b. The groups without their number, and the number without the groups.
+$groups = function ($params) { return AAT_Read_API::route_groups(new WP_REST_Request($params))->get_data(); };
+foreach (array(
+    array('by' => 'film'), array('by' => 'person', 'decade' => '1970'), array('by' => 'company', 'winner' => '1'), array('by' => 'category', 'class' => 'Acting'), array('by' => 'ceremony', 'entity' => 'nm0000658'),
+    array('by' => 'film', 'preset' => 'big-five'), array('by' => 'person', 'preset' => 'unwon'), array('by' => 'category', 'preset' => 'unwon'), array('by' => 'film', 'decade' => '1970', 'winner' => '1', 'category' => 'directing'),
+) as $list) {
+    $named = json_encode($list);
+    $whole = $groups($list);
+    $assert($whole['total'] > 0 && count($whole['items']) === min(25, $whole['total']), "$named: the whole answer has a number and groups.");
+    $total = $groups($list + array('only' => 'total'));
+    $assert($total['total'] === $whole['total'] && $total['items'] === array(), "$named: only=total gives the same number, and no groups.");
+    $items = $groups($list + array('only' => 'items', 'per_page' => '10'));
+    $assert($items['items'] === array_slice($whole['items'], 0, 10) && $items['total'] === ($whole['total'] < 10 ? $whole['total'] : null), "$named: only=items gives the same groups, and a number only when the list ends there.");
+    // Pages of another length cut the same list, also the last page and the one after it.
+    $assert($groups($list + array('per_page' => '10', 'page' => '3'))['items'] === array_slice($groups($list + array('per_page' => '100'))['items'], 20, 10), "$named: a short page is a part of the long one.");
+    $end = $groups($list + array('per_page' => '7', 'page' => (string) ceil($whole['total'] / 7)));
+    $assert($end['total'] === $whole['total'] && count($end['items']) === ($whole['total'] % 7 ?: 7), "$named: the last page knows the number of the whole list.");
+    $after = $groups($list + array('per_page' => '7', 'page' => (string) (ceil($whole['total'] / 7) + 1)));
+    $assert($after['total'] === $whole['total'] && $after['items'] === array(), "$named: a page after the last one is empty, and the number stays.");
+}
+$assert(is_wp_error(AAT_Read_API::route_groups(new WP_REST_Request(array('by' => 'film', 'only' => 'pages')))), 'Another word for only= is an error.');
+
 // 5. All 6 canonical SQL presets verified over real data/oscars.csv.
 // Preset 1: most-wins-film
 $mwf = AAT_Read_API::route_groups(new WP_REST_Request(array('preset' => 'most-wins-film', 'by' => 'film', 'per_page' => '5')))->get_data();

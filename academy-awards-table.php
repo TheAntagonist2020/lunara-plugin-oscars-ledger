@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.21.4
+ * Version: 2.23.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.21.4');
+define('AAT_VERSION', '2.23.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -90,6 +90,13 @@ AAT_Ledger_Live::init();
 // 2.13.0 the page of one ceremony: a stage that goes through the night race by race.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremony-page.php';
 AAT_Ceremony_Page::init();
+
+// 2.23.0 the list of all ceremonies as a journey through the scenes of the Best Pictures, and the about page in front of all of them.
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-scenes.php';
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-ceremonies-page.php';
+AAT_Ceremonies_Page::init();
+require_once AAT_PLUGIN_DIR . 'includes/class-aat-about-page.php';
+AAT_About_Page::init();
 
 // 2.15.0 an Oscars page in a message: its picture, its name and its address.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
@@ -1026,14 +1033,7 @@ class Academy_Awards_Table {
         $this->rebuild_reporting_tables();
 
         update_option('aat_db_version', AAT_VERSION);
-
-        // Keep rewrites healthy on upgrades
-        $rewrite_version = get_option('aat_rewrite_version', '0');
-        if (version_compare((string) $rewrite_version, AAT_VERSION, '<')) {
-            $this->register_rewrite_rules();
-            flush_rewrite_rules();
-            update_option('aat_rewrite_version', AAT_VERSION, false);
-        }
+        // The addresses of the pages follow in init(). WordPress cannot take a rule this early, and a try ends the request.
     }
 
     private function split_pipe_tokens($value) {
@@ -2295,6 +2295,24 @@ class Academy_Awards_Table {
             }
         }
         return null;
+    }
+
+    /**
+     * What an editor wrote on the WordPress page of a hub, ready to print. A database block or a
+     * ledger shortcode in it goes: the hub already is the ledger, and the whole ledger inside its
+     * own page would run off a phone.
+     */
+    public function get_hub_page_note($hub) {
+        $page = $this->get_hub_page_post($hub);
+        $text = $page instanceof WP_Post ? trim((string) preg_replace(
+            array(
+                '#<!--\s*wp:academy-awards/database\b.*?(?:/-->|<!--\s*/wp:academy-awards/database\s*-->)#s',
+                '/\[(?:academy_awards|lunara_awards_tracker)\b[^\]]*\](?:.*?\[\/(?:academy_awards|lunara_awards_tracker)\])?/s',
+            ),
+            '',
+            (string) $page->post_content
+        )) : '';
+        return $text !== '' ? (string) apply_filters('the_content', $text) : '';
     }
 
     public function get_hub_page_slug($hub) {
@@ -6405,6 +6423,14 @@ class Academy_Awards_Table {
             if (!$hub_needs_table) {
                 return;
             }
+        }
+        if ($hub === 'ceremonies') {
+            AAT_Ceremonies_Page::enqueue();
+            return;
+        }
+        if ($hub === 'about') {
+            AAT_About_Page::enqueue();
+            return;
         }
 
         $needs_datatables = $hub_needs_table || ($is_table_page && $table_view_requested) || $table_shortcode_autoload;
@@ -15054,6 +15080,32 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
     /** @var array The answers of this request: IMDb title ID => attachment. */
     private $poster_ids = array();
+
+    /**
+     * Finds the posters of many titles with two questions, not with two for each title. A title with a
+     * review has the poster of the review, and get_poster_attachment_id_for_title() finds that one.
+     *
+     * @return int[] The attachments that the poster table names.
+     */
+    public function prime_posters($titles) {
+        global $wpdb;
+        $new = array_values(array_diff(preg_grep('/^tt\d{6,10}$/', (array) $titles), array_keys($this->poster_ids)));
+        if (!$new) {
+            return array();
+        }
+        $in = implode(',', array_fill(0, count($new), '%s'));
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT imdb_id, attachment_id FROM {$wpdb->prefix}aat_posters WHERE imdb_id IN ($in)", $new), ARRAY_A);
+        $reviewed = $wpdb->get_col($wpdb->prepare(
+            "SELECT m.meta_value FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_key = %s AND m.meta_value IN ($in)",
+            array_merge(array($this->get_review_post_type(), $this->get_review_imdb_meta_key()), $new)
+        ));
+        if (!is_array($rows) || !is_array($reviewed) || !empty($wpdb->last_error)) {
+            return array();
+        }
+        $posters = array_map('intval', array_column($rows, 'attachment_id', 'imdb_id'));
+        $this->poster_ids += array_diff_key($posters + array_fill_keys($new, 0), array_flip($reviewed));
+        return array_values(array_filter($posters));
+    }
 
     private function find_poster_attachment_id_for_title($tt) {
 

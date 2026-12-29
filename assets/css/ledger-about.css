@@ -1,0 +1,762 @@
+/*
+ * About the Oscar Ledger: the wall of all Best Pictures, the 4 numbers that count its pieces, one
+ * record opened, and how the ledger was made. It stands on ledger-live.css, which holds the
+ * colours, the type and the links.
+ *
+ * The script (ledger-about.js) draws the pieces on a canvas over the wall. Without it the wall, the
+ * numbers and all words stand here.
+ */
+
+/* The stage begins right under the header of the site. */
+body.aat-shell-page .site-main:has(> .llv-about-page) {
+    padding-block-start: 0 !important;
+}
+
+.llv-about-page {
+    /* The room at the 2 sides of every part. A phone on its side has its camera there. */
+    --side: max(20px, env(safe-area-inset-left, 0px));
+    --side-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-bottom: 12px;
+}
+
+@media (min-aspect-ratio: 1/1), (min-width: 900px) {
+    .llv-about-page {
+        --side: max(clamp(20px, 3.4vw, 80px), env(safe-area-inset-left, 0px));
+        --side-right: max(clamp(20px, 3.4vw, 80px), env(safe-area-inset-right, 0px));
+    }
+}
+
+.llv-about {
+    --top: 66px; /* The header of the site. */
+    --screen: 100vh;
+    --big: min(29vw, 22vh);
+    position: relative;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: max(500px, calc(var(--screen) - var(--top)));
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--llv-ground);
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    -webkit-tap-highlight-color: rgba(201, 169, 97, 0.22);
+}
+
+@supports (height: 100svh) {
+    .llv-about {
+        --screen: 100svh;
+    }
+}
+
+.llv-about__stage {
+    position: relative;
+    z-index: 0;
+    grid-area: 1 / 1 / 3 / 2;
+    overflow: hidden;
+    touch-action: pan-y;
+}
+
+/* 7 scenes side by side on a phone, 14 on a computer. */
+.llv-about__wall {
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.llv-about__half {
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+}
+
+.llv-about__half img {
+    display: block;
+    width: 200%;
+    max-width: none;
+    height: auto;
+    margin: 0;
+}
+
+.llv-about__half + .llv-about__half img {
+    margin-left: -100%;
+}
+
+.llv-about__film {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
+/* The ground under the words */
+.llv-about::after {
+    z-index: 1;
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: end;
+    height: 420px;
+    background: linear-gradient(0deg, var(--llv-ground) 0, var(--llv-ground) 236px, rgba(10, 21, 32, 0.78) 290px, rgba(10, 21, 32, 0) 100%);
+    content: "";
+    pointer-events: none;
+}
+
+.llv-about-page .llv-about .llv-about__heading {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    box-sizing: content-box;
+    align-items: center;
+    height: 46px;
+    margin: 0;
+    padding: 0 104px 16px var(--side);
+    background: linear-gradient(180deg, rgba(5, 11, 18, 0.82) 0, rgba(5, 11, 18, 0.6) 50%, rgba(5, 11, 18, 0) 100%);
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.06rem;
+    letter-spacing: normal;
+    line-height: 1.15;
+    text-align: left;
+    text-transform: none;
+    pointer-events: none;
+}
+
+.llv-about .llv-about__play {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    right: calc(var(--side-right) - 12px);
+    display: inline-flex;
+    align-items: center;
+    min-width: 92px;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv-about .llv-about__play[hidden] {
+    display: none;
+}
+
+.llv-about__play::before {
+    width: 0;
+    height: 0;
+    margin-right: 10px;
+    border: solid transparent;
+    border-width: 7px 0 7px 12px;
+    border-left-color: var(--llv-gold);
+    content: "";
+}
+
+.llv-about__play.is-playing::before {
+    width: 12px;
+    height: 14px;
+    border: solid var(--llv-gold);
+    border-width: 0 4px;
+}
+
+/* The number and its words */
+
+.llv-about__words {
+    z-index: 2;
+    grid-area: 1 / 1 / 2 / 2;
+    align-self: end;
+    padding: 0 var(--side-right) 10px var(--side);
+    pointer-events: none;
+}
+
+.llv-about .llv-about__number {
+    margin: 0 0 0 -0.03em;
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display);
+    font-size: var(--big);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 0.92;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.llv-about__number b {
+    color: inherit;
+    font-weight: inherit;
+}
+
+.llv-about .llv-about__unit {
+    margin: 6px 0 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.5rem, 6.4vw, 2rem);
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: left;
+}
+
+.llv-about .llv-about__line {
+    min-height: 2.76em;
+    margin: 6px 0 0;
+    color: var(--llv-muted);
+    font-size: 0.95rem;
+    line-height: 1.38;
+    text-align: left;
+}
+
+.llv-about .llv-about__door {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+    pointer-events: auto;
+}
+
+/* The 4 numbers */
+
+.llv-about__numbers {
+    z-index: 2;
+    display: grid;
+    grid-area: 2 / 1 / 3 / 2;
+    grid-template-columns: repeat(4, auto);
+    padding: 0 calc(var(--side-right) - 8px) env(safe-area-inset-bottom, 0px) calc(var(--side) - 8px);
+}
+
+.llv-about .llv-about__tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    min-height: 64px;
+    margin: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-top: 1px solid rgba(183, 192, 204, 0.32);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--llv-muted);
+    font-family: var(--llv-text);
+    font-size: 0.82rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv-about__tab b {
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.18rem;
+    font-variant-numeric: lining-nums;
+    font-weight: 600;
+}
+
+@media (max-width: 359.98px) {
+    .llv-about .llv-about__tab {
+        padding-inline: 5px;
+    }
+}
+
+.llv-about .llv-about__tab[aria-pressed="true"] {
+    border-top-color: var(--llv-gold);
+    box-shadow: inset 0 1px 0 var(--llv-gold);
+}
+
+.llv-about__tab[aria-pressed="true"] b {
+    color: var(--llv-gold-light);
+}
+
+.llv-about :is(.llv-about__tab, .llv-about__play):focus-visible {
+    outline: 2px solid var(--llv-gold-light);
+    outline-offset: -3px;
+}
+
+/* What lies under the finger */
+
+.llv-about .llv-about__label {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: baseline;
+    max-width: calc(100% - 16px);
+    min-height: 30px;
+    margin: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+    padding: 7px 12px 6px;
+    gap: 8px;
+    border: 1px solid rgba(201, 169, 97, 0.55);
+    background: rgba(5, 11, 18, 0.94);
+    font-family: var(--llv-text);
+    font-size: 0.95rem;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.llv-about .llv-about__label[hidden] {
+    display: none;
+}
+
+.llv-about__label b {
+    flex: none;
+    color: var(--llv-gold-light);
+    font-family: var(--llv-display); /* The bold file of the text would cost 46 KB, for one word. */
+    font-weight: 600;
+}
+
+.llv-about__label span {
+    overflow: hidden;
+    color: var(--llv-ink);
+    text-overflow: ellipsis;
+}
+
+@media (hover: none) {
+    .llv-about .llv-about__label {
+        align-items: center;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+}
+
+@media (hover: hover) {
+    .llv-about__stage.is-over {
+        cursor: pointer;
+    }
+
+    .llv-about__label {
+        pointer-events: none;
+    }
+
+    .llv-about .llv-about__tab:hover b {
+        color: var(--llv-gold-light);
+    }
+}
+
+/* A wide stage: the wall over the whole width, and the number as large as the room below it. */
+
+@media (min-aspect-ratio: 1/1) {
+    .llv-about {
+        --big: min(21vw, 41vh);
+        --high: max(286px, calc(var(--screen) - var(--top)));
+        height: var(--high);
+    }
+
+    /* At least 2 thirds of the stage: a narrow window cuts the wall at its 2 sides. */
+    .llv-about__wall {
+        right: auto;
+        left: 50%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: max(100%, calc(var(--high) * 2.3));
+        transform: translateX(-50%);
+    }
+
+    .llv-about__numbers {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .llv-about .llv-about__play {
+        font-size: clamp(1rem, 0.95vw, 1.9rem);
+    }
+
+    .llv-about__words {
+        display: flex;
+        align-items: flex-end;
+        padding-bottom: clamp(10px, 2.4vh, 34px);
+        gap: clamp(18px, 3vw, 64px);
+    }
+
+    .llv-about .llv-about__number {
+        flex: none;
+        line-height: 0.8;
+    }
+
+    .llv-about__say {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 34rem;
+    }
+
+    .llv-about .llv-about__unit {
+        font-size: clamp(1.5rem, 3vw, 6.4rem);
+    }
+
+    .llv-about .llv-about__line {
+        max-width: 36ch;
+        min-height: 0;
+        color: var(--llv-ink);
+        font-size: clamp(0.95rem, 1.15vw, 2.4rem);
+    }
+
+    .llv-about .llv-about__door {
+        font-size: clamp(1rem, 1.05vw, 2.2rem);
+    }
+
+    .llv-about .llv-about__tab {
+        min-height: clamp(54px, 9vh, 190px);
+        font-size: clamp(0.86rem, 1vw, 2.1rem);
+    }
+
+    .llv-about__tab b {
+        font-size: clamp(1.18rem, 1.9vw, 4.2rem);
+    }
+
+    .llv-about::after {
+        height: 64%;
+        background: linear-gradient(0deg, var(--llv-ground) 0, var(--llv-ground) 60%, rgba(10, 21, 32, 0) 100%);
+    }
+
+    .llv-about-page .llv-about .llv-about__heading {
+        font-size: clamp(1.1rem, 1.5vw, 3rem);
+    }
+}
+
+/* A phone on its side: the words beside the number reach into the wall, so the ground rises behind them. */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+    .llv-about__say {
+        position: relative;
+    }
+
+    .llv-about__say::before {
+        position: absolute;
+        z-index: -1;
+        top: -30px;
+        bottom: -10px;
+        left: -44px;
+        width: calc(36ch + 154px);
+        background: linear-gradient(0deg, var(--llv-ground) 0, var(--llv-ground) calc(100% - 84px), rgba(10, 21, 32, 0.76) calc(100% - 38px), rgba(10, 21, 32, 0) 100%);
+        content: "";
+        -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 60px, #000 calc(100% - 110px), rgba(0, 0, 0, 0) 100%);
+        mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 60px, #000 calc(100% - 110px), rgba(0, 0, 0, 0) 100%);
+    }
+}
+
+/* One record, opened */
+
+.llv-about-record {
+    position: relative;
+    display: grid;
+    min-height: min(92vh, 1100px);
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(180deg, #f9d188 0, #df9e4d 35%, #925327 55%, #723d1a 78%, #6a3b1c 100%); /* The colors of its scene until the picture is here, because the title is dark. */
+}
+
+.llv-about-record__scene {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 50% 50%;
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .llv-about-record .llv-about-record__scene {
+        height: 76%;
+    }
+}
+
+.llv-about-record::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(0deg, var(--llv-deep) 0, var(--llv-deep) 24%, rgba(5, 11, 18, 0.72) 38%, rgba(5, 11, 18, 0) 56%);
+    content: "";
+    pointer-events: none;
+}
+
+.llv-about-record__words {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    align-content: space-between;
+    padding: 26px var(--side-right) 24px var(--side);
+}
+
+.llv-about-page .llv-about-record .llv-about-record__title {
+    max-width: 12ch;
+    margin: 0;
+    color: var(--llv-deep);
+    font-family: var(--llv-display);
+    font-size: clamp(2.3rem, 11vw, 3.4rem);
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1;
+    text-align: left;
+    text-transform: none;
+}
+
+.llv-about-record__parts {
+    display: grid;
+    margin: 0;
+}
+
+.llv-about-record__parts > div {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    align-items: center;
+    min-height: 46px;
+    border-top: 1px solid rgba(244, 239, 227, 0.26);
+}
+
+.llv-about-record__parts dt {
+    color: var(--llv-muted);
+    font-size: 0.92rem;
+}
+
+.llv-about-record__parts dd {
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: 1.12rem;
+    line-height: 1.2;
+}
+
+.llv-about-record__parts a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    text-decoration: none;
+}
+
+.llv-about-record__parts :is(a, span) {
+    font-family: inherit; /* The theme gives both the font of the text. */
+}
+
+.llv-about-record__parts span {
+    color: var(--llv-ink);
+}
+
+.llv-about-record__parts .is-won dd {
+    color: var(--llv-gold-light);
+    font-weight: 600;
+}
+
+.llv-about-record .llv-about-record__face {
+    position: absolute;
+    right: var(--side-right);
+    bottom: 24px;
+    display: block;
+    width: 62px;
+    height: auto;
+    margin: 0;
+}
+
+@media (hover: hover) {
+    .llv-about-record__parts a:hover span {
+        text-decoration: underline;
+        text-decoration-color: var(--llv-gold);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.24em;
+    }
+}
+
+@media (min-aspect-ratio: 1/1) {
+    .llv-about-record {
+        min-height: min(56.25vw, 88vh);
+    }
+
+    .llv-about-record::after {
+        background: linear-gradient(0deg, rgba(5, 11, 18, 0.86) 0, rgba(5, 11, 18, 0.5) 26%, rgba(5, 11, 18, 0) 52%);
+    }
+
+    .llv-about-record__words {
+        padding: clamp(28px, 4vw, 90px) var(--side-right) clamp(22px, 2.6vw, 56px) var(--side);
+    }
+
+    .llv-about-page .llv-about-record .llv-about-record__title {
+        max-width: none;
+        font-size: clamp(2.6rem, 6vw, 9rem);
+    }
+
+    .llv-about-record__parts {
+        grid-template-columns: repeat(5, minmax(min-content, auto));
+        justify-content: space-between;
+        gap: 0 clamp(16px, 2vw, 48px);
+        padding-right: clamp(110px, 11vw, 270px);
+    }
+
+    .llv-about-record__parts > div {
+        display: block;
+        border-top: 0;
+    }
+
+    .llv-about-record__parts dt {
+        font-size: clamp(0.92rem, 0.95vw, 1.4rem);
+    }
+
+    .llv-about-record__parts dd {
+        font-size: clamp(1.12rem, 1.55vw, 2.4rem);
+    }
+
+    .llv-about-record__parts .is-won dd {
+        display: flex;
+        align-items: center;
+        min-height: 46px;
+    }
+
+    .llv-about-record .llv-about-record__face {
+        bottom: clamp(22px, 2.6vw, 56px);
+        width: clamp(86px, 8vw, 210px);
+    }
+}
+
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+    .llv-about-record {
+        min-height: 320px;
+    }
+
+    .llv-about-record::after {
+        background: linear-gradient(0deg, rgba(5, 11, 18, 0.9) 0, rgba(5, 11, 18, 0.72) 32%, rgba(5, 11, 18, 0) 60%);
+    }
+}
+
+/* How it was made: 3 statements, each on a scene that shows it */
+
+.llv-about-page .llv-about-made .llv-about-made__title {
+    margin: 0;
+    padding: clamp(40px, 5vw, 96px) var(--side-right) clamp(22px, 2.6vw, 48px) var(--side);
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(2.3rem, 6vw, 9rem);
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.02;
+    text-align: left;
+    text-transform: none;
+}
+
+.llv-about-made {
+    padding-bottom: clamp(14px, 2.4vw, 48px);
+}
+
+.llv-about-made__scenes {
+    display: grid;
+}
+
+.llv-about-made__one {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: 430px;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.llv-about-made .llv-about-made__scene {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 74%;
+    max-width: none;
+    object-fit: cover;
+}
+
+.llv-about-made__one::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(0deg, var(--llv-ground) 0, var(--llv-ground) 26%, rgba(10, 21, 32, 0.72) 40%, rgba(10, 21, 32, 0) 62%);
+    content: "";
+    pointer-events: none;
+}
+
+.llv-about-made__words {
+    position: relative;
+    z-index: 2;
+    padding: 0 var(--side-right) 18px var(--side);
+}
+
+.llv-about-page .llv-about-made__words :is(h2, h3) {
+    margin: 0 0 8px;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.6rem, 1.1rem + 1.4vw, 3.4rem);
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.1;
+    text-align: left;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.llv-about-made__words p {
+    max-width: 40ch;
+    margin: 0;
+    color: var(--llv-ink);
+    font-size: clamp(1rem, 0.9rem + 0.35vw, 1.6rem);
+    line-height: 1.45;
+    text-align: left;
+    text-wrap: pretty;
+}
+
+.llv-about-made__words .llv-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 4px;
+    font-size: clamp(0.95rem, 0.86rem + 0.25vw, 1.4rem);
+}
+
+.llv-about-made__note {
+    padding: 28px var(--side-right) 0 var(--side);
+    color: var(--llv-ink);
+    font-size: 1.05rem;
+    line-height: 1.55;
+}
+
+@media (min-width: 900px) {
+    .llv-about-made__scenes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 3px;
+    }
+
+    .llv-about-made__one {
+        min-height: clamp(420px, 66vh, 1300px);
+    }
+
+    .llv-about-made .llv-about-made__scene {
+        height: 100%;
+    }
+
+    .llv-about-made__one::after {
+        background: linear-gradient(0deg, rgba(5, 11, 18, 0.94) 0, rgba(5, 11, 18, 0.8) 34%, rgba(5, 11, 18, 0) 72%);
+    }
+
+    .llv-about-made__words {
+        padding: 0 clamp(20px, 2.2vw, 56px) clamp(16px, 1.8vw, 40px);
+    }
+
+    .llv-about-made__one:first-child .llv-about-made__words {
+        padding-left: var(--side);
+    }
+
+    .llv-about-made__one:last-child .llv-about-made__words {
+        padding-right: var(--side-right);
+    }
+}
