@@ -88,7 +88,7 @@ return array(
     'irving-g-thalberg-memorial-award 59 nm0000229' => 'tt0083866 /wGVWMeXfczvEuhijWXNhmk7Cwef.jpg 3840', // Steven Spielberg, 1986: E.T. The Extra-Terrestrial
     'irving-g-thalberg-memorial-award 63 nm0113360' => 'tt0073195 /dPsHJCjBwdUbj1f0Y08pFo5BSmz.jpg 3840', // David Brown, 1990: Jaws
     'irving-g-thalberg-memorial-award 64 nm0000184' => 'tt0076759 /2cHNcPhgsDfVFn9qaoflUa8MSvp.jpg 2844', // George Lucas, 1991: Star Wars
-    'irving-g-thalberg-memorial-award 67 nm0000142' => 'tt0105695 /9wQ2Cdo36M2QhZbJQ81pdF3mnn9.jpg 3840', // Clint Eastwood, 1994: Unforgiven
+    'irving-g-thalberg-memorial-award 67 nm0000142' => 'tt0105695 /alvkIoCtiLiqJ1EjzicCrRv15rV.jpg 2664', // Clint Eastwood, 1994: Unforgiven
     'irving-g-thalberg-memorial-award 72 nm0000886' => 'tt0082979 /dXDiMKbX70UjX6Scd8vizJiCJzd.jpg 1909', // Warren Beatty, 1999: Reds
     'irving-g-thalberg-memorial-award 82 nm0130492' => 'tt0107943 /6JY44cF37FzZg04GI1YRLYiUma7.jpg 1431', // John Calley, 2009: The Remains of the Day
     'irving-g-thalberg-memorial-award 97 nm0933865' => 'tt1074638 /wg9P4dW5oQXUYD3nitLG5rvM0jh.jpg 1920', // Michael G. Wilson, 2024: Skyfall
