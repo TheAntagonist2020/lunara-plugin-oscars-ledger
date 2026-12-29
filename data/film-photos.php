@@ -115,8 +115,13 @@ return array(
     'gPxa0ZvD', // August Rush
     'svxDWCRG', // August: Osage County
     'lwaItfvr', // Avalon
+    'bhdqWOXs', // Avatar
     'tt4419794', // Ave Maria
     'zA9G3qYE', // Away from Her
+    'r8wCeZjE', // The Awful Truth
+    'h0gCQjib', // The Awful Truth
+    '7vEt4yNJ', // The Awful Truth
+    '3LhnOr9Y', // The Awful Truth
     'o16eQLDj', // Ayn Rand: A Sense of Life
     'meRGwlMn', // B. F.'s Daughter
     '27kSS0lP', // The Baader Meinhof Complex
@@ -163,6 +168,7 @@ return array(
     '5v7vW8fR', // Beloved
     'sXDSz7XX', // Ben-Hur
     'vO9qpRHQ', // Ben-Hur
+    'uHRb1OyV', // Ben-Hur
     '1ViO9RKx', // Berkeley in the Sixties
     'vSDtb4cO', // The Bespoke Overcoat
     '17lIF5K2', // The Best Man
@@ -184,6 +190,9 @@ return array(
     '57nIGs2i', // Bitter Sweet
     'baFZtMod', // Black Fury
     '61guSpi1', // The Black Rose
+    '5AQjZSVq', // The Black Swan
+    'ilRyazdM', // Blade Runner 2049
+    'gNdLJU9T', // Blade Runner 2049
     '9AU3kxNM', // Blade Runner 2049
     '1LLSYj84', // Blaze
     'jrHEAGrV', // Bless the Beasts & Children
@@ -313,6 +322,7 @@ return array(
     'AvPLYsn8', // A Chorus Line
     'njTjhKRz', // Christo's Valley Curtain
     'gwFDl5nc', // The Chronicles of Narnia: The Lion, the Witch and the Wardrobe
+    'aTaq6UoC', // The Chronicles of Narnia: The Lion, the Witch and the Wardrobe
     'yyLmotq7', // Churchill's Island
     '1bVq5JXx', // The Cider House Rules
     'epEtQ2WM', // The Cider House Rules
@@ -458,6 +468,7 @@ return array(
     '3u3tsfeJ', // Earl Carroll Vanities
     'hMwgjy7P', // East Lynne
     'hBexByVq', // East-West
+    '554Qx2wr', // Ed Wood
     'xHkb33IV', // Edison, the Man
     'nQ5qaB2N', // Edith+Eddie
     '9Cw5fOWL', // An Education
@@ -487,6 +498,7 @@ return array(
     'gUFLTHhq', // The English Patient
     '4enh5oCy', // Enron: The Smartest Guys in the Room
     'cAJcXx4B', // Erin Brockovich
+    'sqtWxWBm', // Erin Brockovich
     'iJCyZ0Ws', // Erin Brockovich
     'wasm8Rad', // Erin Brockovich
     'fTyYXoN5', // The Eruption of Mount St. Helens
@@ -542,6 +554,7 @@ return array(
     'clboqTjn', // The Fight for Life
     'vLrzrGu1', // The Fighter
     'yxi4mD31', // The Fighting Seabees
+    '1oWeZ6th', // Finding Nemo
     'jpnwNUmp', // Finding Nemo
     'eBUe5NDT', // Finding Neverland
     'ogI1UoTQ', // Fires of Kuwait
@@ -558,6 +571,7 @@ return array(
     'oWyztJEg', // Flight for Freedom
     'd9qEKR1I', // Flirtation Walk
     'x5zHw4qT', // Florence Foster Jenkins
+    'us9PkWCG', // Flowers and Trees
     '4pAOsb7U', // Flying with Music
     'yXlTEIlr', // The Fog of War
     '2gPXgkQj', // Follow the Boys
@@ -662,6 +676,7 @@ return array(
     '21ZJvlxI', // The Grandfather
     'vIIYlGX9', // The Grandfather
     '2RZIAure', // Grateful
+    'bPEmabzC', // Gravity
     '1r852RqT', // Gravity
     'opIsf7BF', // The Great Caruso
     'jvHh813L', // A Great Day in Harlem
@@ -732,6 +747,7 @@ return array(
     'yga2beCj', // Hide-Out
     'qQKSFhVD', // High Society
     '4sUXnz3F', // High Time
+    'cl2boDsS', // Hillbilly Elegy
     'feiBQNr6', // His Butler's Sister
     'zIV12C9F', // Hiss and Yell
     '9GgKeCRm', // Hit Parade of 1941
@@ -891,6 +907,7 @@ return array(
     'xQOIS7su', // The King and I
     'tTz4LwqW', // King Gimp
     'h20NPpYT', // King Kong
+    'ssV16AD5', // King Kong
     'jlKgdOMS', // King Kong
     'to2rtJAg', // King of Burlesque
     '3x551P54', // King Richard
@@ -978,6 +995,7 @@ return array(
     'lHKMzZ61', // Listen to Britain
     'fG5sKoSa', // Little Caesar
     'y3bNlUYm', // The Little Kidnappers
+    'yWUQqtJp', // Little Miss Sunshine
     '5HoEGhJs', // Little Shop of Horrors
     'jyZVGw4j', // Little Women
     'nB5DFmZ4', // Little Women
@@ -1018,6 +1036,7 @@ return array(
     'pCs1FCyl', // Ma Rainey's Black Bottom
     'z5aJQiac', // Mad about Music
     'r80uNXox', // Mad Max: Fury Road
+    'r4qvNC8l', // Mad Max: Fury Road
     'xCLon2Mn', // Madagascar, carnet de voyage (Madagascar, a Journey Diary)
     'ftqzAbXq', // Madame Bovary
     'fGSYPxh8', // Madame Curie
@@ -1119,9 +1138,11 @@ return array(
     'p8U4Gg7p', // Mother Is a Freshman
     'dqNVSLok', // Moulin Rouge
     'mmvfURIW', // Moulin Rouge
+    '6ptZh7if', // Moulin Rouge
     'eHuFlx1T', // Mourning Becomes Electra
     'dwDjkneM', // Mr. Deeds Goes to Town
     'tEETozj7', // Mr. Dodd Takes the Air
+    'jbAtRkkr', // Mr. Hublot
     'txgDCgbj', // Mr. Skeffington
     'uJ5jqdqN', // Mrs. Henderson Presents
     'ne1sYWOy', // Mrs. Parkington
@@ -1146,11 +1167,13 @@ return array(
     '1dBqETKI', // My Son, My Son!
     'gS8mK4DT', // My Wild Irish Rose
     'eiwr1p3O', // Mysteries of the Deep
+    'xWM66EOQ', // Mystic River
     '1nDkLdNG', // Nashville
     'ed0vnOay', // Naughty Marietta
     'oRHIZDsF', // Naughty Marietta
     'gQq2TCey', // The Navy Comes Through
     'k4Cf5aWX', // Nebraska
+    '8njK3UwA', // Neighbours
     'm4Iyzh9Y', // Network
     'lFLQNIkN', // Never Look Away
     'p5vF7Ps4', // Never Look Away
@@ -1195,6 +1218,7 @@ return array(
     'e84Papjw', // Once More, My Darling
     'vMI5sMIM', // Once upon a Honeymoon
     'ixM7voyN', // One Battle after Another
+    'hwSNOOAC', // One Battle after Another
     '5GVVMB1Y', // One Fine Day
     'aXCUVOdm', // One Foot in Heaven
     'f8CAg1Wy', // One Hour with You
@@ -1227,6 +1251,7 @@ return array(
     '3DhtxvX7', // Paris 36
     '1mMFLhCu', // Paris--Underground
     'tt3008010', // Parvaneh
+    'xDChCAkw', // A Passage to India
     'gHz4ZQyt', // Passengers
     'AiKGSLRx', // Passion Fish
     'zKJdjI75', // Passion Fish
@@ -1250,6 +1275,7 @@ return array(
     '9boWmnVN', // Phantom Thread
     'tLBFIZgV', // Philomena
     'yVsOrW1a', // Philomena
+    '43qoaxPa', // The Pianist
     'nwSK2n8N', // The Pickwick Papers
     'hBwvoggQ', // The Picture of Dorian Gray
     'qH34A1VC', // Pieces of Dreams
@@ -1268,6 +1294,7 @@ return array(
     'r8jNJK3M', // The Policeman
     '7me6Tp9o', // Pollock
     'diLUnClH', // Pollock
+    'cW4Qk9GM', // Poor Things
     'aoUKzCv9', // Poltergeist
     's1gAd0Tv', // Poltergeist
     'zgWYsdB4', // Poltergeist
@@ -1354,6 +1381,7 @@ return array(
     '66fSPNuz', // Reuben, Reuben
     'mPcMvPY1', // Reunion in Vienna
     'o0sx41kU', // Revanche
+    'hEQYZq2C', // The Revenant
     'tt6386210', // Revolting Rhymes
     'lIri93wv', // Rhapsody in Blue
     '6IukFMRu', // Rhythm on the River
@@ -1471,6 +1499,7 @@ return array(
     'rBzdv3Ps', // The Sky's the Limit
     '4lSAk6yk', // Skylark
     'nbbLwrvH', // Slumdog Millionaire
+    'jfdkutGh', // Slumdog Millionaire
     'fMaqdmcR', // Small Town Girl
     '73b4nTlC', // Smart Money
     'ivcFLwMa', // Smash-Up--The Story of a Woman
@@ -1520,6 +1549,10 @@ return array(
     '3wTCD9C7', // The Star
     'ePyZVtn6', // The Star Maker
     '538ZkkDc', // Star Spangled Rhythm
+    'zJCJ183M', // Star Trek
+    '2ErnrzrM', // Star Trek
+    '9jnGp2e8', // Star Wars: The Force Awakens
+    'jn52me8A', // Star Wars: The Rise of Skywalker
     'hqzIuGbw', // Star Trek
     'aSOn0NQe', // Star Trek Beyond
     '6C31SclB', // Star Wars: The Force Awakens
@@ -1551,6 +1584,7 @@ return array(
     'bfzoOngM', // The Sullivans
     '5tjmr0ZI', // Sully
     '8TqBYPUs', // Sully
+    't0IIuPfA', // Summer of '42
     'tt11422728', // Summer of Soul (...Or, When the Revolution Could Not Be Televised)
     'AaIoCDdO', // Summer Storm
     'wW1tvUo5', // Summer Wishes, Winter Dreams
@@ -1651,6 +1685,7 @@ return array(
     'af62hIys', // tom thumb
     '6xPGvzPn', // Tom, Dick and Harry
     'kTgOHcK5', // Too Young to Kiss
+    '9BUMQ4jy', // Toot, Whistle, Plunk and Boom
     'vMThFnMm', // Top Gun
     'wOPVY9pl', // Top Gun
     'lwOpeF38', // Topkapi
@@ -1839,6 +1874,7 @@ return array(
     'luhsSWYY', // Yankee Doodle Dandy
     'jsv8eASS', // The Year of Living Dangerously
     'kzZ1f0Sd', // The Year of Living Dangerously
+    'tUATh3GY', // The Yearling
     'tt0419279', // Yesterday
     'wbankWMr', // You're a Sweetheart
     'lTh0sAMv', // The Young Land

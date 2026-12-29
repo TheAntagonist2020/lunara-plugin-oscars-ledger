@@ -33,6 +33,7 @@ fjI5TS0x3p8WjJLtM24X0Ad3Rmr.jpg .33 Annie Hall
 cOHkvvJLAINL9JCBkYyzVn7Qvpw.jpg .68 Anora
 7yTNY6BOLma9cU3M3iTjFAoZ37W.jpg .36 Another Round
 6oqFHELOYI7qnrqWQCT8vFbRD2a.jpg .38 Around the World in 80 Days
+qQUoZEdvpTXT5YSFI2ZT0MkQ6Rp.jpg .39 Arrival
 hRBwSIydFdINqkHshH2yldj6lVJ.jpg .33 Arthur
 xMMrBziwJqrgjerqpNeQvwuwiUp.jpg .55 Avatar
 31BwVRURvaojsw1aPz4ZuP6NQ3s.jpg .36 Babe
@@ -42,6 +43,7 @@ iGSfGcc97Zvgn8hjqX9SOSNOZrc.jpg .50 Barry Lyndon
 xKPzUymvXWdJXupneAEk0f3NWRv.jpg .70 Being There
 naKh1ck58VOfAct33G35bQH80h4.jpg .47 Ben-Hur
 pDS7TlqIsJn4pvFcD3b8gmRvaSs.jpg .53 Ben-Hur
+jLwDGaKl9TVpKFazbwYOFT7TDpS.jpg .69 Ben-Hur
 1lnrkpvnw6cRxJS9VyMMei9Ed6g.jpg .78 Bird
 6LOOcEf9rKVFqaXRqqs6Mgm8p3P.jpg .56 Birdman or (The Unexpected Virtue of Ignorance)
 hckkrrbOaYzDdcqmxX5MDGBcEXc.jpg .40 Black Hawk Down
@@ -88,6 +90,7 @@ pDoaMbtcPjuTSghwtcwxONrtNIx.jpg .60 Drive My Car
 8rNc0WvivqLXirTLJFGw9QYuvYf.jpg .58 Dune
 wauiyiVXpdvTvt2CzdSWbYlbaE3.jpg .55 Dune: Part Two
 dD0akZdcfMkqiBXPM05lebLwiX3.jpg .65 East of Eden
+ebjxK0P3z2QGBPT6ehYYgiHat7u.jpg .75 Ed Wood
 3LlOrU7VX8JQykEASAQJLi6Z0Iy.jpg .60 Elmer Gantry
 x8fHOhyVY5XIk8vz7bhHH8q1E9T.jpg .47 Encanto
 6MmhA1v6wITwzqurbzDypB0wBU3.jpg .33 Eternal Sunshine of the Spotless Mind
@@ -99,6 +102,7 @@ q8I41fQPe0iC50dLpY6pVeRg1Qm.jpg .45 Fantastic Voyage
 sxMZrZiMvtlwk7kaCPYmwzdcW4v.jpg .27 Fantastic Voyage
 znaH5tNazEMv4DTc07vC5rFi7m7.jpg .52 Ferdinand the Bull
 gsido7KdJux4nBpTaEF1zcqEqOK.jpg .30 Fiddler on the Roof
+agJYvZgHcsLzIdP44fgARAD0AF6.jpg .55 Finding Nemo
 4XPNNt0zfZKBqxxVWaQALd57UHl.jpg .60 Flow
 omPWSWPndZSi9mm8f5TDR0QPyNZ.jpg .50 For the Birds
 pvn9N2S4b4AomcstFJxKHWZ6nWS.jpg .70 For Whom the Bell Tolls
@@ -116,7 +120,6 @@ kweebK4uPGxduCHbKTn3YdK8uJH.jpg .52 Gone with the Wind
 2fAsf3kwUYnt63avN0zQAz6sP8F.jpg .40 Gravity
 3e4BwblCGMFMZCxObFLEsF8xGen.jpg .55 Gravity
 bDm257qhqu4KVQBEzmxSTtsPgd.jpg .50 Gravity
-bPEmabzC7hRJl0VUpksgJPR7coV.jpg .74 Gravity
 hqx1pjtiAYN1HonBSBwfdtb9qk3.jpg .22 Green Book
 n1RM8gIt74BrecTgL4GpS9kdYJI.jpg .36 Guess Who's Coming to Dinner
 dQRupt4IfQUdGOTwiySqglA1GzF.jpg .61 Guillermo del Toro's Pinocchio
@@ -160,12 +163,12 @@ b9XHgI40uJIMnsdpZ4sXWSc1NDs.jpg .48 Life Is Beautiful
 2XOtze57fd6iABKkfs4g909nZfK.jpg .63 Life of Pi
 4SuJHEZ7tjnOvbcfKoUPX7KXRXW.jpg .48 Lincoln
 qEA12m8koB3jNWV2dkgTEvmrfrD.jpg .49 Lincoln
-yWUQqtJpoIqKvLCpskxcJbzPo6w.jpg .42 Little Miss Sunshine
 7NaDxxV7qWWAIexBp8LfriGJZmA.jpg .50 Little Women
 wOZnq087HitFKPjsRTprJvaOX5u.jpg .53 Little Women
 1MCpjIGbXOZEB7LeOun1Zq8Z5p0.jpg .30 Mad Max: Fury Road
 7gbhUsXLfq46K6Kdeor2m1hazZQ.jpg .18 Mad Max: Fury Road
 amvHyE6S2IAunjmyUuO2ydcE5BL.jpg .42 Mad Max: Fury Road
+xPCArpFQUmxeuq9n5h3gPoK0V6d.jpg .62 Mad Max: Fury Road
 rkNfaa9MSH05SnthP6MUBEjM7V7.jpg .45 Marooned
 p1KsIhMBqRZio0sXilDKaDA8MII.jpg .55 Mary Poppins
 h9jOgR4v7wkmHxywQbv7ldIdmew.jpg .58 Master and Commander: The Far Side of the World
@@ -187,7 +190,6 @@ sXCbOjrGIq9dNZFSE1SOo2ZnHAX.jpg .50 My Gal Sal
 pCrev0pbt4ZqWwDDNNKZWcDNz96.jpg .74 My Uncle
 mls9x1B7VTLvg1EB0hP5NLU3Npj.jpg .50 Mystic River
 bQvnoLJlfYbNTqSjZFBLAGFlnI5.jpg .68 National Velvet
-8njK3UwACBY1JxdQY0O3ySdpdGb.jpg .50 Neighbours
 41FwdpNnKzLUYFyEEB4tEiBkOlI.jpg .78 Network
 e0pVOxiQYY1QpMBizfTF82JMGm8.jpg .38 Network
 eeFJGv9NAsMQYJ8oa1qIiYobeNA.jpg .30 No Other Land
@@ -200,6 +202,7 @@ sAVGUNuHHK2A3bI8gTL5SS2MNaj.jpg .48 On the Waterfront
 sQB7HuwiQWfiEkR2UDZ1yEWbjxB.jpg .37 On the Waterfront
 l15IsO2J0cv2gQzSLBUHIqL1W3H.jpg .58 Once
 pOrVtaar5iUXq5s5oAT0d3S3LVS.jpg .76 One Battle after Another
+tB8hB65NcBRIs6FbEqK24GXRY8I.jpg .56 One Battle after Another
 pyGQclfMN3PYyElmP7cLVDPsLhX.jpg .52 One Way Passage
 6sFqjcb8fMh2Xy5knrK5xhESj8s.jpg .78 Oppenheimer
 mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg .46 Ordinary People
@@ -211,7 +214,6 @@ pmPJRlNc6FUAznwQeEIJov2o9hc.jpg .70 Picnic
 pNkD8bvfadyqNG8rbxLq7idkDc7.jpg .48 Pinocchio
 9ju37PNksljWrkB6P5Pn2ZqjBo1.jpg .33 Plymouth Adventure
 u4Yl9xGueIhBSXyoELZ3nPo0phB.jpg .80 Pollyanna
-cW4Qk9GMbJ9ot93fD2GbQDEETqb.jpg .46 Poor Things
 yZeCvNLxfQlZ5ZRZFsP5tuInUiM.jpg .46 Promising Young Woman
 pN6PhXCCjMxJo7eEswbThJq6Pkv.jpg .50 Quiet Please!
 zc08qJtGqVabsMtrMpjEHpjgWkE.jpg .33 Raging Bull
@@ -252,6 +254,7 @@ ssr5cQM3YiaEYePZeORhmqhskfe.jpg .40 Spartacus
 nWzvYXQ1gzmcmFWoahUko7Q8YiR.jpg .40 Special Delivery
 rM3C9s0b9oiOQDdrfLSOoE0sjWl.jpg .86 Stalag 17
 lEdi0G19AX4tTRZhx1JYRzgOJeD.jpg .60 Star Wars
+gLpNKVgqpDgfQAzoB0pYQhKhC2r.jpg .62 Summer of '42
 52SBbA3tBTBvMyu8r9E7CaoAk6B.jpg .47 Sunrise
 pKGFgAHVb5Ixhjhyh41YCZmQUlf.jpg .76 Sunrise
 p47ihFj4A7EpBjmPHdTj4ipyq1S.jpg .60 Sunset Blvd.
@@ -267,11 +270,13 @@ gxNVpK5veZERXc0t8HIlHv7Iteu.jpg .44 The Apartment
 4a3GQp7pPmnih1yG5mW422AfK66.jpg .38 The Artist
 iYpcwdlcXHUqBuHF2xPE7sCaDWA.jpg .32 The Aviator
 xCciOvQ3YtphYRGzTyLkDFSRV49.jpg .37 The Aviator
+sfSdNvf3Wrkv3VhaBToODo8sMNY.jpg .40 The Awful Truth
 rBnDWuY3pvBFNlJpPQNYQ0gEE1H.jpg .50 The Bad and the Beautiful
 aSnwizTCKy9pl3PuUTQM8MeDFB4.jpg .55 The Best Years of Our Lives
 eOrDEZ6E4PSsfKWmgxU8cXeCry9.jpg .82 The Best Years of Our Lives
 lxzaxQaJI8Z55nxGNvhX5h0UAKF.jpg .31 The Best Years of Our Lives
 6xxCLO1odtLvoZXUyGm9czAMqno.jpg .42 The Black Stallion
+bLQv4quJ7aZlovenvyU6VY0rcC1.jpg .61 The Black Swan
 5pOBQuT3MN9gILsVbxhhSvnvmp1.jpg .27 The Blind Side
 wO0MIGcA7w7tBI9Ey80Q4Z7qnPm.jpg .47 The Boy, the Mole, the Fox and the Horse
 7vvjgWlWdSkiaKe47RypQX8k6WC.jpg .38 The Cat Concerto
