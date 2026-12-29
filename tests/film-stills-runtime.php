@@ -2,8 +2,9 @@
 /**
  * A wide still for the top of the film pages and the talent pages: the one that TMDB names,
  * asked one time by the IMDb ID, or the file of the library (includes/class-aat-film-stills.php).
- * A still that was chosen by eye (data/film-stills.php) comes before both. A page that promises
- * scenes asks for a frame, and takes no other picture for it (data/film-frames.php).
+ * A still that was chosen by eye (data/film-stills.php) comes before both, and so does the film
+ * that was chosen by eye for a person (data/people-films.php). A page that promises scenes asks
+ * for a frame, and takes no other picture for it (data/film-frames.php).
  * The complete plugin works here over a small ledger and a stand-in for TMDB.
  */
 
@@ -24,7 +25,7 @@ function same($actual, $wanted, $message) {
 
 $chosen = require $root . '/data/film-stills.php';
 $photos = preg_grep('/ photo$/', $chosen);
-$bare = array_search('', $chosen, true); // A film of which nobody knows a good still.
+$none = $bare = array_search('', $chosen, true); // A film of which nobody knows a good still.
 $picked = array_key_first(array_diff_key(array_filter($chosen), $photos)); // A film whose frame was chosen by eye.
 
 /* ---- TMDB ------------------------------------------------------------------ */
@@ -73,7 +74,11 @@ foreach (range(1, 9) as $number) {
     $row('tt000000' . $number, 'nm0000009');
 }
 $row($picked, 'nm0000004');
-$row($bare, 'nm0000005');
+$row(key($photos), 'nm0000006', 0, 98); // Their newest film has only a photo of the set, and an older one has a frame.
+$row($picked, 'nm0000006', 0, 80);
+$row(key($photos), 'nm0000007', 1, 80); // It won for this person, and a newer film did not.
+$row($picked, 'nm0000007');
+$row($none, 'nm0000005');
 $row('tt0000008', 'nm0000005', 0, 90);
 $row('tt0000006', 'nm0000001', 1, 98); // The newest win is a film without a still.
 $row('tt0000007', 'nm0000001', 1, 90);
@@ -103,6 +108,8 @@ foreach (array_slice($photos, 0, 1) as $film => $choice) {
 same(array(AAT_Film_Stills::none($bare), AAT_Film_Stills::of($bare), AAT_Film_Stills::chosen($bare)), array(true, array(), array()), 'An empty row: the file of the library is only the art of the poster, so the film has no still');
 same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), AAT_Film_Stills::none('nm0000005')), array(false, false, false), 'All others can have one');
 same(AAT_Film_Stills::of('nm0000005'), $file('tt0000008', 603), 'A person stands beside the next film of theirs');
+same(AAT_Film_Stills::of('nm0000006'), $by_eye, 'A frame of an older film comes before a photo of the set');
+same(AAT_Film_Stills::of('nm0000007'), AAT_Film_Stills::of(key($photos)), 'But not before the film that won for them');
 foreach (array('( photo)?' => array_filter($chosen), '' => array_filter($frames)) as $mark => $list) {
     foreach ($list as $film => $choice) {
         $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)' . $mark . '$~', $choice, $size) ? array_map('intval', array_slice($size, 1, 2)) : array(0, 0);
@@ -135,8 +142,8 @@ function next_run() {
 }
 
 $silent = true;
-same(next_run(), 11, 'TMDB does not answer');
-same($asked, array('movie/tt0000006', 'movie/tt0000007', 'movie/tt0000001'), 'The most Oscars come first, and 3 questions without an answer end the run');
+same(next_run(), 12, 'TMDB does not answer');
+same($asked, array('movie/tt0000006', 'movie/' . key($photos), 'movie/tt0000007'), 'The most Oscars come first, and 3 questions without an answer end the run');
 $silent = false;
 same(next_run(), 0, 'The next run asks for all of them');
 $often = array_count_values($asked);
@@ -156,6 +163,28 @@ same(AAT_Film_Stills::of('nm0000001'), $file('tt0000007', 602), 'A person stands
 same(array(AAT_Film_Stills::of('nm0000002'), AAT_Film_Stills::of('nm0000003'), AAT_Film_Stills::of('')), array(array(), array(), array()), 'A person whose films have no still, one whom the ledger does not know, and no ID');
 
 same(array(AAT_Film_Stills::of($picked), AAT_Film_Stills::of('nm0000004')), array($by_eye, $by_eye), 'And before the main still of TMDB, also beside a person who worked on that film');
+
+/* ---- The film of a person that was chosen by eye --------------------------- */
+
+$theirs = require $root . '/data/people-films.php';
+list($star, $stranger) = array_keys(array_diff($theirs, array($picked)));
+$row($picked, $star, 1, 98); // It won for this person, and the chosen film is an older one that did not.
+$row($theirs[$star], $star, 0, 80);
+$row($picked, $stranger); // The ledger does not know that this person worked on the chosen film.
+$build->invoke(Academy_Awards_Table::get_instance());
+same(AAT_Film_Stills::of($star), AAT_Film_Stills::chosen($theirs[$star]), 'A person stands beside the film that somebody chose for them, also when another one won');
+same(AAT_Film_Stills::of($stranger), $by_eye, 'But never beside a film of somebody else');
+
+$credits = array();
+$file = fopen($root . '/data/oscars.csv', 'r');
+$names = fgetcsv($file, 0, "\t", '"', '');
+while ($values = fgetcsv($file, 0, "\t", '"', '')) {
+    $award = array_combine($names, $values);
+    foreach (preg_split('/[|,]\s*/', $award['NomineeIds']) as $nominee) {
+        $credits[$nominee . ' ' . strtok($award['FilmId'], '|')] = true;
+    }
+}
+same(array_filter($theirs, function ($film, $id) use ($credits) { return !AAT_Film_Stills::chosen($film) || !isset($credits["$id $film"]); }, ARRAY_FILTER_USE_BOTH), array(), 'Each chosen film has a real frame, and the person has a nomination for it');
 
 same(count(AAT_Film_Stills::route()->get_data()['stills']), 7, 'The route names each still that came');
 

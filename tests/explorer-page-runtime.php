@@ -111,6 +111,7 @@ $check(array_column(array_slice($ids['entity=nm0000031%2Cnm0000658&compare=1'], 
 
 // A film of which nobody knows a frame gets no scene. Other films of the same Oscar night stand after its people, so the wall has no empty side.
 $frames = require AAT_PLUGIN_DIR . 'data/film-frames.php';
+$frames += preg_grep('/^$| photo$/', require AAT_PLUGIN_DIR . 'data/film-stills.php', PREG_GREP_INVERT); // Most films have their frame there.
 $bare = array_search('', $frames, true);
 $night = $number("SELECT last_ceremony FROM wp_aat_entity_stats WHERE entity_id = '$bare'");
 Academy_Awards_Table::$posters += array($bare => 900007);

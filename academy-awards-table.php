@@ -10079,7 +10079,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         }
 
         $explicit_attachment_id = $this->find_existing_person_portrait_attachment($nm_id, '');
-        if ($explicit_attachment_id > 0) {
+        if ($explicit_attachment_id > 0 && $explicit_attachment_id !== (AAT_Ledger_Media::NOT_THEM[$nm_id] ?? 0)) {
             $resolved = array(
                 'attachment_id' => $explicit_attachment_id,
                 'match_strategy' => 'aat-person-meta',
