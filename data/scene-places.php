@@ -238,7 +238,6 @@ return array(
     'jLwDGaKl' => 75,
     'jMwzQark' => 70,
     'jVEylZDk' => 30,
-    'jWRYs5og' => 30,
     'jezUWimW' => 10,
     'kIP8utvx' => 40,
     'kKh78qne' => 35,
