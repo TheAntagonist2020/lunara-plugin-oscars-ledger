@@ -3020,7 +3020,7 @@ return array(
     'tt0409799' => '', // Cashback (2005)
     'tt0367594' => '/jHmArWIBvQfLm8yttayQQHNlujR.jpg 1919 1080', // Charlie and the Chocolate Factory (2005)
     'tt0352248' => '', // Cinderella Man (2005)
-    'tt0375679' => '/3VoMC9AKHFv0tYyPTxlD3yKZfCg.jpg 2560 1440', // Crash (2005)
+    'tt0375679' => '/z7XwuSQ1sAnBcG1mjyryIwXSlL5.jpg 1920 1080', // Crash (2005)
     'tt0424024' => '/6vbbr6WG9bzaQyXwQR2gzKqLUAL.jpg 1280 720', // Darwin's Nightmare (2005)
     'tt0443446' => '', // Don't Tell (2005)
     'tt1016268' => '', // Enron: The Smartest Guys in the Room (2005)
