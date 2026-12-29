@@ -3111,7 +3111,7 @@ return array(
     'tt1315981' => '/el0lf1P9Gwzr1Mxt8rygc5aNdf.jpg 1408 792', // A Single Man (2009)
     'tt1077262' => '', // Ajami (2009)
     'tt1174732' => '', // An Education (2009)
-    'tt0499549' => '/bhdqWOXsDSNGTokJiTGCSr98XIC.jpg 3840 2160', // Avatar (2009)
+    'tt0499549' => '/rHcljegmEV310CnjqP8w08sNZBz.jpg 2048 1152', // Avatar (2009)
     'tt0810784' => '/ppW764lDiAuD4ujAEV099q9hShO.jpg 2048 1152', // Bright Star (2009)
     'tt1333634' => '', // Burma VJ (2009)
     'tt1035736' => '', // Coco before Chanel (2009)
