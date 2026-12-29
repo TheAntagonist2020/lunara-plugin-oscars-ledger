@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 final class AAT_About_Page {
 
     /** The record that the page opens: the film, the category, and a scene that has room for words. */
-    const RECORD = array('film' => 'tt1856101', 'category' => 'cinematography', 'scene' => '/ilRyazdMJwN05exqhwK4tMKBYZs.jpg', 'width' => 1920);
+    const RECORD = array('film' => 'tt1856101', 'category' => 'cinematography', 'scene' => '/9V3jPJyACY1AI1sYvRIwdq8fLNO.jpg', 'width' => 3840);
 
     /** How the ledger was made: each statement stands on a frame of a nominated film that shows it. Chosen by eye, no photo from a set and no art of a poster. `at` is the middle of a narrow cut, in percent. */
     const MADE = array(
