@@ -1,8 +1,8 @@
 <?php
 /**
  * Pictures that TMDB lists as stills, but that are no scene for a page: a photographer took them on the set, the studio made
- * them for a poster, or a title or a black edge stands on them. A few come from another film with the same title, or are a black
- * and white copy of a film in color. Somebody looked at each one in December 2026.
+ * them for a poster, or a title, the mark of a website or a black edge stands on them. A few come from another film, or are a
+ * copy with other colors. Somebody looked at each one in December 2026.
  *
  * No race shows one of them (AAT_Film_Stills::is_photo()). Where TMDB has no frame of a film, its poster stands there. When a
  * frame comes later, put it into data/film-scenes.php.
@@ -804,7 +804,6 @@ return array(
     'jsoJNVwZ', // I'll Cry Tomorrow
     'pitFX4pn', // I'll Get By
     'aiZsmyKo', // I'm Standing With You
-    '2TFw8WOi', // I, Robot
     '2yKNgeUj', // Ice-Capades
     '1tcHHrn0', // If a Tree Falls: A Story of the Earth Liberation Front
     'gR977TmP', // If I Had Legs I'd Kick You

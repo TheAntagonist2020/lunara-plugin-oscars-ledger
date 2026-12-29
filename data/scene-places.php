@@ -359,6 +359,7 @@ return array(
     'tIzVZtRY' => 60,
     'ta1qIxgB' => 85,
     'taMknIpy' => 75,
+    'thUVlsc7' => 25,
     'tkyl4jzn' => 0,
     'tlYkK43Y' => 25,
     'tlyxIqoh' => 80,
