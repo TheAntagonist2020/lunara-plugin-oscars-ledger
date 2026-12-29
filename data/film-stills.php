@@ -2081,7 +2081,7 @@ return array(
     'tt0088275' => '/hc9GwSmb0G4brW1xTfLwuwY5e4N.jpg 1280 720', // The Times of Harvey Milk (1984)
     'tt0088322' => '/pTbbsnyzCfCUPYU8gshsdRDz6VD.jpg 1920 1080', // Under the Volcano (1984)
     'tt0086561' => '/hiFrUUDynOyRBj0IgqMld1UOumn.jpg 1280 720', // Wartime Romance (1984)
-    'tt0088414' => '/16SH0XAmIpFrF6nfHqjAVwyHBZk.jpg 1280 720', // The Woman in Red (1984)
+    'tt0088414' => '/MDMaLSzrfB8tJHEfT7x6NXzKeE.jpg 3840 2160', // The Woman in Red (1984)
     'tt0088683' => '/lFM0xB2lpyy9KXFbitHEY815HPr.jpg 2293 1290', // Agnes of God (1985)
     'tt0088811' => '/AaluS8T2Zf4zhjJi0PvY4JcPWkV.jpg 1423 800', // Angry Harvest (1985)
     'tt0088725' => '/ymMakMpNoXZ5aI56ioHUur47iFd.jpg 1920 1080', // Anna & Bella (1985)
