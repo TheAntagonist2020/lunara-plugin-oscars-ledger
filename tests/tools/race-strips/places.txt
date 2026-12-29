@@ -11,12 +11,15 @@ peOHgF3DeHfwlPGHd1M8RlCaFtl.jpg 10 An American Werewolf in London
 g6Vl06NqyxeRv6LTpczCNh6zovS.jpg 75 Anastasia
 oZzFRRzuQS0FmSWSbwEvdAkcRBh.jpg 40 Anora
 7yTNY6BOLma9cU3M3iTjFAoZ37W.jpg 0 Another Round
+qQUoZEdvpTXT5YSFI2ZT0MkQ6Rp.jpg 0 Arrival
 hRBwSIydFdINqkHshH2yldj6lVJ.jpg 20 Arthur
 iDbP5vJ5VTYp1nVBmVWj99u4EW6.jpg 35 As Good as It Gets
 zVInUL4YpLrRH0h8FzH4zFpcF3.jpg 0 Back to the Future
 vy71dcfFnkeYVW97UQDmndwnA8G.jpg 0 Beginners
 wGUzD2RbhquN8mfD0tjJqDQbOy9.jpg 25 Ben-Hur
+jLwDGaKl9TVpKFazbwYOFT7TDpS.jpg 75 Ben-Hur
 1lnrkpvnw6cRxJS9VyMMei9Ed6g.jpg 50 Bird
+ujr6KkzXCUE6Hinyr3Bs9GHrW7l.jpg 60 Blade Runner 2049
 7h0Gj8KL8cmybGKFTyucBTj0sF0.jpg 85 Bohemian Rhapsody
 5abbAFT9BYLBIBUhBaArlotr6gn.jpg 20 Born on the Fourth of July
 gzSAERp8pfV4Z8krY3NDsHgpFxt.jpg 0 Bridge of Spies
@@ -33,11 +36,14 @@ sQyENWvsNHDxyiUUWaAAs0nXejx.jpg 15 Crouching Tiger, Hidden Dragon
 im7wIAUGHRopoaAuItiqQJNvK8Z.jpg 100 Darling
 jVEylZDkmhLJALD97Mrr75CgKFu.jpg 30 Driving Miss Daisy
 unt7OmVj7odfUrMzBDSfzm5uJDO.jpg 50 E.T. The Extra-Terrestrial
+ebjxK0P3z2QGBPT6ehYYgiHat7u.jpg 35 Ed Wood
 6MmhA1v6wITwzqurbzDypB0wBU3.jpg 0 Eternal Sunshine of the Spotless Mind
 wT53tmFCdEb217rmkpaZeflob0W.jpg 10 Everything Everywhere All at Once
 nlgP4HvNJE24DOxPu2vEy3XLDpo.jpg 60 F1
 vQASSoRc1j7uPmYPKGPEDuqO52d.jpg 50 Fantasia
 oKniu8RDSb5e2sZBCcxtdEbcaTu.jpg 25 Fantastic Beasts and Where to Find Them
+agJYvZgHcsLzIdP44fgARAD0AF6.jpg 20 Finding Nemo
+qIOnqjkefz2UnqTlzP1cQ06SNxk.jpg 80 Flowers and Trees
 shOMISBtaEKukZTfUVTCFOL8085.jpg 35 Ghost
 yoLmJqa6y5S1z9Flx0LIUAgGZnh.jpg 30 Gigi
 plEHHKDM017emB2dEozz8Z5Fvny.jpg 25 Glory
@@ -54,12 +60,14 @@ hyA6pmblHYnAxQsfnESShUPg7IB.jpg 35 Johnny Belinda
 lvnjK7DeuIMwoarmadc4cAMpuvC.jpg 65 Johnny Belinda
 b9w0tocXII7z69YzXU3WYBJM6fQ.jpg 0 Judgment at Nuremberg
 ztf4lSoEbMQ2uinAwt8usCNpnCp.jpg 50 King Kong
+cH3gCvFDmPIrCsnWh7pM8Hn1XKo.jpg 80 King Kong
 mZOrVI6HyFLpVVxAj6brA3LDEw.jpg 30 King Solomon's Mines
 49hnSwSGnLWyZdMs57KcTF93oD4.jpg 45 L.A. Confidential
 w7nKllSyMYsE0fquyXNre0kCuLl.jpg 50 La Dolce Vita
 mZVNJXEmkmHUet9riG5ohI4APqQ.jpg 85 Lawrence of Arabia
 usy8wqbaIXaPOzrJq82t1BFQD2f.jpg 30 Lawrence of Arabia
 lPN0B81dr2lTVb7kYAD79iFHQsc.jpg 50 Lend a Paw
+xPCArpFQUmxeuq9n5h3gPoK0V6d.jpg 65 Mad Max: Fury Road
 xNzOplYjuloXF6ZGBCETUM0xBo5.jpg 35 Manchester by the Sea
 nh85dtrePPY8YGIWh034sT3YDxm.jpg 50 Mary Poppins
 h9jOgR4v7wkmHxywQbv7ldIdmew.jpg 60 Master and Commander: The Far Side of the World
@@ -93,7 +101,6 @@ lXJjCeJbSlM54F5TXXTJ4InoTIJ.jpg 85 Sergeant York
 tIzVZtRYCGsxSefEWCERJZf8Ieg.jpg 60 Shakespeare in Love
 m6Sre6n4c2Onk5ql7CVTsl369yx.jpg 20 Shine
 4Vx8zbWMlbXwnOIL9TeVtfgSHwY.jpg 50 Singin' in the Rain
-jfdkutGhu90U6Ps03nQy4znwcdX.jpg 50 Slumdog Millionaire
 3TmRl1fhY3DH0ZN4c4dMrggyKAt.jpg 0 Son of Paleface
 fBXPz5REd9Oifnb8eqlHXERln3f.jpg 30 Song of the South
 uQ9Zxzo53jCnfa4WQ5rSIOTg1Ys.jpg 60 Speed
@@ -106,9 +113,10 @@ sN42Dq2waNKpmr8c7SYhlaQY1rb.jpg 20 Terms of Endearment
 4a3GQp7pPmnih1yG5mW422AfK66.jpg 35 The Artist
 xCciOvQ3YtphYRGzTyLkDFSRV49.jpg 20 The Aviator
 yPt94mVL580m4CCYWi0OSJNyKkK.jpg 100 The Aviator
-r8wCeZjEr9ZqKsqqbEw6mpsQwbu.jpg 35 The Awful Truth
+sfSdNvf3Wrkv3VhaBToODo8sMNY.jpg 0 The Awful Truth
 eOrDEZ6E4PSsfKWmgxU8cXeCry9.jpg 100 The Best Years of Our Lives
 hcllfNvmvIdwbK52KDttzsfeT2A.jpg 0 The Bourne Ultimatum
+u7KWXY8LspJ2KauBOGJPauR2tYc.jpg 80 The Chronicles of Narnia: The Lion, the Witch and the Wardrobe
 mtheVqiJNYapwI1vnibhLVL5RX9.jpg 15 The Danish Girl
 MrcrBJVmjledZEDkagLTFcG0tR.jpg 50 The Dark Knight
 aKh9LxuU2wCtSAfRiVgQNwevU6B.jpg 25 The Defiant Ones
@@ -130,6 +138,7 @@ zaPzgyxua4ieJUKYR1WSX6f5VMQ.jpg 10 The Matrix
 tlYkK43Yr6xOFzx5ZHm4Tn6jTzA.jpg 25 The Miracle Worker
 4IMXrFujngObRrdmSy1BERVFWXN.jpg 10 The More the Merrier
 kIP8utvxZCYc6fo4fwORyrFgps.jpg 40 The Pianist
+qA3GVuHQU9kgDTJizaSuDeeojUA.jpg 15 The Pianist
 vrjur3cUuTaFMLGbA4i3SGd0lDF.jpg 100 The Revenant
 z0T8A3fkAQlx4mWZ1eTiFSZwOMX.jpg 5 The Revenant
 hANcw4H629zlcsEUmefTFy0Gam.jpg 60 The Robe
@@ -142,6 +151,7 @@ qRvjjlQRYYDiH8uDJcBm2to8RSC.jpg 0 The Trip to Bountiful
 qJbMgG2ZkWOk7zdMfC4JVfEk10N.jpg 10 The Untouchables
 vbietWcFLKPNeHk778ocjrTLRdp.jpg 0 The Usual Suspects
 84TdlBEsgGI7cpOB2ATAKpJdUWB.jpg 50 The Wolfman
+uZQNTdQnfxisj6ymLJoPX4BoKLT.jpg 5 The Yearling
 4q8WUQkCu5YIqPlwygqUGsSB2LF.jpg 0 Three Billboards outside Ebbing, Missouri
 gQUD25IN4rmOieQRGDXWjuJneX6.jpg 50 Three Billboards outside Ebbing, Missouri
 sK29OJKFbyX7MQlzZIccqT2jwq2.jpg 10 Through a Glass Darkly
@@ -149,6 +159,7 @@ bvMF2Lbjclg1Iude819x0m3rEGe.jpg 0 tom thumb
 x0GzImMVPNACnMxut9DAThH6xo4.jpg 15 Top Hat
 33pglUNwAcaGxehyKhjAZjZ3xZQ.jpg 10 Topsy-Turvy
 mF2nZkkzsPRgow836ukgHiG4cHL.jpg 25 Travels with My Aunt
+w0Ep4swMvPeQB7kCNMDAgOEIhi0.jpg 10 Way Out West
 8WD5GdCNZRs5LfhPpM9S1BvzlYN.jpg 35 When Tomorrow Comes
 8ttKpnGrfYIJz5gyRrRShOUPoPx.jpg 20 Who Framed Roger Rabbit
 8SAr6xhoRgAuPnO9iYrAqIvryzk.jpg 20 Who's Afraid of Virginia Woolf?
