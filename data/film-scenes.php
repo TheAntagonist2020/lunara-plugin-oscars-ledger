@@ -1356,6 +1356,7 @@ return array(
     ),
     'tt0060491' => array( // Hawaii
         'cinematography-color' => '/kl2HNJRlHwZLSSSr1Ms1SGTMfWU.jpg 2048',
+        'cinematography-color own-page' => '/lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 2048',
         'costume-design-color' => '/7aP7HgoG8Bngr6NQCvi9uBQs7KM.jpg 2048',
         'music-original-score' => '/nvJ0GwvYXIg83p2JMtKsJirKe2V.jpg 1920',
         'music-original-song' => '/lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 2048',
