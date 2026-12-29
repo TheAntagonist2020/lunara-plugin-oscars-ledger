@@ -241,7 +241,17 @@ final class AAT_Film_Stills {
      * the winner.
      */
     public static function for_race($film, $race, $people = array()): array {
-        return self::of_race($film, $race, $people) ?: self::frame($film);
+        return self::of_race($film, $race, $people) ?: (self::poster_instead($film, $race) ? array() : self::frame($film));
+    }
+
+    /**
+     * All known frames of a film can show other people than the actor who won. Its row in data/film-scenes.php is empty
+     * then. The poster of the film has the actor on it, so it comes in place of a scene.
+     */
+    public static function poster_instead($film, $race): bool {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        return ($scenes[$film][$race] ?? null) === '';
     }
 
     /**

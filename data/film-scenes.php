@@ -6,6 +6,10 @@
  *
  * IMDb ID => array(race => "/path at TMDB, width in pixels")
  * A race with several nominees of one film has the ID of the person behind its name.
+ *
+ * '' means that no known frame shows the actor who won. The race page has the poster then
+ * (AAT_Film_Stills::poster_instead()), and all other pages keep the frame of the film. When a frame
+ * with the actor comes later, it goes into this row.
  */
 
 if (!defined('ABSPATH')) {
@@ -1146,6 +1150,7 @@ return array(
         'sound-mixing' => '/kpmlCS9EM6CMtND5uqPgqItkjYM.jpg 2048',
     ),
     'tt0159365' => array( // Cold Mountain
+        'actress-in-a-supporting-role' => '', // Only frames with Nicole Kidman are known.
         'music-original-song nm0122439' => '/f0L6OfuuWEK3V1KPzjfezqbxiFK.jpg 1280',
     ),
     'tt0091530' => array( // The Mission
@@ -5184,5 +5189,14 @@ return array(
     ),
     'tt0029047' => array( // In Old Chicago
         'assistant-director' => '/l7xdlyLV0jiF5LuUCy5qXyvsfeK.jpg 1440',
+    ),
+    'tt0022835' => array( // Dr. Jekyll and Mr. Hyde
+        'actor-in-a-leading-role' => '', // Only a frame with Miriam Hopkins is known.
+    ),
+    'tt0024473' => array( // The Private Life of Henry VIII
+        'actor-in-a-leading-role' => '', // Only frames with Merle Oberon are known.
+    ),
+    'tt0038873' => array( // The Razor's Edge
+        'actress-in-a-supporting-role' => '', // Only a frame with Gene Tierney is known.
     ),
 );
