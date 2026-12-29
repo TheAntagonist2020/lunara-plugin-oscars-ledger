@@ -101,7 +101,7 @@ return array(
     83 => 'tt0947798 /nxeNTXkVegD96zVajH9ov5ReKon.jpg', // 2010, Black Swan
     84 => 'tt0780504 /caff68Oh9wrGsQLK51wYm8le5u7.jpg', // 2011, Drive
     85 => 'tt0454876 /fOZqFYAMPj0nJdDItkWbx1ZuhOD.jpg', // 2012, Life of Pi
-    86 => 'tt1798709 /1YnZchmaGc8dchgRPDpR1KGrixA.jpg', // 2013, Her
+    86 => 'tt1798709 /omotn6dolqAvtwlfbrWQ1wQwhuG.jpg', // 2013, Her
     87 => 'tt2278388 /yI8bUa61HPUe7xcfQt27QOxv2kp.jpg', // 2014, The Grand Budapest Hotel
     88 => 'tt1392190 /iK0NTyOrClimZUt1oqvVLJRkHwi.jpg', // 2015, Mad Max: Fury Road
     89 => 'tt3783958 /yNkvZD7aMz8xaPvvNRJ2bX8DQsK.jpg', // 2016, La La Land
