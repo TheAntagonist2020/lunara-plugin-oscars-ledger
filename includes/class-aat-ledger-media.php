@@ -48,6 +48,17 @@ class AAT_Ledger_Media {
         'Samuel Goldwyn - United Artists' => 'tt0021549', // Whoopee!, nominated that same year (Wikipedia)
     );
 
+    /**
+     * TMDB has the photo of somebody else for these people, and the import took it: the one of Richard
+     * Hageman for John Leipold, and the one of Sammy Cahn for Saul Chaplin. The same photo stood on 2
+     * pages, and a wrong face is worse than none. Person => the picture that does not count. Another
+     * picture of the person does.
+     */
+    const NOT_THEM = array(
+        'nm0006000' => 104376, // Saul Chaplin
+        'nm0500506' => 104569, // John Leipold
+    );
+
     /** @var array Request-local answers, keyed by entity ID. */
     private static $memo = array();
     private static $portraits = null;
@@ -98,6 +109,9 @@ class AAT_Ledger_Media {
         $marked = $by_file = $by_words = array(); // The first one that knows a person counts, and in each the newest picture.
         foreach ((array) $rows as $row) {
             $id = (int) $row['id'];
+            if (in_array($id, self::NOT_THEM, true)) {
+                continue;
+            }
             $file = strtolower(basename((string) $row['file']));
             if ((string) $row['person'] !== '') {
                 $marked[strtolower($row['person'])] = $id;
@@ -189,17 +203,24 @@ class AAT_Ledger_Media {
         return self::stand_ins(array($id))[strtolower((string) $id)] ?? array();
     }
 
-    /** @return array ID => the films that the ledger credits to it, the best one first, else the known one. */
-    public static function films_of($ids) {
+    /**
+     * @param string[] $ids IMDb IDs of people and companies.
+     * @param string[] $won Gets the films that won for them.
+     * @return array ID => the films that the ledger credits to it, the best one first, else the known one.
+     */
+    public static function films_of($ids, &$won = array()) {
         global $wpdb;
         $films = array();
         foreach ((array) $wpdb->get_results($wpdb->prepare(
-            "SELECT n.entity_id AS id, f.film_entity_id AS film FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
+            "SELECT n.entity_id AS id, f.film_entity_id AS film, MAX(f.winner) AS won FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id
             WHERE n.entity_id IN (" . implode(',', array_fill(0, count($ids), '%s')) . ") AND f.film_entity_id <> '' GROUP BY n.entity_id, f.film_entity_id
             ORDER BY MAX(f.winner) DESC, MAX(f.official) DESC, MAX(f.ceremony) DESC, f.film_entity_id ASC",
             $ids
         ), ARRAY_A) as $row) {
             $films[strtolower($row['id'])][] = $row['film'];
+            if ($row['won']) {
+                $won[] = $row['film'];
+            }
         }
         return $films + array_map(function ($film) { return array($film); }, array_intersect_key(self::KNOWN_FILMS, array_flip($ids)));
     }
