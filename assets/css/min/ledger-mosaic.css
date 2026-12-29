@@ -19,6 +19,9 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-wall__pieces > li{grid-area:var(--r) / var(--c) / span var(--k) / span var(--k);margin:0;padding:0;background:none}
 .lle .lle-wall__pieces > li.is-scene{grid-area:1 / var(--c) / -1 / span var(--k)}
 .lle .lle-wall__pieces > li.is-scene:last-child{min-width:calc(100cqw - (var(--c) - 1) * (var(--column) + var(--gap)))}
+@supports (overflow: clip){.lle li.is-scene{overflow:clip}
+.lle li.is-scene img{scale:1.015}
+}
 .lle-wall__pieces a{display:block;width:100%;height:100%}
 .lle .lle-wall__pieces img{display:block;width:100%;max-width:none;height:100%;margin:0;border:0;border-radius:0;box-shadow:none;object-fit:cover;object-position:50% 30%}
 .lle .lle-wall__pieces a:focus-visible{position:relative;z-index:1;outline:3px solid var(--lle-gold);outline-offset:-3px}

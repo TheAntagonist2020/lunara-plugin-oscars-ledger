@@ -114,11 +114,47 @@ describe('the wall', () => {
                 await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
                 const image = scene.querySelector('img'), box = image.getBoundingClientRect(), frame = scene.getBoundingClientRect();
                 const left = Math.max(0, frame.left), right = Math.min(innerWidth, frame.right), main = box.left + box.width * (parseFloat(getComputedStyle(image).getPropertyValue('--main')) || 50) / 100;
-                return { full: box.left < left + 1 && box.right > right - 1, main: main > left && main < right, rests: Math.abs(box.left - frame.left) < 1 };
+                return { full: box.left < left + 1 && box.right > right - 1, main: main > left && main < right, rests: Math.abs(box.left + box.right - frame.left - frame.right) < 2 };
             }, share);
             for (const share of [0, 0.3, 0.6, 0.9, 1]) assert.ok((await look(share)).full, `${id}: no empty place in the scene at ${share}`);
             assert.ok((await look(0)).main, `${id}: the first view shows what matters in the scene`);
             assert.ok((await look(1)).rests, `${id}: the picture stands still when all of it was on the screen`);
+            await done();
+        }
+    });
+
+    test('a thin light line at the edge of a film picture does not show, and the wall ends with its last picture', async () => {
+        const lined = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#fff"/><rect x="5" y="4" width="1270" height="712" fill="#29465a"/></svg>';
+        for (const size of [{ phone: true }, { width: 1280, height: 800 }, { width: 2560, height: 1270 }]) {
+            const { page, done } = await open(`${HOME}?entity=${TITANIC}`, { ...size, still: false, answer: url => (url.hostname === 'image.tmdb.org' ? { contentType: 'image/svg+xml', body: lined } : null) });
+            const scene = page.locator('li.is-scene').first();
+            for (const share of [0, 1]) { // The start of the scene, then its end.
+                const clip = await scene.evaluate(async (scene, share) => {
+                    const list = scene.parentNode, end = list.scrollLeft + scene.getBoundingClientRect().right - innerWidth;
+                    list.scrollTo({ left: Math.max(0, end * share), behavior: 'instant' });
+                    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                    const at = scene.getBoundingClientRect(), x = Math.max(0, at.left);
+                    return { x, y: at.top, width: Math.min(innerWidth, at.right) - x, height: at.height };
+                }, share);
+                const light = await page.evaluate(async file => {
+                    const image = new Image();
+                    image.src = `data:image/png;base64,${file}`;
+                    await image.decode();
+                    const pen = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+                    pen.drawImage(image, 0, 0);
+                    const data = pen.getImageData(0, 0, image.width, image.height).data;
+                    let count = 0;
+                    for (let i = 0; i < data.length; i += 4) if (Math.min(data[i], data[i + 1], data[i + 2]) > 120) count++;
+                    return count;
+                }, (await page.screenshot({ clip })).toString('base64'));
+                assert.equal(light, 0, `light points at ${share} of the scene on ${size.width || 'a phone'}`);
+            }
+            const rest = await scene.evaluate(scene => {
+                const list = scene.parentNode;
+                list.scrollTo({ left: 1e6, behavior: 'instant' });
+                return list.getBoundingClientRect().right - Math.max(...Array.from(list.children, one => one.getBoundingClientRect().right));
+            });
+            assert.ok(Math.abs(rest) < 1.5, `${rest}px of the wall are empty behind the last picture`);
             await done();
         }
     });

@@ -40,7 +40,6 @@ return array(
     'vaFeNRUm', // Afterglow
     'e04RvD1P', // Against All Odds
     'r18AdTYl', // Agee
-    'fCJq8Hns', // Ajami
     'mC0fA8gY', // Alaska: Spirit of the Wild
     'hFaahb0e', // Alexander's Ragtime Band
     'zEHZBRf9', // Alexander's Ragtime Band
@@ -117,7 +116,6 @@ return array(
     'tt12482898', // Attica
     'tt12771540', // Audible
     '8fHu47nf', // August Rush
-    'gPxa0ZvD', // August Rush
     'svxDWCRG', // August: Osage County
     'lwaItfvr', // Avalon
     'bhdqWOXs', // Avatar
@@ -337,7 +335,6 @@ return array(
     'aYUtvuhn', // The Citadel
     'gbMk7eQG', // City of God
     '6aRJPYkN', // City of Gold
-    'vx8lWctK', // The Clan of the Cave Bear
     'qyWJj0tg', // Claudelle Inglish
     'uyPi284v', // Cleopatra
     'gAapzZzT', // Climbing the Matterhorn
@@ -568,7 +565,6 @@ return array(
     'j8ajhpIp', // The Field
     'wVqE4ieI', // Fiesta
     'clboqTjn', // The Fight for Life
-    'vLrzrGu1', // The Fighter
     'yxi4mD31', // The Fighting Seabees
     '1oWeZ6th', // Finding Nemo
     'jpnwNUmp', // Finding Nemo

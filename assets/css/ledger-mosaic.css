@@ -167,6 +167,17 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage) {
     min-width: calc(100cqw - (var(--c) - 1) * (var(--column) + var(--gap)));
 }
 
+/* Some pictures of films have a thin light line at an edge. So a scene is a little larger than its frame, and the frame cuts its 4 edges. */
+@supports (overflow: clip) {
+    .lle li.is-scene {
+        overflow: clip;
+    }
+
+    .lle li.is-scene img {
+        scale: 1.015;
+    }
+}
+
 .lle-wall__pieces a {
     display: block;
     width: 100%;

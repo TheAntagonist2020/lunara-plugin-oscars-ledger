@@ -103,7 +103,9 @@
 
         /** How far the picture of a scene lies beside its frame: on a phone it shows its main thing first (ledger-mosaic.css). */
         function beside(piece) {
-            return piece.classList.contains('is-scene') ? piece.querySelector('img').getBoundingClientRect().left - piece.getBoundingClientRect().left : 0;
+            if (!piece.classList.contains('is-scene')) return 0;
+            const image = piece.querySelector('img').getBoundingClientRect(), frame = piece.getBoundingClientRect();
+            return (image.left + image.right - frame.left - frame.right) / 2; // From middle to middle: the picture is a little larger than its frame.
         }
 
         /** `lay` is how far its picture lay beside the frame before. */
