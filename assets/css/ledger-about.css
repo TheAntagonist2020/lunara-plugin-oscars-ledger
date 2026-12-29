@@ -460,7 +460,7 @@ body.aat-shell-page .site-main:has(> .llv-about-page) {
     min-height: min(92vh, 1100px);
     overflow: hidden;
     isolation: isolate;
-    background: linear-gradient(180deg, #feb720 0, #fca11c 35%, #ed8414 55%, #b94703 78%, #902b03 100%); /* The colors of its scene until the picture is here, because the title is dark. */
+    background: linear-gradient(180deg, #f9d188 0, #df9e4d 35%, #925327 55%, #723d1a 78%, #6a3b1c 100%); /* The colors of its scene until the picture is here, because the title is dark. */
 }
 
 .llv-about-record__scene {
