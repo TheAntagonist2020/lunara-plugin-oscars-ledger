@@ -146,6 +146,7 @@ return array(
     'vem7Uy1F' => 50, // Mystic River (2003)
     'ppcLeOwK' => 85, // Whale Rider (2003)
     '1ZopKNjg' => 90, // Closer (2004)
+    '2TFw8WOi' => 5, // I, Robot (2004)
     'adJ0lLlA' => 10, // The Incredibles (2004)
     'nJ5assmS' => 60, // Two Cars, One Night (2004)
     'iia2l11O' => 50, // King Kong (2005)

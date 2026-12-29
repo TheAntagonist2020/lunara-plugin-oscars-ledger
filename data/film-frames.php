@@ -2908,7 +2908,7 @@ return array(
     'tt0304141' => '/iZUF7OrN7fLN8H7sR47N3jrE7C.jpg 2844 1600', // Harry Potter and the Prisoner of Azkaban (2004)
     'tt0395169' => '/7UooGRjRSUwh8rvkMyINRW68p8p.jpg 1442 811', // Hotel Rwanda (2004)
     'tt0385004' => '/3HB7e8Uat6y1FQmStPN1Tau2KxK.jpg 1448 815', // House of Flying Daggers (2004)
-    'tt0343818' => '/mA5ro1w0hyTQ1DgvBkYSChHu5TR.jpg 1920 1080', // I, Robot (2004)
+    'tt0343818' => '/2TFw8WOiJ4iABCSzoi1zIPvuLhT.jpg 1280 720', // I, Robot (2004)
     'tt0362269' => '/wfLt0wJXq2GI15wroFkv3ecrj11.jpg 1920 1080', // Kinsey (2004)
     'tt0339291' => '/taMknIpylHBKr6tZ9wrcJ98o3kD.jpg 1280 720', // Lemony Snicket's A Series of Unfortunate Events (2004)
     'tt0390221' => '', // Maria Full of Grace (2004)
