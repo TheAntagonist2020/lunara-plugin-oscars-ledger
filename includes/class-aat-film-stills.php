@@ -58,6 +58,9 @@ final class AAT_Film_Stills {
         $library = self::library();
         $found = array();
         foreach (array_unique($films) as $film) {
+            if (self::none($film)) {
+                continue;
+            }
             $chosen = self::row($film);
             $still = $chosen !== '' ? $chosen : ($stills[$film] ?? '');
             $picture = $chosen !== '' ? 0 : ($library[$film] ?? 0);
@@ -83,18 +86,31 @@ final class AAT_Film_Stills {
      * A row with the word "photo" at its end is no frame of the film. TMDB has only photos of the set
      * for it. The page of the film shows that photo, but a place that promises a scene does not get it.
      *
+     * @param bool $photo 2.21.2: true for the page of the film itself. There such a photo counts, too.
      * @return array As of(), or array() when nobody chose one.
      */
-    public static function chosen($film) {
+    public static function chosen($film, $photo = false) {
         $still = self::row($film);
-        return $still === '' || substr($still, -6) === ' photo' ? array() : self::at_tmdb($film, $still);
+        return $still === '' || (!$photo && substr($still, -6) === ' photo') ? array() : self::at_tmdb($film, $still);
+    }
+
+    /**
+     * 2.21.1: true for a film with an empty row. Somebody looked at all that TMDB has of it: only the art
+     * of its poster, a picture with a mark on it, a damaged one. So the still that a program brought does
+     * not count, and the page of the film shows its whole poster.
+     */
+    public static function none($film): bool {
+        return (self::rows()[$film] ?? null) === '';
     }
 
     /** @return string What data/film-stills.php says about a film, or ''. */
     private static function row($film) {
+        return self::rows()[$film] ?? '';
+    }
+
+    private static function rows(): array {
         static $rows = null;
-        $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
-        return $rows[$film] ?? '';
+        return $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/film-stills.php';
     }
 
     /** @param string $still The path at TMDB, the width and the height. */
