@@ -2087,7 +2087,7 @@ return array(
     'tt0079579' => '/hlw1D1jpRAmcss4kltrLm9XFcWP.jpg 1920 1080', // Moscow Does Not Believe in Tears (1980)
     'tt0079596' => '/mFqjPUYORCAA3CbTUuakkogzDuT.jpg 1600 900', // My Brilliant Career (1980)
     'tt0080319' => '/lFdZrHtdLLiAChzqjlLRg1Hxdm2.jpg 3000 1685', // Nine to Five (1980)
-    'tt0081283' => '/mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg 1920 1080', // Ordinary People (1980)
+    'tt0081283' => '/phAjHNfKlHU6tDZqPWHfWEYeaZf.jpg 1600 899', // Ordinary People (1980)
     'tt0081375' => '', // Private Benjamin (1980)
     'tt0081398' => '/kZKytC3Em4BgtPzgVXnh81Cxtbk.jpg 1920 1080', // Raging Bull (1980)
     'tt0081414' => '/pOvESqrcM8uOPFIBOloYAlidpgG.jpg 1849 1040', // Resurrection (1980)

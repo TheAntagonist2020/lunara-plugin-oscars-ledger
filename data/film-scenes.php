@@ -1314,11 +1314,11 @@ return array(
         'music-original-song' => '/quDj37wTPHNaXkCmC23PEmaLMSY.jpg 1920',
     ),
     'tt0081283' => array( // Ordinary People
-        'actor-in-a-supporting-role nm0000459' => '/mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg 1920',
+        'actor-in-a-supporting-role nm0000459' => '/phAjHNfKlHU6tDZqPWHfWEYeaZf.jpg 1600',
         'actress-in-a-leading-role nm0001546' => '/mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg 1920',
-        'directing' => '/mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg 1920',
-        'best-picture' => '/mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg 1920',
-        'writing-adapted-screenplay' => '/mmRY0ZtKtK3lP5TYmI2jDC4EpZa.jpg 1920',
+        'directing' => '/phAjHNfKlHU6tDZqPWHfWEYeaZf.jpg 1600',
+        'best-picture' => '/phAjHNfKlHU6tDZqPWHfWEYeaZf.jpg 1600',
+        'writing-adapted-screenplay' => '/phAjHNfKlHU6tDZqPWHfWEYeaZf.jpg 1600',
     ),
     'tt0084434' => array( // An Officer and a Gentleman
         'actor-in-a-supporting-role nm0001283' => '/e6h1AkPSGA8zdETYXOUIF3yYHGX.jpg 1920',
