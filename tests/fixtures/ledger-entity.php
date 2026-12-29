@@ -35,7 +35,6 @@ if (($argv[1] ?? '') === 'examples') {
     // A film gets a chosen scene for each race from time to time. So the ledger names the film with the most acting
     // races that has one still for 4 or more nominations, the one that has only a poster, and the one without any picture.
     $scenes = require dirname(__DIR__, 2) . '/data/film-scenes.php';
-    $frames = require dirname(__DIR__, 2) . '/data/film-frames.php';
     $examples = array();
     foreach ($GLOBALS['wpdb']->get_results("SELECT LOWER(a.film_id) AS film, MAX(s.nominations) AS nominations FROM wp_aat_award_facts f INNER JOIN wp_academy_awards a ON a.id = f.source_award_id
         INNER JOIN wp_aat_entity_stats s ON s.entity_id = LOWER(a.film_id) WHERE f.category_slug LIKE 'act%' GROUP BY LOWER(a.film_id) ORDER BY COUNT(*) DESC, film") as $row) {
@@ -43,7 +42,7 @@ if (($argv[1] ?? '') === 'examples') {
         if (!preg_match('/^tt\d+$/', $film) || isset($scenes[$film])) {
             continue;
         }
-        if ($frames[$film] ?? $GLOBALS['options'][AAT_Film_Stills::STILLS][$film]) {
+        if (AAT_Film_Stills::frame($film)) {
             $examples += $row['nominations'] > 3 ? array('still' => $film) : array();
         } else {
             $examples += array(isset(Academy_Awards_Table::$posters[$film]) ? 'poster' : 'bare' => $film);

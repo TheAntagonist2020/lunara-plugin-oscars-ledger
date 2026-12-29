@@ -55,6 +55,7 @@ return array(
     '492xzFXl' => 22,
     '49hnSwSG' => 45,
     '4AdH02Mz' => 100,
+    '4BeW5EhI' => 60,
     '4E6G9ckv' => 25,
     '4IMXrFuj' => 10,
     '4NpC57Wp' => 90,
