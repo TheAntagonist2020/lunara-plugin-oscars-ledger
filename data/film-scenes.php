@@ -957,7 +957,7 @@ return array(
         'cinematography' => '/lO5pFsXSwO7gkUbkhx4W6nooyVe.jpg 1392',
         'directing' => '/iJVkLpu0BhwhcwEMGV5vPh1pWA.jpg 1437',
         'film-editing' => '/kJowcKv68iQQGerduSeEKbPwrKi.jpg 1424',
-        'sound-editing' => '/8MUZz7oPXQftFTslZpRP3CVMOoq.jpg 3840',
+        'sound-editing' => '/qQUoZEdvpTXT5YSFI2ZT0MkQ6Rp.jpg 1280',
         'art-direction' => '/A5893qbXDejwpNmbyiRFz4yDiOt.jpg 1280',
         'best-picture' => '/5Vsr6XLbnnQjdEUWvWmsw6NPdRh.jpg 1280',
         'sound-mixing' => '/s1NIaGeXBeB3cl0VmbOgDahEnGh.jpg 1280',
@@ -1696,7 +1696,7 @@ return array(
     ),
     'tt0317248' => array( // City of God
         'cinematography' => '/8ghL3aAGLzcFitCXGornEcpn3K5.jpg 1920',
-        'directing' => '/61ybf8KA2ZmH7wFvKtJtHGrjlWX.jpg 1920',
+        'directing' => '/hbXL5fS2Ztt8xumIKBbCDh7Tt1A.jpg 1920',
         'film-editing' => '/ddeRA3TxzW7bFiBwaJIy8Guji1e.jpg 1920',
         'writing-adapted-screenplay' => '/o2wNzGCLyLyj8Q7ohihqFzoxrCd.jpg 1824',
     ),
@@ -4817,9 +4817,6 @@ return array(
     'tt0040806' => array( // The Snake Pit
         'sound-recording' => '/7v2Fs7CjOfKYOHCBZzZ7fRVXuK8.jpg 3840',
         'directing' => '/7v2Fs7CjOfKYOHCBZzZ7fRVXuK8.jpg 3840',
-    ),
-    'tt0039267' => array( // Climbing the Matterhorn
-        'short-subject-two-reel' => '/gAapzZzTQoyQj58vb8KbqViYRjH.jpg 1280',
     ),
     'tt0039628' => array( // Miracle on 34th Street
         'actor-in-a-supporting-role' => '/aqog3wp9U5sipxYvFqm0rZ1c3ux.jpg 1480',

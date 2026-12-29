@@ -1,7 +1,8 @@
 <?php
 /**
  * Pictures that TMDB lists as stills, but that are no scene for a page: a photographer took them on the set, the studio made
- * them for a poster, or a title or a black edge stands on them. Somebody looked at each one in December 2026.
+ * them for a poster, or a title or a black edge stands on them. A few come from another film with the same title, or are a black
+ * and white copy of a film in color. Somebody looked at each one in December 2026.
  *
  * No race shows one of them (AAT_Film_Stills::is_photo()). Where TMDB has no frame of a film, its poster stands there. When a
  * frame comes later, put it into data/film-scenes.php.
@@ -95,6 +96,7 @@ return array(
     'bMXb8nCO', // Arise, My Love
     'qtLXVtST', // Armed Only with a Camera: The Life and Death of Brent Renaud
     '9rC0ObrB', // Army Girl
+    '8MUZz7oP', // Arrival
     'iW9Snnfa', // Arrowsmith
     'lEbxTnpp', // Arrowsmith
     'dsrwC3ke', // Artie Shaw: Time Is All You've Got
@@ -323,6 +325,7 @@ return array(
     'vx8lWctK', // The Clan of the Cave Bear
     'qyWJj0tg', // Claudelle Inglish
     'uyPi284v', // Cleopatra
+    'gAapzZzT', // Climbing the Matterhorn
     'saESlYST', // Close
     'u9ZLyLvq', // Close Encounters of the Third Kind
     'a19BZX1H', // Close to Eden
@@ -1123,6 +1126,7 @@ return array(
     'uJ5jqdqN', // Mrs. Henderson Presents
     'ne1sYWOy', // Mrs. Parkington
     '5D1anSrN', // The Mudlark
+    '3AMZlGg1', // Munro
     'hCm6k2Ya', // The Muppets
     '7EIKcWtS', // Murder, Inc.
     'doqhyJkd', // Murderball
@@ -1574,6 +1578,7 @@ return array(
     '5GCzs4nA', // Tanghi Argentini
     'uiEcc0rR', // Tango
     'xyzfKZmb', // Tanks a Million
+    '9cdJjWAn', // The Tanks Are Coming
     'oKMLvGOl', // Tanna
     'huPeSJqM', // Taxi to the Dark Side
     'om8l2d63', // Tchaikovsky
