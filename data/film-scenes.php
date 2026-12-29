@@ -1349,7 +1349,7 @@ return array(
         'visual-effects' => '/88EePtRYSFTvRcScMCS0K9C5MUl.jpg 2048',
     ),
     'tt1798709' => array( // Her
-        'music-original-score' => '/1YnZchmaGc8dchgRPDpR1KGrixA.jpg 1920',
+        'music-original-score' => '/sp8d7UIYyRiCZ67qlZgcCewD2vk.jpg 1920',
         'music-original-song' => '/fjnxDgN4W9EkETgPp7iSQU7kYrk.jpg 1920',
         'best-picture' => '/bzAadKCLW4xAxtOhjIEC4UNmd2q.jpg 1920',
         'art-direction' => '/46BvG3Acv8mvcH7kDCaPsv59tuQ.jpg 1920',
@@ -4645,7 +4645,7 @@ return array(
         'international-feature-film' => '/xrA1eAAVcXLo8mAhHOkiRiZJz3f.jpg 1280',
     ),
     'tt9586294' => array( // Better Days
-        'international-feature-film' => '/putsivYODgbKrhvwl9n4OqhPOkO.jpg 1539',
+        'international-feature-film' => '/9JuG9jK9u5guQCu5QQhSNu3ew7k.jpg 1920',
     ),
     'tt0106332' => array( // Farewell My Concubine
         'international-feature-film' => '/u7PHMbMaXPUkMXeeodf8KxR0xAT.jpg 2413',

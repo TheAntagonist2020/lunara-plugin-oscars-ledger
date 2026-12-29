@@ -276,7 +276,7 @@ return array(
     'mjVIlewP' => 20,
     'ml0m4nFg' => 0,
     'mls9x1B7' => 20,
-    'mnyCIjTP' => 100,
+    'mnyCIjTP' => 0,
     'mtheVqiJ' => 15,
     'mwTgtUQE' => 65,
     'n1RM8gIt' => 35,

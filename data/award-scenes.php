@@ -105,7 +105,7 @@ return array(
     'jean-hersholt-humanitarian-award 62 nm0462322' => 'tt0063374 /kWlhhdHhWLqMqpp4Ngf6cO5jOXF.jpg 1440', // Howard W. Koch, 1989: The Odd Couple
     'jean-hersholt-humanitarian-award 65 nm0000030' => 'tt0054698 /1HMoIkfVHckgXFWrabQS7uXPF3W.jpg 2500', // Audrey Hepburn, 1992: Breakfast at Tiffany's
     'jean-hersholt-humanitarian-award 79 nm0005121' => 'tt0093010 /gVMDSDQwAjjYyxi7ULMq1SKZEew.jpg 2881', // Sherry Lansing, 2006: Fatal Attraction
-    'jean-hersholt-humanitarian-award 86 nm0001401' => 'tt0172493 /jDePFWhpfkY4GJm41qiRffJ0NGq.jpg 2500', // Angelina Jolie, 2013: Girl, Interrupted
+    'jean-hersholt-humanitarian-award 86 nm0001401' => 'tt0172493 /vmLrs4Efb1J7ojUtQS8eTgZ9UB5.jpg 2848', // Angelina Jolie, 2013: Girl, Interrupted
     'jean-hersholt-humanitarian-award 87 nm0000896' => 'tt0046828 /9boZDZgDV3mijcGJcaxs6K2Gz9Z.jpg 1340', // Harry Belafonte, 2014: Carmen Jones
     'jean-hersholt-humanitarian-award 88 nm0001666' => 'tt0045152 /s7tfLls2reB8X5j8vVHyFodz6um.jpg 2956', // Debbie Reynolds, 2015: Singin' in the Rain
     'jean-hersholt-humanitarian-award 92 nm0000133' => 'tt0103074 /skDbnqPycp1vn0xWwkHgmhS8ACK.jpg 1600', // Geena Davis, 2019: Thelma & Louise
