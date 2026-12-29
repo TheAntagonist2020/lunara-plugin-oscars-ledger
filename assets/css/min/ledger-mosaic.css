@@ -232,7 +232,7 @@ body.aat-shell-page .site-main:has(> .lle .lle-stage){padding-block-start:0 !imp
 .lle .lle-row .lle-row__lead{font-size:1.05rem;line-height:1.25}
 .lle .has-winner > .is-won .lle-row__lead{font-family:var(--lle-display);font-size:1.3rem;font-weight:700}
 .lle .has-winner > .is-won .lle-row__lead :is(a,span){font-family:inherit}
-.lle .lle-row .lle-row__sub{padding-block:4px;color:var(--lle-muted)}
+.lle .lle-row .lle-row__sub{margin-bottom:3px;padding-block:4px 1px;color:var(--lle-muted)}
 .lle-row:not(:has(.lle-record[open]),:focus-within) .lle-row__sub{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .lle-film{font-style:italic}
 .lle .lle-row__races{margin:6px 0 0;padding:0;list-style:none}

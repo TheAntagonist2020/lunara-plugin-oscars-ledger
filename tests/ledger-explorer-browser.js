@@ -412,6 +412,23 @@ describe('below the wall', () => {
         }
     });
 
+    test('a long list of names ends with a whole line', async () => {
+        const { page, done } = await open(`${HOME}?ceremony=98`, { phone: true });
+        const long = await page.locator('.lle-row__sub').evaluateAll(all => all.map(words => {
+            words.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const end = words.getBoundingClientRect().bottom, walk = document.createTreeWalker(words, NodeFilter.SHOW_TEXT), tops = [];
+            for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+                const range = document.createRange();
+                range.selectNodeContents(text);
+                tops.push(...Array.from(range.getClientRects()).filter(line => line.bottom > end + 2).map(line => Math.round(end - line.top)));
+            }
+            return tops.length ? { words: words.textContent.trim().slice(0, 40), shown: Math.max(...tops) } : null;
+        }).filter(Boolean));
+        assert.ok(long.length, 'No list of names is longer than its 3 lines.');
+        assert.deepEqual(long.filter(one => one.shown > 1), [], 'the top of a hidden line shows');
+        await done();
+    });
+
     test('a closer look gives the focus back', async () => {
         const { page, done } = await open(`${HOME}?by=film`);
         const peek = page.locator('[data-lle-quick-peek]').first();
