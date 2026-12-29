@@ -1378,6 +1378,7 @@ return array(
     '9cdJjWAn', // The Tanks Are Coming
     'A0qYXYNg', // Those Magnificent Men in Their Flying Machines
     'uTe4qRb5', // Three Billboards outside Ebbing, Missouri
+    '4q8WUQkC', // Three Billboards outside Ebbing, Missouri
     'wOFY2xA3', // Titanic
     'mAQ0hJfI', // T-Men
     '7Py1UrKq', // Take a Letter, Darling
@@ -1663,6 +1664,8 @@ return array(
     'lgv7pWxP', // The Hunt for Red October
     'pQ043Drv', // I'm Not There
     'blneRM7a', // Inception
+    'cTo1eqvR', // The Lavender Hill Mob
+    's9Go6t2J', // March of the Penguins
     'fcjFkYS2', // Once upon a Time...in Hollywood
     '92X8DA1R', // The Sound of Music
     'nN55Jfdp', // The Sound of Music
