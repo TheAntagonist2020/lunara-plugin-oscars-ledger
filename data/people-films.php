@@ -361,6 +361,7 @@ return array(
     'nm0650673' => 'tt0050631', // Orry-Kelly: Les Girls (1957)
     'nm0005845' => 'tt0070047', // Owen Roizman: The Exorcist (1973)
     'nm0214625' => 'tt1707386', // Paco Delgado: Les Misérables (2012)
+    'nm0552862' => 'tt0964517', // Pamela Martin: The Fighter (2010)
     'nm0635876' => 'tt0077405', // Patricia Norris: Days of Heaven (1978)
     'nm0236462' => 'tt0114388', // Patrick Doyle: Sense and Sensibility (1995)
     'nm0214989' => 'tt0071877', // Paul Dehn: Murder on the Orient Express (1974)
