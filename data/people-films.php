@@ -14,6 +14,7 @@
 return array(
     'nm0283166' => 'tt0066473', // A. D. Flowers: Tora! Tora! Tora! (1970)
     'nm0457715' => 'tt0096969', // A. Kitman Ho: Born on the Fourth of July (1989)
+    'nm0006246' => 'tt1542344', // A.R. Rahman: 127 Hours (2010)
     'nm0815070' => 'tt1210166', // Aaron Sorkin: Moneyball (2011)
     'nm0254178' => 'tt23770030', // Adam Elliot: Memoir of a Snail (2024)
     'nm0006037' => 'tt0047472', // Adolph Deutsch: Seven Brides for Seven Brothers (1954)
