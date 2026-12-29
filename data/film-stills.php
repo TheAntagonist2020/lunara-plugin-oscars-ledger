@@ -3654,7 +3654,7 @@ return array(
     'tt2396589' => '/xD3W5tJnTrs9jxiFKBO5QwGAHak.jpg 1920 1080', // Mudbound (2017)
     'tt7090150' => '/c0hnZoHFxOBgv962ku4PPVJ9Qjo.jpg 1920 1080', // Negative Space (2017)
     'tt3967856' => '/weSXvVXqaf21cOnqhAoo0YKJRdj.jpg 1280 720', // Okja (2017)
-    'tt5607714' => '/95sd5lyP0quPO8nEJCT5lsfOHVf.jpg 2048 1152', // On Body and Soul (2017)
+    'tt5607714' => '/f1UsWkVCOd7LAhihY78uFjGjWlP.jpg 1392 783', // On Body and Soul (2017)
     'tt4468740' => '/6mAkHNBq6yY0kgjgJbmjLLqtd9O.jpg 3840 2160', // Paddington 2 (2017)
     'tt5776858' => '/kvT8CNRX6kFl7pIW7AEp4UTJE2k.jpg 2000 1125', // Phantom Thread (2017)
     'tt6294822' => '/y36uncUOd0Lc8BnrRt3e4Ex4bPb.jpg 1712 964', // The Post (2017)
