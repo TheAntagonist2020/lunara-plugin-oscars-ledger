@@ -1521,7 +1521,7 @@ return array(
     'jria3MSJ' => 70, // The Lost World: Jurassic Park (1997)
     '2dtwfaGL' => 46, // The Mermaid (1997)
     '9Tb2mNjC' => 40, // The Thief (1997)
-    'AjoaBmNA' => 40, // Titanic (1997)
+    'dT0b6Mst' => 46, // Titanic (1997)
     'l46Qw9zw' => 63, // Ulee's Gold (1997)
     '1sTtePUP' => 58, // Waco: The Rules of Engagement (1997)
     'yBLmH8rR' => 34, // Wag the Dog (1997)
