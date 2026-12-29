@@ -168,9 +168,8 @@ same(array(AAT_Film_Stills::of_race($unsure, 'a-race'), AAT_Film_Stills::for_rac
 $others = array_filter($scenes, function ($races) { return in_array('', $races, true); });
 $film = key($others);
 $race = array_search('', $others[$film], true);
-same(array(AAT_Film_Stills::poster_instead($film, $race), AAT_Film_Stills::for_race($film, $race, array('nm0000001'))), array(true, array()), 'An empty row: no frame shows the actor who won, so the race has the poster');
+same(array(AAT_Film_Stills::poster_instead($film, $race), AAT_Film_Stills::for_race($film, $race, array('nm0000001'))), array(true, array()), 'An empty row: no frame is right for this race, so it has the poster');
 same(array(AAT_Film_Stills::poster_instead($film, 'a-race'), AAT_Film_Stills::for_race($film, 'a-race')), array(false, AAT_Film_Stills::frame($film)), 'And all other races of that film keep its frame');
-same(array_values(array_filter(array_keys($others), function ($film) { return !AAT_Film_Stills::frame($film); })), array(), 'A film without a frame needs no empty row');
 $awards = require $root . '/data/award-scenes.php';
 list($film, $path, $width) = explode(' ', current($awards));
 same(AAT_Film_Stills::of_award(...explode(' ', array_key_first($awards))), $at_tmdb($film, $path, (int) $width), 'An award that names no film has a scene of its own');

@@ -970,6 +970,6 @@ return array(
     'tt1312221' => '/fHVNhq6MNLLgfdnMMmgnfSHdfrT.jpg 2874 1617', // Frankenstein (2025)
     'tt31171760' => '', // Jane Austen's Period Drama (2025)
     'tt14205554' => '/lRoKJRmPx6SAVKhxR3LLWteENP9.jpg 2507 1410', // KPop Demon Hunters (2025)
-    'tt34965515' => '/uzFgoMEwqFKuxuJ2ltOOmgYTrIp.jpg 1280 720', // Mr. Nobody against Putin (2025)
+    'tt34965515' => '/kRwY6bvMUckRY67XAQQ7CpEwTtf.jpg 3840 2160', // Mr. Nobody against Putin (2025)
     'tt33365259' => '/fIMy34PryjeZqkzRERNp7zCy15Y.jpg 3840 2160', // Two People Exchanging Saliva (2025)
 );

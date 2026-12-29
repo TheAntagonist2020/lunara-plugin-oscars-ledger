@@ -36,6 +36,7 @@ en3foitmQOu6fX2NKOzcYBek7fQ.jpg 0 Cool Hand Luke
 sQyENWvsNHDxyiUUWaAAs0nXejx.jpg 15 Crouching Tiger, Hidden Dragon
 im7wIAUGHRopoaAuItiqQJNvK8Z.jpg 100 Darling
 jVEylZDkmhLJALD97Mrr75CgKFu.jpg 30 Driving Miss Daisy
+qAOPrfAGHiuWkaTofE6vItMDOif.jpg 60 Dune
 unt7OmVj7odfUrMzBDSfzm5uJDO.jpg 50 E.T. The Extra-Terrestrial
 ebjxK0P3z2QGBPT6ehYYgiHat7u.jpg 35 Ed Wood
 6MmhA1v6wITwzqurbzDypB0wBU3.jpg 0 Eternal Sunshine of the Spotless Mind
@@ -43,6 +44,7 @@ wT53tmFCdEb217rmkpaZeflob0W.jpg 10 Everything Everywhere All at Once
 nlgP4HvNJE24DOxPu2vEy3XLDpo.jpg 60 F1
 vQASSoRc1j7uPmYPKGPEDuqO52d.jpg 50 Fantasia
 oKniu8RDSb5e2sZBCcxtdEbcaTu.jpg 25 Fantastic Beasts and Where to Find Them
+zgP4XS7ShtSkZjHdxKdXl3B5WLd.jpg 0 Father and Daughter
 agJYvZgHcsLzIdP44fgARAD0AF6.jpg 20 Finding Nemo
 qIOnqjkefz2UnqTlzP1cQ06SNxk.jpg 80 Flowers and Trees
 9wgv1IyvBfeBgyd1ha4OJILItih.jpg 8 Free Solo
@@ -82,6 +84,7 @@ vpYlHbelaC9ECukiDz6tYjFx30L.jpg 35 Midnight Cowboy
 e1VGQeq982Ry6NAwBPzWDAf6b14.jpg 50 Mighty Joe Young
 3T6xtAcb60SmyVAja6aoZAccSR6.jpg 15 Million Dollar Baby
 AX5ub1Afv3ITIzrgKHnHQRI3Sr.jpg 10 Moonstruck
+kRwY6bvMUckRY67XAQQ7CpEwTtf.jpg 20 Mr. Nobody against Putin
 fHVreeKn0fU4TydLqPsVchPOAg1.jpg 100 Mr. Smith Goes to Washington
 usT4BBkAxnJzwgwKIQel9ek2p9u.jpg 35 Mrs. Miniver
 uIfACfZfmp3Z7vHhd4iGOWCNntA.jpg 75 Mulholland Drive
@@ -105,9 +108,11 @@ kWByFhXVW7GBIGRKSIGF4ilzUKG.jpg 35 Restoration
 6A3I9UzGQzsaMK3KMoBFk41R61v.jpg 0 Roman Holiday
 zA6YXJ6DndyQyk16WinpgSy5CK8.jpg 80 Roman Holiday
 zbAhzPz6C9vIYLBPuPHCUiWl7Ht.jpg 0 Rosemary's Baby
+ymuyyaP4X86fPBGfIXnHXPK2j5c.jpg 0 Ryan's Daughter
 lXJjCeJbSlM54F5TXXTJ4InoTIJ.jpg 85 Sergeant York
 tIzVZtRYCGsxSefEWCERJZf8Ieg.jpg 60 Shakespeare in Love
 m6Sre6n4c2Onk5ql7CVTsl369yx.jpg 20 Shine
+mqXnXb9JPDUdNNblEjdgwKSxuM4.jpg 100 Shrek
 4Vx8zbWMlbXwnOIL9TeVtfgSHwY.jpg 50 Singin' in the Rain
 3TmRl1fhY3DH0ZN4c4dMrggyKAt.jpg 0 Son of Paleface
 fBXPz5REd9Oifnb8eqlHXERln3f.jpg 30 Song of the South
@@ -115,6 +120,7 @@ uQ9Zxzo53jCnfa4WQ5rSIOTg1Ys.jpg 60 Speed
 rM3C9s0b9oiOQDdrfLSOoE0sjWl.jpg 100 Stalag 17
 2cHNcPhgsDfVFn9qaoflUa8MSvp.jpg 100 Star Wars
 tkyl4jznLHbjhL1uHjg6GPOgQnf.jpg 0 Sunset Blvd.
+sNNtardgmbifJggic9dKwvDopz9.jpg 90 Tarzan
 sN42Dq2waNKpmr8c7SYhlaQY1rb.jpg 20 Terms of Endearment
 11luYiYwoPCv9eWmQu4NlhwRkwr.jpg 25 The African Queen
 7j06iyV2mIIzRJWu70RJir55MVM.jpg 0 The Apartment
