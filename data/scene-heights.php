@@ -128,6 +128,7 @@ return array(
     'gCOQkilu' => 85, // Contact (1997)
     '4q1atQpn' => 0, // Jackie Brown (1997)
     '9Tb2mNjC' => 70, // The Thief (1997)
+    'dT0b6Mst' => 20, // Titanic (1997)
     'gccL2a4Q' => 70, // A Simple Plan (1998)
     '2ohsiMbI' => 100, // Babe: Pig in the City (1998)
     'mUYV0Zds' => 60, // Mulan (1998)
