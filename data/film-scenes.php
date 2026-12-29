@@ -3380,7 +3380,7 @@ return array(
     'tt0116629' => array( // Independence Day
         'visual-effects' => '/47CQ3HPAzlPkSL5B4UNDH6ohqYe.jpg 2350',
         'sound-mixing' => '/pTvaqlpiiKASxRbUGI1VcxCP4PL.jpg 1280',
-        'sound-mixing own-page' => '/odpGkc73KRHeqGqy6lqh5T1xevi.jpg 1920',
+        'sound-mixing own-page' => '/iNJgJxXaEmCVLqSKBezGDbPQgvZ.jpg 2859',
     ),
     'tt0116695' => array( // Jerry Maguire
         'actor-in-a-supporting-role' => '/rBqPhZNywnRFPDPZNRMyPdOhwA6.jpg 1920',
@@ -5740,12 +5740,13 @@ return array(
     'tt0080678' => array( // The Elephant Man
         'costume-design' => '/u7qnh8azDKP21UP9WXS1BaYWJN5.jpg 2264',
         'actor-in-a-leading-role' => '/6huSptAsqYg3wbsi1jbMognSgmp.jpg 1920',
+        'actor-in-a-leading-role own-page' => '/wRLl8vsv3agUGKkFAHSXk6XifJV.jpg 2263',
         'art-direction' => '/wxg2r4NkNcv2NL7LDipZf6nf049.jpg 2256',
         'directing' => '/spgV0pMR50gYOxpESC77NtzWeKO.jpg 3840',
         'film-editing' => '/xqgCGVVi7h8HX3vgpAJTbjaNBYi.jpg 2269',
         'music-original-score' => '/sgj9jqaQ1210jnCW6j7XGVdrc5E.jpg 1417',
         'best-picture' => '/xgJMlsRMHbOEE0K3CJBjmDCyYTh.jpg 2259',
-        'best-picture own-page' => '/hKpzq3U7X1C1lqnYh0WQwlPyxO5.jpg 2560',
+        'best-picture own-page' => '/6huSptAsqYg3wbsi1jbMognSgmp.jpg 1920',
         'writing-adapted-screenplay' => '/xwGymaBsIFdBpoz4fOwXSqiyCHp.jpg 3840',
     ),
     'tt0077405' => array( // Days of Heaven
