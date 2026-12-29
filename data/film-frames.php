@@ -2422,6 +2422,7 @@ return array(
     'tt0099566' => '', // The Field (1990)
     'tt0099674' => '/nNGQItOOhhbe5uPSZgGLItPNIIT.jpg 3465 1949', // The Godfather, Part III (1990)
     'tt0099703' => '/bmlkiVnUZd9ijCfd0G1q24yLDnS.jpg 3681 2070', // The Grifters (1990)
+    'tt0099810' => '/fdPAXQAttFZYnPE5xUHSj625rIi.jpg 1400 787', // The Hunt for Red October (1990)
     'tt0100076' => '', // The Lunch Date (1990)
     'tt0100557' => '/oCdQaZrVfzJRkvj50twyKD3nkPz.jpg 1845 1038', // The Nasty Girl (1990)
     'tt0100802' => '/wi3J8HbQorVgTV7UWSxM59LQHoM.jpg 1920 1080', // Total Recall (1990)

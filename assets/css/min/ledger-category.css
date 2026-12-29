@@ -168,7 +168,10 @@
 .llv .llv-scene__ground{position:absolute;z-index:-1;inset:-16px;width:calc(100% + 32px);max-width:none;height:calc(100% + 32px);object-fit:cover;filter:blur(8px) brightness(0.6)}
 .llv.is-tall .llv-scene{aspect-ratio:2 / 3}
 .llv-scene__words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.llv-scene.is-plain .llv-scene__words{position:static;display:-webkit-box;width:auto;height:100%;padding:6px 8px;clip-path:none;color:var(--llv-ink);font-size:0.84rem;line-height:1.25;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.llv-scene.is-plain .llv-scene__link{display:grid;align-items:center}
+.llv-scene.is-plain .llv-scene__words{position:static;display:-webkit-box;width:auto;height:auto;padding:0 6%;clip-path:none;color:var(--llv-ink);font-size:0.8125rem;line-height:1.12;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+@media (max-width: 350px),(max-height: 480px){.llv-scene.is-plain .llv-scene__words{-webkit-line-clamp:2}
+}
 .llv-scene__year,.llv-scene__name{color:inherit}
 .llv-wall-of.is-lit .llv-decade .llv-scene:not(.is-on){opacity:0.13}
 .llv .llv-lit{--card:clamp(164px,17vw,330px);display:flex;gap:12px;margin:12px calc(var(--llv-gutter) * -1) 28px;padding:0 var(--llv-gutter) 8px;overflow-x:auto;list-style:none;overscroll-behavior-x:contain;scrollbar-color:rgba(183,192,204,0.4) transparent;scrollbar-width:thin}

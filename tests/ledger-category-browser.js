@@ -794,6 +794,20 @@ describe('page of a race', { concurrency: 4 }, () => {
         }
     });
 
+    test('a film without any picture stands on the wall with its name, in whole lines', async () => {
+        for (const [width, height] of [[402, 714], [320, 568], [844, 390]]) {
+            const { page, done } = await open('documentary-feature', { phone: true, width, height, change: html => html.replaceAll('Desert Victory', 'The Long March of Time') });
+            const tile = page.locator('.llv-decade .llv-scene.is-plain');
+            await tile.scrollIntoViewIfNeeded();
+            const { lines, seen, inside } = await tile.evaluate(tile => {
+                const words = tile.querySelector('.llv-scene__words'), box = words.getBoundingClientRect(), place = tile.querySelector('a').getBoundingClientRect(), style = getComputedStyle(words);
+                return { lines: box.height / parseFloat(style.lineHeight), seen: style.clipPath === 'none' && style.opacity === '1', inside: box.top >= place.top - 1 && box.bottom <= place.bottom + 1 };
+            });
+            assert.ok(seen && inside && lines > 1.9 && Math.abs(lines - Math.round(lines)) < .06, `At ${width}px: ${lines} lines, ${seen}, ${inside}`);
+            await done();
+        }
+    });
+
     test('after the whole screen the place on the page belongs to whoever looked after it before', async () => {
         for (const before of ['auto', 'manual']) { // The theme can look after it.
             const { page, pass, done } = await open('directing');
@@ -1237,16 +1251,20 @@ describe('page of a race', { concurrency: 4 }, () => {
             assert.equal(await page.evaluate(() => Array.from(document.querySelectorAll('.llv-stage__screen img')).filter(img => img.complete && !img.naturalWidth).length), 0, 'No broken scene');
         }
         await done();
-        // In a row of many nominees the others close up.
-        const many = await open('best-picture', { broken: url => /\/media\/\d*[02468]\.jpg/.test(url) });
-        await many.go(3);
-        await many.page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-stage__scene > .llv-year img')).every(img => img.complete && img.naturalWidth));
-        const gaps = await many.page.evaluate(() => {
-            const boxes = Array.from(document.querySelectorAll('.llv-stage__scene .llv-year__others .llv-year__picture')).filter(box => box.getClientRects().length).map(box => box.getBoundingClientRect());
-            return boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right));
-        });
-        assert.ok(gaps.length > 1 && Math.max(...gaps) < 30, `The space between the pictures: ${gaps.join(' ')}`);
-        await many.done();
+        // In a row of many nominees the others close up. On a phone each small picture has its own place, and there the space between them stays the same.
+        for (const phone of [false, true]) {
+            const many = await open('best-picture', { phone, broken: url => /\/media\/\d*[02468]\.jpg/.test(url) });
+            await many.go(3);
+            await many.page.waitForFunction(() => Array.from(document.querySelectorAll('.llv-stage__scene > .llv-year img')).every(img => img.complete && img.naturalWidth));
+            const { gaps, first } = await many.page.evaluate(() => {
+                const row = document.querySelector('.llv-stage__scene .llv-year__others');
+                const boxes = Array.from(row.querySelectorAll('.llv-year__picture')).filter(box => box.getClientRects().length).map(box => box.getBoundingClientRect());
+                return { gaps: boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right)), first: boxes[0].left - row.getBoundingClientRect().left };
+            });
+            assert.ok(gaps.length > 1 && Math.max(...gaps) < 30, `The space between the pictures: ${gaps.join(' ')}`);
+            if (phone) assert.ok(Math.max(...gaps) - Math.min(...gaps) < 2 && Math.abs(first) < 2, `On a phone: ${gaps.join(' ')}, and the first stands at ${first}`);
+            await many.done();
+        }
     });
 
     test('without the script the page still holds everything', async () => {

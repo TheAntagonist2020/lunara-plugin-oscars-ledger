@@ -50,6 +50,11 @@ return array(
     '9wxGbzRz', // Aliens
     'tGy0zyel', // All Is Lost
     'iF9t7ErE', // All Quiet on the Western Front
+    'prH7Lmo7', // Atonement
+    '3N5QNUqS', // Barbie
+    'jNUpYq2j', // Bohemian Rhapsody
+    '3VoMC9AK', // Crash
+    'gReH3PeE', // Dallas Buyers Club
     'hFkGcMOL', // All the Brothers Were Valiant
     '1ANzUVLt', // All This, and Heaven Too
     'yOfh8NGe', // All-American Co-Ed
@@ -415,6 +420,7 @@ return array(
     'iCLSwMsO', // Dear Diary
     'kgYUW749', // Death of a Salesman
     'esdhJI8D', // Death on the Nile
+    'raxZjGem', // Triangle of Sadness
     't1Zep7jO', // December 7th
     'h4tE57Rm', // The Decline of the American Empire
     'qJBFBv3a', // Deep Waters
@@ -513,6 +519,7 @@ return array(
     't6tLfIFU', // Everybody Famous!
     '8cF3YlPk', // Everything Everywhere All at Once
     'lI8L36rp', // Everything Everywhere All at Once
+    '6zV1AJUj', // Everything Everywhere All at Once
     '47viQLxV', // Evil
     '3Ui7yOeX', // Ex Machina
     'jELl6ADL', // The Exorcist
@@ -532,6 +539,15 @@ return array(
     't2PauqiX', // The Fallen Sparrow
     '5UlUXIhf', // Fame
     'aFfKEkLA', // Fame
+    '4g5yE31w', // Federico Fellini's 8-1/2
+    'oSQpCT0f', // The Flying Sailor
+    'lgv7pWxP', // The Hunt for Red October
+    'pQ043Drv', // I'm Not There
+    'blneRM7a', // Inception
+    'fcjFkYS2', // Once upon a Time...in Hollywood
+    '92X8DA1R', // The Sound of Music
+    'nN55Jfdp', // The Sound of Music
+    'w9AdKMVX', // The Sound of Music
     'qPpuLaEg', // The Family
     'hJAHLPap', // Famous Fred
     'gW6RObeI', // Fanny & Alexander
@@ -998,6 +1014,7 @@ return array(
     '5HoEGhJs', // Little Shop of Horrors
     'jyZVGw4j', // Little Women
     'nB5DFmZ4', // Little Women
+    '9tRbl7wH', // Little Women
     'qKX7D2Cb', // Live for Life
     'hvT3i9lF', // The Lively Set
     'w7r1wv8p', // The Lives of a Bengal Lancer
@@ -1126,6 +1143,7 @@ return array(
     'ze8BvkZ9', // The Moon and Sixpence
     '6o6hr98v', // The Moon Is Blue
     'oPgVoqxf', // Moonlight
+    'uFgyOA2U', // Moonlight
     '8y2okDXj', // Moontide
     '1d6wE08y', // Morgan!
     'mYV4btb9', // Morning Glory
@@ -1381,6 +1399,8 @@ return array(
     'mPcMvPY1', // Reunion in Vienna
     'o0sx41kU', // Revanche
     'hEQYZq2C', // The Revenant
+    'hYVwMIUX', // The Revenant
+    'vy3d7qpL', // The Revenant
     'tt6386210', // Revolting Rhymes
     'lIri93wv', // Rhapsody in Blue
     '6IukFMRu', // Rhythm on the River
