@@ -128,7 +128,6 @@ return array(
     'tt0023794' => '/zlbR2I6IFDZRxhSOzDqAfu1oBsg.jpg 1449 815', // Berkeley Square (1932)
     'tt0023854' => '/2KwLti0uOYXcnzuVXbGcDXCZBPF.jpg 3840 2160', // Building a Building (1932)
     'tt0023876' => '', // Cavalcade (1932)
-    'tt0022899' => '/qIOnqjkefz2UnqTlzP1cQ06SNxk.jpg 1920 1080', // Flowers and Trees (1932)
     'tt0024069' => '/jIkWC3hDwk9sRUrvSl2Teda534q.jpg 1480 833', // Gold Diggers of 1933 (1932)
     'tt0023042' => '/rGA0ks7Szx90mtlQp94ifvH3eii.jpg 1920 1080', // I Am a Fugitive from a Chain Gang (1932)
     'tt0024231' => '/3K2dQjmzi4Nm1NUSKhcNjVTElHV.jpg 1280 720', // Krakatoa (1932)
