@@ -3976,7 +3976,7 @@ return array(
     'tt31036941' => '/iddbdPfgswO2jdPcMNnwlBcp2Yy.jpg 2080 1170', // Jurassic World Rebirth (2025)
     'tt35231039' => '/pZ3cNnYLTKyIsxSqS4MphAv3bWp.jpg 1428 803', // Kokuho (2025)
     'tt14205554' => '/lRoKJRmPx6SAVKhxR3LLWteENP9.jpg 2507 1410', // KPop Demon Hunters (2025)
-    'tt34965515' => '/uzFgoMEwqFKuxuJ2ltOOmgYTrIp.jpg 1280 720', // Mr. Nobody against Putin (2025)
+    'tt34965515' => '/kRwY6bvMUckRY67XAQQ7CpEwTtf.jpg 3840 2160', // Mr. Nobody against Putin (2025)
     'tt30144839' => '/tB8hB65NcBRIs6FbEqK24GXRY8I.jpg 1833 1031', // One Battle after Another (2025)
     'tt27714581' => '/oCnUti3kGc7tIcJmK1XDBRIPdXZ.jpg 2460 1384', // Sentimental Value (2025)
     'tt31193180' => '/oN5noU4ThF4pRhJVkATcG7kSV9E.jpg 3840 2160', // Sinners (2025)

@@ -12,10 +12,13 @@ if (!defined('ABSPATH')) {
 }
 
 return array(
+    'assistant-director 6 nm0233648' => 'tt0021885 /wAMJdchM4zhUMzcyLNkNuVGf2UU.jpg 1440', // Charles Dorian, 1932/33: A Free Soul
+    'gordon-e-sawyer-award 57 nm0242670' => 'tt0060491 /lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 2048', // Linwood G. Dunn, 1984: Hawaii
     'gordon-e-sawyer-award 64 nm0366063' => 'tt0041650 /e1VGQeq982Ry6NAwBPzWDAf6b14.jpg 1280', // Ray Harryhausen, 1991: Mighty Joe Young
     'gordon-e-sawyer-award 81 nm0146216' => 'tt0114709 /7TuPIo1mJFiVdYaZKy5cCFVOG00.jpg 3840', // Ed Catmull, 2008: Toy Story
     'honorary-award 24 nm0000037' => 'tt0037514 /xDyyookdyk3Lw8DnEwj5z1sj7ih.jpg 1460', // Gene Kelly, 1951: Anchors Aweigh
     'honorary-award 25 nm0001362' => 'tt0045177 /3TmRl1fhY3DH0ZN4c4dMrggyKAt.jpg 1404', // Bob Hope, 1952: Son of Paleface
+    'honorary-award 25 nm0178260' => 'tt0045061 /1CMmmR18hAhrI4tOZDamCn4uK8m.jpg 1280', // Merian C. Cooper, 1952: The Quiet Man
     'honorary-award 26 co0000756' => 'tt0046247 /hANcw4H629zlcsEUmefTFy0Gam.jpg 1920', // 20th Century-Fox Film Corporation, 1953: The Robe
     'honorary-award 27 nm0001256' => 'tt0031725 /7Sb4JxfU1Fw4XZta0VGJjGs9WXk.jpg 1480', // Greta Garbo, 1954: Ninotchka
     'honorary-award 27 nm0001414' => 'tt0047673 /kb1kT6b8jAgScd1hFpmhfF7V5yZ.jpg 2880', // Danny Kaye, 1954: White Christmas
@@ -31,6 +34,7 @@ return array(
     'honorary-award 53 nm0000020' => 'tt0032551 /c0lygemO6omnj5BuTp4i4ckrwkF.jpg 2375', // Henry Fonda, 1980: The Grapes of Wrath
     'honorary-award 55 nm0001682' => 'tt0037120 /bQvnoLJlfYbNTqSjZFBLAGFlnI5.jpg 1280', // Mickey Rooney, 1982: National Velvet
     'honorary-award 58 nm0000056' => 'tt0054997 /bX1ZMiTnuygtfFLFAAzWYA2aGNm.jpg 2169', // Paul Newman, 1985: The Hustler
+    'honorary-award 62 nm0000041' => 'tt0089881 /oekL9ZdCdQahqRdWEWmDVuwJzxd.jpg 3464', // Akira Kurosawa, 1989: Ran
     'honorary-award 63 nm0001485' => 'tt0036868 /aSnwizTCKy9pl3PuUTQM8MeDFB4.jpg 2048', // Myrna Loy, 1990: The Best Years of Our Lives
     'honorary-award 65 nm0000019' => 'tt0053779 /w7nKllSyMYsE0fquyXNre0kCuLl.jpg 1441', // Federico Fellini, 1992: La Dolce Vita
     'honorary-award 66 nm0000039' => 'tt0045793 /zNWYIhhbfgwyScdYXG84fq010KT.jpg 2080', // Deborah Kerr, 1993: From Here to Eternity
@@ -67,7 +71,7 @@ return array(
     'honorary-award 96 nm0000291' => 'tt0108551 /ow5u27LapD6xMe24o2ITnZDoz7z.jpg 1280', // Angela Bassett, 2023: What's Love Got to Do with It
     'honorary-award 97 nm0852681' => 'tt0075314 /8YXkEvSkVPInuTgQdmSOMsnZexW.jpg 1725', // Juliet Taylor, 2024: Taxi Driver
     'honorary-award 97 nm0005065' => 'tt0088939 /2Iv6EDfEsf0fvmskfjvxbBJ8GdG.jpg 2891', // Quincy Jones, 2024: The Color Purple
-    'honorary-award 98 nm0000739' => 'tt0118607 /wIiwbywRbtSou1JDEijUgh3H7ud.jpg 1920', // Debbie Allen, 2025: Amistad
+    'honorary-award 98 nm0000739' => 'tt0118607 /AmTrqk910ot3aYLBGyIG78Xfa18.jpg 1920', // Debbie Allen, 2025: Amistad
     'honorary-award 98 nm0859661' => 'tt0104797 /lV5iOWprIT7E0QMQ6yt6rvgZ7al.jpg 1600', // Wynn Thomas, 2025: Malcolm X
     'honorary-award 98 nm0000129' => 'tt0096969 /6Y2jfRvNjfVRquZcinXL02R5Wwn.jpg 1440', // Tom Cruise, 2025: Born on the Fourth of July
     'irving-g-thalberg-memorial-award 10 nm0953123' => 'tt0029047 /jhurfZeoJFUN1SHzyNIvbygjlfb.jpg 1440', // Darryl F. Zanuck, 1937: In Old Chicago
@@ -91,7 +95,7 @@ return array(
     'irving-g-thalberg-memorial-award 67 nm0000142' => 'tt0105695 /alvkIoCtiLiqJ1EjzicCrRv15rV.jpg 2664', // Clint Eastwood, 1994: Unforgiven
     'irving-g-thalberg-memorial-award 72 nm0000886' => 'tt0082979 /dXDiMKbX70UjX6Scd8vizJiCJzd.jpg 1909', // Warren Beatty, 1999: Reds
     'irving-g-thalberg-memorial-award 82 nm0130492' => 'tt0107943 /6JY44cF37FzZg04GI1YRLYiUma7.jpg 1431', // John Calley, 2009: The Remains of the Day
-    'irving-g-thalberg-memorial-award 97 nm0933865' => 'tt1074638 /wg9P4dW5oQXUYD3nitLG5rvM0jh.jpg 1920', // Michael G. Wilson, 2024: Skyfall
+    'irving-g-thalberg-memorial-award 97 nm0933865' => 'tt1074638 /4f4a3ajTsAU9H3hKDdGQb1x0rKw.jpg 1415', // Michael G. Wilson, 2024: Skyfall
     'jean-hersholt-humanitarian-award 30 nm0326418' => 'tt0032145 /9Zl0PD7GlGm5Kq0NBGEZtVthUhN.jpg 1426', // Samuel Goldwyn, 1957: Wuthering Heights
     'jean-hersholt-humanitarian-award 32 nm0001362' => 'tt0040679 /ilTREeI3k7q7RI6DuCJ1VMdqc8e.jpg 1422', // Bob Hope, 1959: The Paleface
     'jean-hersholt-humanitarian-award 33 nm0504344' => 'tt0042650 /bb6MPh5S1TbRIkWLJugCMTSILrI.jpg 3840', // Sol Lesser, 1960: Kon-Tiki
@@ -104,20 +108,21 @@ return array(
     'jean-hersholt-humanitarian-award 58 nm0736777' => 'tt0018578 /3JcIxrFXLWjAKZKu4J1Y84KlqeS.jpg 1280', // Charles 'Buddy' Rogers, 1985: Wings
     'jean-hersholt-humanitarian-award 62 nm0462322' => 'tt0063374 /kWlhhdHhWLqMqpp4Ngf6cO5jOXF.jpg 1440', // Howard W. Koch, 1989: The Odd Couple
     'jean-hersholt-humanitarian-award 65 nm0000030' => 'tt0054698 /1HMoIkfVHckgXFWrabQS7uXPF3W.jpg 2500', // Audrey Hepburn, 1992: Breakfast at Tiffany's
-    'jean-hersholt-humanitarian-award 79 nm0005121' => 'tt0093010 /gVMDSDQwAjjYyxi7ULMq1SKZEew.jpg 2881', // Sherry Lansing, 2006: Fatal Attraction
+    'jean-hersholt-humanitarian-award 79 nm0005121' => 'tt0093010 /eLfDNSgfDyYDJWtokKp4blw2plA.jpg 1920', // Sherry Lansing, 2006: Fatal Attraction
     'jean-hersholt-humanitarian-award 86 nm0001401' => 'tt0172493 /vmLrs4Efb1J7ojUtQS8eTgZ9UB5.jpg 2848', // Angelina Jolie, 2013: Girl, Interrupted
     'jean-hersholt-humanitarian-award 87 nm0000896' => 'tt0046828 /9boZDZgDV3mijcGJcaxs6K2Gz9Z.jpg 1340', // Harry Belafonte, 2014: Carmen Jones
     'jean-hersholt-humanitarian-award 88 nm0001666' => 'tt0045152 /s7tfLls2reB8X5j8vVHyFodz6um.jpg 2956', // Debbie Reynolds, 2015: Singin' in the Rain
     'jean-hersholt-humanitarian-award 92 nm0000133' => 'tt0103074 /skDbnqPycp1vn0xWwkHgmhS8ACK.jpg 1600', // Geena Davis, 2019: Thelma & Louise
     'jean-hersholt-humanitarian-award 94 nm0000418' => 'tt0088939 /gLWucTu4yCAhOuf6ZsY5mKiPlWW.jpg 2882', // Danny Glover, 2021: The Color Purple
-    'jean-hersholt-humanitarian-award 95 nm0000150' => 'tt0088763 /zVInUL4YpLrRH0h8FzH4zFpcF3.jpg 1920', // Michael J. Fox, 2022: Back to the Future
+    'jean-hersholt-humanitarian-award 95 nm0000150' => 'tt0088763 /1EvEbcLBDreeK2ZRpAI3g9EmTLk.jpg 3840', // Michael J. Fox, 2022: Back to the Future
     'jean-hersholt-humanitarian-award 98 nm0000573' => 'tt0080319 /vVBdjFNn9B6hnrex3gxJDYAfku4.jpg 3000', // Dolly Parton, 2025: Nine to Five
+    'medal-of-commendation 51 nm0242670' => 'tt0060491 /lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 2048', // Linwood G. Dunn, 1978: Hawaii
     'sound-recording 4 co0023400' => 'tt0021156 /h2RIM9HbtNjBb85MIAEX1yjUqYD.jpg 1620', // Paramount Publix, 1930/31: Morocco
     'sound-recording 5 co0023400' => 'tt0023458 /93yGbbYVGkmDV2LltYybszXxpx5.jpg 1440', // Paramount Publix, 1931/32: Shanghai Express
     'special-award 5 nm0000370' => 'tt0022147 /ufDntsC7vJjnRnzgnTQGiL9yPV4.jpg 1280', // Walt Disney, 1931/32: Mickey's Orphans
     'special-award 11 nm0050341' => 'tt0029843 /gF5PedNJc27V8fQeoZCn1FEogK1.jpg 1472', // J. Arthur Ball, 1938: The Adventures of Robin Hood
     'special-award 11 nm0912481' => 'tt0029843 /plQSzJSOz2sCIsTr5U1rrKYDZrs.jpg 1471', // Harry M. Warner, 1938: The Adventures of Robin Hood
-    'special-award 12 nm0000023' => 'tt0032138 /e4Hqjd2u2QtxFCYQplffcQRNy6O.jpg 1920', // Judy Garland, 1939: The Wizard of Oz
+    'special-award 12 nm0000023' => 'tt0032138 /zXScIQvZL7De8eTmsWt77yfN89o.jpg 2206', // Judy Garland, 1939: The Wizard of Oz
     'special-award 13 nm0506080' => 'tt0024069 /jIkWC3hDwk9sRUrvSl2Teda534q.jpg 1480', // Nathan Levinson, 1940: Gold Diggers of 1933
     'special-award 15 co0007143' => 'tt0035093 /jhgdeX0jUX03ptvuW7OMHkfzRwo.jpg 2080', // Metro-Goldwyn-Mayer, 1942: Mrs. Miniver
     'special-award 15 nm0000964' => 'tt0033722 /qrzSCJg6hOkQ5HRySPPSv1Ay9t8.jpg 1920', // Charles Boyer, 1942: Hold Back the Dawn

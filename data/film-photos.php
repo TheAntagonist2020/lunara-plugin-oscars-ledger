@@ -1254,7 +1254,6 @@ return array(
     'ze8BvkZ9', // The Moon and Sixpence
     '6o6hr98v', // The Moon Is Blue
     'oPgVoqxf', // Moonlight
-    'uFgyOA2U', // Moonlight
     'A9KPbYTQ', // Moonlight
     '8y2okDXj', // Moontide
     '1d6wE08y', // Morgan!

@@ -245,8 +245,8 @@ final class AAT_Film_Stills {
     }
 
     /**
-     * All known frames of a film can show other people than the actor who won. Its row in data/film-scenes.php is empty
-     * then. The poster of the film has the actor on it, so it comes in place of a scene.
+     * The known frames of a film can be wrong for a race: they show other people than the actor who won. Its row in
+     * data/film-scenes.php is empty then. The poster of the film has the actor on it, so it comes in place of a scene.
      */
     public static function poster_instead($film, $race): bool {
         static $scenes = null;
