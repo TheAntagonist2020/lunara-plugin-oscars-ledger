@@ -13,7 +13,8 @@
  * doubt (2 people) or a problem: OMDb names a poster of 36 short films, but its poster
  * service does not have them. ROUND 3 came with 2.15.3: a larger picture in place of each
  * soft one, 137 posters and 53 portraits on December 26, 2026. A portrait that an editor
- * supplied stays. The file can go when STATE is done on the live site.
+ * supplied stays. ROUND 4 comes with 2.21.4: the posters of data/posters-by-eye.php, and
+ * film_pages(). Both files can go when STATE is done on the live site.
  */
 
 if (!defined('ABSPATH')) {
@@ -25,7 +26,7 @@ final class AAT_Picture_Import {
     const HOOK = 'aat_picture_import';
     const STATE = 'aat_picture_import';
     const RESULTS = 'aat_picture_import_results';
-    const ROUND = 3;
+    const ROUND = 4;
     const SOFT = 500;             // A picture that is less wide looks soft on a phone.
     const SECONDS = 25;           // Of work in each run.
     const LOCK = 300;             // A run that broke holds the next one back for this long.
@@ -63,7 +64,12 @@ final class AAT_Picture_Import {
             $results = array_filter($results, function ($result) {
                 return !preg_match('/^(problem|doubt)/', $result);
             });
+            $results = array_diff_key($results, self::by_eye());
             update_option(self::RESULTS, $results, false);
+            foreach (array_keys(AAT_Ledger_Media::NOT_THEM) as $person) { // 2.21.4: their page forgets the wrong face at once.
+                delete_transient('aat_person_profile_attachment_v2_' . $person);
+                AAT_Ledger_Media::forget($person);
+            }
         }
         // What came stays in the state until a run ends well.
         $state += array('round' => self::ROUND, 'tries' => array(), 'came' => array(), 'new' => 0);
@@ -104,6 +110,7 @@ final class AAT_Picture_Import {
             AAT_Page_Store::content_changed();
         }
         if ($done) {
+            self::film_pages();
             do_action('aat_after_data_import', 'pictures', 0); // The film pages, the Wall and the Theme read the posters again.
         }
         update_option(self::STATE, $done ? array('round' => self::ROUND, 'done' => time(), 'silent' => $state['silent']) : $state, $done);
@@ -116,6 +123,9 @@ final class AAT_Picture_Import {
 
     /** @return int|string|WP_Error The picture, or in words why there is none, or a problem that can pass. */
     private static function bring($id, $soft) {
+        if (isset(self::by_eye()[$id])) {
+            return self::chosen($id, self::by_eye()[$id]);
+        }
         if (strpos($id, 'tt') === 0 && (AAT_Ledger_Media::for_id($id)['attachment'] ?? 0) !== $soft) {
             return 'has one'; // The picture of its review.
         }
@@ -130,6 +140,60 @@ final class AAT_Picture_Import {
         $bring = $soft ? 'larger' : (strpos($id, 'nm') === 0 ? 'portrait' : 'poster');
         $imported = self::$bring($id, $found, $soft);
         return is_array($imported) ? (int) $imported['attachment_id'] : $imported;
+    }
+
+    /** @return string[] The posters that somebody chose: IMDb ID => the path at TMDB, or '' for a film whose only poster is made up. */
+    public static function by_eye() {
+        static $rows = null;
+        return $rows = $rows ?? (array) require AAT_PLUGIN_DIR . 'data/posters-by-eye.php';
+    }
+
+    /** The film page keeps the number of its poster, so it changes too. A picture that an editor chose for it stays. */
+    private static function chosen($id, $path) {
+        $old = (int) (AAT_Ledger_Media::for_id($id)['attachment'] ?? 0);
+        $new = 0;
+        if ($path !== '') {
+            $imported = self::poster_from($id, array('tmdb-poster-by-eye' => self::PICTURES . $path));
+            if (!is_array($imported)) {
+                return $imported;
+            }
+            $new = (int) $imported['attachment_id'];
+        } else {
+            Academy_Awards_Table::get_instance()->set_poster_attachment_id($id, 0, 'none');
+        }
+        foreach (self::pages_of_films($id) as $page) {
+            // Each import names its file by the number of the film: tt0064381-poster.jpg.
+            $file = basename((string) get_post_meta((int) $page['picture'], '_wp_attached_file', true));
+            if ((int) $page['picture'] === $old || strpos($file, $id . '-') === 0) {
+                $new ? set_post_thumbnail($page['id'], $new) : delete_post_thumbnail($page['id']);
+            }
+        }
+        return $new ?: 'none';
+    }
+
+    /**
+     * A film page keeps the number of its poster, so a larger one of the ledger does not reach it.
+     * On December 28, 2026 that was so on 112 pages: their posters are 200 to 499 pixels wide, and
+     * the ones of ROUND 3 are 780.
+     */
+    private static function film_pages() {
+        $widths = self::widths();
+        foreach (self::pages_of_films() as $page) {
+            $width = $widths[(int) $page['picture']] ?? self::SOFT;
+            $new = $width < self::SOFT ? (int) (AAT_Ledger_Media::for_id($page['film'])['attachment'] ?? 0) : 0;
+            if ($new && ($widths[$new] ?? 0) > $width) {
+                set_post_thumbnail($page['id'], $new);
+            }
+        }
+    }
+
+    /** @return array[] Each film page with a poster of its own, or the one of this film: 'id', 'film' and 'picture'. */
+    private static function pages_of_films($id = '') {
+        global $wpdb;
+        return (array) $wpdb->get_results("SELECT p.ID AS id, LOWER(f.meta_value) AS film, t.meta_value AS picture FROM {$wpdb->posts} p
+            INNER JOIN {$wpdb->postmeta} f ON f.post_id = p.ID AND f.meta_key = '_lunara_entity_id'
+            INNER JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_thumbnail_id'
+            WHERE p.post_type = 'movie'" . ($id === '' ? '' : $wpdb->prepare(' AND LOWER(f.meta_value) = %s', $id)), ARRAY_A);
     }
 
     /**
@@ -282,10 +346,7 @@ final class AAT_Picture_Import {
     /** The pictures of the ledger that are less than SOFT pixels wide, without the portraits that an editor supplied: ID => picture. */
     private static function soft() {
         global $wpdb;
-        $widths = array();
-        foreach ((array) $wpdb->get_results("SELECT post_id, SUBSTR(meta_value, 1, 40) AS start FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attachment_metadata'", ARRAY_A) as $row) {
-            $widths[(int) $row['post_id']] = preg_match('/^a:\d+:\{s:5:"width";i:(\d+);/', $row['start'], $found) ? (int) $found[1] : self::SOFT;
-        }
+        $widths = self::widths();
         $posters = array_column((array) $wpdb->get_results("SELECT imdb_id, attachment_id FROM {$wpdb->prefix}aat_posters", ARRAY_A), 'attachment_id', 'imdb_id');
         return array_filter(array_map('intval', $posters) + AAT_Ledger_Media::portraits(), function ($picture, $id) use ($widths) {
             return ($widths[$picture] ?? self::SOFT) < self::SOFT
@@ -293,7 +354,17 @@ final class AAT_Picture_Import {
         }, ARRAY_FILTER_USE_BOTH);
     }
 
-    /** The people and films without a picture of their own ID in the library, the most Oscars first, then those with a soft one. */
+    /** @return array<int,int> The width of each picture of the library, and SOFT where nobody measured it. */
+    private static function widths() {
+        global $wpdb;
+        $widths = array();
+        foreach ((array) $wpdb->get_results("SELECT post_id, SUBSTR(meta_value, 1, 40) AS start FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attachment_metadata'", ARRAY_A) as $row) {
+            $widths[(int) $row['post_id']] = preg_match('/^a:\d+:\{s:5:"width";i:(\d+);/', $row['start'], $found) ? (int) $found[1] : self::SOFT;
+        }
+        return $widths;
+    }
+
+    /** The chosen ones, the people and films without a picture of their own ID in the library, the most Oscars first, then those with a soft one. */
     private static function queue($soft) {
         global $wpdb;
         $entities = $wpdb->prefix . 'aat_entities';
@@ -304,9 +375,12 @@ final class AAT_Picture_Import {
             ORDER BY COALESCE(s.wins, 0) DESC, COALESCE(s.nominations, 0) DESC, COALESCE(s.last_ceremony, 0) DESC, e.entity_id ASC");
         $have = array_merge(
             (array) $wpdb->get_col("SELECT p.imdb_id FROM $posters p INNER JOIN {$wpdb->posts} a ON a.ID = p.attachment_id AND a.post_mime_type LIKE 'image/%'"),
-            array_keys(AAT_Ledger_Media::portraits())
+            array_keys(AAT_Ledger_Media::portraits() + AAT_Ledger_Media::NOT_THEM) // TMDB still offers the wrong face.
         );
-        return array_values(array_filter(array_merge(array_diff(array_map('strtolower', $ids), $have), array_keys($soft)), function ($id) {
+        $ids = array_map('strtolower', $ids);
+        // A film that only stands second in a row ("Anna Christie|Romance") has a poster, but no entity.
+        $chosen = array_intersect(array_merge($ids, $have), array_keys(self::by_eye()));
+        return array_values(array_filter(array_unique(array_merge($chosen, array_diff($ids, $have), array_keys($soft))), function ($id) {
             return (bool) preg_match('/^(tt|nm)\d{7,9}$/', $id);
         }));
     }

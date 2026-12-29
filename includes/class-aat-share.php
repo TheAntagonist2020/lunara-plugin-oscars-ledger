@@ -20,7 +20,8 @@ class AAT_Share {
     /**
      * The picture of a film, a person or a company, 1200 by 630 pixels. A film has a frame of
      * its own, never a photo from the set. Without one its poster stands whole on black, and so
-     * does a portrait: a poster keeps its title and a portrait the whole face.
+     * does a portrait: a poster keeps its title and a portrait the whole face. Somebody without a
+     * portrait has the frame from the top of their own page.
      *
      * @param string $race Slug of a race: then the film has its scene for that race, the one that its page opens with.
      * @return array array('src' => string, 'alt' => string, 'width' => int, 'height' => int), or array() without one.
@@ -31,7 +32,9 @@ class AAT_Share {
         $film = $media['film'] ?? (($media['kind'] ?? '') === 'poster' ? $id : '');
         /* translators: %s: film title. */
         $alt = __('Poster of %s', 'academy-awards-table');
-        $still = AAT_Film_Stills::for_race(strpos($id, 'tt') === 0 ? $id : $film, $race);
+        $film_page = strpos($id, 'tt') === 0;
+        $own = $film_page || ($media && $film === '') ? array() : AAT_Film_Stills::of($id);
+        $still = $own && !AAT_Film_Stills::is_photo($own) ? $own : AAT_Film_Stills::for_race($film_page ? $id : $film, $race);
         if ($still) {
             list($media, $film) = array($still, $still['film']);
             /* translators: %s: film title. */

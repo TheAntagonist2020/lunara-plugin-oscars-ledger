@@ -37,6 +37,8 @@ $row(98, 'SCIENTIFIC AND TECHNICAL AWARD', '', '', 'Cara Three', 'nm0000003', 1)
 $row(96, 'SHORT FILM', 'The Short', 'tt0000005', 'Cara Three', 'nm0000003', 1);
 $row(96, 'SHORT FILM', 'The Short', 'tt0000005', 'Anna One', 'nm0000001');
 $row(96, 'SHORT FILM', 'The Other Short', 'tt0000006', 'Cara Three', 'nm0000003');
+$row(95, 'SOUND', 'The Winner', 'tt0000003', 'Dan Four', 'nm0000004', 1);
+$row(96, 'SOUND', 'The Light', 'tt0000002', 'Dan Four', 'nm0000004');
 $build = new ReflectionMethod($plugin, 'rebuild_reporting_tables');
 $build->setAccessible(true);
 $build->invoke($plugin);
@@ -100,13 +102,14 @@ update_option(AAT_Film_Stills::STILLS, array('tt0000001' => '/last-year.jpg 1920
 $light = array('https://image.tmdb.org/t/p/w1280/light.jpg?resize=1200,630', 'Still from The Light');
 same(array_slice(shared(array('aat_entity' => 'title', 'aat_entity_id' => 'tt0000002')), 2), $light, 'The still fills the picture of its film');
 same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000002')), 2), $light, 'A person without a portrait has the still of that film');
+same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000004')), 2), $light, 'It is the still from the top of their page, also when it is of another film than the poster beside their name');
 same(array_slice(shared(array('aat_entity' => 'name', 'aat_entity_id' => 'nm0000001')), 2), array($cdn . '201' . $whole, 'Anna One'), 'A portrait comes before the still of a film');
 same(array_slice(shared(array('aat_hub' => 'ceremony', 'aat_hub_id' => '97')), 2), $latest, 'A film without a still keeps its poster');
 
 /* ---- A film with chosen scenes, and one of which there are only photos -------------- */
 
 $scenes = require $root . '/data/film-scenes.php';
-$frames = require $root . '/data/film-frames.php';
+$frames = (require $root . '/data/film-frames.php') + preg_grep('/^$| photo$/', require $root . '/data/film-stills.php', PREG_GREP_INVERT); // Most films have their frame in the second list.
 $frame = function ($film) use ($frames) { return strtok($frames[$film] ?? '', ' '); };
 $chosen = array_filter($scenes, function ($of) use ($frame) { return isset($of['best-picture'], $of['cinematography']); });
 $chosen = key(array_filter($chosen, function ($of, $film) use ($frame) { return count(array_unique(array(strtok($of['best-picture'], ' '), strtok($of['cinematography'], ' '), $frame($film), ''))) === 4; }, ARRAY_FILTER_USE_BOTH));

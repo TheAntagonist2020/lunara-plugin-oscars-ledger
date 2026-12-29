@@ -47,7 +47,6 @@ return array(
     'wmfTTdJC', // Algiers
     'rfneXouv', // Ali
     'Al4smLgf', // Ali Baba Goes to Town
-    'nEmOmbCW', // Alien 3
     '9wxGbzRz', // Aliens
     'tGy0zyel', // All Is Lost
     'iF9t7ErE', // All Quiet on the Western Front
@@ -63,7 +62,6 @@ return array(
     'hFkGcMOL', // All the Brothers Were Valiant
     '1ANzUVLt', // All This, and Heaven Too
     'yOfh8NGe', // All-American Co-Ed
-    '6UTspRNi', // Allied
     'cdR0qwya', // Allied
     '75tVAPk4', // Almost Famous
     'jkixTbEu', // Aloma of the South Seas
@@ -341,7 +339,6 @@ return array(
     '5pmh6lxg', // Cheers for Miss Bishop
     'f6Ol2Mpm', // Chernobyl Heart
     'iNAOupG7', // Cheyenne Autumn
-    'wvDCtCCT', // Cheyenne Autumn
     'lqsX35Wh', // Chicago
     'aH4MsMqt', // The Childeater
     'iuZO4ojx', // Children No More: "Were and Are Gone"
@@ -392,7 +389,6 @@ return array(
     '4h91n6QB', // Come Blow Your Horn
     'zPSYxvmD', // Come Fill the Cup
     'xbwUFDIR', // Come to the Stable
-    '6pB8BwK2', // Coming 2 America
     'vKzbIoHh', // Coming 2 America
     '2mzYk9Z8', // Commandos Strike at Dawn
     '1SEPQTtr', // The Competition
@@ -577,7 +573,6 @@ return array(
     '9IoVS8XR', // Escape Me Never
     '5kLEnnZI', // Eskimo
     'kdJIyxKx', // Eskimo
-    'nkKLuYPU', // Eternal Sunshine of the Spotless Mind
     'mzPaH67T', // Eternally Yours
     'aAuAX3bY', // The Europeans
     'jMO1iczt', // Eurovision Song Contest: The Story of Fire Saga
@@ -1147,7 +1142,6 @@ return array(
     'uqvwqkWK', // A Love Song for Latasha
     '5uzDKAz4', // Love with the Proper Stranger
     'j7Gf4gLZ', // Lovely To Look At
-    'nywUPHC1', // Lovers and Other Strangers
     'hRCyfCtA', // The Loves of Carmen
     'zjvX2vJm', // Loving
     'qSaJMpZ8', // The Luck of the Irish
@@ -1301,7 +1295,6 @@ return array(
     'ed0vnOay', // Naughty Marietta
     'oRHIZDsF', // Naughty Marietta
     'gQq2TCey', // The Navy Comes Through
-    'k4Cf5aWX', // Nebraska
     '8njK3UwA', // Neighbours
     'm4Iyzh9Y', // Network
     'lFLQNIkN', // Never Look Away
@@ -1487,7 +1480,6 @@ return array(
     'x9lUpwUB', // Quicker 'N a Wink
     'A6rLEZUu', // The Quiet American
     '23jok5sY', // The Quiet Girl
-    'AiWVcvbM', // The Quiet Girl
     'o6o30nyE', // The Quiet One
     '6NL1YrLl', // A Quiet Place
     'gcNsCb1V', // Quills
@@ -1695,7 +1687,6 @@ return array(
     '3zm0nhN1', // The Sound of Music
     'xWcLHR41', // Sounder
     'qVgP6MDP', // The Southerner
-    'vUPyF8bH', // Space Cowboys
     'xBYX7aJf', // Speaking in Strings
     '6NfwgI1e', // Speedy
     'coDwaiWQ', // Spider-Man
@@ -1751,7 +1742,6 @@ return array(
     'jRaXao0G', // The Subject Was Roses
     'xoguYBNx', // Sugarcane
     'bfzoOngM', // The Sullivans
-    '5tjmr0ZI', // Sully
     '8TqBYPUs', // Sully
     't0IIuPfA', // Summer of '42
     'tt11422728', // Summer of Soul (...Or, When the Revolution Could Not Be Televised)
@@ -1921,7 +1911,6 @@ return array(
     '8EMkqHeD', // Undefeated
     'z6P7azdk', // Under Fire
     'KZYPIbm4', // Unforgiven
-    'sy9jcDQX', // Unforgiven
     '9wQ2Cdo3', // Unforgiven
     'wsVglLL1', // Unforgiven
     'aeRHbnhB', // Union Maids
@@ -1982,7 +1971,6 @@ return array(
     '5Vnbut9T', // The War at Home
     'c2PMRq2R', // War Horse
     'fEbdE0zo', // War Horse
-    'rGPa3Xw3', // War of the Worlds
     'hnkdrpKq', // War Witch
     'tt6195494', // Watani: My Homeland
     'vR6sKvMl', // Watch on the Rhine
