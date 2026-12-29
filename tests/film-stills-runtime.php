@@ -111,7 +111,7 @@ same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), A
 same(AAT_Film_Stills::of('nm0000005'), $file('tt0000008', 603), 'A person stands beside the next film of theirs');
 same(AAT_Film_Stills::of('nm0000006'), $by_eye, 'A frame of an older film comes before a photo of the set');
 same(AAT_Film_Stills::of('nm0000007'), AAT_Film_Stills::of(key($photos)), 'But not before the film that won for them');
-foreach (array('( photo)?' => array_filter($chosen), '' => array_filter($frames)) as $mark => $list) {
+foreach (array('( photo)?' => array_filter($chosen), '( first)?' => array_filter($frames)) as $mark => $list) {
     foreach ($list as $film => $choice) {
         $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)' . $mark . '$~', $choice, $size) ? array_map('intval', array_slice($size, 1, 2)) : array(0, 0);
         if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
@@ -149,6 +149,17 @@ foreach (require $root . '/data/scene-points.php' as $name => $main) {
 }
 same($beside, array(), 'A small card shows the main thing of its scene, away from its edges');
 same(AAT_Film_Stills::card($at_tmdb('tt0000001', '/in-no-list.jpg', 1920)), 50, 'A scene that is not in the list has its main thing in the middle');
+
+/* ---- The strongest frame, for the Explorer ------------------------------------ */
+
+$of_races = array_map(function ($races) { return preg_replace('/ .*/', '', $races); }, require $root . '/data/film-scenes.php');
+$twice = array_filter($frames, function ($frame, $film) use ($chosen, $of_races) { return $frame !== '' && in_array(strtok($chosen[$film] ?? '', ' '), $of_races[$film] ?? array(), true); }, ARRAY_FILTER_USE_BOTH);
+$first = array_filter($twice, function ($frame) { return substr($frame, -6) === ' first'; });
+$url = function ($still) { return 'https://image.tmdb.org/t/p/original' . strtok($still, ' '); };
+$film = key(array_diff_key($twice, $first));
+same(array(AAT_Film_Stills::boldest($film)['url'], AAT_Film_Stills::frame($film)['url']), array($url($chosen[$film]), $url($frames[$film])), 'The page of the film has the strongest frame at a race, so the film has a second one there. The Explorer shows the strongest');
+same(array(AAT_Film_Stills::boldest(key($first))['url'], count($first)), array($url(current($first)), 1), 'The word "first": this frame comes first in the Explorer, too');
+same(array(AAT_Film_Stills::boldest($bare), AAT_Film_Stills::boldest(key($photos))), array(array(), array()), 'No frame, no scene');
 
 /* ---- The scenes of the races ------------------------------------------------- */
 
@@ -252,8 +263,8 @@ same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$no_frames[0]}ZZ
 same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $unsure)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show it');
 foreach ($scenes as $film => $races) {
     foreach ($races as $race => $scene) {
-        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^([a-z-]+( own-page)?( nm\d{7,9})?|music-original-song( own-page)? [a-z0-9-]+)$~', $race) || !preg_match(strpos($race, 'act') === 0 && strpos($race, ' ') === false ? '~^(/\w+\.jpg \d{4})?$~' : '~^/\w+\.jpg \d{4}$~', $scene)) {
-            same("$film $race $scene", 'an IMDb ID, a race with or without a person or a song, a path and its width (or nothing for an actor who is on no known frame)', 'Each scene has its race');
+        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^([a-z-]+( own-page)?( nm\d{7,9})?|music-original-song( own-page)? [a-z0-9-]+)$~', $race) || !preg_match(strpos($race, ' ') === false ? '~^(/\w+\.jpg \d{4})?$~' : '~^/\w+\.jpg \d{4}$~', $scene)) {
+            same("$film $race $scene", 'an IMDb ID, a race with or without a person or a song, a path and its width (or nothing, when no known frame is right for the race)', 'Each scene has its race');
         }
         $first = str_replace(' own-page', '', $race);
         if ($first !== $race && ($races[$first] ?? $scene) === $scene) {

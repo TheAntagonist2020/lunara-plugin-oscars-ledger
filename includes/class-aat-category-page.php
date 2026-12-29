@@ -1109,14 +1109,15 @@ final class AAT_Category_Page extends AAT_Record_Page {
     /**
      * Ways to other races, each with a scene of a film that won it. One film often wins many races of
      * a year, so a race shows its newest winner that has no place on this page yet: no scene comes
-     * twice. The nearest crafts come first, and the races that the Academy ended come last. A page
-     * without a race has the races of today, and its scenes are the first thing to see.
+     * twice, also not one from the years above. The nearest crafts come first, and the races that the
+     * Academy ended come last. A page without a race has the races of today, and its scenes are the
+     * first thing to see.
      */
     private static function doors($race = array('slug' => '', 'group' => '', 'nights' => array())) {
         global $wpdb;
         $prefix = $wpdb->prefix;
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT f.category_slug AS slug, f.ceremony, f.year_label AS year, f.film_entity_id AS film, e.label AS title, c.canonical_category AS canonical, c.award_class AS class, l.ceremony AS last FROM {$prefix}aat_award_facts f"
+            "SELECT f.category_slug AS slug, f.ceremony, f.year_label AS year, f.film_entity_id AS film, f.primary_entity_id AS who, e.label AS title, c.canonical_category AS canonical, c.award_class AS class, l.ceremony AS last FROM {$prefix}aat_award_facts f"
             . " INNER JOIN (SELECT category_slug, MAX(ceremony) AS ceremony FROM {$prefix}aat_award_facts WHERE winner = 1 AND film_entity_id <> '' GROUP BY category_slug) l ON l.category_slug = f.category_slug AND f.ceremony > l.ceremony - %d"
             . " INNER JOIN {$prefix}aat_categories c ON c.category_slug = f.category_slug INNER JOIN {$prefix}aat_entities e ON e.entity_id = f.film_entity_id"
             . " WHERE f.winner = 1 AND c.award_class NOT IN ('Special', 'SciTech') ORDER BY f.ceremony DESC, f.source_award_id ASC",
@@ -1138,25 +1139,26 @@ final class AAT_Category_Page extends AAT_Record_Page {
         uasort($races, function ($a, $b) { return $a['place'] <=> $b['place']; });
         $ended = min(self::DOORS_ENDED, count(array_filter($races, function ($door) { return !$door['lives']; })));
         $left = array(1 => self::DOORS_MAX - $ended, 0 => $ended);
-        $shown = array($race['nights'][0]['still']['film'] ?? '' => true);
+        $file = function ($still) { return $still['url'] . '#' . $still['attachment']; };
+        $above = array_filter(array_merge(array_column($race['nights'], 'still'), array_column($race['nights'][0]['turns'] ?? array(), 'still')));
+        $shown = array_fill_keys(array_merge(array($race['nights'][0]['still']['film'] ?? ''), array_map($file, $above)), true);
         $html = '';
         foreach ($races as $door) {
             if ($left[(int) $door['lives']]-- <= 0) {
                 continue;
             }
-            $film = $still = null;
-            foreach (array(false, true) as $twice) { // The second round takes a film that stands here already.
-                foreach ($film ? array() : $door['films'] as $one) {
-                    if (isset($shown[$one['film']]) === $twice && ($still = AAT_Film_Stills::for_race($one['film'], $one['slug']))) {
-                        $film = $one;
-                        break;
-                    }
+            $scenes = array();
+            foreach ($door['films'] as $one) {
+                $still = AAT_Film_Stills::for_race($one['film'], $one['slug'], array($one['who']));
+                foreach ($still ? array($still, AAT_Film_Stills::frame($one['film']) ?: $still) : array() as $still) {
+                    $scenes[] = array((int) isset($shown[$one['film']]) + 2 * (int) isset($shown[$file($still)]), count($scenes), $one, $still);
                 }
             }
-            if (!$film) {
+            if (!$scenes) {
                 continue;
             }
-            $shown[$film['film']] = true;
+            list(, , $film, $still) = min($scenes); // A new film with a new scene is best, and the same scene again is the last choice.
+            $shown[$film['film']] = $shown[$file($still)] = true;
             $html .= '<li class="llv-onward__item"><a class="llv-onward__link" href="' . esc_url(self::plugin()->get_category_url($film['canonical'])) . '">' . self::thumb('llv-onward__img', self::still_set($still), array(300, 500, 780), self::DOOR_SIZES)
                 . '<span class="llv-onward__race">' . esc_html(AAT_Read_API::category_name($film['canonical'])) . '</span><span class="llv-onward__film">' . esc_html(self::plain($film['title']) . ', ' . $film['year']) . '</span></a></li>';
         }

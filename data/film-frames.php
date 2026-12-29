@@ -4,7 +4,9 @@
  *
  * Most films have their frame in data/film-stills.php, and a film with a row there needs none here.
  * Some films have a row in both lists: their Oscars page shows the frame of film-stills.php for one
- * of their races, so the film needs a second frame, and this list has it.
+ * of their races, so the film needs a second frame, and this list has it. The Explorer shows 1
+ * picture of a film, so it takes the one of film-stills.php (AAT_Film_Stills::boldest()). The word
+ * "first" at the end of a row: this frame is the one for the Explorer, too.
  * TMDB calls many pictures a still that are not in the film: the art of a poster, a portrait, a
  * photo that somebody took on the set. For each other film of the ledger with such a still, or with
  * a small one, this list has a frame of the film in its place: IMDb ID => "/path width height". It
@@ -740,7 +742,7 @@ return array(
     'tt0120915' => '/7yHeqj1gZAVyGFr2y9cgm8kKXCl.jpg 2859 1608', // Star Wars Episode I: The Phantom Menace (1999)
     'tt0120689' => '/xt7WTyrCIhHC6wtjNTpufInfcuW.jpg 1846 1038', // The Green Mile (1999)
     'tt0207639' => '/dfXRNcEF9yq5EA8H34cBFOxqx3g.jpg 1280 720', // The Old Man and the Sea (1999)
-    'tt0134119' => '/83RVLNtR4sqFAzLkwix9ihWBD5O.jpg 1920 1080', // The Talented Mr. Ripley (1999)
+    'tt0134119' => '/83RVLNtR4sqFAzLkwix9ihWBD5O.jpg 1920 1080 first', // The Talented Mr. Ripley (1999): the other one, from the opera, looks like a dead man in blood when it is small
     'tt0247196' => '', // Before Night Falls (2000)
     'tt0249462' => '/lCa4P915mtaBIJ6UCqc5nTpECdF.jpg 3600 2025', // Billy Elliot (2000)
     'tt0190332' => '/sQyENWvsNHDxyiUUWaAAs0nXejx.jpg 1920 1080', // Crouching Tiger, Hidden Dragon (2000)
@@ -970,6 +972,5 @@ return array(
     'tt1312221' => '/fHVNhq6MNLLgfdnMMmgnfSHdfrT.jpg 2874 1617', // Frankenstein (2025)
     'tt31171760' => '', // Jane Austen's Period Drama (2025)
     'tt14205554' => '/lRoKJRmPx6SAVKhxR3LLWteENP9.jpg 2507 1410', // KPop Demon Hunters (2025)
-    'tt34965515' => '/kRwY6bvMUckRY67XAQQ7CpEwTtf.jpg 3840 2160', // Mr. Nobody against Putin (2025)
     'tt33365259' => '/fIMy34PryjeZqkzRERNp7zCy15Y.jpg 3840 2160', // Two People Exchanging Saliva (2025)
 );

@@ -10,9 +10,10 @@
  * "directing own-page" is only for the page of the film itself. That page shows all races of the film together, so the
  * scene that the race page shows can stand there for another race.
  *
- * '' means that no known frame shows the actor who won. The race page, the page of the film and the
- * page of the actor have the poster then (AAT_Film_Stills::poster_instead()), and all other pages and
- * races keep the frame of the film. When a frame with the actor comes later, it goes into this row.
+ * '' means that no known frame is right for this race, because none shows the actor who won, for
+ * example. The race page, the page of the film and the page of the actor have the poster then
+ * (AAT_Film_Stills::poster_instead()), and all other pages and races keep the frame of the film.
+ * When a right frame comes later, it goes into this row.
  */
 
 if (!defined('ABSPATH')) {
@@ -354,6 +355,7 @@ return array(
         'actor-in-a-supporting-role' => '/A3gkjQi95whWJS04puGT6lIyPOM.jpg 2844',
         'art-direction' => '/gbAUNuA7nKJtmwkKJJClOYNCD3g.jpg 2844',
         'cinematography' => '/vojJ9rfLDCNx7CBxToMU7xvFmET.jpg 3840',
+        'cinematography own-page' => '/1wLx5AaCo4v8czLkLwwZEWSd9Hk.jpg 2844',
         'directing' => '/ypAZEVwpiu2PAg7wEh6yH2REZSq.jpg 2844',
         'film-editing' => '/qiazJStHANIAkXLKsxTcbScEU4O.jpg 1920',
         'best-picture' => '/vojJ9rfLDCNx7CBxToMU7xvFmET.jpg 3840',
@@ -366,6 +368,7 @@ return array(
         'film-editing' => '/zBQraVKWX999d5WtheFMrOsbTpW.jpg 1920',
         'directing' => '/i2YcBHLzJQEmA7VuOnNvZWxfRhK.jpg 3840',
         'cinematography' => '/8gGRM8bVSMy6DofGW3LjKY3L9fV.jpg 3840',
+        'cinematography own-page' => '/sQyENWvsNHDxyiUUWaAAs0nXejx.jpg 1920',
         'costume-design' => '/ywvsXnRhMolVrcnwMxX2wWoIhUw.jpg 2560',
         'art-direction' => '/zWWy3iFAHyIEmvEDTQeQitu4DfB.jpg 3840',
         'international-feature-film' => '/erKL1ibFGYbhFFvxWuhogUV6k0e.jpg 1920',
@@ -392,7 +395,7 @@ return array(
         'special-award' => '/kIclHyN1xytcRlVP8fi4miDB44B.jpg 1462',
         'actress-in-a-supporting-role nm0000014' => '/stUwfZ80Ol4WxfOLsjjWSwJfyLj.jpg 1280',
         'scientific-or-technical-award-class-iii' => '/kweebK4uPGxduCHbKTn3YdK8uJH.jpg 1920',
-        'scientific-or-technical-award-class-iii own-page' => '/okZSLiU9zTUDBiSzJ5JyQIcaOcg.jpg 1480',
+        'scientific-or-technical-award-class-iii own-page' => '/wscVEWexx1vc7BdS2LLBmM36JCL.jpg 1461',
     ),
     'tt0042192' => array( // All about Eve
         'actor-in-a-supporting-role' => '/1tqLoE6AAUy7QNCDydo1wNrsPoZ.jpg 1457',
@@ -805,6 +808,7 @@ return array(
         'costume-design-black-and-white' => '/zA6YXJ6DndyQyk16WinpgSy5CK8.jpg 3840',
         'directing' => '/kVDMitNa75Csy5VPv6n3XCrejvn.jpg 1479',
         'film-editing' => '/zupdRASbswr92lkYXcUVmJyZ3I6.jpg 3840',
+        'film-editing own-page' => '/5NB43brJA26eHBmHu6fbby13c2X.jpg 3840',
         'best-picture' => '/g9BKPUi6dBKUqE4Wx7ZJFypnPz3.jpg 2910',
         'writing-original-story' => '/5NB43brJA26eHBmHu6fbby13c2X.jpg 3840',
         'writing-original-story own-page' => '/zA6YXJ6DndyQyk16WinpgSy5CK8.jpg 3840',
@@ -928,6 +932,7 @@ return array(
         'best-picture' => '/qxPQVJ35xjiPyDImbs6udvvCrUS.jpg 1281',
         'sound-mixing' => '/jXvXldKN6rrs5INDYQoRZFVqfXx.jpg 3840',
         'visual-effects' => '/qxPQVJ35xjiPyDImbs6udvvCrUS.jpg 1281',
+        'visual-effects own-page' => '/yDoTa6haYmS9YKh8jCFMqZG8CiO.jpg 1920',
     ),
     'tt0051658' => array( // Gigi
         'art-direction' => '/i02TlH9sFLNDldKKFOR8UHux93N.jpg 3840',
@@ -1048,6 +1053,7 @@ return array(
         'music-original-score' => '/lJcUfouowaWNv2WAwCEaPpsmqih.jpg 1920',
         'sound-mixing' => '/ukvmK10KD1fYylTRryJgHR7sWrx.jpg 2000',
         'writing-adapted-screenplay' => '/6IegdNdm8MgoyfXTvTBAPAfhobV.jpg 2000',
+        'writing-adapted-screenplay own-page' => '/qaDCLzQQNZBoZPcTOVhT7U5l73J.jpg 1420',
         'best-picture' => '/lJcUfouowaWNv2WAwCEaPpsmqih.jpg 1920',
         'cinematography' => '/6IegdNdm8MgoyfXTvTBAPAfhobV.jpg 2000',
         'directing' => '/cKfKeYOH8jKmjqQisYhWIxsaG4c.jpg 2000',
@@ -2034,7 +2040,6 @@ return array(
     ),
     'tt0119654' => array( // Men in Black
         'makeup-and-hairstyling' => '/ttNdvtkPCGvUCIoQLRCcWh7ltaI.jpg 1920',
-        'music-original-song-score-or-adaptation-score' => '/ttNdvtkPCGvUCIoQLRCcWh7ltaI.jpg 1920',
     ),
     'tt2382320' => array( // No Time to Die
         'music-original-song' => '/xirbiyV00lrqTuDr2qMRjZY9FXJ.jpg 3840',
@@ -2141,7 +2146,7 @@ return array(
     ),
     'tt1832382' => array( // A Separation
         'international-feature-film' => '/mJrSFyb7uoqiICUmvIIzeOerA5K.jpg 1920',
-        'writing-original-screenplay' => '/mJrSFyb7uoqiICUmvIIzeOerA5K.jpg 1920',
+        'writing-original-screenplay' => '/2wW15ZefdMEt1xlyKS5n6hQNNh6.jpg 1920',
     ),
     'tt0248667' => array( // Ali
         'actor-in-a-leading-role nm0000226' => '/jfm318Fh5DKCnWH7TrNyBzlSmU6.jpg 1429',
@@ -3020,6 +3025,7 @@ return array(
     ),
     'tt1602620' => array( // Amour
         'international-feature-film' => '/mSAl7H4uOhWgyyCfid2FefBb09f.jpg 1845',
+        'international-feature-film own-page' => '/rceKQKRwS81Q1ehezNw1savL6A9.jpg 1847',
         'actress-in-a-leading-role' => '/fO3Cz0w9zNAEZw1IDsopvIxGlP3.jpg 3840',
         'directing' => '/9mHHMEQDdE8BdlI64P2roWT1IaQ.jpg 1842',
         'best-picture' => '/mSAl7H4uOhWgyyCfid2FefBb09f.jpg 1845',
@@ -4536,6 +4542,7 @@ return array(
     ),
     'tt0059573' => array( // A Patch of Blue
         'actress-in-a-supporting-role' => '/tdMZeiw0DrP1g00uF4sMK81d56D.jpg 1454',
+        'actress-in-a-supporting-role own-page' => '/pBW1s390zgP28yInqvhAR6jyDXb.jpg 1454',
         'actress-in-a-leading-role' => '/pBW1s390zgP28yInqvhAR6jyDXb.jpg 1454',
         'actress-in-a-leading-role own-page' => '/p0t6aCJ1yplbNrTg07t6ltFvLD7.jpg 1454',
         'art-direction-black-and-white' => '/yd6lNtMBWqlV9sohGolxROwYGJk.jpg 1454',
@@ -4970,7 +4977,6 @@ return array(
     'tt0047437' => array( // Sabrina
         'costume-design-black-and-white' => '/2Z685CDN6ujODLjNLmaJhNatONL.jpg 3780',
         'writing-adapted-screenplay' => '/4xbcDT9uNZKYdwUACtxfCupigAR.jpg 1435',
-        'writing-adapted-screenplay own-page' => '/2Z685CDN6ujODLjNLmaJhNatONL.jpg 3780',
         'actress-in-a-leading-role' => '/ycn6Q2f5ozAAV5lhvo12SQzD8Q.jpg 2874',
         'art-direction-black-and-white' => '/rZE07VZPLbQ822GPkvPphJCly6D.jpg 3780',
         'cinematography-black-and-white' => '/7O17TqnHcIzN7EKKIycQutfHx7r.jpg 2936',
@@ -5135,6 +5141,7 @@ return array(
     ),
     'tt0040076' => array( // The Adventures of Don Juan
         'costume-design-color' => '/soLUcqngwWkAWb84vEblXZ43mak.jpg 1480',
+        'art-direction-color' => '/k3utgcLuVvg4lYeSBHN5Vpumkxo.jpg 1480',
     ),
     'tt0040522' => array( // The Bicycle Thief
         'special-foreign-language-film-award' => '/kI45e4X1SZcvHO71XIGueXkFGmE.jpg 1457',
@@ -5504,6 +5511,7 @@ return array(
     ),
     'tt0028333' => array( // Swing Time
         'music-original-song' => '/lzW13oXQbOBJ3QzZqjxqSnAx8IJ.jpg 1280',
+        'dance-direction' => '/7QvPkiI8Z1umfo7shUtq2yQSomu.jpg 1280',
     ),
     'tt0027468' => array( // The Country Cousin
         'short-film-animated' => '/wbUcXRdjGMs9MJ18LTBCx5qryJd.jpg 1280',
@@ -8421,7 +8429,7 @@ return array(
         'sound-editing' => '/LJ2GCpx2svRmZdGMeSFucPjRwh.jpg 1450',
     ),
     'tt0126029' => array( // Shrek
-        'writing-adapted-screenplay' => '/mqXnXb9JPDUdNNblEjdgwKSxuM4.jpg 3840',
+        'writing-adapted-screenplay' => '/2Biv1mSzaaxWOqvcnDZn4GcYEAb.jpg 3840',
         'animated-feature-film' => '/mqXnXb9JPDUdNNblEjdgwKSxuM4.jpg 3840',
     ),
     'tt0078382' => array( // Thank God It's Friday

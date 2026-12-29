@@ -318,14 +318,31 @@ final class AAT_Film_Stills {
     }
 
     /**
+     * The strongest frame of a film, for a page that shows 1 picture of it: the Explorer. The page of the film itself can have
+     * that frame at one of its races, and then frame() is a second one, so that no picture stands there 2 times.
+     */
+    public static function boldest($film): array {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        $still = self::chosen($film);
+        $of_races = array_map(function ($scene) { return self::ORIGINAL . explode(' ', $scene)[0]; }, $scenes[$film] ?? array());
+        return $still && in_array($still['url'], $of_races, true) && substr(self::second()[$film] ?? '', -6) !== ' first' ? $still : self::frame($film);
+    }
+
+    /** @return array ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame. */
+    private static function second(): array {
+        static $frames = null;
+        return $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php';
+    }
+
+    /**
      * The same for many films at once.
      *
      * @param string[] $films IMDb IDs.
      * @return array ID => still, for the films that have one.
      */
     public static function frames(array $films): array {
-        static $frames = null;
-        $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php'; // ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame.
+        $frames = self::second();
         $found = $others = array();
         foreach ($films as $film) {
             if (!isset($frames[$film])) {
