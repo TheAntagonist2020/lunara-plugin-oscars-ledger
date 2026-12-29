@@ -37,7 +37,7 @@ return array(
     'honorary-award 68 nm0000018' => 'tt0049456 /njwJZ0BWcxMNANPZA5ukiqBgSZ5.jpg 3840', // Kirk Douglas, 1995: Lust for Life
     'honorary-award 69 nm0452264' => 'tt0047472 /8ijLXewLaCwL0ZRsGn9i5DzUf77.jpg 1920', // Michael Kidd, 1996: Seven Brides for Seven Brothers
     'honorary-award 70 nm0002045' => 'tt0045152 /4Vx8zbWMlbXwnOIL9TeVtfgSHwY.jpg 1920', // Stanley Donen, 1997: Singin' in the Rain
-    'honorary-award 72 nm0906667' => 'tt0082222 /aEaBMpjcsNYdRqBnIFAHJoCgKYn.jpg 1920', // Andrzej Wajda, 1999: Man of Iron
+    'honorary-award 72 nm0906667' => 'tt0082222 /xJxcZx3D0Ua1zgQVUju4KuQhVYX.jpg 1920', // Andrzej Wajda, 1999: Man of Iron
     'honorary-award 75 nm0000564' => 'tt0056172 /iLtZsAaRI13Umj0kSwHg4cjAR2k.jpg 3104', // Peter O'Toole, 2002: Lawrence of Arabia
     'honorary-award 78 nm0000265' => 'tt0066026 /5VV0zdqeLnrVmRWZt7Tk2XdD6PI.jpg 1463', // Robert Altman, 2005: M*A*S*H
     'honorary-award 79 nm0001553' => 'tt0091530 /w9peQasghh6DFWmWelLWOUdqsQA.jpg 1936', // Ennio Morricone, 2006: The Mission
@@ -61,7 +61,7 @@ return array(
     'honorary-award 91 nm1297363' => 'tt0075860 /q1T9o5NRcyvxdxvsLrl4ddwwtH0.jpg 1920', // Marvin Levy, 2018: Close Encounters of the Third Kind
     'honorary-award 92 nm0836071' => 'tt0107004 /czeFZ9MckOdqM3SmdMGFfuz82Ai.jpg 1280', // Wes Studi, 2019: Geronimo: An American Legend
     'honorary-award 94 nm0880521' => 'tt0074147 /jwqRaW2VjLzaFrArIKbUY5LgLwO.jpg 3840', // Liv Ullmann, 2021: Face to Face
-    'honorary-award 95 nm0005534' => 'tt0120591 /1mst2HCmop5CFoBbRA83WP16FEP.jpg 1920', // Diane Warren, 2022: Armageddon
+    'honorary-award 95 nm0005534' => 'tt0120591 /fIPe0NCDZLXnAdlB6UpgmsqHmD6.jpg 1280', // Diane Warren, 2022: Armageddon
     'honorary-award 95 nm0657484' => 'tt0097243 /2SPjdXnbyFBUjG7NjkrDfyFnGpW.jpg 1920', // Euzhan Palcy, 2022: A Dry White Season
     'honorary-award 95 nm0001837' => 'tt0311113 /h9jOgR4v7wkmHxywQbv7ldIdmew.jpg 1920', // Peter Weir, 2022: Master and Commander: The Far Side of the World
     'honorary-award 96 nm0000291' => 'tt0108551 /ow5u27LapD6xMe24o2ITnZDoz7z.jpg 1280', // Angela Bassett, 2023: What's Love Got to Do with It
@@ -96,7 +96,7 @@ return array(
     'jean-hersholt-humanitarian-award 32 nm0001362' => 'tt0040679 /ilTREeI3k7q7RI6DuCJ1VMdqc8e.jpg 1422', // Bob Hope, 1959: The Paleface
     'jean-hersholt-humanitarian-award 33 nm0504344' => 'tt0042650 /bb6MPh5S1TbRIkWLJugCMTSILrI.jpg 3840', // Sol Lesser, 1960: Kon-Tiki
     'jean-hersholt-humanitarian-award 43 nm0000069' => 'tt0048347 /ql7f4Ag8FY8KbdsKoeLj2yIRPRb.jpg 1472', // Frank Sinatra, 1970: The Man with the Golden Arm
-    'jean-hersholt-humanitarian-award 45 nm0751426' => 'tt0051383 /kCFkOwAQFMZ7YhldEpvNZzWLCCv.jpg 1422', // Rosalind Russell, 1972: Auntie Mame
+    'jean-hersholt-humanitarian-award 45 nm0751426' => 'tt0051383 /jbco6LTEXPXgNbupC5NuDsVQyaQ.jpg 1280', // Rosalind Russell, 1972: Auntie Mame
     'jean-hersholt-humanitarian-award 46 nm1348282' => 'tt0070735 /potI2lYT0RL2d21dfRsx2YtHkEU.jpg 2898', // Lew Wasserman, 1973: The Sting
     'jean-hersholt-humanitarian-award 54 nm0001414' => 'tt0044685 /AwraDWwKg76E6gwcNHv72bxLjuO.jpg 1280', // Danny Kaye, 1981: Hans Christian Andersen
     'jean-hersholt-humanitarian-award 56 nm0291622' => 'tt0064117 /8iF08YtgmhulU2u7f7LHbFH23Q5.jpg 1280', // M. J. Frankovich, 1983: Cactus Flower
