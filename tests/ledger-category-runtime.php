@@ -340,13 +340,18 @@ foreach ($rows as $slug => $nights) {
     // Other races: each leads to one, with a scene that stands nowhere else on the page.
     $doors = $texts($page, "//a[{$has('llv-onward__link')}]/@href");
     $check(count($doors) > 7 && count($doors) <= 14 && $doors === array_unique($doors), "$slug: " . count($doors) . ' other races');
-    foreach ($doors as $door) {
+    $views = $texts($page, "//img[{$has('llv-onward__img')}]/@src");
+    foreach ($doors as $at => $door) {
         $check(preg_match('~^https://example\.test/oscars/category/([a-z0-9-]+)/$~', $door, $other) === 1 && $other[1] !== $slug && isset($rows[$other[1]]), "$slug: $door is another race");
         $totals['doors']++;
+        $actors = array();
+        foreach (strpos($other[1], 'act') === 0 ? array_slice($rows[$other[1]], 0, 3) : array() as $night) {
+            $actors = array_merge($actors, ...array_map(function ($row) use ($scenes_of, $other, $night) { return $scenes_of($row['films'][0], $other[1], $night); }, $night));
+        }
+        $check(!$actors || in_array('/' . basename($views[$at]), $actors, true), "$slug: the way to $other[1] shows its actor");
     }
-    $views = $texts($page, "//img[{$has('llv-onward__img')}]/@src");
-    $first = isset($order[0]) ? explode('-', $order[0][1]->getAttribute('data-llv-still'))[0] : '';
-    $check(count($views) === count($doors) && $views === array_unique($views) && !array_intersect(array_map('basename', $views), array_map('basename', $first === '' ? array() : $scenes_of($first, $slug, $rows[$slug][$order[0][0]]))), "$slug: no scene comes twice at the end of the page");
+    $above = array_map('basename', $texts($page, "//img[not({$has('llv-onward__img')})]/@src"));
+    $check(count($views) === count($doors) && $views === array_unique($views) && !array_intersect(array_map('basename', $views), $above), "$slug: no scene comes twice at the end of the page");
 
     // Every sentence is clean, and no link is empty.
     $check($page->query('//a[@href="" or not(@href)]')->length === 0 && $page->query('//h1')->length === 1 && $page->query('//img[not(@alt)]')->length === 0, "$slug: links, the title and the pictures are complete");
