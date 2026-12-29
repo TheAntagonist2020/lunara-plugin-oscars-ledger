@@ -7,20 +7,11 @@
 $root = dirname(__DIR__);
 $plugin = file_get_contents($root . '/academy-awards-table.php');
 $entity = file_get_contents($root . '/templates/entity-page.php');
-$hub = file_get_contents($root . '/templates/hub-page.php');
 $fail = array();
 $check = function ($ok, $msg) use (&$fail) { if (!$ok) { $fail[] = $msg; } };
 
 // Links never echo the visitor's own query string into a cacheable page.
-$check(preg_match('/(add|remove)_query_arg\(\s*\'[a-z]+\'(\s*,\s*\'[a-z]+\')?\s*\)/', $hub . $entity) === 0, 'Every add_query_arg/remove_query_arg in the Oscars templates has a canonical base URL.');
-
-// The category ledger no longer builds a review map nobody reads.
-$fl = substr($plugin, strpos($plugin, 'public function get_category_decade_ledger('), 12000);
-$check(strpos($fl, 'get_review_permalink_map_for_title_ids') === false, 'The category ledger does no review lookups.');
-
-// Review cards resolve images only for the cards that are shown.
-$fc = substr($hub, strpos($hub, '$aat_build_hub_review_cards = function'), 6000);
-$check(strpos($fc, 'array_slice($cards, 0, $limit)') < strpos($fc, 'get_title_visual_package'), 'Review-card images are built after the cut to the limit.');
+$check(preg_match('/(add|remove)_query_arg\(\s*\'[a-z]+\'(\s*,\s*\'[a-z]+\')?\s*\)/', $entity) === 0, 'Every add_query_arg/remove_query_arg in the Oscars templates has a canonical base URL.');
 
 // Read-API answers survive deploys that do not change their shape.
 $probe = function ($build) use ($root) {

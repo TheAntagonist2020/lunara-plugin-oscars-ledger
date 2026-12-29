@@ -203,13 +203,13 @@
     justify-content: center;
     min-height: 54px;
     margin: 0;
-    padding: 0 22px;
+    padding: 3px 22px 0; /* The letters of the titles stand higher in their line. */
     border: 1px solid var(--llv-gold);
     border-radius: 0;
     background: var(--llv-gold);
     box-shadow: none;
     color: var(--llv-deep);
-    font-family: var(--llv-text);
+    font-family: var(--llv-display); /* The bold file of the titles is there already. The one of the text costs 46 KB more. */
     font-size: 1rem;
     font-weight: 600;
     letter-spacing: normal;
@@ -229,7 +229,9 @@
 
 .llv .llv-button.is-quiet {
     background: transparent;
+    padding-top: 0;
     color: var(--llv-ink);
+    font-family: var(--llv-text);
     font-weight: 400;
 }
 
@@ -1883,7 +1885,7 @@ a.llv-bar__name::after {
 
 .llv .llv-door .llv-button {
     min-height: 44px;
-    padding: 0 16px;
+    padding-inline: 16px;
 }
 
 .llv .llv-door__year {
@@ -2224,7 +2226,7 @@ a.llv-bar__name::after {
 
     .llv .llv-race__player .llv-button {
         min-width: 100px;
-        padding: 0 12px;
+        padding-inline: 12px;
     }
 
     /* One row that scrolls sideways, so the bars stay in the first screen. */
@@ -2244,6 +2246,225 @@ a.llv-bar__name::after {
         flex-wrap: nowrap;
     }
 
+}
+
+/*
+ * Parts of the pages with a record: the way back up, the buttons that light up some pictures of
+ * a page, and a row of pictures where each one leads to another page.
+ */
+
+.llv .llv-trail {
+    display: flex;
+    gap: 0 26px;
+}
+
+.llv .llv-trail a {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1rem;
+    text-decoration: none;
+}
+
+.llv .llv-trail a + a::before {
+    position: absolute;
+    right: calc(100% + 10px);
+    color: var(--llv-gold);
+    content: "\203A";
+}
+
+.llv-lights {
+    margin: 14px 0 8px;
+}
+
+/* They have their place before the script comes, so nothing below them moves when they appear. */
+@media (scripting: enabled) {
+    .llv .llv-lights[hidden] {
+        display: block !important;
+        visibility: hidden;
+    }
+}
+
+.llv-lights__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.llv .llv-light {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    min-height: 60px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid rgba(183, 192, 204, 0.24);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--llv-ink);
+    font-family: var(--llv-text);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.llv .llv-light.has-face {
+    padding-left: 0;
+}
+
+.llv-light .llv-plate {
+    display: block;
+    flex: none;
+    width: 44px;
+    height: 58px;
+}
+
+.llv-light__words {
+    display: grid;
+    gap: 2px;
+}
+
+.llv-light__label {
+    color: var(--llv-ink);
+}
+
+.llv-light__count {
+    color: var(--llv-muted);
+    font-size: 0.88rem;
+}
+
+.llv .llv-light[aria-pressed="true"] {
+    border-color: var(--llv-gold);
+    background: var(--llv-raised);
+}
+
+@media (hover: hover) {
+    .llv .llv-light:hover {
+        border-color: var(--llv-gold-light);
+        background: var(--llv-raised);
+        color: var(--llv-ink);
+    }
+}
+
+.llv-onward {
+    padding-top: clamp(40px, 5vw, 76px);
+}
+
+.llv :is(.llv-shelf, .llv-onward__row) {
+    display: flex;
+    gap: 14px;
+    margin: 12px calc(var(--llv-gutter) * -1) 0;
+    padding: 6px var(--llv-gutter) 10px;
+    overflow-x: auto;
+    list-style: none;
+    overscroll-behavior-x: contain;
+    scrollbar-color: rgba(183, 192, 204, 0.4) transparent;
+    scrollbar-width: thin;
+}
+
+.llv :is(.llv-shelf__item, .llv-onward__item):first-child {
+    margin-left: auto;
+}
+
+.llv :is(.llv-shelf__item, .llv-onward__item):last-child {
+    margin-right: auto;
+}
+
+.llv :is(.llv-shelf__link, .llv-onward__link) {
+    display: block;
+    text-decoration: none;
+}
+
+.llv .llv-onward__item {
+    flex: none;
+    width: clamp(210px, 21vw, 380px);
+    margin: 0;
+}
+
+.llv-onward__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.llv-onward__race {
+    display: block;
+    padding-top: 9px;
+    color: var(--llv-ink);
+    font-size: 1.08rem;
+    line-height: 1.22;
+}
+
+.llv-onward__film {
+    display: block;
+    padding-top: 2px;
+    color: var(--llv-muted);
+    font-size: 0.92rem;
+    line-height: 1.3;
+}
+
+@media (hover: hover) {
+    .llv-shelf__link:hover .llv-shelf__name,
+    .llv-onward__link:hover .llv-onward__race {
+        color: var(--llv-gold-light);
+    }
+}
+
+/* Pictures further down wait until their part of the page is near (ledger-atlas.js). Their frames stand from the start. */
+@media (scripting: enabled) {
+    .llv-later:not(.is-near) img {
+        display: none;
+    }
+
+    .llv-later:not(.is-near) .llv-onward__link:has(> .llv-onward__img)::before {
+        display: block;
+        aspect-ratio: 16 / 9;
+        content: "";
+    }
+}
+
+/* The theme gives every link its gold, and every span the font of the text. A button has a gold ground, and the font of the titles. */
+.llv a.llv-button:not(.is-quiet) > span {
+    color: var(--llv-deep);
+    font-family: inherit;
+}
+
+/* A phone, and a tablet that stands upright. The links at the end of the page lead to the same places, and the first screen needs the room. */
+@media (max-width: 759px), (max-width: 1024px) and (orientation: portrait) {
+    .llv .llv-trail {
+        display: none;
+    }
+
+    .llv-lights__row {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        margin: 0 calc(var(--llv-gutter) * -1);
+        padding: 2px var(--llv-gutter) 8px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .llv .llv-onward__item {
+        width: clamp(210px, 62vw, 340px);
+    }
+}
+
+@media (forced-colors: active) {
+    .llv .llv-light[aria-pressed="true"] {
+        border-color: Highlight;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

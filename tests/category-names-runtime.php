@@ -49,11 +49,6 @@ check($plugin->get_category_url('SOUND MIXING') === 'https://example.test/oscars
 $GLOBALS['cache']['aat_title_award_context_v2_tt123'] = array(array('ceremony'=>98,'year'=>2025,'canonical_category'=>'BEST PICTURE','film'=>'Example','winner'=>1),array('ceremony'=>84,'year'=>2011,'canonical_category'=>'ART DIRECTION','film'=>'Example','winner'=>1));
 $context = $plugin->get_title_award_context('tt123');
 check(in_array('ART DIRECTION', $context['display_categories'], true), 'Title context dates each award independently');
-$hub = file_get_contents($root . '/templates/hub-page.php');
-check(str_contains($hub, 'format_category_display($cat)'), 'Current index uses modern display formatter');
-check(str_contains($hub, 'format_category_display($canonical)'), 'Current category heading uses modern display formatter');
-check(substr_count($hub, "format_category_display(\$canonical, intval(\$winner_row['ceremony']") >= 1, 'Winner history uses dated labels');
-check(str_contains($hub, "format_category_display(\$canonical, intval(\$nominee_row['ceremony']"), 'Nominee history uses dated labels');
 check(str_contains($source, "'category_label' => \$this->format_category_display(\$category, \$ceremony)"), 'Ceremony winner payload dates labels');
 check(str_contains(file_get_contents($root . "/templates/ballot.php"), "format_category_display(\$category, \$ceremony)"), "Historical ballot keeps ceremony labels");
 echo "Category names runtime passed: $checks checks.\n";

@@ -87,11 +87,15 @@
     const still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function reducedMotion() { return !!still.matches; }
 
-    /** Goes to a part of the page that a tap has changed, unless half of the screen shows it already. */
-    function bring(node) {
-        const box = node.getBoundingClientRect(), high = window.innerHeight;
-        if (Math.min(box.bottom, high) - Math.max(box.top, 0) >= Math.min(box.height, high) / 2) return;
-        node.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+    /**
+     * Goes to a part of the page that a tap has changed, unless half of the screen shows it already.
+     * With `block` 'nearest' it goes no farther than necessary, so the button stays in view too.
+     * `heart` is what counts in a large part: the page stays only when all of it is in view.
+     */
+    function bring(node, block, heart) {
+        const box = (heart || node).getBoundingClientRect(), high = window.innerHeight, whole = Math.min(box.height, high);
+        if (Math.min(box.bottom, high) - Math.max(box.top, 0) >= (heart ? whole - 8 : whole / 2)) return;
+        node.scrollIntoView({ block: block || 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
     }
 
     /**
@@ -608,6 +612,98 @@
         };
     }
 
+    /* ---- Addresses of pictures ---------------------------------------- */
+
+    const CROPS = [200, 400, 600, 780];
+    const SCENES = [300, 780, 1280];
+    const WIDE_SCENES = [1920, 2560];
+
+    /** The pictures that a page of the record names in its data (AAT_Record_Page::addresses()), each at least `need` pixels wide where the original allows it. */
+    function addresses(data) {
+        const enough = function (widths, need) { return widths.find(function (width) { return width >= need; }) || widths[widths.length - 1]; };
+        /** Some pictures come with all of their addresses. */
+        const listed = function (known, need) { return known[enough(Object.keys(known).map(Number).sort(function (a, b) { return a - b; }), need)]; };
+        const parts = function (known) { const cut = known.lastIndexOf(' '); return [known.slice(0, cut), Number(known.slice(cut + 1))]; };
+        const still = function (known, need) {
+            if (!known || typeof known !== 'string') return known ? listed(known, need) : '';
+            const file = parts(known);
+            const wide = need <= 1280 || !data.wide.length ? [] : WIDE_SCENES.filter(function (width) { return width <= file[1]; });
+            return wide.length ? data.wide[0] + file[0] + data.wide[1].replace('{w}', enough(wide, need)) : data.tmdb + 'w' + enough(SCENES, need) + file[0];
+        };
+        return {
+            /** A poster or a portrait. */
+            face: function (id, need) {
+                const known = data.files[id];
+                if (!known || typeof known !== 'string') return known ? listed(known, need) : '';
+                const file = parts(known), width = Math.min(enough(CROPS, need), file[1]);
+                return data.crop[0] + file[0] + data.crop[1].replace('{w}', width).replace('{h}', Math.round(width * 1.5));
+            },
+            still: still,
+            /** The still of a film that the data names by its film. */
+            scene: function (film, need) { return still(data.stills[film], need); },
+            /** The same still out of focus, as a small canvas. It needs no file. */
+            soft: function (film) { const code = data.colors && data.colors[film]; return code ? soft(code) : null; },
+            /** Where a box that is narrower than this still holds it, from the left: its faces stay in the picture. */
+            from: function (film) { return (data.places && film in data.places ? data.places[film] : 50) + '%'; }
+        };
+    }
+
+    /* ---- A scene out of focus ------------------------------------------ */
+
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const WAVES = [[10, 6], [4, 3], [4, 3]]; // The light, yellow against blue, red against green: so many waves across and down.
+
+    const waves = new Map();
+    /** One wave of light, `count` halves of it on `size` pixels. */
+    function wave(count, size) {
+        const name = count + '/' + size;
+        if (!waves.has(name)) waves.set(name, Float32Array.from({ length: size }, function (_, at) { return Math.cos(Math.PI * count * (at + .5) / size); }));
+        return waves.get(name);
+    }
+
+    /** Draws a scene from its letters in data/still-colors.php. tests/tools/still-colors/mix.py tells what each of them means. */
+    function soft(code) {
+        const canvas = el('canvas'), wide = canvas.width = 32, high = canvas.height = 18;
+        const brush = canvas.getContext('2d'), picture = brush.createImageData(wide, high);
+        const number = function (at) { return LETTERS.indexOf(code[at]) / 63; };
+        let at = 6;
+        const planes = WAVES.map(function (size, channel) {
+            const plane = new Float32Array(wide * high).fill(channel ? number(channel) * 2 - 1 : number(0)), scale = Math.pow(number(channel + 3), 2);
+            for (let row = 0; row < size[1]; row++) {
+                const down = wave(row, high), line = new Float32Array(wide); // All waves across, as one line.
+                for (let column = row ? 0 : 1; column * size[1] < size[0] * (size[1] - row); column++) {
+                    const strength = (number(at++) * 2 - 1) * scale;
+                    const across = wave(column, wide);
+                    for (let x = 0; x < wide; x++) line[x] += strength * across[x];
+                }
+                for (let i = 0; i < plane.length; i++) plane[i] += line[i % wide] * down[(i / wide) | 0];
+            }
+            return plane;
+        });
+        const pixels = picture.data;
+        for (let i = 0; i < wide * high; i++) {
+            const blue = planes[0][i] - planes[1][i] * 2 / 3, red = (3 * planes[0][i] - blue + planes[2][i]) / 2;
+            pixels[i * 4] = red * 255;
+            pixels[i * 4 + 1] = (red - planes[2][i]) * 255;
+            pixels[i * 4 + 2] = blue * 255;
+            pixels[i * 4 + 3] = 255;
+        }
+        brush.putImageData(picture, 0, 0);
+        return canvas;
+    }
+
+    /** A small drawing grows to twice its size again and again, so that no pixel shows. The canvas of Safari has no blur. */
+    function enlarge(canvas) {
+        while (canvas.width < 128) {
+            const next = el('canvas');
+            next.width = canvas.width * 2;
+            next.height = canvas.height * 2;
+            next.getContext('2d').drawImage(canvas, 0, 0, next.width, next.height);
+            canvas = next;
+        }
+        return canvas;
+    }
+
     /* ---- The way back -------------------------------------------------- */
 
     /**
@@ -690,6 +786,25 @@
     window.LunaraLedgerAtlas = {
         bring: bring, first: first,
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, memory: memory, complete: complete, decoded: decoded
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, addresses: addresses, enlarge: enlarge, memory: memory, complete: complete, decoded: decoded
     };
+
+    /**
+     * A part further down on a page. Its pictures wait until the first look is complete, or the visitor goes on, and
+     * the part is one screen away (.llv-later in ledger-live.css). On a slow line Chrome loads 4 screens ahead, and
+     * Safari only what is in view.
+     */
+    register('ledger-later', '.llv-later', function (root) {
+        if (!window.IntersectionObserver) return null;
+        const watch = new IntersectionObserver(function (entries) {
+            if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+            watch.disconnect();
+            root.querySelectorAll('img').forEach(function (img) { img.loading = 'eager'; });
+            root.classList.add('is-near');
+        }, { rootMargin: '100% 0px' });
+        const off = new AbortController(), start = function () { if (!off.signal.aborted) watch.observe(root); };
+        complete(start);
+        window.addEventListener('scroll', start, { signal: off.signal, once: true, passive: true });
+        return function () { off.abort(); watch.disconnect(); };
+    });
 })();

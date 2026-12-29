@@ -24,6 +24,10 @@ require_once __DIR__ . '/fixtures/ledger-wordpress.php';
 require_once dirname(__DIR__) . '/includes/class-aat-ledger-media.php';
 require_once dirname(__DIR__) . '/includes/class-aat-read-api.php';
 require_once dirname(__DIR__) . '/includes/class-aat-atlas.php';
+require_once dirname(__DIR__) . '/includes/class-aat-film-stills.php';
+
+/** The library has every poster 780 pixels wide, but a test can say that a file is smaller. */
+function wp_get_attachment_metadata($id) { return $GLOBALS['sizes'][$id] ?? array('width' => 780, 'height' => 1170); }
 
 /** The public helpers of the main plugin class that the ledger classes call. */
 class Academy_Awards_Table {
@@ -53,6 +57,7 @@ class Academy_Awards_Table {
         return $type === '' ? '' : $this->get_entity_base_url() . $type . '/' . strtolower((string) $id) . '/';
     }
     public function get_poster_attachment_id_for_title($id) { return self::$posters[$id] ?? 0; }
+    public function prime_posters($ids) { return array_values(array_intersect_key(self::$posters, array_flip($ids))); }
     public function get_person_visual_package($id, $size = 'medium', $remote = false) {
         return isset(self::$portraits[$id]) ? array('portrait_attachment_id' => self::$portraits[$id], 'visual_source' => 'local-media-library') : array();
     }
@@ -60,10 +65,21 @@ class Academy_Awards_Table {
     public function get_ceremonies_index_url() { return $this->get_entity_base_url() . 'ceremonies/'; }
     public function get_categories_index_url() { return $this->get_entity_base_url() . 'categories/'; }
     public function get_about_url() { return $this->get_entity_base_url() . 'about/'; }
-    public function get_route_context() { return array('kind' => 'ceremony', 'id' => (int) get_query_var('aat_hub_id')); }
+    public function get_route_context() {
+        $id = get_query_var('aat_hub_id');
+        return get_query_var('aat_hub') === 'category' ? array('kind' => 'category', 'id' => $this->resolve_category_slug($id)) : array('kind' => 'ceremony', 'id' => (int) $id);
+    }
+    public function resolve_category_slug($slug) {
+        global $wpdb;
+        $slug = array('production-design' => 'art-direction', 'sound' => 'sound-mixing')[$slug] ?? $slug;
+        return (string) $wpdb->get_var($wpdb->prepare('SELECT canonical_category FROM wp_aat_categories WHERE category_slug = %s', $slug));
+    }
+    public function get_review_post_type() { return 'review'; }
+    public function get_review_imdb_meta_key() { return '_lunara_imdb_title_id'; }
+    public function image_cdn_url($url, $args) { return 'https://i0.wp.com/' . preg_replace('~^https://~', '', $url) . '?' . http_build_query($args) . '&ssl=1'; }
     public function get_review_ids_for_title_id($id, $limit = 5) { return isset(self::$reviews[$id]) ? array(self::$reviews[$id]) : array(); }
     public function get_approved_ceremony_writeup($n) { return self::$guides[(int) $n] ?? array(); }
-    public function render_shortcode($attributes) { return '<table data-ceremony="' . (int) $attributes['ceremony'] . '"></table>'; }
+    public function render_shortcode($attributes) { return isset($attributes['category']) ? '<table data-category="' . esc_attr($attributes['category']) . '"></table>' : '<table data-ceremony="' . (int) $attributes['ceremony'] . '"></table>'; }
     /** The image CDN gives every width of a picture. */
     public function get_attachment_crop_srcset($id, $frame_width, $frame_height, $widths = array(), $fallback = 0) {
         $url = strtok((string) wp_get_attachment_image_url($id, 'full'), '?');
@@ -95,6 +111,8 @@ class Academy_Awards_Table {
         CREATE TABLE wp_aat_entities (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, sort_label TEXT);
         CREATE TABLE wp_aat_entity_stats (entity_id TEXT PRIMARY KEY, entity_type TEXT, label TEXT, nominations INTEGER, wins INTEGER, ceremonies INTEGER, first_ceremony INTEGER, last_ceremony INTEGER);
         CREATE TABLE wp_aat_award_facts (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER UNIQUE, ceremony INTEGER, year_label TEXT, category_slug TEXT, winner INTEGER, official INTEGER, film_entity_id TEXT, primary_entity_id TEXT, primary_label TEXT);
+        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_title TEXT, post_type TEXT, post_status TEXT, post_mime_type TEXT, post_date TEXT);
+        CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
         CREATE TABLE wp_aat_award_nominees (id INTEGER PRIMARY KEY AUTOINCREMENT, source_award_id INTEGER, ceremony INTEGER, category_slug TEXT, entity_id TEXT, entity_type TEXT, entity_label TEXT, nominee_ordinal INTEGER, is_primary INTEGER, winner INTEGER);
     ');
     $handle = fopen(dirname(__DIR__) . '/data/oscars.csv', 'r');
@@ -166,8 +184,6 @@ class Academy_Awards_Table {
         CREATE INDEX nominee_entity ON wp_aat_award_nominees (entity_id, source_award_id);
         CREATE INDEX nominee_award ON wp_aat_award_nominees (source_award_id);
         CREATE INDEX fact_film ON wp_aat_award_facts (film_entity_id);
-        CREATE TABLE wp_posts (ID INTEGER PRIMARY KEY, post_type TEXT, post_status TEXT, post_title TEXT, post_mime_type TEXT, post_date TEXT);
-        CREATE TABLE wp_postmeta (post_id INTEGER, meta_key TEXT, meta_value TEXT);
     ');
     $GLOBALS['wpdb'] = new AAT_SQLite_WPDB($pdo);
     $GLOBALS['wpdb']->posts = 'wp_posts'; // An empty media library.
@@ -185,4 +201,13 @@ function aat_test_nominations() {
     $wpdb->exec("INSERT INTO wp_academy_awards SELECT id + 1000000, $next, '2026', class, canonical_category, category, film, film_id, name, nominees, nominee_ids, 0, detail, note, citation FROM wp_academy_awards WHERE ceremony = $from AND class NOT IN ('Special', 'SciTech')");
     $wpdb->exec("INSERT INTO wp_aat_ceremonies VALUES ($next, '2026', '$next', 2026)");
     return $next;
+}
+
+/** A new Oscar before its first night: of this race only the nominees of aat_test_nominations() stay. */
+function aat_test_new_race($slug) {
+    global $wpdb;
+    $before = "SELECT source_award_id FROM wp_aat_award_facts WHERE category_slug = '$slug' AND ceremony < (SELECT MAX(ceremony) FROM wp_aat_ceremonies)";
+    foreach (array('wp_aat_award_nominees' => 'source_award_id', 'wp_academy_awards' => 'id', 'wp_aat_award_facts' => 'source_award_id') as $table => $key) {
+        $wpdb->exec("DELETE FROM $table WHERE $key IN ($before)");
+    }
 }

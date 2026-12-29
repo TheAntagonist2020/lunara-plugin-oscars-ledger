@@ -18,20 +18,23 @@ class AAT_Share {
     }
 
     /**
-     * The picture of a film, a person or a company, 1200 by 630 pixels. A film has its wide
-     * still. Without one its poster stands whole on black, and so does a portrait: a poster
-     * keeps its title and a portrait the whole face. 2.21.4: somebody without a portrait has
-     * the still from the top of their own page.
+     * The picture of a film, a person or a company, 1200 by 630 pixels. A film has a frame of
+     * its own, never a photo from the set. Without one its poster stands whole on black, and so
+     * does a portrait: a poster keeps its title and a portrait the whole face. Somebody without a
+     * portrait has the frame from the top of their own page.
      *
+     * @param string $race Slug of a race: then the film has its scene for that race, the one that its page opens with.
      * @return array array('src' => string, 'alt' => string, 'width' => int, 'height' => int), or array() without one.
      */
-    public static function card($id) {
+    public static function card($id, $race = '') {
         $plugin = self::plugin();
         $media = AAT_Ledger_Media::shown($id) ?: AAT_Ledger_Media::nominee($id);
         $film = $media['film'] ?? (($media['kind'] ?? '') === 'poster' ? $id : '');
         /* translators: %s: film title. */
         $alt = __('Poster of %s', 'academy-awards-table');
-        $still = $media && $film === '' && strpos($id, 'tt') !== 0 ? array() : AAT_Film_Stills::of($id);
+        $film_page = strpos($id, 'tt') === 0;
+        $own = $film_page || ($media && $film === '') ? array() : AAT_Film_Stills::of($id);
+        $still = $own && !AAT_Film_Stills::is_photo($own) ? $own : AAT_Film_Stills::for_race($film_page ? $id : $film, $race);
         if ($still) {
             list($media, $film) = array($still, $still['film']);
             /* translators: %s: film title. */
@@ -52,7 +55,7 @@ class AAT_Share {
 
     /** The picture for a page about all Oscars: the last film that won Best Picture. */
     public static function latest() {
-        return self::card(AAT_Read_API::lead_film('category', 'best-picture'));
+        return self::card(AAT_Read_API::lead_film('category', 'best-picture'), 'best-picture');
     }
 
     /** The picture of the Oscars page that is open. array() on another page of the site. */
@@ -65,7 +68,7 @@ class AAT_Share {
             $hub = get_query_var('aat_hub');
             $key = $hub === 'category' ? sanitize_title($plugin->resolve_category_slug(get_query_var('aat_hub_id'))) : (int) get_query_var('aat_hub_id');
             $film = in_array($hub, array('ceremony', 'category'), true) ? AAT_Read_API::lead_film($hub, $key) : '';
-            return $film !== '' ? self::card($film) : self::latest();
+            return $film !== '' ? self::card($film, $hub === 'category' ? $key : 'best-picture') : self::latest();
         }
         return AAT_Explorer::is_request() || AAT_Ledger_Live::view() !== '' ? self::latest() : array();
     }

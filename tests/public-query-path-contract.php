@@ -4,7 +4,6 @@ $root = dirname(__DIR__);
 
 $files = array(
     'academy-awards-table.php',
-    'templates/hub-page.php',
 );
 
 $failures = array();
@@ -23,13 +22,11 @@ foreach ($files as $relative_path) {
 }
 
 $plugin = $source['academy-awards-table.php'];
-$hub_template = $source['templates/hub-page.php'];
 $verifier = file_get_contents($root . '/tools/verify-live-dataset.php');
 $assert(is_string($verifier) && $verifier !== '', 'Live dataset verifier should be readable.');
 
 $assert(strpos($plugin, 'public function get_hub_page_stats()') !== false, 'Plugin should expose a public hub stats helper.');
 $assert(strpos($plugin, 'public function get_latest_year_label()') !== false, 'Plugin should expose the latest year label helper.');
-$assert(strpos($hub_template, 'get_hub_page_stats') !== false, 'Hub template should use the public hub stats helper.');
 
 $hub_stats_method = '';
 if (preg_match('/public function get_hub_page_stats\(\) \{(?P<body>.*?)\n    \}\n\n    \/\*\*/s', $plugin, $match)) {
@@ -103,21 +100,6 @@ foreach (array(
     foreach (array('AAT_BUNDLED_CSV_PATH', 'SplFileObject', 'fgetcsv(') as $csv_reader) {
         $assert(strpos($method_body, $csv_reader) === false, "Public {$label} should not parse the bundled CSV via {$csv_reader}.");
     }
-}
-
-$legacy_hot_path_queries = array(
-    'SELECT COUNT(*) FROM $table_name',
-    'SELECT COUNT(DISTINCT canonical_category) FROM $table_name',
-    'SELECT MIN(ceremony) FROM $table_name',
-    'SELECT MAX(ceremony) FROM $table_name',
-    'SELECT COUNT(*) FROM $table_name WHERE ceremony = %d',
-    'SELECT DISTINCT canonical_category FROM $table_name WHERE ceremony = %d',
-    'SELECT MIN(ceremony) FROM $table_name WHERE ceremony > %d',
-    'SELECT MAX(ceremony) FROM $table_name WHERE ceremony < %d',
-);
-
-foreach ($legacy_hot_path_queries as $needle) {
-    $assert(strpos($hub_template, $needle) === false, "Hub template should not directly run legacy hot-path query: {$needle}");
 }
 
 if ($failures) {

@@ -497,6 +497,32 @@ final class AAT_Read_API {
         return is_array($records) ? $records : array();
     }
 
+    /**
+     * Every row of one race as records, the newest ceremony first. The page of a race
+     * (class-aat-category-page.php) stands on this one answer.
+     *
+     * @return array The records, or array() when the ledger holds none.
+     */
+    public static function category_records(string $slug): array {
+        if ($slug === '') {
+            return array();
+        }
+        $records = self::cached(array('category_records', $slug), false, function () use ($slug) {
+            $rows = self::get_results('SELECT ' . self::RECORD_FIELDS . ' ' . self::from_sql() . ' WHERE f.category_slug = %s ORDER BY f.ceremony DESC, f.source_award_id ASC', array($slug));
+            return is_array($rows) ? self::serialize_records($rows) : self::unavailable();
+        });
+        return is_array($records) ? $records : array();
+    }
+
+    /** Everybody with an IMDb number who has an honor or a scientific award: number => name. */
+    public static function honored_people(): array {
+        $people = self::cached(array('honored_people'), false, function () {
+            $rows = self::get_results('SELECT DISTINCT n.entity_id AS id, n.entity_label AS name FROM ' . self::table('aat_award_nominees') . ' n INNER JOIN ' . self::table('aat_categories') . " c ON c.category_slug = n.category_slug WHERE n.entity_type = 'name' AND c.award_class IN ('Special', 'SciTech')");
+            return is_array($rows) ? array_column($rows, 'name', 'id') : self::unavailable();
+        });
+        return is_array($people) ? $people : array();
+    }
+
     public static function route_facets(WP_REST_Request $request) {
         $filters = self::parse_filters($request);
         if (is_wp_error($filters)) {
@@ -1500,19 +1526,23 @@ final class AAT_Read_API {
     }
 
     /**
-     * Cache one answer under RESPONSE_SCHEMA and the dataset stamp. Bounded answers
+     * What every kept answer depends on: the import, the display-name rules that the tables were
+     * built with, and the last repair or rebuild of the tables, which can change facts without
+     * the stamp of an import. So no answer outlives them.
+     */
+    public static function data_state(): array {
+        $plugin = self::plugin();
+        return array(self::stamp(), method_exists($plugin, 'get_label_rules_state') ? $plugin->get_label_rules_state() : '', get_option('aat_explorer_snapshot_revision', ''));
+    }
+
+    /**
+     * Cache one answer under RESPONSE_SCHEMA and data_state(). Bounded answers
      * (status, lists) use transients; open-ended ones (filters, search, entities)
      * use the object cache only, so crawlers cannot fill the options table. The
      * edge cache in front of /wp-json/ does the rest.
      */
     private static function cached($parts, $persistent, $build) {
-        // The display-name rules the tables were built with are part of the
-        // key, so answers cached before a name repair never outlive it.
-        $plugin = self::plugin();
-        $labels = method_exists($plugin, 'get_label_rules_state') ? $plugin->get_label_rules_state() : '';
-        // Manual repairs/rebuilds can change facts without a bundled-import stamp.
-        $revision = get_option('aat_explorer_snapshot_revision', '');
-        $key = 'aat_api_' . md5(wp_json_encode(array(self::RESPONSE_SCHEMA, self::stamp(), $labels, $revision, $parts)));
+        $key = 'aat_api_' . md5(wp_json_encode(array_merge(array(self::RESPONSE_SCHEMA), self::data_state(), array($parts))));
         $hit = $persistent ? get_transient($key) : wp_cache_get($key, self::CACHE_GROUP);
         if ($hit !== false) {
             return $hit;

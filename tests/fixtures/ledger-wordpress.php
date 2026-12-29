@@ -24,6 +24,9 @@ function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
 function set_transient($key, $value, $ttl = 0) { $GLOBALS['transients'][$key] = $value; return true; }
 function delete_transient($key) { unset($GLOBALS['transients'][$key]); return true; }
 function wp_cache_get($key, $group = '') { return $GLOBALS['object_cache'][$group . ':' . $key] ?? false; }
+function wp_cache_get_multiple($keys, $group = '') { return array_combine($keys, array_map(function ($key) use ($group) { return wp_cache_get($key, $group); }, $keys)); }
+/** Notes which posts a page reads in one step. */
+function _prime_post_caches($ids, $terms = true, $meta = true) { $GLOBALS['primed'][] = $ids; }
 function wp_cache_set($key, $value, $group = '', $ttl = 0) { $GLOBALS['object_cache'][$group . ':' . $key] = $value; return true; }
 function wp_cache_delete($key, $group = '') { unset($GLOBALS['object_cache'][$group . ':' . $key]); return true; }
 function get_option($key, $default = false) { return $GLOBALS['options'][$key] ?? $default; }
@@ -117,6 +120,8 @@ function rest_do_request($request) {
 class AAT_SQLite_WPDB {
     public $prefix = 'wp_';
     public $options = 'wp_options';
+    public $posts = 'wp_posts';
+    public $postmeta = 'wp_postmeta';
     public $last_error = '';
     public $queries = 0;
     private $pdo;

@@ -27,11 +27,6 @@ function get_posts($args) {
     return $wpdb->get_col($wpdb->prepare("SELECT p.ID FROM wp_posts p INNER JOIN wp_postmeta m ON m.post_id = p.ID WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_key = %s AND m.meta_value = %s", $args['post_type'], $args['meta_query'][0]['key'], $args['meta_query'][0]['value']));
 }
 function get_post_thumbnail_id($id) { return (int) get_post_meta($id, '_thumbnail_id'); }
-function wp_cache_get_multiple($keys, $group = '') {
-    return array_combine($keys, array_map(function ($key) use ($group) { return wp_cache_get($key, $group); }, $keys));
-}
-$primed = array();
-function _prime_post_caches($ids, $terms = true, $meta = true) { $GLOBALS['primed'][] = $ids; }
 
 require dirname(__DIR__) . '/academy-awards-table.php';
 $plugin = Academy_Awards_Table::get_instance();

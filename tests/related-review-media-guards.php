@@ -2,7 +2,6 @@
 
 $root = dirname(__DIR__);
 $files = array(
-    'templates/hub-page.php',
     'templates/entity-page.php',
 );
 
@@ -25,7 +24,7 @@ foreach ($files as $relative_path) {
     $assert(strpos($source, 'aat_related_review_has_media') !== false, "{$relative_path} should compute a related-review media guard before rendering media.");
 }
 
-$css = implode("\n", array_map(static function ($sheet) use ($root) { return (string) file_get_contents($root . '/assets/css/' . $sheet); }, array('ledger-base.css', 'ledger-hub.css', 'ledger-profile.css', 'ledger-table.css'))); // 2.8.29: the four route sheets in cascade order
+$css = implode("\n", array_map(static function ($sheet) use ($root) { return (string) file_get_contents($root . '/assets/css/' . $sheet); }, array('ledger-base.css', 'ledger-profile.css', 'ledger-table.css'))); // 2.8.29: the four route sheets in cascade order
 $assert(strpos($css, '.aat-related-review-card.has-no-media') !== false, 'CSS should style text-led related-review cards.');
 
 if ($failures) {

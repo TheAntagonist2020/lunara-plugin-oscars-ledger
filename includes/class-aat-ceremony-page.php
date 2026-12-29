@@ -16,19 +16,12 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-final class AAT_Ceremony_Page {
+require_once __DIR__ . '/class-aat-record-page.php';
 
-    /** Races about a person. Their picture is a portrait, and the name leads. */
-    const FACES = array('directing', 'actor', 'actress', 'supporting-actor', 'supporting-actress');
+final class AAT_Ceremony_Page extends AAT_Record_Page {
 
     /** Names in the line "Also nominated", which a phone and a very full race show. */
     const NAMES_MAX = 9;
-
-    /** What stands in the place of the winner between the nominations and the night. */
-    const OPEN = 'No winner yet';
-
-    /** The first ceremony with nominees for a film in another language. The awards before it were honorary. */
-    const FIRST_FOREIGN_RACE = 29;
 
     public static function init() {
         add_filter('css_do_concat', array(__CLASS__, 'keep_sheet_in_place'), 10, 2);
@@ -62,30 +55,12 @@ final class AAT_Ceremony_Page {
         return self::asks('ledger', 'full');
     }
 
-    private static function asks($key, $value) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        return isset($_GET[$key]) && is_scalar($_GET[$key]) && sanitize_key(wp_unslash((string) $_GET[$key])) === $value;
-    }
-
-    private static function plugin() {
-        return Academy_Awards_Table::get_instance();
-    }
-
     /* ------------------------------------------------------------------
      * Head and files
      * ------------------------------------------------------------------ */
 
     public static function enqueue() {
-        $version = function ($relative) {
-            $file = AAT_PLUGIN_DIR . $relative;
-            return file_exists($file) ? AAT_VERSION . '.' . filemtime($file) : AAT_VERSION;
-        };
-        wp_enqueue_style('aat-ledger-live', AAT_PLUGIN_URL . 'assets/css/ledger-live.css', array(), $version('assets/css/ledger-live.css'));
-        wp_enqueue_style('aat-ledger-ceremony', AAT_PLUGIN_URL . 'assets/css/ledger-ceremony.css', array('aat-ledger-live'), $version('assets/css/ledger-ceremony.css'));
-        foreach (array('ledger-atlas' => array(), 'ledger-ceremony' => array('aat-ledger-atlas')) as $name => $needs) {
-            wp_enqueue_script('aat-' . $name, AAT_PLUGIN_URL . 'assets/js/' . $name . '.js', $needs, $version('assets/js/' . $name . '.js'), true);
-            wp_script_add_data('aat-' . $name, 'strategy', 'defer');
-        }
+        self::load('ceremony');
     }
 
     /** The stage is the first thing on the page, so its sheet is never joined to others or loaded late. */
@@ -135,7 +110,9 @@ final class AAT_Ceremony_Page {
         $honors = array('honorary' => array(), 'science' => array());
         $films = array();
         $year = '';
-        foreach (AAT_Read_API::ceremony_records($number) as $record) {
+        $records = AAT_Read_API::ceremony_records($number);
+        self::prime($records);
+        foreach ($records as $record) {
             $category = $record['category'];
             $year = (string) $record['year_label'];
             list($group, $place) = AAT_Atlas::place($category['slug'], $category['class']);
@@ -205,26 +182,6 @@ final class AAT_Ceremony_Page {
         );
     }
 
-    /**
-     * Honors and some awards of the first years name no film. Without a portrait, the poster of
-     * a film of that person stands there. Where the row names a film, the poster of another one
-     * would be wrong.
-     *
-     * @return callable What gives a row its picture.
-     */
-    private static function lent($rows) {
-        $asks = function ($row) { return $row['picture'] === '' && !$row['films'] ? $row['people'] : array(); };
-        $ids = array_column(array_merge(array(), ...array_map($asks, $rows)), 'id');
-        $posters = AAT_Ledger_Media::stand_ins(array_filter($ids));
-        return function ($row) use ($posters, $asks) {
-            foreach ($asks($row) as $person) {
-                $known = AAT_Ledger_Media::KNOWN_FILMS[$person['name']] ?? ''; // For a credit without a number.
-                $row['picture'] = $row['picture'] ?: ($posters[$person['id']]['film'] ?? self::pictured(array($known)));
-            }
-            return $row;
-        };
-    }
-
     /** Winners first. In a race of films the strongest film of the night stands next to the winner. */
     private static function ranked($nominees, $strength) {
         $rank = function ($nominee) use ($strength) {
@@ -239,130 +196,6 @@ final class AAT_Ceremony_Page {
         return array_map(function ($index) use ($nominees) {
             return $nominees[$index];
         }, array_keys($order));
-    }
-
-    /** A film in the tally: its ID, or its title when the ledger has no page for it. */
-    private static function key($film) {
-        return $film['id'] !== '' ? $film['id'] : $film['name'];
-    }
-
-    /** The rows that won. Between the nominations and the night a race has none. */
-    private static function won($rows) {
-        return array_values(array_filter($rows, function ($row) { return $row['won']; }));
-    }
-
-    /** Every name that leads one of these rows. */
-    private static function leads($rows) {
-        return array_values(array_unique(array_column(array_merge(array(), ...array_column($rows, 'lead')), 'name')));
-    }
-
-    /** One row of the ledger as the page shows it: who leads, what stands below, and which picture. */
-    private static function nominee($record, $group) {
-        $films = self::names($record['films']);
-        $people = self::names($record['nominees'], true);
-        // A country has no row of names. A bureau can be cut at its "&", and none of the parts has a page. Then the printed credit stands.
-        $parts = count($people) > 1 && $group !== 'science' && !array_filter(array_column($people, 'url')) && !array_filter(array_column($people, 'who'));
-        if ((!$people || $parts) && $record['credit'] !== '') {
-            $people = array(self::name(self::person($record['credit'])));
-        }
-        // A film that got an honor of its own can also stand in the row of names. The page says it once.
-        $own = array_merge(array_column($films, 'name'), array_column($films, 'id'));
-        $people = array_values(array_filter($people, function ($person) use ($own) { return !in_array(self::key($person), $own, true); }));
-        $detail = array_map(array(__CLASS__, 'plain'), $record['detail']);
-        $lead = $films ?: $people;
-        $second = $films ? $people : array();
-        $for = array();
-        $as = '';
-        if (in_array($group, self::FACES, true) && $people) {
-            $lead = $people;
-            $second = $films;
-            $as = $record['category']['class'] === 'Acting' ? self::listed($detail) : '';
-            $detail = $as === '' ? $detail : array();
-        } elseif ($record['category']['slug'] === 'music-original-song' && $detail) {
-            $lead = array(self::name("\u{201C}" . implode(', ', $detail) . "\u{201D}", $films[0]['url'] ?? ''));
-            $second = $people ?: $films;
-            $for = $people ? $films : array(); // "Irving Berlin, for Holiday Inn"
-            $detail = array();
-        }
-        $film_ids = array_filter(array_column($films, 'id'));
-        $poster = self::pictured($film_ids);
-        // The line of the scientific awards has no picture, so nothing looks for the 700 faces of their winners.
-        $face = in_array($group, self::FACES, true) || ($poster === '' && $group !== 'science') ? self::pictured(array_column($people, 'id')) : '';
-        return array(
-            'won' => $record['winner'],
-            'lead' => $lead,
-            'second' => $second,
-            'for' => $for,
-            'as' => $as,
-            'detail' => self::listed($detail),
-            'films' => $films,
-            'people' => $people,
-            'picture' => $face !== '' ? $face : $poster,
-            'inset' => $face !== '' ? $poster : '',
-            'note' => self::note($record['note']),
-            'official' => strpos($record['note'], AAT_Read_API::UNOFFICIAL) === false, // The note alone: a winner of the 2nd ceremony was never a nominee.
-            'citation' => self::plain($record['citation'] !== '' ? $record['citation'] : ''),
-        );
-    }
-
-    /**
-     * The films or people of one row, each with its page and with the name the Academy printed
-     * that year: the page of Paramount has another title. A credit shared by two people names both.
-     */
-    private static function names($slots, $people = false) {
-        $names = array();
-        foreach ($slots as $slot) {
-            $given = $people ? self::person($slot['name']) : self::plain($slot['name']);
-            if ($given === '') {
-                continue;
-            }
-            if (count($slot['links']) === 1) {
-                $names[] = self::name($given, $slot['links'][0]['url'], $slot['links'][0]['id']);
-                continue;
-            }
-            $names[] = array('who' => array_map(function ($link) {
-                return self::name(self::person($link['name']), $link['url'], $link['id']);
-            }, $slot['links'])) + self::name($given);
-        }
-        return $names;
-    }
-
-    /** The scientific awards print names in capitals. A single word in capitals is the artist's own choice: EJAE, SZA. */
-    private static function person($name) {
-        $name = self::plain($name);
-        return strpos($name, ' ') === false ? $name : AAT_Atlas::person($name);
-    }
-
-    private static function name($name, $url = '', $id = '') {
-        return array('name' => (string) $name, 'url' => (string) $url, 'id' => (string) $id);
-    }
-
-    /** The first of these IDs that has a picture. */
-    private static function pictured($ids) {
-        foreach ($ids as $id) {
-            if (AAT_Ledger_Media::for_id($id)) {
-                return (string) $id;
-            }
-        }
-        return '';
-    }
-
-    /** Films and people print once each on this page; every text of the ledger comes through here. */
-    private static function plain($text) {
-        return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
-    }
-
-    /** "came in 3rd|NOTE: THIS IS NOT AN OFFICIAL NOMINATION. Write-in candidate." reads as sentences. */
-    public static function note($text) {
-        $notes = array();
-        foreach (explode('|', self::plain($text)) as $note) {
-            $note = trim((string) preg_replace('/^(?:\[?NOTE:\s*)+/i', '', trim($note)));
-            if ($note !== '') {
-                $note = ucfirst(str_replace(AAT_Read_API::UNOFFICIAL, ucfirst(strtolower(AAT_Read_API::UNOFFICIAL)), $note));
-                $notes[] = $note . (preg_match('/[.!?)\]"\'\x{201D}\x{2019}]$/u', $note) ? '' : '.');
-            }
-        }
-        return implode(' ', $notes);
     }
 
     /**
@@ -422,25 +255,6 @@ final class AAT_Ceremony_Page {
      * Words
      * ------------------------------------------------------------------ */
 
-    private static function count($number, $one) {
-        return number_format_i18n($number) . ' ' . ((int) $number === 1 ? $one : $one . 's');
-    }
-
-    /** "A", "A and B", "A, B and C" */
-    private static function listed($items) {
-        $items = array_values(array_filter($items, 'strlen'));
-        $last = array_pop($items);
-        return $items ? implode(', ', $items) . ' and ' . $last : (string) $last;
-    }
-
-    /** Names in one line, as links where the ledger has a page. */
-    private static function linked($names, $class = '') {
-        return self::listed(array_map(function ($name) use ($class) {
-            $html = $name['url'] === '' ? esc_html($name['name']) : '<a' . ($class === '' ? '' : ' class="' . esc_attr($class) . '"') . ' href="' . esc_url($name['url']) . '">' . esc_html($name['name']) . '</a>';
-            return empty($name['who']) ? $html : $html . ' (' . self::linked($name['who'], $class) . ')';
-        }, $names));
-    }
-
     /** "The films of 2025. Sinners led with 16 nominations. One Battle after Another won the most Oscars: 6." */
     private static function summary($night) {
         $words = array('The films of ' . $night['year'] . '.');
@@ -469,75 +283,6 @@ final class AAT_Ceremony_Page {
             $words[] = 'No film won more than 1 Oscar.';
         }
         return implode(' ', $words);
-    }
-
-    /** Several winners in one race. */
-    private static function together($winners) {
-        return $winners === 2 ? 'A tie' : self::count($winners, 'winner');
-    }
-
-    /** "Irving Berlin, for Holiday Inn" or "Sinners, as Smoke/Stack": what stands below the name. */
-    private static function below($second, $for, $as) {
-        return self::linked($second) . ($for ? ', for ' . self::linked($for) : '') . ($as === '' ? '' : ', as ' . esc_html($as));
-    }
-
-    /** One true sentence about the winner: the film's night, or the person's way there. */
-    private static function fact($race, $winners, $night, $past) {
-        if ($race['given']) {
-            return 'An honorary award, without nominees.';
-        }
-        if (!$winners || count($race['nominees']) === 1) {
-            return '';
-        }
-        if (count($winners) > 1) {
-            return self::together(count($winners)) . '.';
-        }
-        $winner = $winners[0];
-        if (!$winner['official']) {
-            return strpos($winner['note'], 'Write-in') !== false ? 'Won as a write-in candidate.' : 'Only the winners were announced that year.';
-        }
-        $people = array_values(array_filter(array_column($winner['people'], 'id'), function ($id) {
-            return strpos($id, 'nm') === 0;
-        }));
-        if (count($people) === 1 && count($winner['people']) === 1 && $race['group'] !== 'picture') {
-            list($nominations, $wins) = $past[$people[0]] ?? array(0, 0);
-            if ($nominations === 0) {
-                return 'Nominated for the first time.';
-            }
-            if ($nominations === $wins) {
-                return self::count($wins, 'earlier win') . '.';
-            }
-            return $wins === 0
-                ? 'First win, after ' . self::count($nominations, 'earlier nomination') . '.'
-                : self::count($wins, 'earlier win') . ' from ' . self::count($nominations, 'earlier nomination') . '.';
-        }
-        $film = $winner['films'][0] ?? null;
-        $film = $film === null ? null : ($night['films'][self::key($film)] ?? null);
-        if ($film === null) {
-            return '';
-        }
-        if ($film['nominations'] === 1) {
-            return 'Its only nomination that night.';
-        }
-        if ($film['nominations'] === $film['wins']) {
-            return $film['wins'] === 2 ? 'It won both of its nominations.' : 'It won all ' . number_format_i18n($film['wins']) . ' of its nominations.';
-        }
-        return self::count($film['wins'], 'win') . ' from ' . self::count($film['nominations'], 'nomination') . '.';
-    }
-
-    /* ------------------------------------------------------------------
-     * Pictures
-     * ------------------------------------------------------------------ */
-
-    /** A picture box, or nothing without a picture. The name always stands beside it, so it is silent. */
-    private static function plate($id, $img = '') {
-        $img = $img ?: self::small($id);
-        return $img === '' ? '' : '<span class="llv-plate has-image" aria-hidden="true">' . $img . '</span>';
-    }
-
-    private static function small($id) {
-        $url = AAT_Ledger_Media::url(AAT_Ledger_Media::for_id($id));
-        return $url === '' ? '' : '<img class="llv-plate__img" src="' . esc_url($url) . '" alt="" width="200" height="300" loading="lazy" decoding="async">';
     }
 
     /* ------------------------------------------------------------------
@@ -944,6 +689,6 @@ final class AAT_Ceremony_Page {
         nocache_headers();
         return '<div class="llv-page llv-ceremony"><section class="llv"><div class="llv-head"><h1 class="llv-title">' . esc_html($number < 1 ? 'This ceremony is not in the ledger' : self::plugin()->ordinal($number) . ' Academy Awards') . '</h1>'
             . '<p class="llv-dek">' . esc_html($number < 1 ? 'The ledger holds every Academy Awards ceremony so far.' : 'The ledger is being updated. Please try again in a few minutes.') . '</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '">All ceremonies</a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '"><span>All ceremonies</span></a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
     }
 }

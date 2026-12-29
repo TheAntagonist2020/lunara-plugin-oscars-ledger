@@ -49,44 +49,40 @@ final class AAT_Film_Stills {
         $films = strpos($id, 'tt') === 0 ? array($id) : (AAT_Ledger_Media::films_of(array($id), $won)[$id] ?? array());
         $frames = array_filter($films, array(__CLASS__, 'chosen'));
         $films = array_unique(array_merge(array_intersect(array(self::by_eye($id)), $frames), array_intersect($won, $frames), $won, $frames, $films));
-        $stills = (array) get_option(self::STILLS, array());
-        $library = self::library();
-        foreach ($films as $film) {
-            if (self::none($film)) {
-                continue;
-            }
-            if (self::row($film) !== '') {
-                return self::at_tmdb($film, self::row($film));
-            }
-            $still = $stills[$film] ?? '';
-            $picture = $library[$film] ?? 0;
-            if ($picture && (int) (explode(' ', $still)[1] ?? 0) <= self::LEAST) {
-                return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
-            }
-            if ($still !== '') {
-                return self::at_tmdb($film, $still);
-            }
-        }
-        return array();
+        return current(self::of_films($films, 1)) ?: array();
     }
 
     /**
-     * The scene of a film for a page that promises one. TMDB also calls the art of a poster a still, or
-     * a photo that somebody took on the set. data/film-frames.php has a frame of the film in its place,
-     * or nothing where nobody knows one. Then the poster of the film says more than the photo.
+     * The stills of many films at once. A page with 100 races asks for some hundred of them.
+     *
+     * @param string[] $films IMDb IDs.
+     * @param int      $most  Ends after so many stills. 0 looks for all.
+     * @return array ID => still, as of() gives it, for the films that have one.
      */
-    public static function frame($film): array {
-        $frames = self::frames();
-        if (isset($frames[$film])) {
-            return $frames[$film] === '' ? array() : self::at_tmdb($film, $frames[$film]);
+    public static function of_films(array $films, int $most = 0): array {
+        $stills = (array) get_option(self::STILLS, array());
+        $library = self::library();
+        $found = array();
+        foreach (array_unique($films) as $film) {
+            if (self::none($film)) {
+                continue;
+            }
+            $chosen = self::row($film);
+            $still = $chosen !== '' ? $chosen : ($stills[$film] ?? '');
+            $picture = $chosen !== '' ? 0 : ($library[$film] ?? 0);
+            if ($picture && (int) (explode(' ', $still)[1] ?? 0) <= self::LEAST) {
+                $found[$film] = array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0);
+            } elseif ($still !== '') {
+                $found[$film] = self::at_tmdb($film, $still);
+            }
+            if ($most && count($found) >= $most) {
+                break;
+            }
         }
-        return self::row($film) === '' ? self::of($film) : self::chosen($film);
-    }
-
-    /** ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame. */
-    private static function frames(): array {
-        static $frames = null;
-        return $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php';
+        if (count($found) > 1 && function_exists('_prime_post_caches')) {
+            _prime_post_caches(array_filter(array_column($found, 'attachment')), false, true);
+        }
+        return $found;
     }
 
     /**
@@ -134,6 +130,188 @@ final class AAT_Film_Stills {
     private static function at_tmdb($film, $still) {
         list($path, $width, $height) = explode(' ', $still);
         return array('film' => $film, 'attachment' => 0, 'url' => self::ORIGINAL . $path, 'width' => (int) $width, 'height' => (int) $height);
+    }
+
+    /**
+     * The scene of a film for one of its races: the dress for Costume Design, the ship for Visual
+     * Effects. All of them were chosen by eye (data/film-scenes.php).
+     *
+     * @param string   $film   IMDb ID.
+     * @param string   $race   Slug of the race.
+     * @param string[] $people IMDb IDs of the nominees. A race with several nominees of one film has a scene for each.
+     * @return array As of() gives it, or array() when nobody chose one. Never a photo from the set, or the art of a poster.
+     */
+    public static function of_race($film, $race, $people = array()): array {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        foreach (isset($scenes[$film]) ? array_merge($people, array('')) : array() as $person) {
+            $still = self::scene($film, $scenes[$film][trim($race . ' ' . $person)] ?? '');
+            if ($still && !self::is_photo($still)) {
+                return $still;
+            }
+        }
+        return array();
+    }
+
+    /**
+     * The scene of an award that names no film: an honorary Oscar, the Thalberg award. It is from a film of the person who
+     * got it (data/award-scenes.php).
+     *
+     * @return array As of() gives it, or array() when nobody chose one.
+     */
+    public static function of_award($race, $ceremony, $person): array {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/award-scenes.php';
+        return self::scene(...array_pad(explode(' ', $scenes["$race $ceremony $person"] ?? '', 2), 2, ''));
+    }
+
+    /** @param string $scene "/path width" of a scene in 16:9, or '' for none. */
+    private static function scene($film, string $scene): array {
+        return $scene === '' ? array() : self::at_tmdb($film, $scene . ' ' . (int) round((int) explode(' ', $scene)[1] * 9 / 16));
+    }
+
+    /** The light and the colors of a still, for the moment before it is there. Empty for one that is newer than data/still-colors.php. */
+    public static function colors(array $still): string {
+        static $colors = null;
+        $colors = $colors ?? (array) require AAT_PLUGIN_DIR . 'data/still-colors.php';
+        return (string) ($colors[self::key($still)] ?? '');
+    }
+
+    /** Where a box that is narrower than this still holds it, in percent from the left: its faces stay in the picture. */
+    public static function place(array $still): int {
+        static $places = null;
+        $places = $places ?? (array) require AAT_PLUGIN_DIR . 'data/scene-places.php';
+        return (int) ($places[self::key($still)] ?? 50);
+    }
+
+    /**
+     * No frame of the film, but a photo from the set or the art of a poster: data/film-photos.php names them, and the word
+     * "photo" in data/film-stills.php does. A page that promises scenes shows none of them.
+     */
+    public static function is_photo(array $still): bool {
+        static $photos = null;
+        $photos = $photos ?? array_fill_keys((array) require AAT_PLUGIN_DIR . 'data/film-photos.php', true);
+        $chosen = self::row($still['film']);
+        return isset($photos[self::key($still)]) || (substr($chosen, -6) === ' photo' && self::ORIGINAL . strtok($chosen, ' ') === $still['url']);
+    }
+
+    /** The name of a still in these three lists: its film for a file of the library, else the start of its own name. */
+    private static function key(array $still): string {
+        return $still['url'] === '' ? $still['film'] : substr(basename($still['url']), 0, 8);
+    }
+
+    /**
+     * The same as a small picture that stands in the page itself. So the first scene of a page is there at once, out of
+     * focus, while its file is on its way. tests/tools/still-colors/mix.py tells what each letter means.
+     */
+    public static function soft(array $still): string {
+        $code = self::colors($still);
+        if ($code === '' || !function_exists('gzcompress')) {
+            return '';
+        }
+        $numbers = array_map(function ($letter) { return strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', $letter) / 63; }, str_split($code));
+        list($wide, $high, $at, $planes) = array(48, 27, 6, array());
+        $wave = function ($count, $size) { return array_map(function ($pixel) use ($count, $size) { return cos(M_PI * $count * ($pixel + 0.5) / $size); }, range(0, $size - 1)); };
+        foreach (array(array(10, 6), array(4, 3), array(4, 3)) as $channel => list($across, $down)) {
+            $plane = array_fill(0, $high, array_fill(0, $wide, $channel ? $numbers[$channel] * 2 - 1 : $numbers[0]));
+            for ($row = 0; $row < $down; $row++) {
+                $line = array_fill(0, $wide, 0);
+                for ($column = $row ? 0 : 1; $column * $down < $across * ($down - $row); $column++) {
+                    $strength = ($numbers[$at++] * 2 - 1) * $numbers[$channel + 3] ** 2;
+                    foreach ($wave($column, $wide) as $x => $value) {
+                        $line[$x] += $strength * $value;
+                    }
+                }
+                foreach ($wave($row, $high) as $y => $value) {
+                    foreach ($line as $x => $strength) {
+                        $plane[$y][$x] += $strength * $value;
+                    }
+                }
+            }
+            $planes[] = $plane;
+        }
+        $lines = '';
+        $byte = function ($value) { return max(0, min(255, (int) round($value * 255))); };
+        for ($y = 0; $y < $high; $y++) {
+            $lines .= "\1"; // Each pixel is the difference from the one at its left. That makes the picture small.
+            $before = array(0, 0, 0);
+            for ($x = 0; $x < $wide; $x++) {
+                $blue = $planes[0][$y][$x] - $planes[1][$y][$x] * 2 / 3;
+                $red = (3 * $planes[0][$y][$x] - $blue + $planes[2][$y][$x]) / 2;
+                $pixel = array($byte($red), $byte($red - $planes[2][$y][$x]), $byte($blue));
+                foreach ($pixel as $channel => $value) {
+                    $lines .= chr(($value - $before[$channel]) & 255);
+                }
+                $before = $pixel;
+            }
+        }
+        $part = function ($name, $data) { return pack('N', strlen($data)) . $name . $data . pack('N', crc32($name . $data)); };
+        return 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1a\n" . $part('IHDR', pack('NNC5', $wide, $high, 8, 2, 0, 0, 0)) . $part('IDAT', gzcompress($lines, 9)) . $part('IEND', ''));
+    }
+
+    /**
+     * That scene, else a frame of the film. Without one the page shows the whole poster of the film, or the face of
+     * the winner.
+     */
+    public static function for_race($film, $race, $people = array()): array {
+        return self::of_race($film, $race, $people) ?: (self::poster_instead($film, $race) ? array() : self::frame($film));
+    }
+
+    /**
+     * The known frames of a film can be wrong for a race: they show other people than the actor who won. Its row in
+     * data/film-scenes.php is empty then. The poster of the film has the actor on it, so it comes in place of a scene.
+     */
+    public static function poster_instead($film, $race): bool {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        return ($scenes[$film][$race] ?? null) === '';
+    }
+
+    /**
+     * The still of a film for a page that promises scenes. TMDB also calls the art of a poster a still,
+     * or a photo that somebody took on the set. data/film-frames.php has a frame of the film in its
+     * place, or nothing where nobody knows one. Then the poster of the film says more than the photo.
+     */
+    public static function frame($film): array {
+        return self::frames(array($film))[$film] ?? array();
+    }
+
+    /**
+     * The strongest frame of a film, for a page that shows 1 picture of it: the Explorer. The page of the film itself can have
+     * that frame at one of its races, and then frame() is a second one, so that no picture stands there 2 times.
+     */
+    public static function boldest($film): array {
+        static $scenes = null;
+        $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
+        $still = self::chosen($film);
+        $of_races = array_map(function ($scene) { return self::ORIGINAL . explode(' ', $scene)[0]; }, $scenes[$film] ?? array());
+        return $still && in_array($still['url'], $of_races, true) && substr(self::second()[$film] ?? '', -6) !== ' first' ? $still : self::frame($film);
+    }
+
+    /** @return array ID => "/path width height" of a frame that takes the place of the still, or '' for a film without a frame. */
+    private static function second(): array {
+        static $frames = null;
+        return $frames = $frames ?? (array) require AAT_PLUGIN_DIR . 'data/film-frames.php';
+    }
+
+    /**
+     * The same for many films at once.
+     *
+     * @param string[] $films IMDb IDs.
+     * @return array ID => still, for the films that have one.
+     */
+    public static function frames(array $films): array {
+        $frames = self::second();
+        $found = $others = array();
+        foreach ($films as $film) {
+            if (!isset($frames[$film])) {
+                $others[] = $film;
+            } elseif ($frames[$film] !== '') {
+                $found[$film] = self::at_tmdb($film, $frames[$film]);
+            }
+        }
+        $found += $others ? self::of_films($others) : array();
+        return array_filter($found, function ($still) { return !self::is_photo($still); });
     }
 
     /** The stills of the library: ID => picture. */

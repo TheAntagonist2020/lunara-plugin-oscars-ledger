@@ -2,15 +2,13 @@
 /**
  * Real public Ledger routes rendered through the production templates.
  *
- * Run: php tests/fixtures/ledger-routes.php <route> [variant] [full]
+ * Run: php tests/fixtures/ledger-routes.php <route> [variant]
  *
- *   categories                          templates/hub-page.php, the index of the categories
- *   category premium|generic [full]     hub-page.php for best-picture or sound; "full" sets ?history=full
  *   title poster|noposter|nominee|unofficial  templates/entity-page.php; "nominee" has no poster, but a nominee with a
  *                                       portrait; "unofficial" has a win, a nomination and a write-in
  *   name portrait|noportrait|unofficial templates/entity-page.php; "unofficial" was only considered
  *   company                             templates/entity-page.php
- *   stylesheets hub|entity|landing|table   prints the plugin stylesheets that route kind loads, in cascade
+ *   stylesheets entity|landing|table    prints the plugin stylesheets that route kind loads, in cascade
  *                                        order, from the production route_stylesheets() (2.8.29)
  *
  * Formatting, URL, visual-package and route methods are the production ones,
@@ -20,7 +18,6 @@
  */
 $route = (string) ($argv[1] ?? '');
 $variant = (string) ($argv[2] ?? '');
-$full = in_array('full', array_slice($argv, 2), true);
 
 set_error_handler(function ($severity, $message, $file, $line) {
     throw new RuntimeException("$message at $file:$line");
@@ -112,7 +109,7 @@ function add_filter(...$args) {}
 function remove_filter(...$args) {}
 function is_admin() { return false; }
 function apply_filters($hook, $value, ...$args) {
-    if ($hook === 'aat_hub_route_sections' || $hook === 'aat_entity_route_sections') { $GLOBALS['rendered_sections'] = $value; }
+    if ($hook === 'aat_entity_route_sections') { $GLOBALS['rendered_sections'] = $value; }
     return $value;
 }
 function get_transient($key) { return $GLOBALS['cache'][$key] ?? false; }
@@ -217,12 +214,6 @@ class Ledger_Routes_WPDB {
     public function get_col($prepared) {
         if (!is_array($prepared) || !isset($prepared['year'])) { throw new RuntimeException('Year query must be prepared'); }
         return array('2025' => array('98'), '1930' => array('3', '4'), 'unknown' => array())[$prepared['year']] ?? array();
-    }
-    public function get_results($sql, $output = ARRAY_A) {
-        $ledger = $GLOBALS['ledger'];
-        if (strpos($sql, 'GROUP BY canonical_category ORDER BY MIN(class)') !== false) { return $ledger['index_categories']; }
-        if (strpos($sql, 'latest_ceremony') !== false) { return $ledger['index_latest_winners']; }
-        throw new RuntimeException('Unexpected query: ' . $sql);
     }
     public function __call($name, $args) { throw new RuntimeException('Unexpected $wpdb->' . $name . '()'); }
 }
@@ -474,56 +465,10 @@ function ledger_category_ceremony($category, $ceremony, $winner_slot) {
             list($labels, $ids, $name) = $credit($ceremony * 3 + $slot, 1 + (($ceremony + $slot) % 3), $ceremony >= 24 ? (strpos($labels ?? '', '|') !== false ? ', Producers' : ', Producer') : '');
             $row = ledger_row($ceremony, $category, array($tt), $labels, $ids, $is_winner, '', $name);
         }
-        // The 2nd ceremony named its winner alone, and the last name of the 8th was a write-in candidate.
-        if (!$is_winner && $category === 'BEST PICTURE' && ($ceremony === 2 || ($ceremony === 8 && $slot === $nominee_count))) {
-            $row['note'] = 'NOTE: THIS IS NOT AN OFFICIAL NOMINATION.';
-        }
         $rows[$is_winner ? 'winner_rows' : 'nominee_rows'][] = $row;
     }
     return array('ceremony' => $ceremony, 'year' => ledger_year($ceremony), 'winner_rows' => $rows['winner_rows'], 'nominee_rows' => $rows['nominee_rows']);
 }
-$ledger['category_ceremonies'] = array(
-    'BEST PICTURE' => array(98, 97, 96, 90, 88, 85, 80, 77, 70, 67, 65, 60, 57, 50, 47, 45, 40, 37, 30, 27, 25, 20, 17, 15, 10, 8, 6, 2, 1),
-    'SOUND MIXING' => array(98, 97, 95, 93, 90, 88, 80, 76, 70, 66, 60, 55, 50, 44, 40, 35, 30, 26, 20, 16, 10, 7, 3),
-);
-$ledger['category_ledgers'] = array();
-foreach ($ledger['category_ceremonies'] as $category => $ceremonies) {
-    foreach ($ceremonies as $ceremony) {
-        $ledger['category_ledgers'][$category][$ceremony] = isset($ballots[$ceremony][$category])
-            ? array('ceremony' => $ceremony, 'year' => ledger_year($ceremony),
-                'winner_rows' => array_values(array_filter($ballots[$ceremony][$category], function ($r) { return !empty($r['winner']); })),
-                'nominee_rows' => array_values(array_filter($ballots[$ceremony][$category], function ($r) { return empty($r['winner']); })))
-            : ledger_category_ceremony($category, $ceremony, $category === 'SOUND MIXING' ? 1 : 0);
-    }
-}
-
-// ---- Index rows the hub template reads through $wpdb --------------------------------
-$ledger['index_categories'] = array();
-$ledger['index_latest_winners'] = array();
-$slot = 0;
-foreach ($ledger['category_classes'] as $category => $class) {
-    $first = isset($ledger['category_ceremonies'][$category]) ? min($ledger['category_ceremonies'][$category]) : 1 + $slot % 40;
-    $ledger['index_categories'][] = array('canonical_category' => $category, 'class_label' => $class, 'first_year' => ledger_year($first), 'last_year' => ledger_year(98), 'ceremonies' => (string) (99 - $first));
-    $latest = isset($ballots[98][$category]) ? $ballots[98][$category][0] : ledger_row(90, $category, array(ledger_tt(90, $slot % 5)), ledger_person_name(120 + $slot), ledger_nm(120 + $slot), true);
-    $ledger['index_latest_winners'][] = array('canonical_category' => $category, 'year' => $latest['year'], 'film' => $latest['film'], 'film_id' => $latest['film_id'], 'name' => $latest['name']);
-    $slot++;
-}
-if ($route === 'categories' && $variant === 'past-spans') {
-    foreach ($ledger['index_categories'] as &$category_record) {
-        if ($category_record['canonical_category'] === 'BEST PICTURE') {
-            $category_record['first_year'] = '1927/28';
-            $category_record['last_year'] = '2024';
-            $category_record['ceremonies'] = '97';
-        } elseif ($category_record['canonical_category'] === 'HONORARY AWARD') {
-            $category_record['first_year'] = '1927/28';
-            $category_record['last_year'] = '2022';
-            $category_record['ceremonies'] = '83';
-        }
-    }
-    unset($category_record);
-}
-$ledger['slug_map'] = array();
-foreach (array_keys($ledger['category_classes']) as $category) { $ledger['slug_map'][sanitize_title($category)] = $category; }
 
 // ---- Entity datasets ----------------------------------------------------------------
 $ledger['entities'] = array(
@@ -695,71 +640,23 @@ eval('class Academy_Awards_Table {' . $methods . '
         }
         return array_slice(array_merge(...$buckets), 0, max(0, (int) $limit));
     }
-    private function category_ceremonies($category) { return $this->ledger()["category_ledgers"][$category] ?? array(); }
-    public function get_category_summary($category) {
-        $ceremonies = $this->category_ceremonies($category);
-        $nominations = 0; $wins = 0;
-        foreach ($ceremonies as $data) { $nominations += count($data["winner_rows"]) + count($data["nominee_rows"]); $wins += count($data["winner_rows"]); }
-        return array("nominations" => $nominations, "wins" => $wins, "ceremonies" => count($ceremonies), "first_ceremony" => $ceremonies ? min(array_keys($ceremonies)) : 0, "last_ceremony" => $ceremonies ? max(array_keys($ceremonies)) : 0);
-    }
-    public function get_category_latest_winner($category) {
-        $ceremonies = $this->category_ceremonies($category);
-        if (empty($ceremonies)) { return array(); }
-        $row = $ceremonies[max(array_keys($ceremonies))]["winner_rows"][0];
-        $film_id = (string) (array_values(array_filter(explode("|", $row["film_id"]), "strlen"))[0] ?? "");
-        return array("ceremony" => $row["ceremony"], "year" => $row["year"], "canonical_category" => $category, "film" => $row["film"], "film_id" => $film_id,
-            "film_url" => $film_id !== "" ? $this->build_entity_url_from_id($film_id) : "", "name" => $row["name"], "nominees" => $row["nominees"], "nominee_ids" => $row["nominee_ids"], "detail" => $row["detail"], "note" => $row["note"]);
-    }
-    public function get_category_decade_ledger($category) {
-        $decades = array(); $counts = array(); $totals = array("ceremonies" => 0, "winners" => 0, "nominees" => 0);
-        foreach ($this->category_ceremonies($category) as $ceremony => $data) {
-            $start = (int) floor((int) ledger_year($ceremony) / 10) * 10; $key = $start . "s";
-            $decades[$key] = $decades[$key] ?? array("key" => $key, "label" => $key, "start" => $start, "ceremonies" => array());
-            $decades[$key]["ceremonies"][] = $data;
-            $counts[$key] = ($counts[$key] ?? 0) + 1; $totals["ceremonies"]++; $totals["winners"] += count($data["winner_rows"]); $totals["nominees"] += count(array_filter($data["nominee_rows"], array("AAT_Read_API", "is_nomination")));
-        }
-        uasort($decades, function ($a, $b) { return $b["start"] <=> $a["start"]; });
-        return array("decades" => $decades, "decade_order" => array_keys($decades), "decade_counts" => $counts, "totals" => $totals, "review_map" => array());
-    }
-    public function get_category_title_highlights($category, $limit = 18) {
-        $out = array(); $seen = array();
-        foreach ($this->category_ceremonies($category) as $ceremony => $data) {
-            foreach (array_merge($data["winner_rows"], $data["nominee_rows"]) as $row) {
-                $film_id = (string) (array_values(array_filter(explode("|", $row["film_id"]), "strlen"))[0] ?? "");
-                if ($film_id === "" || isset($seen[$film_id])) { continue; }
-                $seen[$film_id] = true;
-                $out[] = array("film_id" => $film_id, "film" => $this->lookup_title_label($film_id), "winner" => $row["winner"], "ceremony" => $ceremony, "year" => $row["year"]);
-                if (count($out) >= max(0, (int) $limit)) { return $out; }
-            }
-        }
-        return $out;
-    }
 }');
 
 // ---- Render ------------------------------------------------------------------------
-$GLOBALS['cache'] = array('aat_category_slug_map_v1' => $ledger['slug_map']);
+$GLOBALS['cache'] = array('aat_category_slug_map_v1' => array_combine(array_map('sanitize_title', array_keys($ledger['category_classes'])), array_keys($ledger['category_classes'])));
 foreach ($ledger['entities'] as $key => $rows) {
     list($kind, $id) = explode(':', $key);
     $GLOBALS['cache']['aat_entity_rows_v2_' . md5($kind . ':' . $id)] = $rows;
 }
 if ($route === 'stylesheets') {
     $kind = $variant;
-    if (!in_array($kind, array('hub', 'entity', 'landing', 'table'), true)) { fwrite(STDERR, "stylesheets takes hub, entity, landing or table\n"); exit(2); }
-    $sheets = Academy_Awards_Table::get_instance()->route_stylesheets($kind === 'hub', $kind === 'entity', $kind === 'table');
+    if (!in_array($kind, array('entity', 'landing', 'table'), true)) { fwrite(STDERR, "stylesheets takes entity, landing or table\n"); exit(2); }
+    $sheets = Academy_Awards_Table::get_instance()->route_stylesheets($kind === 'entity', $kind === 'table');
     echo json_encode(array_values($sheets));
     exit(0);
 }
 $_GET = array();
 switch ($route) {
-    case 'categories':
-        $GLOBALS['query'] = array('aat_hub' => $route, 'aat_hub_id' => '');
-        $template = 'hub-page.php';
-        break;
-    case 'category':
-        $GLOBALS['query'] = array('aat_hub' => 'category', 'aat_hub_id' => $variant === 'generic' ? 'sound' : 'best-picture');
-        if ($full) { $_GET['history'] = 'full'; }
-        $template = 'hub-page.php';
-        break;
     case 'title':
         $GLOBALS['query'] = array('aat_entity' => 'title', 'aat_entity_id' => array('noposter' => 'tt0001001', 'nominee' => 'tt0001001', 'unofficial' => 'tt0007001')[$variant] ?? 'tt0098000');
         if ($variant === 'nominee') {
@@ -784,7 +681,7 @@ switch ($route) {
         $template = 'table-display.php';
         break;
     default:
-        fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <categories|category|title|name|company> [variant] [full]\n");
+        fwrite(STDERR, "Usage: php tests/fixtures/ledger-routes.php <title|name|company|table> [variant]\n");
         exit(2);
 }
 require $root . '/includes/class-aat-read-api.php';
@@ -795,4 +692,4 @@ $before = $GLOBALS['cache'];
 function ledger_render($template) { $atts = $GLOBALS['table_atts'] ?? array(); include $template; }
 ledger_render($root . '/templates/' . $template);
 if ($before !== $GLOBALS['cache']) { throw new RuntimeException('Rendering changed the warm cache'); }
-if (empty($GLOBALS['rendered_sections']) && in_array($route, array('category', 'title', 'name', 'company'), true)) { throw new RuntimeException('The route section composer did not run'); }
+if (empty($GLOBALS['rendered_sections']) && in_array($route, array('title', 'name', 'company'), true)) { throw new RuntimeException('The route section composer did not run'); }
