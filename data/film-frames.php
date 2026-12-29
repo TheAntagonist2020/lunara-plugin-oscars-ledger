@@ -4,7 +4,9 @@
  *
  * Most films have their frame in data/film-stills.php, and a film with a row there needs none here.
  * Some films have a row in both lists: their Oscars page shows the frame of film-stills.php for one
- * of their races, so the film needs a second frame, and this list has it.
+ * of their races, so the film needs a second frame, and this list has it. The Explorer shows 1
+ * picture of a film, so it takes the one of film-stills.php (AAT_Film_Stills::boldest()). The word
+ * "first" at the end of a row: this frame is the one for the Explorer, too.
  * TMDB calls many pictures a still that are not in the film: the art of a poster, a portrait, a
  * photo that somebody took on the set. For each other film of the ledger with such a still, or with
  * a small one, this list has a frame of the film in its place: IMDb ID => "/path width height". It
@@ -659,7 +661,7 @@ return array(
     'tt0181530' => '', // East-West (1999)
     'tt0239528' => '', // King Gimp (1999)
     'tt0207639' => '/dfXRNcEF9yq5EA8H34cBFOxqx3g.jpg 1280 720', // The Old Man and the Sea (1999)
-    'tt0134119' => '/83RVLNtR4sqFAzLkwix9ihWBD5O.jpg 1920 1080', // The Talented Mr. Ripley (1999)
+    'tt0134119' => '/83RVLNtR4sqFAzLkwix9ihWBD5O.jpg 1920 1080 first', // The Talented Mr. Ripley (1999): the other one, from the opera, looks like a dead man in blood when it is small
     'tt0247196' => '', // Before Night Falls (2000)
     'tt0190332' => '/sQyENWvsNHDxyiUUWaAAs0nXejx.jpg 1920 1080', // Crouching Tiger, Hidden Dragon (2000)
     'tt0234288' => '', // Divided We Fall (2000)

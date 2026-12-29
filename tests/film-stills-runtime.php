@@ -112,7 +112,7 @@ same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), A
 same(AAT_Film_Stills::of('nm0000005'), $file('tt0000008', 603), 'A person stands beside the next film of theirs');
 same(AAT_Film_Stills::of('nm0000006'), $by_eye, 'A frame of an older film comes before a photo of the set');
 same(AAT_Film_Stills::of('nm0000007'), AAT_Film_Stills::of(key($photos)), 'But not before the film that won for them');
-foreach (array('( photo)?' => array_filter($chosen), '' => array_filter($frames)) as $mark => $list) {
+foreach (array('( photo)?' => array_filter($chosen), '( first)?' => array_filter($frames)) as $mark => $list) {
     foreach ($list as $film => $choice) {
         $sizes = preg_match('~^tt\d{7,9}$~', $film) && preg_match('~^/\w+\.jpg (\d+) (\d+)' . $mark . '$~', $choice, $size) ? array_map('intval', array_slice($size, 1, 2)) : array(0, 0);
         if ($sizes[0] < 1280 || $sizes[0] < 1.6 * $sizes[1] || $sizes[0] > 2.4 * $sizes[1]) {
@@ -128,6 +128,17 @@ same(AAT_Film_Stills::frame('tt0000007'), $file('tt0000007', 602), 'A film that 
 foreach (array_slice(array_diff_key($photos, $frames), 0, 1) as $film => $choice) {
     same(AAT_Film_Stills::frame($film), array(), 'A photo of the set is no frame either, also when this list does not name the film');
 }
+
+/* ---- The strongest frame, for the Explorer ------------------------------------ */
+
+$of_races = array_map(function ($races) { return preg_replace('/ .*/', '', $races); }, require $root . '/data/film-scenes.php');
+$twice = array_filter($frames, function ($frame, $film) use ($chosen, $of_races) { return $frame !== '' && in_array(strtok($chosen[$film] ?? '', ' '), $of_races[$film] ?? array(), true); }, ARRAY_FILTER_USE_BOTH);
+$first = array_filter($twice, function ($frame) { return substr($frame, -6) === ' first'; });
+$url = function ($still) { return 'https://image.tmdb.org/t/p/original' . strtok($still, ' '); };
+$film = key(array_diff_key($twice, $first));
+same(array(AAT_Film_Stills::boldest($film)['url'], AAT_Film_Stills::frame($film)['url']), array($url($chosen[$film]), $url($frames[$film])), 'The page of the film has the strongest frame at a race, so the film has a second one there. The Explorer shows the strongest');
+same(array(AAT_Film_Stills::boldest(key($first))['url'], count($first)), array($url(current($first)), 1), 'The word "first": this frame comes first in the Explorer, too');
+same(array(AAT_Film_Stills::boldest($bare), AAT_Film_Stills::boldest(key($photos))), array(array(), array()), 'No frame, no scene');
 
 /* ---- The scenes of the races ------------------------------------------------- */
 
