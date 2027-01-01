@@ -16116,8 +16116,11 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
                 }
                 $role_info = $relational_map[$meta_key];
                 $reason = function_exists('get_post_meta') ? trim((string) get_post_meta($review_id, $role_info['note'], true)) : '';
-                // 2.24.1: a note begins with the film and its IMDb number. The page is about this film already.
-                $reason = $this->parse_legacy_debrief_reason($reason) ?: $reason;
+                // 2.24.1: a note can begin with the film and its IMDb number. The page is about this film already.
+                // A reason that only mentions another film with its year stays complete.
+                if (preg_match('/\btt\d{6,10}\b/i', $reason)) {
+                    $reason = $this->parse_legacy_debrief_reason($reason) ?: $reason;
+                }
                 $by_review[$review_id] = array(
                     'review_id'  => $review_id,
                     'role'       => $role_info['role'],

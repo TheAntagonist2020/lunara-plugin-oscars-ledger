@@ -308,6 +308,11 @@ foreach (array('Titanic (1997) tt0120338 Swaps a chamber for an ocean.', 'Titani
     $read = array_column($aat->get_debrief_appearances_for_title_id('tt0120338', 6), 'reason', 'review_id');
     $assert(($read[102] ?? '') === 'Swaps a chamber for an ocean.', 'The reason must not repeat the film and its number. Got: ' . ($read[102] ?? ''));
 }
+// A reason that mentions another film with its year is no pairing: it stays complete.
+$GLOBALS['meta_store'][102]['counter_program_note'] = 'Cameron came back to the sea after The Abyss (1989) and made it colder.';
+unset($GLOBALS['transients']['aat_debrief_refs_v1_tt0120338']);
+$read = array_column($aat->get_debrief_appearances_for_title_id('tt0120338', 6), 'reason', 'review_id');
+$assert(($read[102] ?? '') === 'Cameron came back to the sea after The Abyss (1989) and made it colder.', 'A film that the reason mentions must not cut the reason. Got: ' . ($read[102] ?? ''));
 
 $ten_apps = $aat->get_debrief_appearances_for_title_id('tt1234567890', 6);
 $assert(count($ten_apps) === 1 && $ten_apps[0]['review_id'] === 107 && $ten_apps[0]['role_label'] === 'Career Context', '10-digit IMDb title must resolve Debrief appearances.');
