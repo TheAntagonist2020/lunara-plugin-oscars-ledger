@@ -301,6 +301,14 @@ $assert(($by_id[103]['role_label'] ?? '') === 'Career Context' && strpos($by_id[
 $assert(isset($GLOBALS['transients']['aat_debrief_refs_v1_tt0120338']), 'Debrief appearances must cache in versioned transient aat_debrief_refs_v1_{tt}.');
 $assert(count($aat->get_debrief_appearances_for_title_id('tt0120338', 2)) === 2, 'Cached transient pool must slice cleanly to requested $limit.');
 
+// 2.24.1: a note of the editor begins with the film and its number. Neither stands in the reason, with or without a period.
+foreach (array('Titanic (1997) tt0120338 Swaps a chamber for an ocean.', 'Titanic (1997) tt0120338. Swaps a chamber for an ocean.', 'Swaps a chamber for an ocean.') as $note) {
+    $GLOBALS['meta_store'][102]['counter_program_note'] = $note;
+    unset($GLOBALS['transients']['aat_debrief_refs_v1_tt0120338']);
+    $read = array_column($aat->get_debrief_appearances_for_title_id('tt0120338', 6), 'reason', 'review_id');
+    $assert(($read[102] ?? '') === 'Swaps a chamber for an ocean.', 'The reason must not repeat the film and its number. Got: ' . ($read[102] ?? ''));
+}
+
 $ten_apps = $aat->get_debrief_appearances_for_title_id('tt1234567890', 6);
 $assert(count($ten_apps) === 1 && $ten_apps[0]['review_id'] === 107 && $ten_apps[0]['role_label'] === 'Career Context', '10-digit IMDb title must resolve Debrief appearances.');
 
