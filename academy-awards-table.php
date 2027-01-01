@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.24.0
+ * Version: 2.24.1
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.24.0');
+define('AAT_VERSION', '2.24.1');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -16116,6 +16116,11 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
                 }
                 $role_info = $relational_map[$meta_key];
                 $reason = function_exists('get_post_meta') ? trim((string) get_post_meta($review_id, $role_info['note'], true)) : '';
+                // 2.24.1: a note can begin with the film and its IMDb number. The page is about this film already.
+                // A reason that only mentions another film with its year stays complete.
+                if (preg_match('/\btt\d{6,10}\b/i', $reason)) {
+                    $reason = $this->parse_legacy_debrief_reason($reason) ?: $reason;
+                }
                 $by_review[$review_id] = array(
                     'review_id'  => $review_id,
                     'role'       => $role_info['role'],
@@ -16249,7 +16254,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $text = (string) preg_replace('#https?://(?:www\.)?imdb\.com/title/tt\d{6,10}/?#i', '', $text);
         $text = (string) preg_replace('/\[?\b(?:imdb\s*:\s*)?tt\d{6,10}\b\]?/i', '', $text);
         $text = (string) preg_replace('/^[^()]{1,140}\(\s*(?:19|20)\d{2}\s*\)\s*/u', '', $text);
-        $text = trim((string) preg_replace('/^[\s\-–—:|]+/u', '', $text));
+        $text = trim((string) preg_replace('/^[\s\-–—:|.,;]+/u', '', $text));
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
         return $text;
     }
