@@ -142,6 +142,25 @@
     }
 
     /**
+     * Calls `done` when the first look of the page is complete, or the visitor goes on, and this part is one screen
+     * away. On a slow line Chrome loads the pictures 4 screens ahead, and Safari only those in view.
+     *
+     * @return function that stops the wait.
+     */
+    function later(root, done) {
+        if (!window.IntersectionObserver) { done(); return function () {}; }
+        const watch = new IntersectionObserver(function (entries) {
+            if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+            watch.disconnect();
+            done();
+        }, { rootMargin: '100% 0px' });
+        const off = new AbortController(), start = function () { if (!off.signal.aborted) watch.observe(root); };
+        complete(start);
+        window.addEventListener('scroll', start, { signal: off.signal, once: true, passive: true });
+        return function () { off.abort(); watch.disconnect(); };
+    }
+
+    /**
      * A picture of this site, ready for a canvas. The browser reads it beside the page: with an <img> the page
      * stands still at the first drawing, on a phone for 0.2 seconds.
      */
@@ -615,7 +634,7 @@
     /* ---- Addresses of pictures ---------------------------------------- */
 
     const CROPS = [200, 400, 600, 780];
-    const SCENES = [300, 780, 1280];
+    const SCENES = [300, 500, 780, 1280];
     const WIDE_SCENES = [1920, 2560];
 
     /** The pictures that a page of the record names in its data (AAT_Record_Page::addresses()), each at least `need` pixels wide where the original allows it. */
@@ -786,25 +805,14 @@
     window.LunaraLedgerAtlas = {
         bring: bring, first: first,
         decode: decode, decodeGrid: decodeGrid, load: load, face: face, plate: plate, combobox: combobox, register: register, families: FAMILIES, copy: copy,
-        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, addresses: addresses, enlarge: enlarge, memory: memory, complete: complete, decoded: decoded
+        el: el, clear: clear, fold: fold, ordinal: ordinal, plural: plural, list: list, reducedMotion: reducedMotion, hideKeyboard: hideKeyboard, touched: touched, addresses: addresses, enlarge: enlarge, memory: memory, complete: complete, later: later, decoded: decoded
     };
 
-    /**
-     * A part further down on a page. Its pictures wait until the first look is complete, or the visitor goes on, and
-     * the part is one screen away (.llv-later in ledger-live.css). On a slow line Chrome loads 4 screens ahead, and
-     * Safari only what is in view.
-     */
+    /** A part further down on a page. Its pictures wait for later() (.llv-later in ledger-live.css). */
     register('ledger-later', '.llv-later', function (root) {
-        if (!window.IntersectionObserver) return null;
-        const watch = new IntersectionObserver(function (entries) {
-            if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
-            watch.disconnect();
+        return later(root, function () {
             root.querySelectorAll('img').forEach(function (img) { img.loading = 'eager'; });
             root.classList.add('is-near');
-        }, { rootMargin: '100% 0px' });
-        const off = new AbortController(), start = function () { if (!off.signal.aborted) watch.observe(root); };
-        complete(start);
-        window.addEventListener('scroll', start, { signal: off.signal, once: true, passive: true });
-        return function () { off.abort(); watch.disconnect(); };
+        });
     });
 })();

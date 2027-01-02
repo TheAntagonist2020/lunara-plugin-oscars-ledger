@@ -1,0 +1,1486 @@
+/*
+ * The page of one film, person or company: a large scene, the strip with one slice for each
+ * nomination, and the nominees of that race. It stands on ledger-live.css, which holds the
+ * colours, the type and the buttons.
+ *
+ * The script (ledger-entity.js) turns from one nomination to the next. It moves the scenes with
+ * transform, clip-path and opacity, and lets the light of the scene fall into the page. Every
+ * size comes from this sheet.
+ */
+
+/* The theme leaves room for a title. Here the scene begins below the header. */
+.llv-page.llv-entity {
+    --edge: max(var(--llv-gutter), env(safe-area-inset-left, 0px));
+    position: relative;
+    isolation: isolate;
+    margin-top: calc(-1 * clamp(16px, 4vw, 54px));
+    background: var(--llv-deep);
+    overflow: clip;
+}
+
+/* The stage. On a computer the scene fills the right side, and the words stand on the left of it. */
+
+.llv.llv-show {
+    --header: 67px;                               /* The header of the site. */
+    --strip: clamp(84px, min(8vw, 14vh), 168px);  /* One slice is so high. */
+    --under: 68px;                                /* The bar and the words below a slice. */
+    --screen: clamp(420px, calc(100vh - var(--header) - var(--strip) - var(--under)), 1100px);
+    --words: 37%;                                 /* The words are so wide. Behind their end the scene comes out of the dark. */
+    display: grid;
+    position: relative;
+    isolation: isolate;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, var(--words)) minmax(0, 1fr);
+    max-width: none;
+    padding: 0;
+}
+
+@supports (height: 1svh) {
+    .llv.llv-show {
+        --screen: clamp(420px, calc(100svh - var(--header) - var(--strip) - var(--under)), 1100px);
+    }
+}
+
+/* One nomination has no strip. The nominees of its race take that place on the first screen. */
+.llv.llv-show.is-single {
+    --under: 128px;
+    --strip: clamp(120px, 11vw, 210px);
+}
+
+/* The scene once more, 32 pixels wide. Its colours fall into the page and end before the next screens. */
+.llv-show__light {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 2400px;
+    pointer-events: none;
+}
+
+.llv-entity::after {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 100%;
+    max-height: 2400px;
+    background: linear-gradient(transparent 40%, var(--llv-deep) 96%);
+    content: "";
+    pointer-events: none;
+}
+
+.llv-show__screen {
+    position: relative;
+    z-index: 0;
+    grid-area: 1 / 1 / 3 / -1;
+    min-height: var(--screen); /* It grows with the words beside it on a low screen. */
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom; /* A finger that goes sideways turns to the next nomination. */
+}
+
+.llv-show__scene,
+.llv-show__screen > .llv-show__still {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 74%;
+    height: 100%;
+}
+
+.llv-show__scene {
+    overflow: hidden;
+    transition: background-color 0.4s;
+}
+
+.llv-show__screen {
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--words) - 11%), rgba(0, 0, 0, 0.22) calc(var(--words) - 3%), rgba(0, 0, 0, 0.62) calc(var(--words) + 5%), #000 calc(var(--words) + 15%));
+    mask-image: linear-gradient(90deg, transparent calc(var(--words) - 11%), rgba(0, 0, 0, 0.22) calc(var(--words) - 3%), rgba(0, 0, 0, 0.62) calc(var(--words) + 5%), #000 calc(var(--words) + 15%));
+}
+
+/* The words need a dark ground, also beside a snowfield. */
+.llv.llv-show::before {
+    z-index: 1;
+    grid-area: 1 / 1 / 3 / -1;
+    background: linear-gradient(90deg, rgba(5, 11, 18, 0.66), rgba(5, 11, 18, 0.56) calc(var(--words) - 4%), rgba(5, 11, 18, 0.22) calc(var(--words) + 5%), transparent calc(var(--words) + 15%));
+    content: "";
+    pointer-events: none;
+}
+
+.llv .llv-show__still {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%; /* A low screen cuts the height. Measured with 2,848 faces: here it cuts the fewest. */
+}
+
+/* A little larger than its screen: many frames of a film have a thin edge that is black or light. */
+.llv-show__scene .llv-show__still {
+    position: absolute;
+    top: -2.2%;
+    left: -2.2%;
+    width: 104.4%;
+    height: 104.4%;
+}
+
+.llv .llv-show__screen > .llv-show__still { /* The same place, before the script puts it into a scene. */
+    top: -2.2%;
+    right: -1.63%;
+    width: 77.26%;
+    height: 104.4%;
+}
+
+/* The main thing of some scenes stands far on the left, where the words are. Such a scene moves to the right until this thing stands beside them, and its own edge is soft. */
+.llv-show__screen > .is-aside {
+    --aside: max(0%, var(--words) - 16% - var(--main) * 0.74%);
+    right: calc(var(--aside) * -1);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(12%, 5% + var(--main) * 0.5%));
+    mask-image: linear-gradient(90deg, transparent, #000 min(12%, 5% + var(--main) * 0.5%));
+}
+
+.llv .llv-show__screen > .llv-show__still.is-aside {
+    right: calc(-1.63% - var(--aside));
+}
+
+.llv-show__scene.is-aside .llv-show__still {
+    transform-origin: calc(var(--main) * 1%) 50%; /* It comes nearer, and this thing stays where it is. */
+}
+
+/* The next scene, while a finger pulls it in. */
+.llv-show__scene.is-beside {
+    z-index: 1;
+    background: var(--llv-deep);
+}
+
+/* The scene never stands quite still. */
+.llv-show__scene.is-live .llv-show__still {
+    animation: llv-drift 14s cubic-bezier(0.2, 0.5, 0.4, 1) both;
+}
+
+@keyframes llv-drift {
+    from {
+        transform: scale(1);
+    }
+
+    to {
+        transform: scale(1.07);
+    }
+}
+
+/* A film with one still: the camera goes to another part of it for each nomination. */
+.llv-show__scene.is-camera .llv-show__still {
+    transition: transform 1.7s cubic-bezier(0.45, 0, 0.15, 1);
+    animation: none;
+}
+
+.llv-show__scene.is-camera.is-quick .llv-show__still {
+    transition-duration: 0.35s;
+}
+
+/* A film without a scene shows its poster whole. */
+.llv .llv-show__still.is-upright {
+    top: 0;
+    right: auto;
+    left: 52%;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+.llv .llv-show__scene .llv-show__still.is-upright {
+    left: 35.14%; /* The same place: a scene begins at 26% of the screen. */
+    animation: none;
+}
+
+.has-poster .llv-show__screen {
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+/* No picture of this film exists: the words stand alone, and the race below has the pictures. */
+.llv.llv-show.is-bare {
+    --screen: 0px;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* The name */
+
+.llv-show__head {
+    display: flex;
+    position: relative;
+    z-index: 2;
+    grid-area: 1 / 1 / 2 / 2;
+    align-items: flex-end;
+    gap: clamp(16px, 1.7vw, 30px);
+    padding: 16px 0 0 var(--edge);
+    pointer-events: none;
+}
+
+.llv-show__head a {
+    pointer-events: auto;
+}
+
+.llv-show__face {
+    flex: none;
+    width: clamp(68px, min(11vw, 17vh), 190px);
+    aspect-ratio: 2 / 3;
+    margin-top: 14px;
+    overflow: hidden;
+}
+
+.llv .llv-show__face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.llv-entity .llv-trail {
+    display: flex;
+    white-space: nowrap;
+}
+
+.llv-entity .llv-trail a {
+    color: var(--llv-gold-light);
+}
+
+.llv .llv-show__head .llv-title {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(1.9rem, min(1.2rem + 3.3vw, 9.4vh), 5.4rem);
+    line-height: 1.02;
+    text-align: left;
+}
+
+.llv .llv-show__head .llv-title.is-long {
+    font-size: clamp(1.9rem, 1.1rem + 2.1vw, 3.7rem);
+    line-height: 1.08;
+}
+
+.llv .llv-show__head .llv-title.is-endless {
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.5rem);
+}
+
+.llv .llv-show__tally {
+    margin: 12px 0 0;
+    color: var(--llv-muted);
+    font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.4rem);
+    line-height: 1.35;
+}
+
+.llv-show__tally b {
+    color: var(--llv-gold-light);
+    font-weight: 400;
+}
+
+.llv-show__years {
+    display: block;
+}
+
+/* One nomination */
+
+.llv-nom {
+    display: contents;
+}
+
+.llv-nom__words {
+    position: relative;
+    z-index: 2;
+    grid-area: 2 / 1 / 3 / 2;
+    align-self: end;
+    padding: clamp(4px, 2.2vh, 20px) 0 clamp(10px, min(2vw, 3vh), 34px) var(--edge);
+}
+
+.llv .llv-nom__result {
+    margin: 0 0 4px;
+    color: var(--llv-muted);
+    font-size: clamp(1rem, 0.94rem + 0.25vw, 1.25rem);
+    line-height: 1.35;
+}
+
+.llv .llv-nom__result.is-won {
+    color: var(--llv-gold-light);
+}
+
+.llv .llv-nom__title {
+    margin: 0;
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.5rem, min(1.15rem + 1.6vw, 5.4vh), 3.1rem);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.1;
+    text-align: left;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.llv .llv-nom__title.is-long {
+    font-size: clamp(1.4rem, 1.1rem + 0.9vw, 2.1rem);
+    line-height: 1.16;
+}
+
+.llv .llv-nom__title a {
+    font-family: inherit; /* The Theme gives each link the font of the text. */
+    text-decoration: none;
+}
+
+/* A race that was lost stands in white, and a win in gold. */
+.llv-nom__plain {
+    color: var(--llv-ink);
+}
+
+.llv-nom__words p {
+    margin: 6px 0 0;
+    line-height: 1.38;
+}
+
+.llv .llv-nom__who,
+.llv .llv-nom__song {
+    color: var(--llv-gold-light);
+    font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.4rem);
+}
+
+.llv-nom__words p a {
+    color: var(--llv-gold-light);
+    text-decoration: none;
+}
+
+.llv-nom__as,
+.llv .llv-nom__with,
+.llv .llv-nom__fact {
+    color: var(--llv-muted);
+    font-size: clamp(1rem, 0.94rem + 0.25vw, 1.2rem);
+}
+
+.llv .llv-nom__note {
+    max-width: 70ch;
+    color: var(--llv-muted);
+    font-size: 0.9375rem;
+}
+
+@media (hover: hover) {
+    .llv-nom__words a:hover,
+    .llv-entity .llv-trail a:hover {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.18em;
+    }
+}
+
+.llv-nom__faces {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.llv-nom__faces li {
+    flex: none;
+    width: clamp(62px, 5.4vw, 104px);
+}
+
+.llv-nom__faces a,
+.llv .llv-nom__faces img {
+    display: block;
+    width: 100%;
+}
+
+/* A picture gets its address when its nomination has its turn. Until then a browser draws an empty frame for it. */
+.llv-entity img:not([src]) {
+    visibility: hidden;
+}
+
+.llv .llv-nom__faces img {
+    height: auto;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+/* The strip */
+
+.llv-show__way {
+    position: relative;
+    z-index: 3;
+    grid-area: 3 / 1 / 4 / -1;
+    min-width: 0;
+}
+
+.llv-reel {
+    display: flex;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    cursor: ew-resize;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.llv-reel__item {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 0.42s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.llv-reel__link {
+    display: block;
+    color: var(--llv-muted);
+    text-decoration: none;
+    -webkit-user-drag: none;
+}
+
+.llv-reel__slice {
+    display: block;
+    position: relative;
+    height: var(--strip);
+    overflow: hidden;
+    background: rgba(19, 36, 56, 0.55);
+}
+
+.llv .llv-reel__slice img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--at, 50%) 28%;
+    pointer-events: none;
+}
+
+/* A slice has the color of its scene from the start. The picture comes when the large scene is there (ledger-entity.js). */
+.llv-reel__slice::before {
+    position: absolute;
+    inset: 0;
+    background: var(--color, transparent);
+    content: "";
+}
+
+@media (scripting: enabled) {
+    .llv.llv-show:not(.is-lit) .llv-reel__slice img {
+        display: none;
+    }
+}
+
+/* What did not win is grey and darker. */
+.llv-reel__item.is-lost .llv-reel__slice img,
+.llv-reel__item.is-lost .llv-reel__slice::before {
+    filter: grayscale(1) brightness(0.6);
+}
+
+.llv-reel__item .llv-reel__link[aria-current] .llv-reel__slice img,
+.llv-reel__item .llv-reel__link[aria-current] .llv-reel__slice::before {
+    filter: none;
+}
+
+.llv-reel__link[aria-current] .llv-reel__slice::after {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 2px var(--llv-ink);
+    content: "";
+}
+
+.llv-reel__bar {
+    display: block;
+    height: 6px;
+    margin-top: 3px;
+    transform-origin: 0 50%;
+}
+
+.is-won > .llv-reel__link .llv-reel__bar {
+    background: var(--llv-gold);
+}
+
+/* While the page turns by itself, the slice shows how long its scene stays. */
+.is-playing .llv-reel__link[aria-current] .llv-reel__bar::after {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--llv-ink);
+    transform-origin: 0 50%;
+    animation: llv-stay var(--stay, 5200ms) linear both;
+    content: "";
+}
+
+@keyframes llv-stay {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+.llv-reel__label {
+    display: block;
+    padding: 9px 3px 0;
+    color: var(--llv-muted);
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.is-won > .llv-reel__link .llv-reel__label {
+    color: var(--llv-gold-light);
+}
+
+.llv-reel__link[aria-current] .llv-reel__label {
+    color: var(--llv-ink);
+}
+
+.llv-reel__link:focus-visible {
+    z-index: 2;
+    outline-offset: -2px;
+}
+
+/* Few slices keep the form of their pictures. */
+.llv-reel.is-few {
+    padding-left: var(--edge);
+}
+
+.is-few .llv-reel__item {
+    max-width: calc(var(--strip) * 1.78);
+}
+
+.is-few .llv-reel__item.is-face {
+    max-width: calc(var(--strip) * 1.04);
+}
+
+/* A film with one still: where no face stands, the slice shows the part of it that the camera goes to. */
+.is-parts .llv-reel__item:nth-child(3n + 2) .llv-reel__slice img:not(.is-upright) {
+    transform-origin: 76% 30%;
+    transform: scale(1.5);
+}
+
+.is-parts .llv-reel__item:nth-child(3n) .llv-reel__slice img:not(.is-upright) {
+    transform-origin: 24% 40%;
+    transform: scale(1.35);
+}
+
+.llv-reel.is-many {
+    gap: 0;
+}
+
+.llv-reel.is-many .llv-reel__label {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    padding-left: 0;
+    white-space: nowrap;
+}
+
+.llv-reel.is-many .llv-reel__bar {
+    margin-right: 1px;
+}
+
+.llv-reel.is-many {
+    padding-bottom: 28px;
+}
+
+/* The buttons stand on the lower edge of the scene. */
+.llv-show__player {
+    display: flex;
+    position: absolute;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(100% + 10px);
+    gap: 2px;
+}
+
+.llv .llv-show__player button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(5, 11, 18, 0.55);
+    box-shadow: none;
+    color: var(--llv-ink);
+    cursor: pointer;
+    place-items: center;
+}
+
+.llv-show__player svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+.llv-show__play .is-play,
+.llv-show__play.is-paused .is-pause {
+    display: none;
+}
+
+.llv-show__play.is-paused .is-play {
+    display: inline;
+    fill: currentColor;
+}
+
+@media (hover: hover) {
+    .llv .llv-show__player button:hover {
+        background: rgba(5, 11, 18, 0.85);
+        color: var(--llv-gold-light);
+    }
+}
+
+/* The words of all nominations share one place, so the place is as high as the longest of them and the strip stands still. */
+.llv-show .llv-nom[hidden]:not(.is-tall) {
+    display: contents !important;
+}
+
+.llv-nom[hidden] .llv-nom__words {
+    visibility: hidden;
+}
+
+.llv-nom[hidden] .llv-nom__race {
+    display: none;
+}
+
+/* What the Academy wrote at length about this nomination. */
+.llv .llv-nom__remark {
+    max-width: calc(72ch + 2 * var(--edge));
+    margin: clamp(16px, 1.6vw, 26px) 0 0;
+    padding: 0 var(--edge);
+    color: var(--llv-muted);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.llv .llv-nom__remark:first-child {
+    margin-top: 0;
+}
+
+.llv-nom__remark summary {
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.llv-nom__remark summary::-webkit-details-marker {
+    display: none;
+}
+
+.llv-nom__remark b {
+    color: var(--llv-gold-light);
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.llv-nom__remark[open] b {
+    display: none;
+}
+
+.llv .llv-nom__remark p {
+    margin: 8px 0 0;
+}
+
+/* The race */
+
+.llv-nom__race {
+    position: relative;
+    z-index: 1;
+    grid-area: 4 / 1 / 5 / -1;
+    min-width: 0;
+    padding: clamp(22px, 2.6vw, 44px) 0 clamp(28px, 3vw, 52px);
+}
+
+.is-single .llv-nom__race {
+    padding-top: clamp(16px, 1.5vw, 26px);
+}
+
+.llv .llv-band__heading {
+    margin: 0;
+    padding: 0 var(--edge);
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.25rem, 1.05rem + 0.8vw, 2rem);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1.2;
+    text-align: left;
+    text-transform: none;
+}
+
+.llv-band {
+    --tall: clamp(136px, 18vw, 380px);
+    display: flex;
+    gap: 2px;
+    margin: 14px 0 0;
+    padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); /* A phone on its side has its camera there. */
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.llv-band::-webkit-scrollbar {
+    display: none;
+}
+
+.llv-band.is-few {
+    --tall: clamp(176px, 24vw, 460px);
+}
+
+.llv-band__item {
+    position: relative;
+    flex: 1 0 clamp(78px, 12vw, 190px);
+    min-width: min-content; /* No name is ever divided: the column is as wide as its longest word. */
+    max-width: calc(var(--tall) * 1.9);
+}
+
+/* 5 nominees fit a phone, so they share its width. */
+.llv-nom__race .llv-band:not(.is-many) .llv-band__item {
+    flex-shrink: 1;
+}
+
+.llv-band__item.is-upright {
+    max-width: calc(var(--tall) * 1.15);
+}
+
+.llv-band__link {
+    display: block;
+    height: 100%;
+    color: var(--llv-muted);
+    text-decoration: none;
+}
+
+.llv-band__picture {
+    display: block;
+    position: relative;
+    height: var(--tall);
+    overflow: hidden;
+    background: rgba(19, 36, 56, 0.55);
+}
+
+.llv .llv-band__picture img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--at, 50%) 28%;
+}
+
+.llv .llv-band__picture img.is-upright {
+    object-position: 50% 22%;
+}
+
+.llv-band__item:not(.is-won, .is-me) .llv-band__picture img {
+    filter: grayscale(1) brightness(0.7);
+}
+
+/* Before the night nobody has lost. */
+.llv-nom__race.is-due .llv-band__item .llv-band__picture img {
+    filter: none;
+}
+
+.llv-band__bar {
+    display: block;
+    height: 6px;
+    margin-top: 3px;
+    transform-origin: 0 50%;
+}
+
+.is-won > .llv-band__link .llv-band__bar {
+    background: var(--llv-gold);
+}
+
+.llv-band__name,
+.llv-band__more {
+    display: -webkit-box;
+    padding: 0 8px 0 6px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: clamp(0.8125rem, 0.76rem + 0.28vw, 1.0625rem);
+    line-height: 1.28;
+}
+
+.llv-band__name {
+    margin-top: 9px;
+    color: var(--llv-ink);
+}
+
+.llv-band__more {
+    width: 0; /* This line takes the width that the name gives it. */
+    min-width: 100%;
+    color: var(--llv-muted);
+    overflow-wrap: break-word;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    -webkit-hyphenate-limit-before: 5;
+    -webkit-hyphenate-limit-after: 4;
+    hyphenate-limit-chars: 10 5 4;
+}
+
+.llv-band__item:first-child .llv-band__name,
+.llv-band__item:first-child .llv-band__more {
+    padding-left: 10px;
+}
+
+.is-won > .llv-band__link .llv-band__name {
+    color: var(--llv-gold-light);
+}
+
+@media (hover: hover) {
+    a.llv-band__link:hover .llv-band__name {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.18em;
+    }
+
+    .llv-band__item:hover .llv-band__picture img {
+        filter: none;
+    }
+}
+
+/* Under the mouse a face opens and shows the scene of its film. */
+.llv-nom__race .llv-band__item {
+    transition: flex-grow 0.5s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.llv-nom__race .llv-band__item.is-open {
+    flex-grow: 3;
+    max-width: calc(var(--tall) * 1.9);
+}
+
+.llv .llv-band__picture img.llv-band__film {
+    object-position: var(--at, 50%) 28%;
+    opacity: 0.01;
+    transition: opacity 0.35s ease;
+}
+
+.llv .is-open .llv-band__picture img.llv-band__film.is-here {
+    opacity: 1;
+}
+
+.llv-band-also {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    margin: 14px 0 0;
+    padding: 0 var(--edge);
+    list-style: none;
+}
+
+.llv-band-also .llv-band__item {
+    flex: none;
+    max-width: 100%;
+}
+
+.llv-band-also .llv-band__link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.llv-band-also .llv-band__name,
+.llv-band-also .llv-band__more,
+.llv-band-also .llv-band__item:first-child .llv-band__name {
+    display: inline;
+    margin: 0;
+    padding: 0 8px 0 0;
+    font-size: 0.9375rem;
+}
+
+/* The phone: the scene over the full width, the strip below it, and then the words. ledger-entity.js knows the same line. */
+
+@media (max-width: 599px), (max-width: 860px) and (min-height: 461px) {
+    .llv.llv-show,
+    .llv.llv-show.is-single {
+        --header: 67px;
+        --strip: 62px;
+        --screen: min(61vw, 52vh);
+        grid-template-rows: auto auto auto auto auto;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .llv.llv-show.is-bare {
+        --screen: 0px;
+    }
+
+    .llv-show__head {
+        grid-area: 1 / 1 / 2 / 2;
+        gap: 16px;
+        padding: 4px var(--edge) 14px;
+    }
+
+    .llv-show__face {
+        width: 92px;
+        margin-top: 10px;
+    }
+
+    .llv-entity .llv-trail {
+        gap: 0 clamp(20px, 6.6vw, 26px);
+    }
+
+    .llv-entity .llv-trail a {
+        font-size: clamp(0.82rem, 4.1vw, 1rem); /* The night of a film fits beside it on the smallest phone. */
+    }
+
+    .llv .llv-show__head .llv-title {
+        font-size: clamp(2.2rem, 1.4rem + 4vw, 3.4rem);
+    }
+
+    .llv .llv-show__head .llv-title.is-long {
+        font-size: clamp(1.7rem, 1.2rem + 2.2vw, 2.4rem);
+    }
+
+    .llv .llv-show__head .llv-title.is-endless {
+        font-size: 1.45rem;
+        line-height: 1.16;
+    }
+
+    .llv .llv-show__tally {
+        margin-top: 8px;
+    }
+
+    .llv-show__screen {
+        grid-area: 2 / 1 / 3 / 2;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .llv.llv-show::before {
+        display: none;
+    }
+
+    .llv-show__scene {
+        width: 100%;
+    }
+
+    .llv .llv-show__screen > .llv-show__still,
+    .llv .llv-show__screen > .llv-show__still.is-aside {
+        right: -2.2%;
+        width: 104.4%;
+    }
+
+    .llv-show__screen > .is-aside { /* The words stand below the scene. */
+        right: 0;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .llv .llv-show__screen .llv-show__still.is-upright {
+        right: 0;
+        left: 0;
+        width: auto;
+        margin-inline: auto;
+    }
+
+    .llv-show__way {
+        grid-area: 3 / 1 / 4 / 2;
+        margin-top: 2px;
+    }
+
+    .llv-show__player {
+        right: 8px;
+        bottom: calc(100% + 8px);
+    }
+
+    .llv-show__turn {
+        display: none !important;
+    }
+
+    .llv-reel {
+        gap: 1px;
+    }
+
+    .llv-reel__bar {
+        height: 5px;
+        margin-top: 2px;
+    }
+
+    .llv-reel__label {
+        display: none;
+    }
+
+    .llv-reel.is-many {
+        padding-bottom: 0;
+    }
+
+    .llv-nom__words {
+        display: grid;
+        grid-area: 4 / 1 / 5 / 2;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-self: start;
+        align-content: start;
+        column-gap: 14px;
+        padding: 14px var(--edge) 0;
+    }
+
+    .llv-nom__words > * {
+        grid-column: 1;
+    }
+
+    .llv-nom__words .llv-nom__faces {
+        grid-row: 1 / 12;
+        grid-column: 2;
+        align-self: start;
+        margin: 4px 0 0;
+    }
+
+    .llv-nom__faces li {
+        width: clamp(52px, 16.4vw, 64px);
+    }
+
+    .llv-nom__faces li + li {
+        display: none;
+    }
+
+    .llv-nom__race {
+        grid-area: 5 / 1 / 6 / 2;
+        padding: 20px 0 30px;
+    }
+
+    .llv-band {
+        gap: 1px;
+        margin-top: 12px;
+    }
+
+    .llv-band__item {
+        flex-basis: 78px;
+    }
+
+    .llv-band.is-many .llv-band__item {
+        flex-basis: 21.5vw;
+    }
+
+    .llv-band__bar {
+        height: 5px;
+        margin-top: 2px;
+    }
+
+    .llv-band__name {
+        margin-top: 7px;
+        -webkit-line-clamp: 3; /* "The Girl with the Dragon Tattoo" */
+    }
+
+    .llv-band__name,
+    .llv-band__more {
+        padding: 0 0 0 4px;
+        letter-spacing: -0.02em;
+    }
+
+    .llv-band__item:first-child .llv-band__name,
+    .llv-band__item:first-child .llv-band__more {
+        padding-left: 6px;
+    }
+}
+
+/* A phone on its side: the scene and the strip fill the screen when the header is gone. */
+@media (min-width: 600px) and (max-height: 460px) {
+    .llv.llv-show,
+    .llv.llv-show.is-single {
+        --strip: 62px;
+        --under: 12px;
+        --screen: max(200px, calc(100vh - var(--strip) - var(--under)));
+        --words: 43%;
+    }
+
+    .llv-show__head {
+        padding-top: 2px;
+    }
+
+    .llv-entity .llv-trail a {
+        font-size: clamp(0.82rem, 0.2rem + 1.5vw, 1rem); /* The night of a film ends before a light scene begins. */
+    }
+
+    .llv-show__face {
+        width: 68px;
+        margin-top: 8px;
+    }
+
+    .llv .llv-show__head .llv-title {
+        font-size: 1.9rem;
+    }
+
+    .llv .llv-show__head .llv-title.is-long {
+        font-size: 1.6rem;
+    }
+
+    .llv .llv-show__head .llv-title.is-endless {
+        font-size: 1.25rem;
+        line-height: 1.16;
+    }
+
+    .llv .llv-show__tally {
+        margin-top: 4px;
+    }
+
+    .llv .llv-nom__title {
+        font-size: 1.5rem;
+    }
+
+    .llv-nom__words {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .llv-nom__words .llv-nom__faces,
+    .llv-reel__label {
+        display: none;
+    }
+}
+
+@media (min-width: 600px) and (max-width: 760px) and (max-height: 460px) {
+    .llv.llv-show,
+    .llv.llv-show.is-single {
+        --words: 46%;
+    }
+
+    .llv-entity .llv-trail {
+        gap: 0 20px;
+    }
+
+    .llv-show__face {
+        width: 56px;
+    }
+
+    .llv .llv-show__head .llv-title {
+        font-size: 1.6rem;
+    }
+
+    .llv .llv-show__head .llv-title.is-long:not(.is-endless) {
+        font-size: 1.45rem;
+    }
+
+    .llv .llv-nom__title {
+        font-size: 1.35rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .llv-show__scene.is-live .llv-show__still {
+        animation: none;
+    }
+
+    .llv-show__scene.is-camera .llv-show__still,
+    .llv-reel__item,
+    .llv-nom__race .llv-band__item {
+        transition: none;
+    }
+}
+
+/* Below the stage: bands of faces and scenes, all in one form. */
+
+.llv.llv-part {
+    max-width: none;
+    padding: clamp(20px, 2.4vw, 40px) 0 0;
+}
+
+.llv-part .llv-band__item {
+    flex-basis: clamp(104px, 12vw, 190px);
+}
+
+/* A review is a wide scene, and so is a film in a fact. */
+.is-stories .llv-band__item,
+.is-fact .llv-band__item:not(.is-upright) {
+    flex-basis: min(62vw, 420px);
+}
+
+/* A page without a film of its own shows the last 12 winners, as a wall: 12 fills each of its rows with 2, 3, 4 or 6 columns. */
+.llv.is-winners {
+    --columns: 2;
+    padding-bottom: clamp(20px, 2.4vw, 40px);
+}
+
+.llv.is-winners.is-faces {
+    --columns: 3;
+}
+
+.is-winners .llv-band {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 14px 2px;
+}
+
+.is-winners .llv-band__item {
+    min-width: 0;
+    max-width: none;
+}
+
+.is-winners .llv-band__picture {
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
+
+.is-faces .llv-band__picture {
+    aspect-ratio: 4 / 5;
+}
+
+/* Each row begins at the edge of the screen, not only the first one. */
+.is-winners .llv-band__item .llv-band__name,
+.is-winners .llv-band__item .llv-band__more {
+    padding-left: 8px;
+}
+
+@media (min-width: 600px) {
+    .llv.is-winners {
+        --columns: 3;
+    }
+
+    .llv.is-winners.is-faces {
+        --columns: 6;
+    }
+}
+
+@media (min-width: 1024px) {
+    .llv.is-winners:not(.is-faces) {
+        --columns: 4;
+    }
+}
+
+/* A fact in large letters, with a picture of every film and person that it names. */
+.llv.is-fact .llv-band__heading {
+    max-width: 27em;
+    font-size: clamp(1.375rem, 1.05rem + 1.5vw, 2.75rem);
+    line-height: 1.24;
+    text-wrap: pretty;
+}
+
+.llv.is-fact .llv-band__heading a {
+    font-family: inherit;
+    color: var(--llv-gold-light);
+    text-decoration: none;
+}
+
+/* Two pictures stand beside the words, as on the stage. */
+@media (min-width: 861px), (min-width: 600px) and (max-height: 460px) {
+    .llv.is-fact.is-pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .is-pair .llv-band {
+        margin: 0;
+    }
+}
+
+@media (hover: hover) {
+    .llv.is-fact .llv-band__heading a:hover {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.18em;
+    }
+}
+
+.is-stories .llv-band__more {
+    color: var(--llv-gold-light);
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.375rem);
+}
+
+/* Two rivals: one field, cut by a slanted line. */
+
+.llv-duel__field {
+    position: relative;
+    margin-top: 14px;
+}
+
+.llv-duel__meet {
+    display: grid;
+    position: relative;
+    grid-template-columns: 1fr 1fr;
+}
+
+.llv-duel__half {
+    display: block;
+    position: relative;
+    height: min(clamp(190px, 30vw, 560px), max(150px, 51svh)); /* On a low screen the years stand below it on the same view. */
+    color: var(--llv-ink);
+    text-decoration: none;
+}
+
+.llv-duel__half.is-mine {
+    margin-right: -5vw;
+}
+
+.llv-duel__half.is-theirs {
+    margin-left: -5vw;
+}
+
+.llv-duel__picture {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: rgba(19, 36, 56, 0.55);
+}
+
+.is-mine .llv-duel__picture {
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10vw) 100%, 0 100%);
+}
+
+.is-theirs .llv-duel__picture {
+    clip-path: polygon(calc(10vw + 3px) 0, 100% 0, 100% 100%, 3px 100%);
+}
+
+.llv .llv-duel__picture img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--at, 50%) 20%;
+}
+
+.llv-duel__picture::after {
+    position: absolute;
+    inset: 15% 0 0;
+    background: linear-gradient(transparent, rgba(5, 11, 18, 0.6) 50%, rgba(5, 11, 18, 0.92));
+    content: "";
+}
+
+.llv-duel__words {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    left: 0;
+    padding: 0 var(--edge, 20px);
+}
+
+.is-mine .llv-duel__words {
+    padding-right: 11vw;
+}
+
+.is-theirs .llv-duel__words {
+    padding-left: 11vw;
+    text-align: right;
+}
+
+.llv-duel__name,
+.llv-duel__film {
+    display: block;
+    line-height: 1.2;
+}
+
+.llv-duel__name {
+    color: var(--llv-ink);
+    font-family: var(--llv-display);
+    font-size: clamp(1.0625rem, 0.8rem + 1.3vw, 2.2rem);
+}
+
+.is-won .llv-duel__name {
+    color: var(--llv-gold-light);
+}
+
+.llv-duel__film {
+    margin-top: 3px;
+    color: var(--llv-muted);
+    font-size: clamp(0.875rem, 0.8rem + 0.4vw, 1.25rem);
+}
+
+.llv .llv-duel__told {
+    grid-column: 1 / -1;
+    margin: 20px 0 0;
+    padding: 0 var(--llv-gutter);
+    color: var(--llv-muted);
+    font-size: clamp(1rem, 0.94rem + 0.25vw, 1.2rem);
+    text-align: center;
+}
+
+.llv-duel__told a {
+    color: var(--llv-gold-light);
+    text-decoration: none;
+}
+
+.llv-duel__race {
+    display: block;
+}
+
+/* The gold bar stands below the side that won. */
+.llv-duel__half .llv-band__bar {
+    position: absolute;
+    top: 100%;
+    right: 5vw;
+    left: 0;
+}
+
+.llv-duel__half.is-theirs .llv-band__bar {
+    right: 0;
+    left: 5vw;
+}
+
+.llv-duel__half.is-won .llv-band__bar {
+    background: var(--llv-gold);
+}
+
+.llv-duel__years {
+    display: flex;
+    justify-content: safe center;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 0 var(--llv-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+/* The row has its place before the script fills it, so nothing below it moves. */
+@media (scripting: enabled) {
+    .llv .llv-duel__years[hidden] {
+        display: block !important;
+        height: 44px;
+        visibility: hidden;
+    }
+}
+
+.llv .llv-duel__years button {
+    flex: none;
+    min-width: 52px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--llv-muted);
+    font: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.llv .llv-duel__years button[aria-pressed="true"] {
+    border-bottom-color: var(--llv-gold);
+    color: var(--llv-ink);
+}
+
+.llv-duel .llv-band__link:not([aria-pressed="true"], :hover) .llv-band__picture img {
+    filter: grayscale(1) brightness(0.72);
+}
+
+.llv-duel .llv-band__link[aria-pressed="true"] .llv-band__bar {
+    background: var(--llv-ink);
+}
+
+.llv-way .llv-actions {
+    justify-content: center;
+    padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+}
+
+.llv.llv-way .llv-button {
+    flex: 0 1 auto;
+    padding: 10px 22px;
+    text-align: center;
+    white-space: normal;
+}

@@ -523,6 +523,54 @@ final class AAT_Read_API {
         return is_array($people) ? $people : array();
     }
 
+    /**
+     * Every row of one film, person or company as records, the oldest ceremony first. Its page
+     * (class-aat-entity-page.php) stands on this answer and on the next one.
+     *
+     * @return array The records, or array() when the ledger holds none.
+     */
+    public static function entity_records(string $id): array {
+        if (!preg_match(self::ID_PATTERN, $id)) {
+            return array();
+        }
+        $records = self::cached(array('entity_records', $id), false, function () use ($id) {
+            // A person or company is asked through the index of its credits: a row test for each row of the ledger is much slower.
+            list($where, $params) = strpos($id, 'tt') === 0
+                ? self::where(array('entities' => array($id)))
+                : array('f.source_award_id IN (SELECT n.source_award_id FROM ' . self::table('aat_award_nominees') . ' n WHERE n.entity_id = %s)', array($id));
+            $rows = self::get_results('SELECT ' . self::RECORD_FIELDS . ' ' . self::from_sql() . " WHERE $where ORDER BY f.ceremony ASC, f.source_award_id ASC", $params);
+            return is_array($rows) ? self::serialize_records($rows) : self::unavailable();
+        });
+        return is_array($records) ? $records : array();
+    }
+
+    /**
+     * Every row of some races, each race one time.
+     *
+     * @param array $races array(ceremony, slug) for each race.
+     * @return array "ceremony/slug" => records
+     */
+    public static function race_records(array $races): array {
+        $keys = array();
+        foreach ($races as list($ceremony, $slug)) {
+            $keys[(int) $ceremony . '/' . $slug] = array((int) $ceremony, (string) $slug);
+        }
+        if (!$keys) {
+            return array();
+        }
+        ksort($keys);
+        $records = self::cached(array('race_records', array_keys($keys)), false, function () use ($keys) {
+            $where = implode(' OR ', array_fill(0, count($keys), '(f.ceremony = %d AND f.category_slug = %s)'));
+            $rows = self::get_results('SELECT ' . self::RECORD_FIELDS . ' ' . self::from_sql() . " WHERE $where ORDER BY f.source_award_id ASC", array_merge(...array_values($keys)));
+            return is_array($rows) ? self::serialize_records($rows) : self::unavailable();
+        });
+        $found = array();
+        foreach (is_array($records) ? $records : array() as $record) {
+            $found[$record['ceremony'] . '/' . $record['category']['slug']][] = $record;
+        }
+        return $found;
+    }
+
     public static function route_facets(WP_REST_Request $request) {
         $filters = self::parse_filters($request);
         if (is_wp_error($filters)) {
@@ -2920,32 +2968,6 @@ final class AAT_Read_API {
         };
         $data = self::can_cache()
             ? self::cached(array('connections', $id), false, $build)
-            : $build();
-        if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
-            return $fallback;
-        }
-        return $data;
-    }
-
-    /**
-     * Read-only PHP helper returning iconic SQL-backed head-to-head duels.
-     *
-     * @return array
-     */
-    public static function duels_data(): array {
-        $fallback = array(
-            'available' => false,
-            'duels' => array(),
-        );
-        if (!self::wpdb_ready()) {
-            return $fallback;
-        }
-        $persistent = self::can_cache() && function_exists('get_transient') && function_exists('set_transient');
-        $build = function () {
-            return self::build_duels_payload();
-        };
-        $data = self::can_cache()
-            ? self::cached(array('duels'), $persistent, $build)
             : $build();
         if (!is_array($data) || (function_exists('is_wp_error') && is_wp_error($data))) {
             return $fallback;

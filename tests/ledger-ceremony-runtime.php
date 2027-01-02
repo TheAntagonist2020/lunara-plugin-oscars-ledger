@@ -265,6 +265,8 @@ foreach (array('0', (string) ($last + 1), '999', 'abc') as $unknown) {
     list($html, $page) = $draw($unknown);
     $check($GLOBALS['status'] === 404 && $GLOBALS['nocache'] && strpos($html, 'This ceremony is not in the ledger') !== false && strpos($html, 'llv-night') === false, "Ceremony $unknown is a 404 that nothing stores");
     $check($page->query("//a[{$has('llv-button')} and not(span)]")->length === 0, 'The words of a gold button stand in a span: the theme makes the text of a link gold');
+    $nights = array_map(function ($link) { return (int) preg_replace('~^https://example\.test/oscars/ceremony/(\d+)/$~', '$1', $link->getAttribute('href')); }, iterator_to_array($page->query("//li[{$has('llv-shelf__item')}]/a[.//img]")));
+    $check($nights === range($last, $last - 11), "Ceremony $unknown leads on to the last 12 nights, with a poster of each: " . implode(', ', $nights));
 }
 ob_start();
 AAT_Ceremony_Page::head();

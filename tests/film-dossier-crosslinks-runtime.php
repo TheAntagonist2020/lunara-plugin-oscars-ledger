@@ -2,8 +2,8 @@
 /**
  * Film Dossier Cross-Links (F14) behavioral test.
  *
- * Exercises production methods from academy-awards-table.php over an in-memory SQLite wp_posts/wp_postmeta database plus rendered route
- * outputs from tests/fixtures/ledger-routes.php:
+ * Exercises production methods from academy-awards-table.php over an in-memory SQLite wp_posts/wp_postmeta database.
+ * The page that shows them has its own test, tests/ledger-entity-runtime.php:
  *   - Widened tt\d{6,10} IMDb title ID acceptance & malformed rejection
  *   - 0/5-safe get_review_score_display() including ACF reference fallback
  *   - get_debrief_appearances_for_title_id() (relational + legacy, word-boundary
@@ -11,8 +11,6 @@
  *     role labels, publish-only privacy, transient pool caching)
  *   - Review/movie meta cache invalidation (evicting old & new tt IDs, and the
  *     stored pages of these films; draft edits no-op)
- *   - Rendered film dossier review score, Debrief appearances (with and without
- *     a direct review).
  *
  * Run: php tests/film-dossier-crosslinks-runtime.php
  */
@@ -354,28 +352,7 @@ $assert(AAT_Page_Store::$titles === array(), 'A saved review stays: the store it
 $aat->on_review_status_changed_invalidate_caches('trash', 'publish', (object) array('ID' => 105, 'post_type' => 'review'));
 $assert(in_array('tt0068646', AAT_Page_Store::$titles, true), 'The page of the film must lose the link to a review that left. Got: ' . json_encode(AAT_Page_Store::$titles));
 
-// 5. Rendered template verification via tests/fixtures/ledger-routes.php (F14).
-$render_fixture = function ($route, $variant = '') {
-    $cmd = array(PHP_BINARY, __DIR__ . '/fixtures/ledger-routes.php', $route);
-    if ($variant !== '') { $cmd[] = $variant; }
-    $proc = proc_open($cmd, array(1 => array('pipe', 'w'), 2 => array('pipe', 'w')), $pipes, null, null, array('bypass_shell' => true));
-    $out = stream_get_contents($pipes[1]);
-    $err = stream_get_contents($pipes[2]);
-    fclose($pipes[1]); fclose($pipes[2]);
-    $code = proc_close($proc);
-    return array($code, $out, $err);
-};
-
-list($code, $title_html, $err) = $render_fixture('title');
-$assert($code === 0 && $err === '', 'Fixture title route must render cleanly: ' . $err);
-$assert(strpos($title_html, '4.5 / 5') !== false && strpos($title_html, 'aat-lunara-review-score') !== false, 'Film dossier with review must display formatted review score.');
-$assert(strpos($title_html, 'Featured in Lunara Film Debriefs') !== false && strpos($title_html, 'Theme Echo') !== false && strpos($title_html, 'Career Context') !== false, 'Film dossier must render Featured in Lunara Film Debriefs with canonical role labels.');
-
-list($code2, $noposter_html, $err2) = $render_fixture('title', 'noposter');
-$assert($code2 === 0 && $err2 === '', 'Fixture title noposter route must render cleanly: ' . $err2);
-$assert(strpos($noposter_html, 'aat-lunara-review-module') === false && strpos($noposter_html, 'Featured in Lunara Film Debriefs') !== false && strpos($noposter_html, 'Counter Program') !== false, 'Film dossier without a direct review must still render Featured in Lunara Film Debriefs.');
-
-// 6. Security & PHP 8 safety: non-scalar score meta and encoded <script> payloads in Debrief notes.
+// 5. Security & PHP 8 safety: non-scalar score meta and encoded <script> payloads in Debrief notes.
 add_test_post($pdo, 199, 'review', 'publish', '2026-03-16 10:00:00', 'Script Trap Review', 'https://example.test/reviews/script-trap/', array(
     '_lunara_imdb_title_id' => 'tt0110912',
     '_lunara_theme_echo' => 'Titanic (1997) [tt0120338] - <script>alert(1)</script> &lt;script&gt;alert(2)&lt;/script&gt; Real insight survives.',

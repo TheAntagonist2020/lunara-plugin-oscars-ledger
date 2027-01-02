@@ -65,7 +65,7 @@ final class AAT_Film_Stills {
         $found = array();
         foreach (array_unique($films) as $film) {
             if (self::none($film)) {
-                continue;
+                continue; // Somebody looked: TMDB has no good still of it.
             }
             $chosen = self::row($film);
             $still = $chosen !== '' ? $chosen : ($stills[$film] ?? '');
@@ -136,21 +136,28 @@ final class AAT_Film_Stills {
      * The scene of a film for one of its races: the dress for Costume Design, the ship for Visual
      * Effects. All of them were chosen by eye (data/film-scenes.php).
      *
-     * @param string   $film   IMDb ID.
-     * @param string   $race   Slug of the race.
-     * @param string[] $people IMDb IDs of the nominees. A race with several nominees of one film has a scene for each.
+     * @param string   $film     IMDb ID.
+     * @param string   $race     Slug of the race.
+     * @param string[] $people   IMDb IDs of the nominees, and song(). A race with several nominees of one film has a scene for each.
+     * @param bool     $own_page For the page of the film itself: "directing own-page" comes before "directing".
      * @return array As of() gives it, or array() when nobody chose one. Never a photo from the set, or the art of a poster.
      */
-    public static function of_race($film, $race, $people = array()): array {
+    public static function of_race($film, $race, $people = array(), $own_page = false): array {
         static $scenes = null;
         $scenes = $scenes ?? (array) require AAT_PLUGIN_DIR . 'data/film-scenes.php';
         foreach (isset($scenes[$film]) ? array_merge($people, array('')) : array() as $person) {
-            $still = self::scene($film, $scenes[$film][trim($race . ' ' . $person)] ?? '');
+            $chosen = $own_page ? ($scenes[$film][trim("$race own-page $person")] ?? '') : '';
+            $still = self::scene($film, $chosen ?: ($scenes[$film][trim("$race $person")] ?? ''));
             if ($still && !self::is_photo($still)) {
                 return $still;
             }
         }
         return array();
+    }
+
+    /** How data/film-scenes.php calls a song, because the same people can be nominated for 3 songs of one film: "be-our-guest". */
+    public static function song($title): string {
+        return trim((string) preg_replace('~[^a-z0-9]+~', '-', strtolower(remove_accents((string) $title))), '-');
     }
 
     /**
@@ -185,6 +192,21 @@ final class AAT_Film_Stills {
     }
 
     /**
+     * Where a small card holds this still, in percent from the left. A card on a phone shows only a third of it, so its main
+     * thing (data/scene-points.php) stands in the middle of the card, and not at its edge.
+     */
+    public static function card(array $still): int {
+        return (int) max(0, min(100, round((self::point($still) - 20) / 0.6)));
+    }
+
+    /** Where the main thing of this still stands, in percent from the left. */
+    public static function point(array $still): int {
+        static $points = null;
+        $points = $points ?? (array) require AAT_PLUGIN_DIR . 'data/scene-points.php';
+        return (int) ($points[self::key($still)] ?? 50);
+    }
+
+    /**
      * No frame of the film, but a photo from the set or the art of a poster: data/film-photos.php names them, and the word
      * "photo" in data/film-stills.php does. A page that promises scenes shows none of them.
      */
@@ -200,6 +222,28 @@ final class AAT_Film_Stills {
         return $still['url'] === '' ? $still['film'] : substr(basename($still['url']), 0, 8);
     }
 
+    /** One color for the whole still, for a frame that is too small for more: "#3b4a52". */
+    public static function color(array $still): string {
+        $code = self::colors($still);
+        if ($code === '') {
+            return '';
+        }
+        list($light, $yellow, $red) = self::numbers(substr($code, 0, 3));
+        return vsprintf('#%02x%02x%02x', self::pixel($light, $yellow * 2 - 1, $red * 2 - 1));
+    }
+
+    /** Each letter of a code is a number from 0 to 1. */
+    private static function numbers(string $code): array {
+        return array_map(function ($letter) { return strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', $letter) / 63; }, str_split($code));
+    }
+
+    /** Red, green and blue of a light, its yellow against its blue, and its red against its green. */
+    private static function pixel(float $light, float $yellow, float $red): array {
+        $blue = $light - $yellow * 2 / 3;
+        $most = (3 * $light - $blue + $red) / 2;
+        return array_map(function ($value) { return max(0, min(255, (int) round($value * 255))); }, array($most, $most - $red, $blue));
+    }
+
     /**
      * The same as a small picture that stands in the page itself. So the first scene of a page is there at once, out of
      * focus, while its file is on its way. tests/tools/still-colors/mix.py tells what each letter means.
@@ -209,7 +253,7 @@ final class AAT_Film_Stills {
         if ($code === '' || !function_exists('gzcompress')) {
             return '';
         }
-        $numbers = array_map(function ($letter) { return strpos('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', $letter) / 63; }, str_split($code));
+        $numbers = self::numbers($code);
         list($wide, $high, $at, $planes) = array(48, 27, 6, array());
         $wave = function ($count, $size) { return array_map(function ($pixel) use ($count, $size) { return cos(M_PI * $count * ($pixel + 0.5) / $size); }, range(0, $size - 1)); };
         foreach (array(array(10, 6), array(4, 3), array(4, 3)) as $channel => list($across, $down)) {
@@ -231,14 +275,11 @@ final class AAT_Film_Stills {
             $planes[] = $plane;
         }
         $lines = '';
-        $byte = function ($value) { return max(0, min(255, (int) round($value * 255))); };
         for ($y = 0; $y < $high; $y++) {
             $lines .= "\1"; // Each pixel is the difference from the one at its left. That makes the picture small.
             $before = array(0, 0, 0);
             for ($x = 0; $x < $wide; $x++) {
-                $blue = $planes[0][$y][$x] - $planes[1][$y][$x] * 2 / 3;
-                $red = (3 * $planes[0][$y][$x] - $blue + $planes[2][$y][$x]) / 2;
-                $pixel = array($byte($red), $byte($red - $planes[2][$y][$x]), $byte($blue));
+                $pixel = self::pixel($planes[0][$y][$x], $planes[1][$y][$x], $planes[2][$y][$x]);
                 foreach ($pixel as $channel => $value) {
                     $lines .= chr(($value - $before[$channel]) & 255);
                 }

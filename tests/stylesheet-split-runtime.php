@@ -2,9 +2,9 @@
 /**
  * The 2.8.29 stylesheet split, measured on the real files and the production route map.
  *
- * Three sheets hold the rules of the older pages: ledger-base.css (every route), ledger-profile.css (title,
- * name and company) and ledger-table.css (the sortable ledger and the trackers). This test proves the
- * properties the split depends on:
+ * Two sheets hold the rules of the older pages: ledger-base.css (every one of them) and ledger-table.css (the
+ * sortable ledger and the trackers). A page of the ledger itself has a sheet of its own (2.18.0 to 2.25.0).
+ * This test proves the properties the split depends on:
  *   - every rule lives in exactly one sheet, and the base sheet carries the variables and keyframes;
  *   - every selector in a kind sheet is anchored: it carries a class that only that kind's templates
  *     print and no script adds, so the rule cannot be needed on a route that does not load the sheet;
@@ -45,7 +45,7 @@ function has_prelude($rules, $prelude) {
 }
 
 // ---- One rule, one sheet ----------------------------------------------------------------------------------
-$sheets = array('ledger-base.css', 'ledger-profile.css', 'ledger-table.css');
+$sheets = array('ledger-base.css', 'ledger-table.css');
 $rules = array(); $owner = array();
 foreach ($sheets as $sheet) {
     $css = file_get_contents($root . '/assets/css/' . $sheet);
@@ -61,13 +61,12 @@ foreach ($sheets as $sheet) {
 }
 verify(has_prelude($rules['ledger-base.css'], ':root'), 'the base sheet carries the variables');
 verify(has_prelude($rules['ledger-base.css'], '@keyframes aat-spin'), 'the base sheet carries the keyframes');
-foreach (array('ledger-profile.css', 'ledger-table.css') as $sheet) {
+foreach (array('ledger-table.css') as $sheet) {
     verify(!has_prelude($rules[$sheet], ':root'), "$sheet does not redefine the variables");
 }
 
 // ---- Anchors: a kind sheet only holds rules its own routes can match -------------------------------------
 $templates = array(
-    'ledger-profile.css' => array('templates/entity-page.php', 'includes/class-aat-ledger-motion.php'),
     'ledger-table.css' => array('templates/table-display.php', 'templates/tracker-v2.php', 'templates/ballot.php', 'includes/class-aat-ceremony-page.php', 'includes/class-aat-category-page.php'),
     'explorer' => array('templates/explorer-page.php'),
 );
@@ -86,7 +85,7 @@ $printed_by = static function ($class) use ($printed) {
     return $kinds;
 };
 $anchored = 0;
-foreach (array('ledger-profile.css', 'ledger-table.css') as $sheet) {
+foreach (array('ledger-table.css') as $sheet) {
     foreach ($rules[$sheet] as $rule) {
         if ($rule['prelude'] === '' || $rule['prelude'][0] === '@') continue;
         foreach (preg_split('/,(?![^(]*\))/', $rule['prelude']) as $selector) {
@@ -102,7 +101,7 @@ foreach (array('ledger-profile.css', 'ledger-table.css') as $sheet) {
         }
     }
 }
-verify($anchored > 200, 'the kind sheets carry anchored selectors');
+verify($anchored > 100, 'the table sheet carries anchored selectors');
 
 // ---- The production route map -----------------------------------------------------------------------------
 $source = file_get_contents($root . '/academy-awards-table.php');
@@ -123,12 +122,11 @@ define('AAT_PLUGIN_DIR', $root . '/');
 eval('class StylesheetSplitFixture {' . $methods . '}');
 $fixture = new StylesheetSplitFixture();
 foreach (array(
-    array(false, false, array('aat-styles')),
-    array(true, false, array('aat-styles', 'aat-profile-styles')),
-    array(false, true, array('aat-styles', 'aat-table-styles')),
+    array(false, array('aat-styles')),
+    array(true, array('aat-styles', 'aat-table-styles')),
 ) as $case) {
-    $map = $fixture->route_stylesheets($case[0], $case[1]);
-    verify(array_keys($map) === $case[2], 'route_stylesheets(' . json_encode(array_slice($case, 0, 2)) . ') hands out ' . implode(', ', $case[2]));
+    $map = $fixture->route_stylesheets($case[0]);
+    verify(array_keys($map) === $case[1], 'route_stylesheets(' . json_encode($case[0]) . ') hands out ' . implode(', ', $case[1]));
     foreach ($map as $handle => $path) {
         verify(is_file($root . '/' . $path), "$handle points at a file that ships: $path");
         $sent = $fixture->small_stylesheet(AAT_PLUGIN_URL . $path . '?ver=1');

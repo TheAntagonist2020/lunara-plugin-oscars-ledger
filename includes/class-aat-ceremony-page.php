@@ -677,7 +677,16 @@ final class AAT_Ceremony_Page extends AAT_Record_Page {
         return '<div class="llv-page llv-ceremony">' . implode('', $sections) . AAT_Ledger_Live::links() . '</div>';
     }
 
-    /** A number the ledger does not hold is a real 404. A known one without rows waits for its import. */
+    /** The last 12 nights, each with the poster of its Best Picture: the way on from a number without a night. */
+    private static function last_nights() {
+        $html = '';
+        foreach (array_slice(array_filter(array_reverse(self::years(), true), function ($year) { return $year['film'] !== ''; }), 0, 12, true) as $number => $year) {
+            $html .= '<li class="llv-shelf__item"><a class="llv-shelf__link" href="' . esc_url(self::plugin()->get_ceremony_url($number)) . '">' . self::plate($year['id']) . '<span class="llv-shelf__name">' . esc_html($year['year'] . ', ' . $year['film']) . '</span></a></li>';
+        }
+        return $html === '' ? '' : '<section class="llv llv-reviews"><h2 class="llv-subtitle is-answer">The last ceremonies</h2><ul class="llv-shelf">' . $html . '</ul></section>';
+    }
+
+    /** A number the ledger does not hold is a real 404. A known one without rows waits for its import. Both lead on to the last nights. */
     private static function missing($number) {
         if ($number < 1) {
             global $wp_query;
@@ -689,6 +698,6 @@ final class AAT_Ceremony_Page extends AAT_Record_Page {
         nocache_headers();
         return '<div class="llv-page llv-ceremony"><section class="llv"><div class="llv-head"><h1 class="llv-title">' . esc_html($number < 1 ? 'This ceremony is not in the ledger' : self::plugin()->ordinal($number) . ' Academy Awards') . '</h1>'
             . '<p class="llv-dek">' . esc_html($number < 1 ? 'The ledger holds every Academy Awards ceremony so far.' : 'The ledger is being updated. Please try again in a few minutes.') . '</p>'
-            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '"><span>All ceremonies</span></a></div></div></section>' . AAT_Ledger_Live::links() . '</div>';
+            . '<div class="llv-actions"><a class="llv-button" href="' . esc_url(self::plugin()->get_ceremonies_index_url()) . '"><span>All ceremonies</span></a></div></div></section>' . self::last_nights() . AAT_Ledger_Live::links() . '</div>';
     }
 }

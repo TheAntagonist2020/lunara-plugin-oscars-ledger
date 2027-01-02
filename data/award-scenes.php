@@ -12,8 +12,6 @@ if (!defined('ABSPATH')) {
 }
 
 return array(
-    'assistant-director 6 nm0233648' => 'tt0021885 /wAMJdchM4zhUMzcyLNkNuVGf2UU.jpg 1440', // Charles Dorian, 1932/33: A Free Soul
-    'gordon-e-sawyer-award 57 nm0242670' => 'tt0060491 /lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 2048', // Linwood G. Dunn, 1984: Hawaii
     'gordon-e-sawyer-award 64 nm0366063' => 'tt0041650 /e1VGQeq982Ry6NAwBPzWDAf6b14.jpg 1280', // Ray Harryhausen, 1991: Mighty Joe Young
     'gordon-e-sawyer-award 81 nm0146216' => 'tt0114709 /7TuPIo1mJFiVdYaZKy5cCFVOG00.jpg 3840', // Ed Catmull, 2008: Toy Story
     'honorary-award 24 nm0000037' => 'tt0037514 /xDyyookdyk3Lw8DnEwj5z1sj7ih.jpg 1460', // Gene Kelly, 1951: Anchors Aweigh
@@ -135,4 +133,6 @@ return array(
     'special-award 22 nm0000001' => 'tt0027125 /x0GzImMVPNACnMxut9DAThH6xo4.jpg 1440', // Fred Astaire, 1949: Top Hat
     'special-award 22 nm0001124' => 'tt0041838 /rPngu4diZQSMMb8TqvtQ3sZUkS5.jpg 1920', // Cecil B. DeMille, 1949: Samson and Delilah
     'special-award 22 nm0237985' => 'tt0042046 /7cVQJWjlyUw7Gl2h2walQGytmXg.jpg 1480', // Bobby Driscoll, 1949: The Window
+    'assistant-director 6 nm0233648' => 'tt0021885 /wAMJdchM4zhUMzcyLNkNuVGf2UU.jpg 1440', // Charles Dorian, 1932/33: A Free Soul
+    'gordon-e-sawyer-award 57 nm0242670' => 'tt0060491 /lX8J2JG1k8utyuvHVnMaQ5yzBwm.jpg 2048', // Linwood G. Dunn, 1984: Hawaii
 );

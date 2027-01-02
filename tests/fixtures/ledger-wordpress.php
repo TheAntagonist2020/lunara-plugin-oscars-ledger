@@ -19,7 +19,7 @@ function add_action($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hoo
 function add_filter($hook, $callback, $priority = 10, $args = 1) { $GLOBALS['hooks'][$hook][] = $callback; }
 function remove_filter($hook, $callback, $priority = 10) { $GLOBALS['hooks'][$hook] = array_values(array_filter($GLOBALS['hooks'][$hook] ?? array(), function ($one) use ($callback) { return $one !== $callback; })); }
 function do_action($hook, ...$args) { foreach ($GLOBALS['hooks'][$hook] ?? array() as $callback) { call_user_func_array($callback, $args); } }
-function apply_filters($hook, $value, ...$args) { return $value; }
+function apply_filters($hook, $value, ...$args) { return isset($GLOBALS['filters'][$hook]) ? $GLOBALS['filters'][$hook]($value, ...$args) : $value; }
 function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
 function set_transient($key, $value, $ttl = 0) { $GLOBALS['transients'][$key] = $value; return true; }
 function delete_transient($key) { unset($GLOBALS['transients'][$key]); return true; }

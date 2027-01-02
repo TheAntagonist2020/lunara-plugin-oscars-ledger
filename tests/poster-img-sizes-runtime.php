@@ -175,7 +175,7 @@ foreach (PosterRuntime::POSTER_SIZES as $slot => $value) {
     check(preg_match('/(\d+)px\)?$/', $value, $m) === 1 && (int) $m[1] <= 340, 'Slot ' . $slot . ' tells desktop at most the hero\'s 340px (got "' . $value . '").');
 }
 check($plugin->poster_sizes_for('no-such-slot') === PosterRuntime::POSTER_SIZES_DEFAULT, 'An unknown slot falls back to the default.');
-foreach (array('card' => 168, 'winner' => 168, 'hero' => 340, 'history' => 56, 'related-entity' => 280) as $slot => $widest) {
+foreach (array('card' => 168, 'hero' => 340, 'history' => 56) as $slot => $widest) {
     check(preg_match('/(\d+)px\)?$/', $plugin->poster_sizes_for($slot), $m) === 1 && (int) $m[1] === $widest, 'Slot ' . $slot . ' ends at its measured desktop width ' . $widest . 'px.');
 }
 

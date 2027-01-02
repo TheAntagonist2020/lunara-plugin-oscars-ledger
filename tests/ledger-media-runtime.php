@@ -56,6 +56,11 @@ $post(302, 'review', array('_lunara_imdb_title_id' => 'tt0000002'));
 $post(304, 'review', array('_lunara_imdb_title_id' => 'tt0000004', '_thumbnail_id' => 904));
 $wanted['tt0000001']['attachment'] = 901;
 $wanted['tt0000004'] = array('attachment' => 904, 'url' => '', 'kind' => 'poster');
+// The image of a review can be a wide frame of the film. Then the poster comes before it, and a film without a poster keeps the frame.
+$GLOBALS['metadata'] = array(901 => array('width' => 780, 'height' => 1170)) + array_fill_keys(array(903, 908), array('width' => 1920, 'height' => 1080));
+$post(303, 'review', array('_lunara_imdb_title_id' => 'tt0000003', '_thumbnail_id' => 903));
+$post(308, 'review', array('_lunara_imdb_title_id' => 'tt0000008', '_thumbnail_id' => 908));
+$wanted['tt0000008'] = array('attachment' => 908, 'url' => '', 'kind' => 'poster');
 
 /** The answers for these names in a new request, and the number of questions to the database. */
 $read = function ($ids, $together, $cache = array()) use ($wpdb) {
@@ -107,5 +112,21 @@ $wpdb->last_error = 'Lost connection';
 same($plugin->prime_posters(array('tt0000006')), array(), 'Without an answer there is no poster');
 $wpdb->last_error = '';
 same($plugin->get_poster_attachment_id_for_title('tt0000006'), 106, 'And the next question finds it');
+
+// While a release copies its files, the main file can be there before a new class file. All other pages still work.
+$root = dirname(__DIR__) . '/';
+$half = sys_get_temp_dir() . '/aat-half-release-' . getmypid() . '/';
+mkdir($half . 'includes', 0700, true);
+copy($root . 'academy-awards-table.php', $half . 'academy-awards-table.php');
+symlink($root . 'data', $half . 'data');
+foreach (array_diff(glob($root . 'includes/*.php'), array($root . 'includes/class-aat-entity-page.php')) as $file) {
+    symlink($file, $half . 'includes/' . basename($file));
+}
+$code = 'require ' . var_export(__DIR__ . '/fixtures/ledger-plugin.php', true) . '; require ' . var_export($half . 'academy-awards-table.php', true) . '; echo json_encode(array_map("class_exists", array("Academy_Awards_Table", "AAT_Entity_Page")));';
+exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' 2>&1', $answer);
+array_map('unlink', array_merge(glob($half . 'includes/*.php'), array($half . 'data', $half . 'academy-awards-table.php')));
+rmdir($half . 'includes');
+rmdir($half);
+same($answer, array('[true,false]'), 'The plugin starts without the new file');
 
 echo "Pictures of films and people: $checks checks passed.\n";
