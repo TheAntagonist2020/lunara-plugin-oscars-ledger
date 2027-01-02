@@ -229,6 +229,11 @@ if (!function_exists('add_filter')) {
         return true;
     }
 }
+if (!function_exists('get_option')) {
+    function get_option($key, $default = false) { // No nominees of a new year are published.
+        return $default;
+    }
+}
 if (!function_exists('apply_filters')) {
     function apply_filters($hook, $value) {
         return $value;

@@ -46,3 +46,5 @@ jobs:
         run: tests/wordpress/install.sh /tmp/aat-site
       - name: Pages, the job, old pages and edits
         run: php tests/wordpress/page-store.php /tmp/aat-site
+      - name: The nominees of a new year, in and out
+        run: php tests/wordpress/nominees.php /tmp/aat-site

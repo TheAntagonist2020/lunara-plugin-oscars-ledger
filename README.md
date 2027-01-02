@@ -108,6 +108,15 @@ The shared filters are `ceremony`, `decade` (for example `1970`), `class`, `cate
 
 `tests/ledger-category-runtime.php` and `tests/ledger-races-runtime.php` check every race against the ledger. `tests/ledger-category-browser.js` and `tests/ledger-races-browser.js` check the pages in Chrome and WebKit.
 
+## The nominees of a new year (2.27.0)
+
+The editor pastes the list that the Academy gives to the press, one time, on the Oscar Desk of the Theme. `AAT_Nominee_List` reads it, `AAT_Nominees` finds the films and the people at TMDB, and one button publishes them.
+
+- A name is sure only with a second sign: the person stands in the credits of the film, or the film in the work of the person. `data/nominee-films.tsv` has the IMDb numbers of 108 likely films of 2027. For any other name the editor chooses. A person without a number stands in the ledger as words, with `?` as the number.
+- To publish, the rows join the bundled `data/oscars.csv` in a copy (`AAT_Nominees::source()`), and the import that builds a second table and changes the two in one step reads that copy. So **Import Bundled oscars.csv** keeps the nominees too. As soon as a release brings them in `data/oscars.csv` itself, the copy rests.
+- The answers stand at `/wp-json/lunara-ledger/v1/nominees` (`read`, `look`, `fix`, `drop`, `publish`, `withdraw`), for an administrator only. After `publish` and `withdraw` the import must run. `AAT_Nominees::live()` gives the published list to the ballot of the Theme.
+- `tests/nominee-list-runtime.php` makes the press list of 2 real years from the ledger and reads it again. `tests/nominees-runtime.php` goes the whole way with a stand-in for TMDB, and `tests/wordpress/nominees.php` runs the import, and the way back, in a real WordPress.
+
 ## The page of one film, person or company (2.25.0)
 
 `/oscars/title/{tt}/`, `/oscars/name/{nm}/` and `/oscars/company/{co}/` (`includes/class-aat-entity-page.php`, `templates/entity-page.php`, `assets/css/ledger-entity.css`, `assets/js/ledger-entity.js`) show one large scene, and below it a strip with one slice for each nomination.

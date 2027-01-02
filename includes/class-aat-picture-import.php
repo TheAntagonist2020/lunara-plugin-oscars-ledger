@@ -35,6 +35,7 @@ final class AAT_Picture_Import {
     const SILENT_RUNS = 30;       // Without any answer. Then the import gives up.
     const TMDB = 'https://api.themoviedb.org/3/';
     const PICTURES = 'https://image.tmdb.org/t/p/w780'; // As large as the pictures of the library.
+    const SMALL = 'https://image.tmdb.org/t/p/w185'; // For a screen of the editor.
     const SIZES = array('medium' => 200, 'large' => 683, 'medium_large' => 768); // Their widths there.
     /** Their numbers at TMDB, which writes the names in another way: Wilmer Butler and Morton DaCosta. */
     const PROVEN = array('nm0124832' => 2287, 'nm0196536' => 87521);
