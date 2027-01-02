@@ -24,10 +24,9 @@ function same($actual, $wanted, $message) {
 /* ---- The choices ----------------------------------------------------------- */
 
 $chosen = require $root . '/data/film-stills.php';
-$none = array_search('', $chosen, true); // A film of which nobody knows a good still.
 $photos = preg_grep('/ photo$/', $chosen);
 $no_frames = require $root . '/data/film-photos.php'; // The first 8 letters of other pictures that are no frame of their film.
-$without = array_search('', $chosen, true); // A film of which nobody knows a good still.
+$none = $bare = array_search('', $chosen, true); // A film of which nobody knows a good still.
 $picked = array_key_first(array_filter(array_diff_key(array_filter($chosen), $photos), function ($still) use ($no_frames) { return !in_array(substr($still, 1, 8), $no_frames, true); })); // A film whose frame was chosen by eye.
 
 /* ---- TMDB ------------------------------------------------------------------ */
@@ -70,7 +69,7 @@ $row = function ($film_id, $id, $won = 0, $ceremony = 97) use ($wpdb) {
     $wpdb->insert('wp_academy_awards', array('ceremony' => $ceremony, 'year' => (string) (1927 + $ceremony), 'class' => 'Production', 'canonical_category' => 'CINEMATOGRAPHY', 'category' => 'CINEMATOGRAPHY', 'film' => 'Film ' . $film_id, 'film_id' => $film_id, 'name' => 'Person ' . $id, 'nominees' => 'Person ' . $id, 'nominee_ids' => $id, 'winner' => $won));
 };
 $frames = require $root . '/data/film-frames.php';
-$bare = array_search('', $frames, true); // A film whose still is no frame of the film.
+$unsure = array_search('', array_diff_key($frames, $chosen), true); // A film whose still is no frame of the film.
 $framed = array_key_first(array_filter($frames));
 foreach (range(1, 9) as $number) {
     $row('tt000000' . $number, 'nm0000009');
@@ -90,7 +89,7 @@ $build = new ReflectionMethod('Academy_Awards_Table', 'rebuild_reporting_tables'
 $build->setAccessible(true);
 $build->invoke(Academy_Awards_Table::get_instance());
 update_option('aat_tmdb_api_key', 'secret');
-foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg", 606 => "2026/03/$bare-backdrop.jpg", 607 => "2026/03/$without-backdrop.jpg") as $id => $file) {
+foreach (array(601 => '2026/03/tt0000007-backdrop.jpg', 602 => '2026/05/tt0000007-backdrop-1.jpg', 603 => '2026/03/tt0000008-backdrop.jpg', 604 => '2026/03/nm0000002-backdrop.jpg', 605 => "2026/03/$picked-backdrop.jpg", 606 => "2026/03/$bare-backdrop.jpg", 607 => "2026/03/$unsure-backdrop.jpg") as $id => $file) {
     $wpdb->insert('wp_postmeta', array('post_id' => $id, 'meta_key' => '_wp_attached_file', 'meta_value' => $file));
 }
 $file = function ($film, $picture) { return array('film' => $film, 'attachment' => $picture, 'url' => '', 'width' => 0, 'height' => 0); };
@@ -107,7 +106,7 @@ foreach (array_slice($photos, 0, 1) as $film => $choice) {
     same(AAT_Film_Stills::chosen($film), array(), 'A photo of the set is no scene of the film');
     same(array(AAT_Film_Stills::chosen($film, true)['url'], AAT_Film_Stills::of($film)['url']), array_fill(0, 2, 'https://image.tmdb.org/t/p/original' . strtok($choice, ' ')), 'But the page of that film shows it');
 }
-same(array(AAT_Film_Stills::none($without), AAT_Film_Stills::of($without), AAT_Film_Stills::chosen($without)), array(true, array(), array()), 'An empty row: the file of the library is only the art of the poster, so the film has no still');
+same(array(AAT_Film_Stills::none($bare), AAT_Film_Stills::of($bare), AAT_Film_Stills::chosen($bare)), array(true, array(), array()), 'An empty row: the file of the library is only the art of the poster, so the film has no still');
 same(array(AAT_Film_Stills::none($picked), AAT_Film_Stills::none('tt0000007'), AAT_Film_Stills::none('nm0000005')), array(false, false, false), 'All others can have one');
 same(AAT_Film_Stills::of('nm0000005'), $file('tt0000008', 603), 'A person stands beside the next film of theirs');
 same(AAT_Film_Stills::of('nm0000006'), $by_eye, 'A frame of an older film comes before a photo of the set');
@@ -121,7 +120,7 @@ foreach (array('( photo)?' => array_filter($chosen), '( first)?' => array_filter
     }
 }
 
-same(array(AAT_Film_Stills::of($bare), AAT_Film_Stills::frame($bare)), array($file($bare, 606), array()), 'Its still is no frame of the film, so a page that wants a scene gets nothing');
+same(array(AAT_Film_Stills::of($unsure), AAT_Film_Stills::frame($unsure)), array($file($unsure, 607), array()), 'Its still is no frame of the film, so a page that wants a scene gets nothing');
 list($path, $width, $height) = explode(' ', $frames[$framed]);
 same(AAT_Film_Stills::frame($framed), array('film' => $framed, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height), 'The frame of the list');
 same(AAT_Film_Stills::frame('tt0000007'), array(), 'The review of a new nominee brought a still that nobody has looked at, so its poster stands there');
@@ -130,6 +129,28 @@ same(AAT_Film_Stills::frame('tt0000007'), $file('tt0000007', 602), 'A film of th
 foreach (array_slice(array_diff_key($photos, $frames), 0, 1) as $film => $choice) {
     same(AAT_Film_Stills::frame($film), array(), 'A photo of the set is no frame either, also when this list does not name the film');
 }
+same(AAT_Film_Stills::frame($none), array(), 'A film with an empty row has no frame either');
+foreach (array_intersect_key($frames, $chosen) as $film => $choice) {
+    if ($choice === $chosen[$film] || $choice === '' && preg_match('/^$| photo$/', $chosen[$film])) {
+        same($film, 'a film with 1 row', 'film-stills.php knows this film, so film-frames.php needs no row that says the same');
+    }
+}
+
+/* ---- A small card ------------------------------------------------------------ */
+
+// A card on a phone shows a third of a scene, and one on a computer three fifths. The main thing stands in its middle part, or the card stands at the edge of the scene.
+$beside = array();
+foreach (require $root . '/data/scene-points.php' as $name => $main) {
+    $at = AAT_Film_Stills::card($at_tmdb('tt0000001', "/{$name}ZZZ.jpg", 1920));
+    foreach (array(0.32, 0.6) as $part) {
+        $inside = ($main / 100 - (1 - $part) * $at / 100) / $part;
+        if ($inside < 0 || $inside > 1 || (abs($inside - 0.5) > 0.2 && $at !== 0 && $at !== 100)) {
+            $beside[] = "$name: the main thing at $main, the card at $at";
+        }
+    }
+}
+same($beside, array(), 'A small card shows the main thing of its scene, away from its edges');
+same(AAT_Film_Stills::card($at_tmdb('tt0000001', '/in-no-list.jpg', 1920)), 50, 'A scene that is not in the list has its main thing in the middle');
 
 /* ---- The strongest frame, for the Explorer ------------------------------------ */
 
@@ -153,8 +174,11 @@ $film = array_key_first($scenes);
 $race = array_key_first($scenes[$film]);
 list($path, $width) = explode(' ', $scenes[$film][$race]);
 same(AAT_Film_Stills::for_race($film, $race), $at_tmdb($film, $path, (int) $width), 'The scene that was chosen for this race');
+$film = key(array_filter($scenes, function ($of) { return isset($of['directing'], $of['directing own-page']); }));
+same(array_map(function ($own_page) use ($film) { return parse_url(AAT_Film_Stills::of_race($film, 'directing', array('nm0000001'), $own_page)['url'], PHP_URL_PATH); }, array(false, true)),
+    array('/t/p/original' . strtok($scenes[$film]['directing'], ' '), '/t/p/original' . strtok($scenes[$film]['directing own-page'], ' ')), 'The page of the film can have another scene than the race page');
 same(array(AAT_Film_Stills::of_race($framed, 'a-race'), AAT_Film_Stills::for_race($framed, 'a-race')), array(array(), AAT_Film_Stills::frame($framed)), 'A race without a scene of its own shows the frame of the film');
-same(array(AAT_Film_Stills::of_race($bare, 'a-race'), AAT_Film_Stills::for_race($bare, 'a-race')), array(array(), array()), 'And nothing for a film without a frame');
+same(array(AAT_Film_Stills::of_race($unsure, 'a-race'), AAT_Film_Stills::for_race($unsure, 'a-race')), array(array(), array()), 'And nothing for a film without a frame');
 $others = array_filter($scenes, function ($races) { return in_array('', $races, true); });
 $film = key($others);
 $race = array_search('', $others[$film], true);
@@ -234,5 +258,25 @@ while ($values = fgetcsv($file, 0, "\t", '"', '')) {
 same(array_filter($theirs, function ($film, $id) use ($credits) { return !AAT_Film_Stills::chosen($film) || !isset($credits["$id $film"]); }, ARRAY_FILTER_USE_BOTH), array(), 'Each chosen film has a real frame, and the person has a nomination for it');
 
 same(count(AAT_Film_Stills::route()->get_data()['stills']), 7, 'The route names each still that came');
+
+/* ---- Only frames of the film ----------------------------------------------- */
+
+update_option('aat_film_stills', array('tt0000002' => "/{$no_frames[0]}ZZZ.jpg 1920 1080") + (array) get_option('aat_film_stills'));
+same(AAT_Film_Stills::of('tt0000002'), $at_tmdb('tt0000002', "/{$no_frames[0]}ZZZ.jpg", 1920), 'The page of a film keeps the photo that it has');
+same(AAT_Film_Stills::frames(array('tt0000001', 'tt0000002', 'tt0000004', $unsure)), array('tt0000001' => AAT_Film_Stills::of('tt0000001')), 'A page that promises scenes does not show it');
+foreach ($scenes as $film => $races) {
+    foreach ($races as $race => $scene) {
+        if (!preg_match('~^tt\d{7,9}$~', $film) || !preg_match('~^([a-z-]+( own-page)?( nm\d{7,9})?|music-original-song( own-page)? [a-z0-9-]+)$~', $race) || !preg_match(strpos($race, ' ') === false ? '~^(/\w+\.jpg \d{4})?$~' : '~^/\w+\.jpg \d{4}$~', $scene)) {
+            same("$film $race $scene", 'an IMDb ID, a race with or without a person or a song, a path and its width (or nothing, when no known frame is right for the race)', 'Each scene has its race');
+        }
+        $first = str_replace(' own-page', '', $race);
+        if ($first !== $race && ($races[$first] ?? $scene) === $scene) {
+            same("$film $race", 'a scene that differs from the one of the race page', 'A second scene stands beside the first one');
+        }
+    }
+}
+same(array_map(array('AAT_Film_Stills', 'song'), array("Let's Hear It For The Boy", 'Audition (The Fools Who Dream)', 'Belle', '')), array('let-s-hear-it-for-the-boy', 'audition-the-fools-who-dream', 'belle', ''), 'The name of a song in the list');
+
+same(array(count($no_frames), preg_grep('~^(\w{8}|tt\d{7,9})$~', $no_frames, PREG_GREP_INVERT)), array(count(array_unique($no_frames)), array()), 'Each photo stands in the list one time, by the start of its name or by its film');
 
 echo "Film stills: $checks checks passed.\n";

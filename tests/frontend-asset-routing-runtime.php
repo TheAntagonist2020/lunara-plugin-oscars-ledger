@@ -45,6 +45,7 @@ class AAT_Ceremonies_Page { public static function enqueue() { wp_enqueue_style(
 class AAT_Category_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-category'); } }
 class AAT_Races_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-races'); } }
 class AAT_About_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-about'); } }
+class AAT_Entity_Page { public static function enqueue() { wp_enqueue_style('aat-ledger-entity'); } }
 function wp_enqueue_script($handle, $url = '', $deps = array(), $version = '', $footer = false) { $GLOBALS['scripts'][$handle] = $deps; }
 function wp_localize_script($handle, $name, $data) { $GLOBALS['localized'][] = $handle; }
 function admin_url($path) { return 'https://example.test/wp-admin/' . $path; }
@@ -80,13 +81,13 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     $GLOBALS['theme_deps'] = null;
     $_GET = $get;
     $GLOBALS['plugin']->enqueue_scripts();
-    foreach (array('aat-styles', 'aat-ledger-ceremony', 'aat-ledger-ceremonies', 'aat-ledger-category', 'aat-ledger-races', 'aat-ledger-about', 'aat-profile-styles', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
+    foreach (array('aat-styles', 'aat-ledger-ceremony', 'aat-ledger-ceremonies', 'aat-ledger-category', 'aat-ledger-races', 'aat-ledger-about', 'aat-ledger-entity', 'aat-table-styles', 'aat-script', 'aat-tracker-v2', 'aat-ballot') as $handle) {
         $exists = isset($GLOBALS['styles'][$handle]) || isset($GLOBALS['scripts'][$handle]);
         verify($exists === in_array($handle, $expected, true), "$name: wrong asset presence for $handle");
     }
     // 2.8.29: the plugin sheets cascade in enqueue order, the base sheet first, each depending on the one before it,
     // and the theme's Oscars sheet follows all of them.
-    $plugin_sheets = array_values(array_intersect(array_keys($GLOBALS['styles']), array('aat-styles', 'aat-profile-styles', 'aat-table-styles')));
+    $plugin_sheets = array_values(array_intersect(array_keys($GLOBALS['styles']), array('aat-styles', 'aat-table-styles')));
     if ($plugin_sheets) {
         verify($plugin_sheets[0] === 'aat-styles', "$name: the base sheet must come first");
         verify($GLOBALS['theme_deps'] === $plugin_sheets, "$name: the theme sheet must follow every plugin sheet");
@@ -101,7 +102,6 @@ function run_route($name, $content, $route, $get, $expected, $blocks = array(), 
     verify(isset($GLOBALS['styles']['aat-ballot-styles']) === in_array('aat-ballot', $expected, true), "$name: ballot styling must follow its script");
 }
 $base = array('aat-styles');
-$profile = array('aat-styles', 'aat-profile-styles');
 $table = array('aat-styles', 'aat-table-styles', 'aat-script');
 $tracker = array('aat-styles', 'aat-table-styles');
 run_route('ordinary page', '', array(), array(), array());
@@ -109,8 +109,9 @@ run_route('unrelated query', '', array(), array('view'=>'table'), array());
 run_route('portal landing', '', array('post_name'=>'oscars'), array(), $base);
 run_route('portal explorer', '', array('post_name'=>'oscars'), array('view'=>'table'), $table);
 run_route('assigned portal', '', array('template'=>'page-oscars.php'), array('view'=>'table'), $table);
+// The page of a film, a person or a company has a sheet of its own (2.25.0), and no table.
 foreach (array('title', 'name', 'company') as $entity) {
-    run_route("$entity ignores table query", '', array('aat_entity'=>$entity,'aat_entity_id'=>'record'), array('view'=>'table'), $profile);
+    foreach (array(array(), array('view'=>'table')) as $query) run_route("$entity " . json_encode($query), '', array('aat_entity'=>$entity,'aat_entity_id'=>'record'), $query, array('aat-ledger-entity'));
 }
 // Each page of the ledger has a sheet of its own. The older sheets come only with the sortable table of a ceremony or a race.
 foreach (array('ceremony' => 'ceremony', 'ceremonies' => 'ceremonies', 'category' => 'category', 'categories' => 'races', 'about' => 'about') as $hub_route => $sheet) {

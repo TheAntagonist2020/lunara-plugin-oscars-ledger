@@ -76,7 +76,20 @@ $check($details === count(explode('|', $atlas['details'])), 'Each row of a race 
 
 $shouting = array_filter(explode('|', $atlas['names']['names']), function ($name) { return preg_match('/\p{Lu}{4}/u', $name) && !preg_match('/\p{Ll}/u', $name) && strpos($name, ' ') !== false; });
 $check(!array_intersect($shouting, array_map('strval', array_column($wpdb->get_results("SELECT label FROM wp_aat_entities WHERE entity_type = 'name'"), 'label'))), 'A person must not be printed in capitals: ' . implode(', ', array_slice($shouting, 0, 3)));
-$check(AAT_Atlas::person("JOHN O'BRIEN MCDONALD III") === "John O'Brien McDonald III" && AAT_Atlas::person('JJ Abrams') === 'JJ Abrams', 'Only names that are all capitals change their case.');
+foreach (array(
+    "JOHN O'BRIEN MCDONALD III" => "John O'Brien McDonald III",
+    'CARLOS DeMATTOS' => 'Carlos DeMattos',
+    'DR. C.R. DAILY' => 'Dr. C.R. Daily',
+    'ANDRÉ De Winter' => 'André De Winter',
+    'the 20TH CENTURY-FOX FILM CORP.' => 'the 20th Century-Fox Film Corp.',
+    'RKO RADIO PICTURES INC.' => 'RKO Radio Pictures Inc.',
+    'ROY C. STEWART AND SONS' => 'Roy C. Stewart and Sons',
+) as $printed => $reads) {
+    $check(AAT_Atlas::person($printed) === $reads, "$printed reads like everyone else: " . AAT_Atlas::person($printed));
+}
+foreach (array('JJ Abrams', 'Lonne Elder III', 'the RCA Manufacturing Company', 'BHP Inc.', 'EECO (Electronic Engineering Company of California)', 'Music and Lyric by DIXSON and Beyoncé Knowles-Carter') as $name) {
+    $check(AAT_Atlas::person($name) === $name, "$name stays as it is: " . AAT_Atlas::person($name));
+}
 
 $wins = array();
 foreach ($wpdb->get_results("SELECT n.entity_id, COUNT(DISTINCT n.source_award_id) AS wins FROM wp_aat_award_nominees n INNER JOIN wp_aat_categories c ON c.category_slug = n.category_slug WHERE n.winner = 1 AND n.entity_type = 'name' AND c.award_class NOT IN ('Special', 'SciTech') GROUP BY n.entity_id ORDER BY wins DESC LIMIT 10") as $row) { $wins[] = (int) $row['wins']; }

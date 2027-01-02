@@ -77,7 +77,6 @@ AAT_Read_API::init();
 
 // Oscar Ledger Explorer (/{base}/explore/): server-rendered over the read API.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-explorer.php';
-require_once AAT_PLUGIN_DIR . 'includes/class-aat-ledger-motion.php'; // 2.8.8: Nomination Ring and Career Arc.
 AAT_Explorer::init();
 
 // 2.12.0 the live ledger: the whole record as one file for the browser, and the
@@ -105,6 +104,13 @@ AAT_Category_Page::init();
 // 2.24.0 the page of all races, /{base}/categories/.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-races-page.php';
 AAT_Races_Page::init();
+
+// 2.25.0 the page of one film, person or company: a large scene for each nomination, and a strip to move through them.
+// The file is new: while a release copies its files, a request can come before it is there.
+if (is_readable(AAT_PLUGIN_DIR . 'includes/class-aat-entity-page.php')) {
+    require_once AAT_PLUGIN_DIR . 'includes/class-aat-entity-page.php';
+    AAT_Entity_Page::init();
+}
 
 // 2.15.0 an Oscars page in a message: its picture, its name and its address.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
@@ -165,25 +171,14 @@ class Academy_Awards_Table {
     // every template slot passes its own measured value from POSTER_SIZES
     // through poster_sizes_for(). WordPress prepends "auto, " for lazy images.
     const POSTER_SIZES_DEFAULT = '(max-width: 540px) min(45vw, 180px), (max-width: 700px) 260px, 340px';
-    // 2.8.28: the measured frame of every image slot the templates print, at 17
-    // viewport widths from 320 to 1920px on lunarafilm.com (2026-11-07, theme
-    // 3.2.154, which sizes the entity hero through its profile-media variables).
-    // The browser multiplies a sizes value by its pixel ratio to choose a
-    // candidate, so a value is never wider than the frame paints and never a
-    // viewport width unless the frame is one (the related-review stills on
-    // phones). tests/ledger-routes-browser.js measures each slot against its
-    // frame on every rendered route.
+    // 2.8.28: the measured frame of each poster slot that is still printed this way, at 17 viewport widths from 320
+    // to 1920px on lunarafilm.com (2026-11-07). The browser multiplies a sizes value by its pixel ratio to choose a
+    // candidate, so a value is never wider than the frame paints. The pages of the ceremonies, the races, the films
+    // and the people name the width of their pictures themselves (2.13.0 to 2.25.0).
     const POSTER_SIZES = array(
         'hero'           => '(max-width: 540px) min(45vw, 180px), (max-width: 700px) 260px, 340px', // entity poster and portrait: the theme's profile-media rule (45vw to 180px, 260px, 340px)
-        'dossier'        => '(max-width: 640px) 150px, 182px',                              // ceremony dossier hero poster
         'card'           => '168px',                                                        // nominee and highlight cards (160-168px)
-        'card-small'     => '160px',                                                        // category highlights, filmographies
-        'winner'         => '(max-width: 599px) 132px, (max-width: 720px) 104px, 168px',   // Winner Circle media box
-        'major-race'     => '(max-width: 640px) 148px, 180px',                              // 126-180px from 641px: the widest card
-        'related-entity' => '(max-width: 719px) calc(100vw - 52px), 280px',                 // entity related-review stills
-        'status'         => '(max-width: 960px) 72px, 96px',                                // entity latest-result poster
         'history'        => '56px',                                                         // entity history row poster
-        'tracker'        => '72px',
         'home-strip'     => '(max-width: 759px) min(31vw, 180px), (max-width: 999px) min(19vw, 180px), 168px', // homepage interactive Oscars poster strip
     );
     // 2.8.21: srcset widths added between WordPress's 200w and 683w, as image-CDN
@@ -3079,16 +3074,12 @@ class Academy_Awards_Table {
     /**
      * The plugin stylesheets a route loads, in cascade order: handle => path under the plugin directory.
      *
-     * Every route takes the base sheet. Title/name/company routes add the profile sheet, and the sortable
-     * ledger, the Awards Trackers and embedded tables the table sheet. A rule lives outside the base sheet
-     * only when every one of its selectors carries a class that the route kind's own templates print and no
-     * other template prints (2.8.29).
+     * Every route takes the base sheet. The sortable ledger, the Awards Trackers and embedded tables add the
+     * table sheet. A rule lives outside the base sheet only when every one of its selectors carries a class
+     * that the route kind's own templates print and no other template prints (2.8.29).
      */
-    public function route_stylesheets($is_entity, $needs_table) {
+    public function route_stylesheets($needs_table) {
         $sheets = array('aat-styles' => 'assets/css/ledger-base.css');
-        if ($is_entity) {
-            $sheets['aat-profile-styles'] = 'assets/css/ledger-profile.css';
-        }
         if ($needs_table) {
             $sheets['aat-table-styles'] = 'assets/css/ledger-table.css';
         }
@@ -3207,17 +3198,8 @@ class Academy_Awards_Table {
     }
 
     /**
-     * Public formatter for the pipe-delimited source fields (film, detail, nominees).
-     *
-     * Templates must never print those fields raw: multi-film and multi-character
-     * credits are stored as "Diane|Angela|The Wife" and read as prose.
-     */
-    public function format_pipe_list($value_list) {
-        return $this->humanize_pipe_list($value_list);
-    }
-
-    /**
-     * Convert pipe-delimited values into a display-ready human string.
+     * Convert pipe-delimited values into a display-ready human string: credits with more than one film or part are
+     * stored as "Diane|Angela|The Wife" and read as prose.
      */
     private function humanize_pipe_list($value_list) {
         $values = array_values(array_filter(array_map('trim', explode('|', (string) $value_list)), 'strlen'));
@@ -6042,6 +6024,12 @@ class Academy_Awards_Table {
             return;
         }
 
+        // 2.25.0: the page of a film, a person or a company.
+        if ($is_entity) {
+            AAT_Entity_Page::enqueue();
+            return;
+        }
+
         // 2.13.0, 2.23.0, 2.24.0: each of these pages is a live view with a sheet of its own. Only a sortable table needs the sheets below.
         if ($is_hub) {
             call_user_func(array(self::HUB_PAGES[$hub], 'enqueue'));
@@ -6052,9 +6040,9 @@ class Academy_Awards_Table {
 
         $needs_datatables = $hub_needs_table || ($is_table_page && $table_view_requested) || $table_shortcode_autoload;
 
-        // 2.8.29: one sheet per route kind (route_stylesheets()). Every route takes the base sheet; the profile and
+        // 2.8.29: one sheet per route kind (route_stylesheets()). Every route takes the base sheet; the
         // table sheets carry only rules anchored to classes their own templates print.
-        $sheets = $this->route_stylesheets($is_entity, $needs_datatables || $is_tracker_page || $is_tracker_v2_page);
+        $sheets = $this->route_stylesheets($needs_datatables || $is_tracker_page || $is_tracker_v2_page);
 
         // Only load DataTables and the plugin JS when we are actually rendering a table.
         if ($needs_datatables) {
@@ -6112,7 +6100,7 @@ class Academy_Awards_Table {
                 'entityBase' => $this->get_entity_base_url(),
             ));
         } else {
-            // Entity pages: just the plugin styling (keeps pages light and fast).
+            // Pages without a table: just the plugin styling (keeps pages light and fast).
             $this->enqueue_route_stylesheets($sheets, array());
 
             // 2.9.0: /oscars/ landing route ships the grouped instant search & curated preset bar.
@@ -14699,19 +14687,22 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
     private function find_poster_attachment_id_for_title($tt) {
 
-        // 1) Review featured image
+        // 1) Review featured image. 2.25.0: a wide one is a frame of the film, so the poster table comes before it.
+        $wide = 0;
         $review_ids = $this->get_review_ids_for_title_id($tt, 1);
         if (!empty($review_ids)) {
             $rid = (int) $review_ids[0];
-            $thumb_id = get_post_thumbnail_id($rid);
-            if ($thumb_id) return (int) $thumb_id;
+            $thumb_id = (int) get_post_thumbnail_id($rid);
+            $size = $thumb_id ? wp_get_attachment_metadata($thumb_id) : array();
+            if ($thumb_id && ($size['height'] ?? 0) >= ($size['width'] ?? 0)) return $thumb_id;
+            $wide = $thumb_id;
         }
 
         // 2) Poster mapping table
         global $wpdb;
         $poster_table = $wpdb->prefix . 'aat_posters';
         $aid = $wpdb->get_var($wpdb->prepare("SELECT attachment_id FROM $poster_table WHERE imdb_id = %s", $tt));
-        return intval($aid);
+        return intval($aid) ?: $wide;
     }
 
     public function get_poster_img_html_for_title($tt, $size = 'medium', $attrs = array()) {
@@ -15814,119 +15805,6 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
             'missing' => $out['missing'] ?? 0,
             'remaining' => $this->count_titles_without_mapped_poster(),
         ));
-    }
-
-    /**
-     * Return Oscar Picks and Facts that mention the current entity.
-     */
-    public function get_entity_editorial_references($entity, $id, $label = '', $limit = 6) {
-        global $wpdb;
-
-        $entity = sanitize_key($entity);
-        $id = trim((string) sanitize_text_field($id));
-        $label = trim((string) wp_strip_all_tags($label));
-        $limit = max(1, min(12, (int) $limit));
-
-        if (!in_array($entity, array('title', 'name', 'company'), true)) {
-            return array();
-        }
-
-        $terms = array();
-        foreach (array($label, $id) as $term) {
-            $term = trim((string) $term);
-            if ($term !== '' && strlen($term) >= 3) {
-                $terms[strtolower($term)] = $term;
-            }
-        }
-
-        if (empty($terms)) {
-            return array();
-        }
-
-        $cache_key = 'aat_entity_editorial_refs_' . md5($entity . '|' . $id . '|' . implode('|', array_keys($terms)) . '|' . $limit);
-        $cached = get_transient($cache_key);
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        $where_parts = array();
-        $values = array('publish');
-        foreach ($terms as $term) {
-            $like = '%' . $wpdb->esc_like($term) . '%';
-            $where_parts[] = '(p.post_title LIKE %s OR p.post_excerpt LIKE %s OR p.post_content LIKE %s OR pm.meta_value LIKE %s)';
-            array_push($values, $like, $like, $like, $like);
-        }
-
-        $sql = "
-            SELECT DISTINCT p.ID
-            FROM {$wpdb->posts} p
-            LEFT JOIN {$wpdb->postmeta} pm
-                ON pm.post_id = p.ID
-                AND pm.meta_key IN (
-                    '_lunara_pick_film',
-                    '_lunara_pick_person',
-                    '_lunara_pick_ceremony_year',
-                    '_lunara_pick_oscar_entity_url',
-                    '_lunara_fact_detected_films'
-                )
-            WHERE p.post_status = %s
-                AND p.post_type IN ('lunara_oscar_pick', 'oscar_fact')
-                AND (" . implode(' OR ', $where_parts) . ")
-            ORDER BY
-                CASE WHEN p.post_type = 'lunara_oscar_pick' THEN 0 ELSE 1 END,
-                p.post_date DESC
-            LIMIT %d
-        ";
-        $values[] = $limit;
-
-        $post_ids = $wpdb->get_col($wpdb->prepare($sql, $values));
-        $references = array();
-
-        foreach ((array) $post_ids as $post_id) {
-            $post_id = (int) $post_id;
-            $post = get_post($post_id);
-            if (!$post || !in_array($post->post_type, array('lunara_oscar_pick', 'oscar_fact'), true)) {
-                continue;
-            }
-
-            $excerpt_source = has_excerpt($post_id) ? (string) $post->post_excerpt : (string) $post->post_content;
-            $excerpt_source = strip_shortcodes($excerpt_source);
-            $excerpt = trim((string) wp_trim_words(wp_strip_all_tags($excerpt_source), 24, '...'));
-            $meta_bits = array();
-
-            if ($post->post_type === 'lunara_oscar_pick') {
-                $film = trim((string) get_post_meta($post_id, '_lunara_pick_film', true));
-                $person = trim((string) get_post_meta($post_id, '_lunara_pick_person', true));
-                $year = (int) get_post_meta($post_id, '_lunara_pick_ceremony_year', true);
-                $status = trim((string) get_post_meta($post_id, '_lunara_pick_status', true));
-
-                if ($film !== '') {
-                    $meta_bits[] = $film;
-                }
-                if ($person !== '') {
-                    $meta_bits[] = $person;
-                }
-                if ($year > 0) {
-                    $meta_bits[] = (string) $year;
-                }
-                if ($status !== '') {
-                    $meta_bits[] = ucfirst($status);
-                }
-            }
-
-            $references[] = array(
-                'post_id' => $post_id,
-                'post_type' => $post->post_type,
-                'type_label' => $post->post_type === 'lunara_oscar_pick' ? __('Oscar Pick', 'academy-awards-table') : __('Oscar Fact', 'academy-awards-table'),
-                'title' => get_the_title($post_id),
-                'url' => get_permalink($post_id),
-                'excerpt' => $excerpt,
-                'meta_label' => implode(' / ', array_slice(array_values(array_filter($meta_bits, 'strlen')), 0, 4)),
-            );
-        }
-
-        set_transient($cache_key, $references, HOUR_IN_SECONDS);
-        return $references;
     }
 
     /**

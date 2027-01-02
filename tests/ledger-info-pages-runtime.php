@@ -147,7 +147,8 @@ $read = new ReflectionMethod('AAT_Ceremonies_Page', 'read');
 $read->setAccessible(true);
 $next = aat_test_nominations();
 $check(count($read->invoke(null)) === count($scenes), 'Before its night a ceremony is not on the page');
-$film = array_search('', require AAT_PLUGIN_DIR . 'data/film-frames.php', true); // A film without a known frame wins.
+$known = (require AAT_PLUGIN_DIR . 'data/film-stills.php') + (require AAT_PLUGIN_DIR . 'data/film-scenes.php');
+$film = current(array_diff(array_column($wpdb->get_results("SELECT film_entity_id AS id FROM wp_aat_award_facts WHERE film_entity_id LIKE 'tt%' ORDER BY ceremony, source_award_id"), 'id'), array_keys($known))); // A film without a known scene wins.
 update_option('aat_film_stills', array());
 $wpdb->exec("UPDATE wp_aat_award_facts SET winner = 1, film_entity_id = '$film' WHERE source_award_id = (SELECT MIN(source_award_id) FROM wp_aat_award_facts WHERE ceremony = $next AND category_slug = 'best-picture')");
 $later = $read->invoke(null);

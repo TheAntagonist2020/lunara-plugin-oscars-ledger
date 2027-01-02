@@ -43,6 +43,7 @@ None of these films is in the ledger before the day. A row for a film that gets 
 4. A review of the same film shows this scene at its top when the editor gave it no picture. So look at the review too.
 5. Look at each new poster. It must be the English one. A row in `data/posters-by-eye.php` brings another one.
 6. Run `python3 tests/tools/still-colors/mix.py`, so that the new scenes have their colors before they are there.
+   When the main thing of a scene does not stand in the middle, add its place to `data/scene-points.php`. A phone shows that part first.
 
 ## After the night
 

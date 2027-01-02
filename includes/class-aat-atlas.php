@@ -512,15 +512,23 @@ final class AAT_Atlas {
         return trim((string) preg_replace('/\s+/u', ' ', str_replace('|', ' ', $value)));
     }
 
-    /** The scientific awards print people in capitals. Here they read like everyone else. */
+    /** These words stay in capitals: numbers, short names of companies, and artists who write their name this way. */
+    private const CAPITALS = 'II|III|IV|XVII|XIX|AO|RCA|RKO|ARKO|EECO|ADSG|NIKFI|DIXSON|EJAE';
+
+    /**
+     * The scientific awards print people and companies in capitals. Here they read like everyone else.
+     * "CARLOS DeMATTOS" and "the NATIONAL CARBON COMPANY" are in capitals too, "JJ Abrams" is not.
+     */
     public static function person($value) {
         $name = self::text($value);
-        if (preg_match('/\p{Ll}/u', $name) || !preg_match('/\p{Lu}{3}/u', $name)) {
+        $word = '(?<![\p{L}\d])(?!(?:' . self::CAPITALS . ')(?!\p{L}))'; // Where a word starts that does not stay.
+        $small = preg_match('/\p{Ll}/u', $name);
+        if (!preg_match('/' . $word . '(?:\p{Lu}{' . ($small ? 4 : 3) . '}|\p{Lu}?\p{Ll}{1,2}\p{Lu}{3})/u', $name)) {
             return $name;
         }
-        $name = mb_convert_case($name, MB_CASE_TITLE, 'UTF-8');
-        $name = (string) preg_replace_callback('/\b(Mc|O[\'’])(\p{Ll})/u', function ($m) { return $m[1] . mb_strtoupper($m[2], 'UTF-8'); }, $name);
-        return (string) preg_replace_callback('/\b(Ii|Iii|Iv)\b/u', function ($m) { return strtoupper($m[1]); }, $name);
+        $name = (string) preg_replace_callback('/' . $word . '(\p{Lu}?\p{Ll}{1,2}(?=\p{Lu}{3})|)(\p{Lu})(\p{Lu}+)(?!\p{L})/u', function ($m) { return $m[1] . $m[2] . mb_strtolower($m[3], 'UTF-8'); }, $name);
+        $name = (string) preg_replace_callback('/\bMc(\p{Ll})/u', function ($m) { return 'Mc' . mb_strtoupper($m[1], 'UTF-8'); }, $name);
+        return (string) preg_replace_callback('/(?<=\d)(?:ST|ND|RD|TH)\b|(?<= )(?:And|Of|For|The)(?= )/u', function ($m) { return strtolower($m[0]); }, $name);
     }
 
     private static function clip($value) {
