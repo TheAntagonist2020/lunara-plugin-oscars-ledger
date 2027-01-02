@@ -106,8 +106,11 @@ require_once AAT_PLUGIN_DIR . 'includes/class-aat-races-page.php';
 AAT_Races_Page::init();
 
 // 2.25.0 the page of one film, person or company: a large scene for each nomination, and a strip to move through them.
-require_once AAT_PLUGIN_DIR . 'includes/class-aat-entity-page.php';
-AAT_Entity_Page::init();
+// The file is new: while a release copies its files, a request can come before it is there.
+if (is_readable(AAT_PLUGIN_DIR . 'includes/class-aat-entity-page.php')) {
+    require_once AAT_PLUGIN_DIR . 'includes/class-aat-entity-page.php';
+    AAT_Entity_Page::init();
+}
 
 // 2.15.0 an Oscars page in a message: its picture, its name and its address.
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-share.php';
@@ -14684,19 +14687,22 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
 
     private function find_poster_attachment_id_for_title($tt) {
 
-        // 1) Review featured image
+        // 1) Review featured image. 2.25.0: a wide one is a frame of the film, so the poster table comes before it.
+        $wide = 0;
         $review_ids = $this->get_review_ids_for_title_id($tt, 1);
         if (!empty($review_ids)) {
             $rid = (int) $review_ids[0];
-            $thumb_id = get_post_thumbnail_id($rid);
-            if ($thumb_id) return (int) $thumb_id;
+            $thumb_id = (int) get_post_thumbnail_id($rid);
+            $size = $thumb_id ? wp_get_attachment_metadata($thumb_id) : array();
+            if ($thumb_id && ($size['height'] ?? 0) >= ($size['width'] ?? 0)) return $thumb_id;
+            $wide = $thumb_id;
         }
 
         // 2) Poster mapping table
         global $wpdb;
         $poster_table = $wpdb->prefix . 'aat_posters';
         $aid = $wpdb->get_var($wpdb->prepare("SELECT attachment_id FROM $poster_table WHERE imdb_id = %s", $tt));
-        return intval($aid);
+        return intval($aid) ?: $wide;
     }
 
     public function get_poster_img_html_for_title($tt, $size = 'medium', $attrs = array()) {
@@ -15988,6 +15994,11 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
                 }
                 $role_info = $relational_map[$meta_key];
                 $reason = function_exists('get_post_meta') ? trim((string) get_post_meta($review_id, $role_info['note'], true)) : '';
+                // 2.24.1: a note can begin with the film and its IMDb number. The page is about this film already.
+                // A reason that only mentions another film with its year stays complete.
+                if (preg_match('/\btt\d{6,10}\b/i', $reason)) {
+                    $reason = $this->parse_legacy_debrief_reason($reason) ?: $reason;
+                }
                 $by_review[$review_id] = array(
                     'review_id'  => $review_id,
                     'role'       => $role_info['role'],
@@ -16121,7 +16132,7 @@ public function get_person_visual_package($nm_id, $size = 'large', $allow_remote
         $text = (string) preg_replace('#https?://(?:www\.)?imdb\.com/title/tt\d{6,10}/?#i', '', $text);
         $text = (string) preg_replace('/\[?\b(?:imdb\s*:\s*)?tt\d{6,10}\b\]?/i', '', $text);
         $text = (string) preg_replace('/^[^()]{1,140}\(\s*(?:19|20)\d{2}\s*\)\s*/u', '', $text);
-        $text = trim((string) preg_replace('/^[\s\-–—:|]+/u', '', $text));
+        $text = trim((string) preg_replace('/^[\s\-–—:|.,;]+/u', '', $text));
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
         return $text;
     }

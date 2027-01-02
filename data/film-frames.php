@@ -4,7 +4,9 @@
  *
  * Most films have their frame in data/film-stills.php, and a film with a row there needs none here.
  * Some films have a row in both lists: their Oscars page shows the frame of film-stills.php for one
- * of their races, so the film needs a second frame, and this list has it.
+ * of their races, so the film needs a second frame, and this list has it. The Explorer shows 1
+ * picture of a film, so it takes the one of film-stills.php (AAT_Film_Stills::boldest()). The word
+ * "first" at the end of a row: this frame is the one for the Explorer, too.
  * TMDB calls many pictures a still that are not in the film: the art of a poster, a portrait, a
  * photo that somebody took on the set. For each other film of the ledger with such a still, or with
  * a small one, this list has a frame of the film in its place: IMDb ID => "/path width height". It
@@ -197,7 +199,6 @@ return array(
     'tt0034948' => '', // Klondike Fury (1942)
     'tt0034978' => '', // Listen to Britain (1942)
     'tt0035082' => '', // Moontide (1942)
-    'tt0035140' => '/6UDcUTeQ6OlCI1dY810MpVF4aUo.jpg 1457 820', // Now, Voyager (1942)
     'tt0035151' => '', // Once upon a Honeymoon (1942)
     'tt0035157' => '', // Orchestra Wives (1942)
     'tt0035413' => '', // Take a Letter, Darling (1942)
@@ -316,7 +317,6 @@ return array(
     'tt0042742' => '', // Mister 880 (1950)
     'tt0042702' => '', // The Magnificent Yankee (1950)
     'tt0041788' => '', // The Red Danube (1950)
-    'tt0041959' => '/gkv7Dlcz9BQQIdDKrbxn9pLJT2j.jpg 3840 2160', // The Third Man (1950)
     'tt0043053' => '', // The Toast of New Orleans (1950)
     'tt0043123' => '', // The West Point Story (1950)
     'tt0043044' => '', // Three Little Words (1950)
@@ -547,7 +547,6 @@ return array(
     'tt0073341' => '/h3n7aYNiRiuLvJdnmw08GpOFck0.jpg 2845 1600', // The Man Who Would Be King (1975)
     'tt0073766' => '', // The Sunshine Boys (1975)
     'tt0073906' => '/yWOfpuiO3Gk88fp5PtfXK8a6MAj.jpg 1451 816', // The Wind and the Lion (1975)
-    'tt0074972' => '/t81qhr6Aa80NTOOQzD7pibXFnzu.jpg 1280 720', // Black and White in Color (1976)
     'tt0072826' => '', // Cousin, Cousine (1976)
     'tt0071688' => '', // Jacob, the Liar (1976)
     'tt0074958' => '/z7MKlwMEBQtlCd7us8rRPCw7N9W.jpg 2897 1630', // Network (1976)
@@ -566,7 +565,6 @@ return array(
     'tt0077222' => '', // White Bim Black Ear (1978)
     'tt0078718' => '/opiruwzvAgQVRlhiHnFxv3Dd5MG.jpg 1920 1080', // ...And Justice for All (1979)
     'tt0078748' => '/tDT6EHQwB5m8gICKqmjEyzzdXrM.jpg 2251 1266', // Alien (1979)
-    'tt0078788' => '/vojJ9rfLDCNx7CBxToMU7xvFmET.jpg 3840 2160', // Apocalypse Now (1979)
     'tt0078952' => '', // Chapter Two (1979)
     'tt0079522' => '/cznCGSAV3FQ1PEttoE4wjaZf6X0.jpg 1452 817', // Manhattan (1979)
     'tt0079550' => '', // Meteor (1979)
@@ -606,7 +604,6 @@ return array(
     'tt0086879' => '/7ZGbc6mBw4WSmJmHehag2lj9mnj.jpg 3840 2160', // Amadeus (1984)
     'tt0087091' => '', // Country (1984)
     'tt0087553' => '/2NUD0qmgrTJFQMaaVu2qlFAFF2f.jpg 1541 867', // The Killing Fields (1984)
-    'tt0087781' => '/vbcLpJfhPH5ez8mV7KrK4zrLBr2.jpg 1920 1080', // The Natural (1984)
     'tt0088915' => '', // A Chorus Line (1985)
     'tt0088763' => '/qAhyyHIxgNX6cb9iJlVw7SkqICN.jpg 1920 1080', // Back to the Future (1985)
     'tt0089424' => '/rPeM8kKwPYt5LIzT6I99DUY07ID.jpg 2841 1598', // Kiss of the Spider Woman (1985)
@@ -706,10 +703,8 @@ return array(
     'tt0116282' => '/lKJRnZu5WEzWcZhxF3ugscy632p.jpg 3680 2070', // Fargo (1996)
     'tt0116754' => '', // Prisoner of the Mountains (1996)
     'tt0117500' => '', // The Rock (1996)
-    'tt0116313' => '/bIcUo7AE0jgc4ZKENuDByT35kDX.jpg 3840 2160', // The First Wives Club (1996)
     'tt0118540' => '', // 4 Little Girls (1997)
     'tt0118566' => '', // Afterglow (1997)
-    'tt0118571' => '/2VS5M5Gs2cNnXatyy46Jix2m3zb.jpg 2254 1268', // Air Force One (1997)
     'tt0116692' => '', // Beyond Silence (1997)
     'tt0118880' => '/3nEWOE1a7W5RprD2hq7U84Yg8tV.jpg 1448 814', // Con Air (1997)
     'tt0119008' => '/bIH9GtOCgX9lPAZd2HmV3QOSZY3.jpg 1280 720', // Donnie Brasco (1997)
@@ -740,7 +735,7 @@ return array(
     'tt0120915' => '/7yHeqj1gZAVyGFr2y9cgm8kKXCl.jpg 2859 1608', // Star Wars Episode I: The Phantom Menace (1999)
     'tt0120689' => '/xt7WTyrCIhHC6wtjNTpufInfcuW.jpg 1846 1038', // The Green Mile (1999)
     'tt0207639' => '/dfXRNcEF9yq5EA8H34cBFOxqx3g.jpg 1280 720', // The Old Man and the Sea (1999)
-    'tt0134119' => '/83RVLNtR4sqFAzLkwix9ihWBD5O.jpg 1920 1080', // The Talented Mr. Ripley (1999)
+    'tt0134119' => '/83RVLNtR4sqFAzLkwix9ihWBD5O.jpg 1920 1080 first', // The Talented Mr. Ripley (1999): the other one, from the opera, looks like a dead man in blood when it is small
     'tt0247196' => '', // Before Night Falls (2000)
     'tt0249462' => '/lCa4P915mtaBIJ6UCqc5nTpECdF.jpg 3600 2025', // Billy Elliot (2000)
     'tt0190332' => '/sQyENWvsNHDxyiUUWaAAs0nXejx.jpg 1920 1080', // Crouching Tiger, Hidden Dragon (2000)
@@ -757,7 +752,6 @@ return array(
     'tt0209144' => '/5JoudcuqrJ5YosIHGRfn842YKoC.jpg 1920 1080', // Memento (2001)
     'tt0203009' => '/cg3I6aL7Gm2pprXxGfrRCi64Zya.jpg 2666 1500', // Moulin Rouge (2001)
     'tt0283509' => '', // No Man's Land (2001)
-    'tt0298203' => '/cYfqnWQTUdF3isux9e4yWRvGgbd.jpg 1440 810', // 8 Mile (2002)
     'tt0299658' => '/uJ5QgsbeYJ3ahh0M92kuR0eHH5Z.jpg 1842 1036', // Chicago (2002)
     'tt0303281' => '', // Daughter from Danang (2002)
     'tt0161860' => '', // Nowhere in Africa (2002)
@@ -782,13 +776,11 @@ return array(
     'tt0369702' => '', // The Sea Inside (2004)
     'tt0436857' => '', // Twist of Faith (2004)
     'tt0419279' => '', // Yesterday (2004)
-    'tt0399146' => '/aylynTxRlCdQq3lrnpNjtYgi9wL.jpg 1841 1035', // A History of Violence (2005)
     'tt0409799' => '', // Cashback (2005)
     'tt0443446' => '', // Don't Tell (2005)
     'tt0408306' => '/1pppw5LeKJzg9aIyf2hoTqzsaXY.jpg 1444 812', // Munich (2005)
     'tt0436613' => '', // Murderball (2005)
     'tt0395972' => '', // North Country (2005)
-    'tt0414387' => '/wE8X5m8kpP7oyFR56B6J0zbtzdM.jpg 1280 720', // Pride & Prejudice (2005)
     'tt0457496' => '', // Street Fight (2005)
     'tt0387131' => '', // The Constant Gardener (2005)
     'tt0407304' => '/gXjBDKp2vIM3sWRJaCTxfz8wq8f.jpg 2096 1179', // War of the Worlds (2005)
@@ -815,7 +807,6 @@ return array(
     'tt1361566' => '/1EfLDlkrcgSUgxVT56T9PGUGs5N.jpg 1280 720', // La Maison en Petits Cubes (2008)
     'tt1280548' => '', // Spielzeugland (Toyland) (2008)
     'tt1157685' => '', // The Betrayal (Nerakhoon) (2008)
-    'tt1125849' => '/rXMtph6I8lcyMWO6WVsHarjGjc6.jpg 3840 2160', // The Wrestler (2008)
     'tt1149405' => '', // Trouble the Water (2008)
     'tt1077262' => '/fCJq8HnsT3NrFNVqcGbbeapTZN.jpg 3840 2160', // Ajami (2009)
     'tt1263670' => '', // Crazy Heart (2009)
@@ -855,7 +846,6 @@ return array(
     'tt2059255' => '', // No (2012)
     'tt2348322' => '', // Open Heart (2012)
     'tt2201886' => '', // Redemption (2012)
-    'tt1045658' => '/nuVztVAOfsWpfGoVo7zz5trVjYd.jpg 1281 721', // Silver Linings Playbook (2012)
     'tt1820488' => '', // War Witch (2012)
     'tt1790885' => '/5xjIrFVFC2GqsY84zTmFKfI2a4B.jpg 1844 1037', // Zero Dark Thirty (2012)
     'tt2388725' => '/aDQbYI4ZlXmNHAs85zmguuxyv4c.jpg 1280 720', // Paperman (2012)
@@ -867,7 +857,6 @@ return array(
     'tt2294629' => '/tCUXIfiWbhzjw0EdGlljssYLsQI.jpg 1920 1080', // Frozen (2013)
     'tt1798709' => '/fjnxDgN4W9EkETgPp7iSQU7kYrk.jpg 1920 1080', // Her (2013)
     'tt0816442' => '', // The Book Thief (2013)
-    'tt2358891' => '/fppEv5zPCjslzW0bml1n2EUh93N.jpg 1458 820', // The Great Beauty (2013)
     'tt1343092' => '/rHZPQw6aO3MyPnUJYbNIbotkvov.jpg 1422 800', // The Great Gatsby (2013)
     'tt3612232' => '', // Boogaloo and Graham (2014)
     'tt2922078' => '', // Butter Lamp (La Lampe Au Beurre De Yak) (2014)
@@ -970,6 +959,5 @@ return array(
     'tt1312221' => '/fHVNhq6MNLLgfdnMMmgnfSHdfrT.jpg 2874 1617', // Frankenstein (2025)
     'tt31171760' => '', // Jane Austen's Period Drama (2025)
     'tt14205554' => '/lRoKJRmPx6SAVKhxR3LLWteENP9.jpg 2507 1410', // KPop Demon Hunters (2025)
-    'tt34965515' => '/uzFgoMEwqFKuxuJ2ltOOmgYTrIp.jpg 1280 720', // Mr. Nobody against Putin (2025)
     'tt33365259' => '/fIMy34PryjeZqkzRERNp7zCy15Y.jpg 3840 2160', // Two People Exchanging Saliva (2025)
 );

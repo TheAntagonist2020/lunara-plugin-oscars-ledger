@@ -24,6 +24,9 @@ define('DAY_IN_SECONDS', 86400);
 
 require __DIR__ . '/ledger-wordpress.php';
 function plugin_dir_path($file) { return dirname($file) . '/'; }
+if (!function_exists('wp_get_attachment_metadata')) { // A test can have its own.
+    function wp_get_attachment_metadata($id) { return $GLOBALS['metadata'][$id] ?? false; }
+}
 function plugin_dir_url($file) { return 'https://example.test/plugin/'; }
 function plugin_basename($file) { return basename(dirname($file)) . '/' . basename($file); }
 function register_activation_hook($file, $callback) {}
