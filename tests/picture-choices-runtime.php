@@ -50,6 +50,9 @@ function tmdb($url) {
 }
 
 require $root . '/academy-awards-table.php';
+$tables = new ReflectionMethod('Academy_Awards_Table', 'maybe_create_reporting_tables');
+$tables->setAccessible(true);
+$tables->invoke(Academy_Awards_Table::get_instance());
 update_option('aat_tmdb_api_key', 'secret');
 update_option(AAT_Picture_Import::RESULTS, array('nm0000001' => 501, 'nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)'));
 
@@ -105,6 +108,8 @@ same(answer('movie/? Heat (1995)')['number'], 949, 'And it takes the film with t
 same(count(answer('movie/? Heat (1995)')['tall']), 40, 'A film with many posters shows the first 40, because the first ones are often later covers');
 same(answer('movie/? Locke (2014)'), array(), 'TMDB does not know this film');
 same($first['import'], array('done' => 0, 'pictures' => 1, 'others' => array('nm0000002' => 'none', 'nm0000003' => 'doubt: Jane Doe (77)')), 'The route also says what came of the import');
+
+same($first['before_the_night'], array('picture' => array(), 'frame' => array()), 'And what an editor still has to do before an Oscar night');
 
 /* The live site has the answers of the first 3 lists, with at most 24 or 60 stills of a film, and it does not know which rows are complete. */
 $newest = array_slice($lines, array_search('movie/tt37798645 All the Empty Rooms (2025)', $lines, true));

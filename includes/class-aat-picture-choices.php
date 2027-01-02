@@ -27,7 +27,7 @@ final class AAT_Picture_Choices {
     const ROW = 100;
     const FULL = 'aat_picture_choices_full'; // How many of these rows are complete, from the first one.
     const RUNS = 'aat_picture_choices_runs'; // How many runs there were. The last one sets it to MOST_RUNS.
-    const MOST_RUNS = 330;                   // A release with a new list raises it. Then the work ends, also when TMDB never answers.
+    const MOST_RUNS = 350;                   // A release with a new list raises it. Then the work ends, also when TMDB never answers.
     const SECONDS = 25;                      // Of work in each run.
     const TOGETHER = 10;                     // Questions at the same time.
     const STILLS = 120;                      // Of one film. The first 2 lists ended after 24 and the third after 60.
@@ -99,6 +99,7 @@ final class AAT_Picture_Choices {
             'full' => (int) get_option(self::FULL, 0),
             'pictures' => self::answers((int) $request['part']),
             'import' => AAT_Picture_Import::report(),
+            'before_the_night' => AAT_Picture_Import::before_the_night(),
         ));
     }
 

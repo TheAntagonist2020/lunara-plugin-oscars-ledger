@@ -390,6 +390,51 @@ same(array($profile->invoke($plugin, $stranger)['attachment_id'], AAT_Ledger_Med
 same(AAT_Ledger_Media::shown($stranger)['film'], 'tt0000001', 'So a film of the person stands there');
 same(array($profile->invoke($plugin, $corrected)['attachment_id'], AAT_Ledger_Media::for_id($corrected)['attachment']), array($right, $right), 'The right photo of an editor counts');
 
+/* ---- The nominations of a new year ---------------------------------------------- */
+
+$row('The Last Winner', 'tt0000021', 'Anna One', 'nm0000001', 1); // Best Picture of the year before is known.
+$wpdb->query("UPDATE wp_academy_awards SET category = 'BEST PICTURE', canonical_category = 'BEST PICTURE', class = 'Title' WHERE film_id = 'tt0000021'");
+$tmdb['find']['tt0000021'] = array('movie_results' => array(array('poster_path' => '/last.jpg')));
+$build->invoke($plugin);
+next_run();
+same($GLOBALS['asked'], array('tt0000021'), 'A new row starts the import again, and it asks only for the new film');
+same(next_run(), false, 'Without an open night nothing is planned after it');
+same(AAT_Picture_Import::before_the_night(), array('picture' => array(), 'frame' => array()), 'And an editor has nothing to do');
+
+$nominee = function ($film, $film_id, $name, $id) use ($wpdb) {
+    $wpdb->insert('wp_academy_awards', array('ceremony' => 99, 'year' => '2026', 'class' => 'Title', 'canonical_category' => 'BEST PICTURE', 'category' => 'BEST PICTURE', 'film' => $film, 'film_id' => $film_id, 'name' => $name, 'nominees' => $name, 'nominee_ids' => $id, 'winner' => 0));
+};
+$nominee('The New Film', 'tt0000031', 'Nora New', 'nm0000031');
+$nominee('The Short', 'tt0000032', 'Otto Open', 'nm0000032');
+$nominee('Chosen by Eye', key(array_slice($posters, 5, 1)), 'Anna One', 'nm0000001');
+$tmdb['find'] += $face('nm0000031', 'Nora New', '/nora.jpg') + array('tt0000031' => array('movie_results' => array(array('poster_path' => '/new.jpg'))));
+$pictures = $refreshed;
+$build->invoke($plugin);
+same(get_option(AAT_Picture_Import::STATE)['quiet'], true, 'The nominees are in the ledger');
+next_run();
+same(array_values(array_diff($GLOBALS['asked'], array('tt0000031', 'tt0000032', 'nm0000031', 'nm0000032'))), array(), 'It asks for the nominees, and for nobody who has an answer');
+same($GLOBALS['downloads'], array(AAT_Picture_Import::PICTURES . current(array_slice($posters, 5, 1)), 'https://image.tmdb.org/t/p/w780/nora.jpg', 'https://image.tmdb.org/t/p/w780/new.jpg'), 'Each one gets the poster or the portrait, and a chosen poster comes first');
+same($refreshed, $pictures + 1, 'The pages read the pictures again');
+same(AAT_Picture_Import::before_the_night(), array('picture' => array('tt0000032' => 'The Short', 'nm0000032' => 'Otto Open'), 'frame' => array('tt0000031' => 'The New Film', 'tt0000032' => 'The Short')), 'The route says who has no picture, and which film waits for a frame that somebody chose');
+
+/** The next day, as the clock of the import sees it. */
+$a_day_later = function () { update_option(AAT_Picture_Import::STATE, array('next' => time() - 1) + get_option(AAT_Picture_Import::STATE)); };
+same(next_run(), false, 'On that day it does not ask again');
+$a_day_later();
+next_run();
+sort($GLOBALS['asked']);
+same($GLOBALS['asked'], array('nm0000032', 'tt0000032'), 'On the next day it asks for the 2 nominees without a picture, and not for the older people without one');
+same($refreshed, $pictures + 1, 'Nothing came, so no page is drawn again');
+$tmdb['find'] = $face('nm0000032', 'Otto Open', '/otto.jpg') + $tmdb['find']; // TMDB has the photo now.
+$a_day_later();
+next_run();
+same(array($GLOBALS['downloads'], $refreshed), array(array('https://image.tmdb.org/t/p/w780/otto.jpg'), $pictures + 2), 'A photo that TMDB gets later comes, too');
+same(array_keys(AAT_Picture_Import::before_the_night()['picture']), array('tt0000032'), 'One nominee is left');
+$wpdb->query("UPDATE wp_academy_awards SET winner = 1 WHERE film_id = 'tt0000031'"); // The night.
+$build->invoke($plugin);
+next_run();
+same(array($GLOBALS['asked'], next_run()), array(array(), false), 'After the night nobody asks any more');
+
 /* ---- What the pages show ------------------------------------------------------ */
 
 same(AAT_Ledger_Media::for_id('nm0000002')['attachment'], $results['nm0000002'], 'A new portrait shows at once');

@@ -192,7 +192,15 @@ final class AAT_Film_Stills {
         static $photos = null;
         $photos = $photos ?? array_fill_keys((array) require AAT_PLUGIN_DIR . 'data/film-photos.php', true);
         $chosen = self::row($still['film']);
+        if ($still['url'] === '' && self::is_new($still['film'])) {
+            return true; // The review of a new nominee brought it, and nobody has looked at it.
+        }
         return isset($photos[self::key($still)]) || (substr($chosen, -6) === ' photo' && self::ORIGINAL . strtok($chosen, ' ') === $still['url']);
+    }
+
+    /** True for a film that came into the ledger after somebody looked at the stills of all its films (December 2026). */
+    private static function is_new($film): bool {
+        return !isset(((array) get_option(self::STILLS, array()))[$film]);
     }
 
     /** The name of a still in these three lists: its film for a file of the library, else the start of its own name. */
