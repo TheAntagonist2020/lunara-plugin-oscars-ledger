@@ -950,6 +950,14 @@ describe('page of a film or a person', { concurrency: 4 }, () => {
             assert.equal(await bare.page.locator('.llv-show.is-bare .llv-show__screen').evaluate(screen => screen.children.length), 0);
             assert.deepEqual(await faults(bare.page), []);
             assert.ok((await place(bare.page, '.llv-nom__title')).bottom < 664, 'The words begin at the top');
+            // A rival without any picture stands as words behind the others: the film, and beside it the people.
+            const words = await bare.page.locator('.llv-band-also .llv-band__link').evaluateAll(links => links.map(link => {
+                link.closest('.llv-nom').hidden = false;
+                const [name, more] = ['name', 'more'].map(part => link.querySelector(`.llv-band__${part}`));
+                return name.offsetWidth > 20 && name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1 && (!more || more.offsetLeft >= name.offsetLeft + name.offsetWidth - 1) ? '' : name.textContent;
+            }));
+            assert.ok(words.length > 0);
+            assert.deepEqual(words.filter(Boolean), [], 'These names are cut');
             await bare.done();
         }
     });
