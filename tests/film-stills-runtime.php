@@ -123,7 +123,9 @@ foreach (array('( photo)?' => array_filter($chosen), '( first)?' => array_filter
 same(array(AAT_Film_Stills::of($unsure), AAT_Film_Stills::frame($unsure)), array($file($unsure, 607), array()), 'Its still is no frame of the film, so a page that wants a scene gets nothing');
 list($path, $width, $height) = explode(' ', $frames[$framed]);
 same(AAT_Film_Stills::frame($framed), array('film' => $framed, 'attachment' => 0, 'url' => 'https://image.tmdb.org/t/p/original' . $path, 'width' => (int) $width, 'height' => (int) $height), 'The frame of the list');
-same(AAT_Film_Stills::frame('tt0000007'), $file('tt0000007', 602), 'A film that is not in this list keeps its still');
+same(AAT_Film_Stills::frame('tt0000007'), array(), 'The review of a new nominee brought a still that nobody has looked at, so its poster stands there');
+update_option(AAT_Film_Stills::STILLS, array('tt0000007' => '') + get_option(AAT_Film_Stills::STILLS, array()));
+same(AAT_Film_Stills::frame('tt0000007'), $file('tt0000007', 602), 'A film of the older list keeps its still');
 foreach (array_slice(array_diff_key($photos, $frames), 0, 1) as $film => $choice) {
     same(AAT_Film_Stills::frame($film), array(), 'A photo of the set is no frame either, also when this list does not name the film');
 }
@@ -164,6 +166,7 @@ same(array(AAT_Film_Stills::boldest($bare), AAT_Film_Stills::boldest(key($photos
 /* ---- The scenes of the races ------------------------------------------------- */
 
 same(array(AAT_Film_Stills::is_photo($at_tmdb('tt0000001', "/{$no_frames[0]}ZZZ.jpg", 1920)), AAT_Film_Stills::is_photo($by_eye), AAT_Film_Stills::is_photo($file('tt0000007', 602))), array(true, false, false), 'A picture in the list of photos is no frame, all others are');
+update_option(AAT_Film_Stills::STILLS, array_diff_key(get_option(AAT_Film_Stills::STILLS), array('tt0000007' => '')));
 list($path, $width) = explode(' ', reset($photos));
 same(array_map(function ($path) use ($at_tmdb, $photos, $width) { return AAT_Film_Stills::is_photo($at_tmdb(key($photos), $path, (int) $width)); }, array($path, '/another.jpg')), array(true, false), 'The word "photo" beside a film means that picture, not every picture of the film');
 $scenes = require $root . '/data/film-scenes.php';

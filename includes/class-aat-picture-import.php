@@ -14,7 +14,12 @@
  * service does not have them. ROUND 3 came with 2.15.3: a larger picture in place of each
  * soft one, 137 posters and 53 portraits on December 26, 2026. A portrait that an editor
  * supplied stays. ROUND 4 comes with 2.21.4: the posters of data/posters-by-eye.php, and
- * film_pages(). Both files can go when STATE is done on the live site.
+ * film_pages().
+ *
+ * 2.26.0: the import does not end for good any more. New rows of the ledger start it again for their
+ * films and people, so the nominees of a year get a picture on the day they come. TMDB often adds the
+ * photo of a nominee some days later, so from the nominations to the night it asks again each day for
+ * those without one. docs/NOMINATION-DAY.md has the steps of that day.
  */
 
 if (!defined('ABSPATH')) {
@@ -45,21 +50,38 @@ final class AAT_Picture_Import {
     public static function init() {
         add_action('init', array(__CLASS__, 'plan'), 20);
         add_action(self::HOOK, array(__CLASS__, 'run'));
+        add_action('aat_reporting_tables_rebuilt', array(__CLASS__, 'again'), 99, 0);
     }
 
     /** Any request plans the next run while work is left, also after a run that broke. */
     public static function plan() {
-        if (empty(self::state()['done']) && !wp_next_scheduled(self::HOOK)) {
+        if (!self::rests(self::state()) && !wp_next_scheduled(self::HOOK)) {
             wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::HOOK);
+        }
+    }
+
+    /** Whether all is done, and no day of another look has come. */
+    private static function rests($state) {
+        return !empty($state['done']) && (empty($state['next']) || $state['next'] > time());
+    }
+
+    /** The ledger has new rows, so perhaps new films and people. Nobody who has an answer is asked for again. */
+    public static function again() {
+        if (!empty(self::state()['done'])) {
+            update_option(self::STATE, array('round' => self::ROUND, 'quiet' => true), true);
         }
     }
 
     public static function run() {
         $state = self::state();
-        if (!empty($state['done']) || ($state['until'] ?? 0) > time()) {
+        if (self::rests($state) || ($state['until'] ?? 0) > time()) {
             return;
         }
         $results = (array) get_option(self::RESULTS, array());
+        if (!empty($state['done'])) { // Another day before the night.
+            $state = array('round' => self::ROUND, 'quiet' => true);
+            $results = array_diff_key($results, self::without_picture());
+        }
         $soft = self::soft();
         if (!$state) {
             $results = array_filter($results, function ($result) {
@@ -72,8 +94,8 @@ final class AAT_Picture_Import {
                 AAT_Ledger_Media::forget($person);
             }
         }
-        // What came stays in the state until a run ends well.
-        $state += array('round' => self::ROUND, 'tries' => array(), 'came' => array(), 'new' => 0);
+        // What came stays in the state until a run ends well. It is quiet until a picture comes: then nobody draws a page again.
+        $state += array('round' => self::ROUND, 'tries' => array(), 'came' => array(), 'new' => 0, 'quiet' => false);
         $left = array_values(array_diff(self::queue($soft), array_keys($results + $state['came'])));
         $stop = microtime(true) + self::SECONDS;
         $state['until'] = time() + self::LOCK;
@@ -95,7 +117,10 @@ final class AAT_Picture_Import {
             }
             unset($state['tries'][$id]);
             $state['came'][$id] = $answer;
-            $state['new'] += is_int($answer) ? 1 : 0;
+            if (is_int($answer)) {
+                $state['new']++;
+                $state['quiet'] = false;
+            }
         }
         AAT_Page_Store::$hold = false;
         $results += $state['came'];
@@ -110,12 +135,39 @@ final class AAT_Picture_Import {
             $state['shown'] = time();
             AAT_Page_Store::content_changed();
         }
-        if ($done) {
+        if ($done && !$state['quiet']) {
             self::film_pages();
             do_action('aat_after_data_import', 'pictures', 0); // The film pages, the Wall and the Theme read the posters again.
         }
-        update_option(self::STATE, $done ? array('round' => self::ROUND, 'done' => time(), 'silent' => $state['silent']) : $state, $done);
+        update_option(self::STATE, $done ? array('round' => self::ROUND, 'done' => time(), 'silent' => $state['silent'], 'next' => self::without_picture() ? time() + DAY_IN_SECONDS : 0) : $state, $done);
         self::plan();
+    }
+
+    /* ------------------------------------------------------------------
+     * The weeks between the nominations and the night
+     * ------------------------------------------------------------------ */
+
+    /** @return array The films and people of a ceremony whose night comes: ID => name. array() in the rest of the year. */
+    private static function nominees() {
+        global $wpdb;
+        $ceremony = (int) $wpdb->get_var("SELECT MAX(ceremony) FROM {$wpdb->prefix}aat_award_facts");
+        if ($ceremony <= (int) $wpdb->get_var("SELECT MAX(ceremony) FROM {$wpdb->prefix}aat_award_facts WHERE category_slug = 'best-picture' AND winner = 1")) {
+            return array();
+        }
+        return array_column((array) $wpdb->get_results($wpdb->prepare(
+            "SELECT LOWER(e.entity_id) AS id, e.label FROM {$wpdb->prefix}aat_entities e WHERE e.entity_type IN ('title', 'name') AND (
+                e.entity_id IN (SELECT film_entity_id FROM {$wpdb->prefix}aat_award_facts WHERE ceremony = %d)
+                OR e.entity_id IN (SELECT n.entity_id FROM {$wpdb->prefix}aat_award_nominees n INNER JOIN {$wpdb->prefix}aat_award_facts f ON f.source_award_id = n.source_award_id WHERE f.ceremony = %d)
+            ) ORDER BY e.entity_type DESC, e.label ASC",
+            $ceremony, $ceremony
+        ), ARRAY_A), 'label', 'id');
+    }
+
+    /** @return array The ones of them that have no picture of their own: ID => name. */
+    private static function without_picture() {
+        $nominees = self::nominees();
+        AAT_Ledger_Media::prime(array_keys($nominees));
+        return array_filter($nominees, function ($id) { return !AAT_Ledger_Media::for_id($id); }, ARRAY_FILTER_USE_KEY);
     }
 
     /* ------------------------------------------------------------------
@@ -422,6 +474,18 @@ final class AAT_Picture_Import {
         $results = (array) get_option(self::RESULTS, array()) + ($state['came'] ?? array());
         $new = array_filter($results, 'is_int');
         return array('done' => (int) ($state['done'] ?? 0), 'pictures' => count($new), 'others' => array_diff_key($results, $new));
+    }
+
+    /**
+     * What an editor still has to do before a night: the nominees without a picture, and the films without a frame that
+     * somebody chose by eye (data/film-stills.php). Until then a film shows its poster, never a scene that nobody saw.
+     */
+    public static function before_the_night() {
+        $films = array_filter(self::nominees(), function ($id) { return $id[0] === 't'; }, ARRAY_FILTER_USE_KEY);
+        return array(
+            'picture' => self::without_picture(),
+            'frame' => array_filter($films, function ($id) { return !AAT_Film_Stills::chosen($id, true) && !AAT_Film_Stills::none($id); }, ARRAY_FILTER_USE_KEY),
+        );
     }
 
     /** Nothing until the first run of this round. */

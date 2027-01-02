@@ -140,6 +140,7 @@ to{transform:none}
 .llv-band-also .llv-band__item{flex:none;max-width:100%}
 .llv-band-also .llv-band__link{display:flex;align-items:center;min-height:44px}
 .llv-band-also .llv-band__name,.llv-band-also .llv-band__more,.llv-band-also .llv-band__item:first-child .llv-band__name{display:inline;margin:0;padding:0 8px 0 0;font-size:0.9375rem}
+.llv-band-also .llv-band__more{width:auto;min-width:0}
 @media (max-width: 599px),(max-width: 860px) and (min-height: 461px){.llv.llv-show,.llv.llv-show.is-single{--header:67px;--strip:62px;--screen:min(61vw,52vh);grid-template-rows:auto auto auto auto auto;grid-template-columns:minmax(0,1fr)}
 .llv.llv-show.is-bare{--screen:0px}
 .llv-show__head{grid-area:1 / 1 / 2 / 2;gap:16px;padding:4px var(--edge) 14px}
