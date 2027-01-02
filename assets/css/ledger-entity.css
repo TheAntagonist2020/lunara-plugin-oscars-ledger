@@ -899,6 +899,12 @@
     font-size: 0.9375rem;
 }
 
+/* Here it stands beside the name, not below it. So it takes the width that it needs. */
+.llv-band-also .llv-band__more {
+    width: auto;
+    min-width: 0;
+}
+
 /* The phone: the scene over the full width, the strip below it, and then the words. ledger-entity.js knows the same line. */
 
 @media (max-width: 599px), (max-width: 860px) and (min-height: 461px) {
