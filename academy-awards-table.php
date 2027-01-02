@@ -3,7 +3,7 @@
  * Plugin Name: Lunara Film - Academy Awards Database
  * Plugin URI: https://lunarafilm.com/oscars/
  * Description: A premium, server-side searchable database of every Academy Award nominee and winner (1st ceremony through 2025), compiled and maintained by Lunara Film.
- * Version: 2.26.0
+ * Version: 2.27.0
  * Author: Lunara Film (Dalton Johnson)
  * Author URI: https://lunarafilm.com/
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('AAT_VERSION', '2.26.0');
+define('AAT_VERSION', '2.27.0');
 define('AAT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AAT_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('AAT_BUNDLED_CSV_PATH', AAT_PLUGIN_DIR . 'data/oscars.csv');
@@ -127,6 +127,13 @@ AAT_Picture_Choices::init();
 // 2.15.3 a wide still for the top of the film pages and the talent pages. 2.15.5 shows the ones that an editor chose by eye (data/film-stills.php).
 require_once AAT_PLUGIN_DIR . 'includes/class-aat-film-stills.php';
 AAT_Film_Stills::init();
+
+// 2.27.0 the nominees of a new year: the editor pastes the list of the Academy one time. The files are new: while a release copies them, a request can come before both are there.
+if (is_readable(AAT_PLUGIN_DIR . 'includes/class-aat-nominee-list.php') && is_readable(AAT_PLUGIN_DIR . 'includes/class-aat-nominees.php')) {
+    require_once AAT_PLUGIN_DIR . 'includes/class-aat-nominee-list.php';
+    require_once AAT_PLUGIN_DIR . 'includes/class-aat-nominees.php';
+    AAT_Nominees::init();
+}
 
 /**
  * Main Plugin Class
@@ -17571,6 +17578,7 @@ public function ajax_import_bundled_data() {
         if (!file_exists(AAT_BUNDLED_CSV_PATH)) {
             wp_send_json_error('Bundled oscars.csv not found.');
         }
+        $source_path = $this->get_import_source_path();
 
         @set_time_limit(0);
 
@@ -17582,7 +17590,7 @@ public function ajax_import_bundled_data() {
         $chunk_size = apply_filters('aat_bundled_import_chunk_size', 500);
         $offset = isset($_POST['offset']) ? max(0, intval($_POST['offset'])) : 0;
 
-        $source_hash = hash_file('sha256', AAT_BUNDLED_CSV_PATH);
+        $source_hash = hash_file('sha256', $source_path);
         if (!is_string($source_hash) || $source_hash === '') {
             wp_send_json_error(array('message' => 'Bundled dataset hash could not be calculated. The current database was preserved.'));
         }
@@ -17654,7 +17662,7 @@ public function ajax_import_bundled_data() {
             wp_send_json_error(array('message' => 'The bundled import state is invalid. The current database was preserved.'));
         }
 
-        $file = new SplFileObject(AAT_BUNDLED_CSV_PATH, 'r');
+        $file = new SplFileObject($source_path, 'r');
         $file->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY);
         $file->setCsvControl("\t");
 
@@ -17943,6 +17951,11 @@ public function ajax_import_bundled_data() {
         return implode("\x1f", $values);
     }
 
+    /** The bundled file, with the published nominees of a new year behind it (AAT_Nominees). */
+    private function get_import_source_path() {
+        return class_exists('AAT_Nominees') ? AAT_Nominees::source(AAT_BUNDLED_CSV_PATH) : AAT_BUNDLED_CSV_PATH;
+    }
+
     private function get_bundled_award_group_census() {
         if (!defined('AAT_BUNDLED_CSV_PATH') || !is_readable(AAT_BUNDLED_CSV_PATH)) {
             return array(
@@ -17952,7 +17965,7 @@ public function ajax_import_bundled_data() {
         }
 
         try {
-            $file = new SplFileObject(AAT_BUNDLED_CSV_PATH, 'r');
+            $file = new SplFileObject($this->get_import_source_path(), 'r');
             $file->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY);
             $file->setCsvControl("\t");
             $headers = $file->fgetcsv();

@@ -12,19 +12,26 @@ The same steps are right for each later year: change the number of the ceremony 
 
 None of these films is in the ledger before the day. A row for a film that gets no nomination does no harm.
 
-## Release 1, on the day
+## On the day, without a release (from 2.27.0 on, with the Oscar Desk of the Theme)
 
-1. Take the list from the Academy, not from a newspaper.
-2. Add the nominees to the end of `data/oscars.csv`: ceremony `99`, year `2026`, no winner. Copy the form of the rows of ceremony 98.
-   Names and IMDb numbers stand in the same order, with `|` between them. Each person has a number. The country stands for an international film, as in 98.
-3. Add each new film to `data/ledger/titles.tsv`, and each new person and company to `data/ledger/entities.tsv`. Use `reference_name` as it stands at IMDb.
-4. Add a line to the end of `data/picture-choices.txt` for each film that has no line yet and no scene in `data/film-stills.php`.
-   Raise `MOST_RUNS` in `includes/class-aat-picture-choices.php` by 10. Without that the site does not ask.
-5. Put the nominees into the ballot of the Theme: `inc/ballot-2027.php`, `nominees` to `true` and `letter` to `'b'`. This is a release of its own.
-6. Run the tests, and put the release live after the yes of the editor.
-7. In the WordPress admin, open the page of the Oscars ledger and press **Import Bundled oscars.csv**. A release alone does not put the rows into the tables.
+An administrator does this in the WordPress admin: **Oscar Picks**, **Oscar Desk**, **Nominees**.
 
-## What comes by itself after step 7
+1. Take the list from the Academy, not from a newspaper: the press list at `press.oscars.org`, with its headings.
+2. Paste the complete list, and press **Read the list**. The screen shows each race with its number of nominees, and names a race that is not full.
+3. Answer the names that are open: a film that TMDB does not find, and a person with more than one answer. Look at the IMDb page when you are not sure.
+   A person whom TMDB does not know can stay as words. Nobody has to add a number.
+4. Press **Publish the nominees** after the yes of the editor, and keep the page open until it says "The nominees are live".
+   This runs the import of the plugin. The ledger, the ballot of the readers, the picks and Oscar night then have the same names.
+5. Open **My picks**. It says which picks are not nominated.
+6. Read the page of the 99th ceremony, one new film and one new person.
+
+A correction goes the same way: change the answer on the screen, and publish again.
+The way back: `POST /wp-json/lunara-ledger/v1/nominees/withdraw`, and then **Import Bundled oscars.csv** on the page of the Oscars ledger.
+
+Without the Oscar Desk the old way is still right: the rows in `data/oscars.csv` (see below), the names in `inc/ballot-2027.php` of the Theme
+(`nominees` to `true`, `letter` to `'b'`), a release of both, and **Import Bundled oscars.csv**.
+
+## What comes by itself after step 4
 
 - The import starts `AAT_Picture_Import` again. All posters and portraits that TMDB or OMDb has come in about 15 to 20 minutes.
   The pages are drawn again after that.
@@ -32,7 +39,19 @@ None of these films is in the ledger before the day. A row for a film that gets 
 - A film without a scene that somebody chose shows its poster. A still that nobody saw never stands there as a scene.
 - Until a picture comes, the name stands there in words. There is no empty field and there are no initials.
 
-## Release 2, one or two days later
+## A release, one or two days later
+
+First the lines for the new films, because TMDB gives their stills to the site and not to us:
+
+1. Add a line to the end of `data/picture-choices.txt` for each film that has no line yet and no scene in `data/film-stills.php`.
+   Raise `MOST_RUNS` in `includes/class-aat-picture-choices.php` by 10. Without that the site does not ask.
+2. Put the nominees into the data of the plugin, so that they no longer live only on the site: the rows at the end of `data/oscars.csv`
+   (ceremony `99`, year `2026`, no winner, in the form of ceremony 98), each new film in `data/ledger/titles.tsv`, and each new person and
+   company in `data/ledger/entities.tsv` (`reference_name` as it stands at IMDb). As soon as the file has the nominees of a ceremony, the
+   import reads the file alone, and the list from the screen rests.
+3. Run the tests, put the release live after the yes of the editor, and press **Import Bundled oscars.csv**.
+
+Then the scenes:
 
 1. Read `before_the_night` at `/wp-json/lunara-ledger/v1/pictures`:
    - `picture`: nominees without a picture. Search for an official one and put it into the media library.
