@@ -7,7 +7,7 @@ The same steps are right for each later year: change the number of the ceremony 
 
 - `data/posters-by-eye.php` has an English poster for 38 likely films.
 - `data/film-stills.php` has a scene for 89 likely films. Somebody chose each one by eye.
-  10 more films have only photos from the set at TMDB, so they show their poster: Being Heumann, Ben'Imana, Birds of War, By Any Means, Elsinore,
+  TMDB has no sure and fitting frame of 11 more films, so they show their poster: Rehearsals for a Revolution, Being Heumann, Ben'Imana, Birds of War, By Any Means, Elsinore,
   14th, Gregg Allman, Linda Perry, Once upon a Time in the Middle East, Steal This Story, Please!
 - `data/picture-choices.txt` has a line for 75 more likely films. The site has the answers of TMDB since January 2, 2027: parts 63 and 64.
 - The list of all 125 likely films: the shortlists of the Academy of December 15, 2026, and the ballot of the Theme (`inc/ballot-2027.php`).
